@@ -453,24 +453,9 @@ tf2_write "$TF/cfg/mapcycle.txt" 644 < /etc/titan/mapcycle.txt
 # cl_disablehtmlmotd 1 get this text instead of the stock Valve map list (cfg/motd_default.txt).
 tf2_write "$TF/cfg/motd.txt" 644 < "$G/tf/cfg/motd_default.txt"
 tf2_write "$TF/cfg/motd_text.txt" 644 < "$G/tf/cfg/motd_default.txt"
-# SourceMod admins: titan.tf staff, same group and flags as the Renown servers (all but root z and rcon m)
-c=$SM/configs
-{
-	echo "// Written by game/server/setup.sh. Hand edits are lost."; echo 'Groups'; echo '{'
-	printf '\t"titan-admins"\n\t{\n\t\t"flags"\t\t\t"abcdefghijklnopqrst"\n\t\t"immunity"\t\t"90"\n\t}\n'
-	echo '}'
-} | tf2_write "$c/admin_groups.cfg" 644
-{
-	echo "// Written by game/server/setup.sh from $R/admins/titan-admins.list. Hand edits are lost."
-	if [[ -f $R/admins/titan-admins.list ]]; then
-		while read -r id _; do
-			[[ $id =~ ^7656119[0-9]{10}$ ]] || continue
-			echo "\"[U:1:$((id - 76561197960265728))]\" \"@titan-admins\""
-		done < "$R/admins/titan-admins.list"
-	fi
-} | tf2_write "$c/admins_simple.ini" 644
-n=$(grep -c '"@titan-admins"' "$c/admins_simple.ini" || true); say "$n titan-admins"   # counted in the file: the loop ran in a subshell
-tf2_install "$G/tf/addons/sourcemod/configs/admin_overrides.cfg" "$c/"   # command access (resize: t self, b others)
+# SourceMod admins (titan.tf staff, written from titan-admins.list): setup-admins.sh
+# shellcheck source=game/server/setup-admins.sh
+. "$G/server/setup-admins.sh"
 install -d -o tf2 -g tf2 "$R/state"   # the map helper's state: only the folder, never its contents
 
 # ------------------------------------------------------------------ 6. tools, map helper, rotation maps
