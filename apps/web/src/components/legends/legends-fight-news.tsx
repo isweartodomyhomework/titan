@@ -69,7 +69,10 @@ export function FightNews({
 					>
 						<LegendsHuntTime value={line.at} />
 						<b className="rotl-news-title">{line.title}</b>
-						{line.text ? <p className="rotl-news-text">{line.text}</p> : null}
+						{/* A heal's line is its title too: show it once. */}
+						{line.text && line.text !== line.title ? (
+							<p className="rotl-news-text">{line.text}</p>
+						) : null}
 					</li>
 				))}
 			</ul>
