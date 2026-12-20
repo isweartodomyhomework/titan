@@ -1,6 +1,7 @@
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 
 import { profileHref } from "@/components/core/user-chip";
@@ -29,11 +30,11 @@ export function JoinButton({
 		return <SteamSignInButton callbackURL="/" className={ON_TITAN} size="lg" />;
 	}
 	const steamId = to === "profile" ? viewer.steamId : null;
+	// Typed up front: a ternary of two routes inside `href` is a union too
+	// complex for the typed-routes check (TS2590).
+	const href: Route = steamId ? profileHref(steamId) : "/";
 	return (
-		<Link
-			className={cn(buttonVariants({ size: "lg" }), ON_TITAN)}
-			href={steamId ? profileHref(steamId) : "/"}
-		>
+		<Link className={cn(buttonVariants({ size: "lg" }), ON_TITAN)} href={href}>
 			{steamId ? "Open your profile" : "Back to your feed"}
 			<ArrowRightIcon aria-hidden="true" className="size-4" />
 		</Link>
