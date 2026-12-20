@@ -272,40 +272,42 @@ function MenuSurface({
 			style={{ left: position?.left ?? menu.x, top: position?.top ?? menu.y }}
 			tabIndex={-1}
 		>
-			{entries.map((entry, index) =>
-				isAction(entry) ? (
-					<button
-						aria-disabled={entry.disabled || undefined}
-						aria-keyshortcuts={
-							entry.keys ? ariaKeys(entry.keys, IS_MAC) : undefined
-						}
-						className="ctx-menu__item"
-						data-active={index === active ? "" : undefined}
-						data-danger={entry.danger ? "" : undefined}
-						data-index={index}
-						key={entry.id}
-						onClick={() => pick(index)}
-						onPointerMove={() => {
-							if (!entry.disabled && index !== active) {
-								setActive(index);
+			<div className="ctx-menu__rows scroll-fade" role="none">
+				{entries.map((entry, index) =>
+					isAction(entry) ? (
+						<button
+							aria-disabled={entry.disabled || undefined}
+							aria-keyshortcuts={
+								entry.keys ? ariaKeys(entry.keys, IS_MAC) : undefined
 							}
-						}}
-						role="menuitem"
-						tabIndex={-1}
-						type="button"
-					>
-						<entry.icon aria-hidden="true" className="ctx-menu__icon" />
-						<span className="ctx-menu__label">{entry.label}</span>
-						{entry.keys ? (
-							<span aria-hidden="true" className="ctx-menu__keys">
-								{keysLabel(entry.keys, IS_MAC)}
-							</span>
-						) : null}
-					</button>
-				) : (
-					<hr className="ctx-menu__sep" key={entry.id} />
-				)
-			)}
+							className="ctx-menu__item"
+							data-active={index === active ? "" : undefined}
+							data-danger={entry.danger ? "" : undefined}
+							data-index={index}
+							key={entry.id}
+							onClick={() => pick(index)}
+							onPointerMove={() => {
+								if (!entry.disabled && index !== active) {
+									setActive(index);
+								}
+							}}
+							role="menuitem"
+							tabIndex={-1}
+							type="button"
+						>
+							<entry.icon aria-hidden="true" className="ctx-menu__icon" />
+							<span className="ctx-menu__label">{entry.label}</span>
+							{entry.keys ? (
+								<span aria-hidden="true" className="ctx-menu__keys">
+									{keysLabel(entry.keys, IS_MAC)}
+								</span>
+							) : null}
+						</button>
+					) : (
+						<hr className="ctx-menu__sep" key={entry.id} />
+					)
+				)}
+			</div>
 		</div>
 	);
 }

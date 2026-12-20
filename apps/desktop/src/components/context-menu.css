@@ -3,17 +3,21 @@
  * outline, 32 px rows with an icon, the shortcut at the end, and on the
  * highlighted row a tint and the branched menu's accent marker. Groups are
  * set apart by a gap, not a line.
+ *
+ * The rows scroll in `.ctx-menu__rows`, not in the card: the card runs the
+ * open animation, and a box with its own animation gets no scroll fade
+ * (packages/ui/src/styles/scroll-fade.css, #1120).
  */
 .ctx-menu {
 	position: fixed;
 	z-index: 100;
 	box-sizing: border-box;
+	display: flex;
 	visibility: hidden;
+	flex-direction: column;
 	min-width: 210px;
 	max-width: 320px;
 	max-height: calc(100vh - 16px);
-	padding: 6px;
-	overflow-y: auto;
 	font-size: 13px;
 	line-height: 1.2;
 	color: var(--popover-foreground);
@@ -35,6 +39,14 @@
 		opacity: 0;
 		transform: scale(0.97);
 	}
+}
+
+.ctx-menu__rows {
+	box-sizing: border-box;
+	min-height: 0;
+	padding: 6px;
+	overflow-y: auto;
+	border-radius: inherit;
 }
 
 .ctx-menu__item {
