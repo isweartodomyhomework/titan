@@ -123,8 +123,8 @@ function useLiveCoin(state: CoinState, side: Side | null) {
  *
  * The coin is drawn live in 3D once three.js has loaded (the model of the
  * currency coins, coin-scene.js). Until then, and with data saver or no
- * WebGL, it is the CSS coin of arcade.css with pictures of the same model
- * on its faces. A toss is never handed from one to the other half way.
+ * WebGL, it is the CSS coin of arcade-coin.css with pictures of the same
+ * model on its faces. A toss is never handed from one to the other half way.
  *
  * The caption is a polite status region, so the result is read out when the
  * coin lands, and not only to the player whose join settled it. Reduced

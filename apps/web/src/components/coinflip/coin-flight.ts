@@ -1,11 +1,11 @@
 // The moves of the live coinflip coin (coin-toss.tsx): the slow turn while a
 // lobby waits, the toss, and the rest on the winning side. The CSS coin in
-// arcade.css makes the same moves where the coin is not drawn live.
+// arcade-coin.css makes the same moves where the coin is not drawn live.
 import { coinPose } from "@/components/core/coin/coin-runtime";
 
 import type { Side } from "./types";
 
-/** Length of the toss (`flip-lift` and `flip-spin` in arcade.css). */
+/** Length of the toss (`flip-lift` and `flip-spin` in arcade-coin.css). */
 export const TOSS_MS = 2000;
 /** The coin is back down this far into the toss; then it rocks. */
 const TOUCHDOWN = 0.8;

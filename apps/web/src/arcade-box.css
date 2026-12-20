@@ -1,7 +1,8 @@
 /*
  * Arcade motion of the mystery boxes (components/market/mysterybox-*): a
  * box being packed and sealed, and a box for sale rocking and shaking. The
- * rest of the arcade (coin toss, jackpot wheel, lottery) is in arcade.css.
+ * coin toss is in arcade-coin.css, the rest of the arcade (jackpot draw,
+ * lottery) in arcade.css.
  * Reduced motion and the Quiet look: states still change, nothing travels.
  * Imported by index.css.
  */

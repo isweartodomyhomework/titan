@@ -84,7 +84,7 @@ describe("3D coin", () => {
 				height: 384,
 				width: 384,
 			});
-			const css = readFileSync(join(WEB, "src/arcade.css"), "utf8");
+			const css = readFileSync(join(WEB, "src/arcade-coin.css"), "utf8");
 			expect(css).toContain(`/art/currency/flip-${team}.webp`);
 		}
 	);
@@ -112,9 +112,11 @@ describe("3D coin", () => {
 	});
 
 	// coin.css is not in a layer, so its keyframes beat any of the same name
-	// in arcade.css: the coinflip coin once lost its toss spin that way.
+	// in the arcade sheets: the coinflip coin once lost its toss spin that way.
 	test("the coinflip coin keeps its moves under their own names", () => {
-		const css = readFileSync(join(WEB, "src/arcade.css"), "utf8");
+		const arcade = readFileSync(join(WEB, "src/arcade.css"), "utf8");
+		expect(arcade).not.toContain("@keyframes coin-");
+		const css = readFileSync(join(WEB, "src/arcade-coin.css"), "utf8");
 		expect(css).not.toContain("@keyframes coin-");
 		expect(css).toContain("@keyframes flip-spin");
 		expect(css).toContain("animation: flip-spin");

@@ -7,7 +7,7 @@
 //
 // and the two faces of the coinflip coin, seen straight on:
 //
-//   flip-red.webp, flip-blu.webp  384px (the CSS coin in arcade.css)
+//   flip-red.webp, flip-blu.webp  384px (the CSS coin in arcade-coin.css)
 //
 //   bun apps/web/scripts/coin/render-coin.ts [--out dir]
 //

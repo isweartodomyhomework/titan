@@ -1,7 +1,8 @@
 /*
- * Arcade motion: the coin toss, the jackpot draw and the small moves of
- * the lottery and giveaways. The mystery box being packed and sealed, and
- * the boxes for sale, are in arcade-box.css.
+ * Arcade motion: the two sides of a coinflip, the jackpot draw and the
+ * small moves of the lottery and giveaways. The coinflip coin itself is in
+ * arcade-coin.css; the mystery box being packed and sealed, and the boxes
+ * for sale, are in arcade-box.css.
  * Plain CSS, no animation library (curves from micro.css). Reduced motion
  * and the Quiet look: states still change, nothing travels. Imported by
  * index.css.
@@ -24,312 +25,6 @@
 		from {
 			opacity: 0;
 			transform: scale(0.7);
-		}
-	}
-
-	/*
-	 * Coinflip. A struck gold coin, RED's bomb on one face and BLU's wrench
-	 * on the other: it turns slowly while the lobby waits, is tossed when
-	 * someone joins, and lands on the winning side. `data-state`: idle,
-	 * toss, landed, still (ended before the page opened: no toss).
-	 *
-	 * Two coins share the stage. `.coin` is made of CSS: pictures of the 3D
-	 * coin's faces (scripts/coin/render-coin.ts) on a stack of discs.
-	 * `.coin-live` is the 3D coin itself, drawn into a canvas, which takes
-	 * over (`data-live`) once it is ready. Both ride `.coin-lift`.
-	 */
-	.coin-stage {
-		--coin: 8.5rem;
-		/* Half the coin's thickness: the edge is 17% of its width (coin-body.js). */
-		--half: calc(var(--coin) * 0.085);
-		--red: oklch(0.6 0.2 25);
-		--blu: oklch(0.63 0.14 240);
-		--land: 0deg;
-		--lean: 17deg;
-		--tint: var(--red);
-		position: relative;
-		flex: none;
-		width: 11rem;
-		height: 12rem;
-	}
-	.coin-stage[data-side="2"] {
-		--land: 180deg;
-		--lean: -17deg;
-		--tint: var(--blu);
-	}
-	.coin-shadow {
-		position: absolute;
-		bottom: 0.5rem;
-		left: 50%;
-		width: 6.4rem;
-		height: 0.9rem;
-		margin-left: -3.2rem;
-		background: rgb(0 0 0 / 0.34);
-		border-radius: 50%;
-		filter: blur(5px);
-		transition: background-color 500ms var(--micro-out);
-	}
-	/* Once the coin is down, its side's colour pools under it. */
-	.coin-stage:is([data-state="landed"], [data-state="still"]) .coin-shadow {
-		background: color-mix(in oklab, var(--tint) 62%, transparent);
-	}
-	.coin-lift {
-		position: absolute;
-		bottom: 1.3rem;
-		left: 50%;
-		width: var(--coin);
-		height: var(--coin);
-		margin-left: calc(var(--coin) / -2);
-		/* The 3D coin's camera stands this far off (coin-scene.js). */
-		perspective: calc(var(--coin) * 2.575);
-	}
-	.coin {
-		position: absolute;
-		inset: 0;
-		transform: rotateX(calc(var(--land) - 7deg)) rotateY(var(--lean));
-		transform-style: preserve-3d;
-	}
-	.coin > span {
-		position: absolute;
-		inset: 0;
-		border-radius: 50%;
-	}
-	/* The edge: discs between the faces, seen when the coin is on its side. */
-	.coin-edge {
-		background: oklch(0.72 0.14 78);
-		transform: translateZ(calc(var(--z) * var(--half)));
-	}
-	.coin-edge:nth-child(odd) {
-		background: oklch(0.56 0.12 68);
-	}
-	/* And a reeded band across the middle each way, so the coin is solid edge on. */
-	.coin > .coin-band {
-		background:
-			repeating-linear-gradient(
-				90deg,
-				rgb(60 30 0 / 0.3) 0 1px,
-				transparent 1px 3px
-			),
-			linear-gradient(
-				90deg,
-				oklch(0.4 0.09 62),
-				oklch(0.78 0.15 82) 26%,
-				oklch(0.93 0.11 92) 40%,
-				oklch(0.72 0.14 78) 68%,
-				oklch(0.38 0.09 60)
-			);
-		border-radius: calc(var(--half) * 0.35);
-	}
-	.coin > .coin-band[data-turn="x"] {
-		/* A hair inside the faces, so it never shows through one. */
-		inset: calc(50% - var(--half) * 0.94) 0;
-		transform: rotateX(90deg);
-	}
-	.coin > .coin-band[data-turn="y"] {
-		inset: calc(50% - var(--coin) / 2) calc(50% - var(--half) * 0.94);
-		background:
-			repeating-linear-gradient(
-				0deg,
-				rgb(60 30 0 / 0.3) 0 1px,
-				transparent 1px 3px
-			),
-			linear-gradient(
-				180deg,
-				oklch(0.78 0.15 82),
-				oklch(0.93 0.11 92) 24%,
-				oklch(0.72 0.14 78) 60%,
-				oklch(0.38 0.09 60)
-			);
-		transform: rotateY(90deg);
-	}
-	.coin-face {
-		background: oklch(0.72 0.14 78) center / 100% 100% no-repeat;
-		backface-visibility: hidden;
-	}
-	.coin-face[data-side="1"] {
-		background-image: url("/art/currency/flip-red.webp");
-		transform: translateZ(var(--half));
-	}
-	/* BLU is the right way up after a flip head over heels... */
-	.coin-face[data-side="2"] {
-		background-image: url("/art/currency/flip-blu.webp");
-		transform: rotateX(180deg) translateZ(var(--half));
-	}
-	/* ...and while the waiting coin turns about its upright axis. */
-	.coin-stage[data-state="idle"] .coin-face[data-side="2"] {
-		transform: rotateY(180deg) translateZ(var(--half));
-	}
-	/* A light across the face as the coin comes to rest. */
-	.coin-face::after {
-		position: absolute;
-		inset: 0;
-		content: "";
-		background: linear-gradient(
-				115deg,
-				transparent 38%,
-				rgb(255 255 255 / 0.6) 50%,
-				transparent 62%
-			)
-			no-repeat;
-		background-size: 300% 100%;
-		border-radius: 50%;
-		opacity: 0;
-	}
-	.coin-live {
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		/* The coin fills this much of the 3D frame. */
-		width: calc(var(--coin) * 1.095);
-		height: calc(var(--coin) * 1.095);
-		margin: calc(var(--coin) * -0.5475) 0 0 calc(var(--coin) * -0.5475);
-		pointer-events: none;
-		opacity: 0;
-		transition: opacity 240ms var(--micro-out);
-	}
-	.coin-stage[data-live] .coin-live {
-		opacity: 1;
-	}
-	.coin-stage[data-live] .coin {
-		visibility: hidden;
-		transition: visibility 0s 240ms;
-	}
-	.coin-ring {
-		position: absolute;
-		bottom: 1.3rem;
-		left: 50%;
-		width: var(--coin);
-		height: var(--coin);
-		margin-left: calc(var(--coin) / -2);
-		pointer-events: none;
-		border-radius: 50%;
-		box-shadow:
-			0 0 0 3px var(--tint),
-			0 0 1.4rem color-mix(in oklab, var(--tint) 70%, transparent);
-		opacity: 0;
-	}
-
-	.coin-stage[data-state="idle"] .coin {
-		animation: flip-idle 4.5s linear infinite;
-	}
-	.coin-stage[data-state="idle"] .coin-lift {
-		animation: flip-float 3s ease-in-out infinite alternate;
-	}
-	@keyframes flip-idle {
-		from {
-			transform: rotateX(-9deg) rotateY(0deg);
-		}
-		to {
-			transform: rotateX(-9deg) rotateY(360deg);
-		}
-	}
-	@keyframes flip-float {
-		from {
-			transform: translateY(-0.2rem);
-		}
-		to {
-			transform: translateY(-0.8rem);
-		}
-	}
-
-	.coin-stage[data-state="toss"] .coin-lift {
-		animation: flip-lift 2000ms both;
-	}
-	.coin-stage[data-state="toss"] .coin {
-		animation: flip-spin 2000ms both;
-	}
-	.coin-stage[data-state="toss"] .coin-shadow {
-		animation: flip-shadow 2000ms both;
-	}
-	.coin-stage[data-state="landed"] .coin-ring {
-		animation: flip-ring 700ms var(--micro-out) both;
-	}
-	.coin-stage[data-state="landed"] .coin-face::after {
-		animation: flip-glint 1000ms var(--micro-out) both;
-	}
-	@keyframes flip-lift {
-		0% {
-			transform: translateY(0);
-			animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
-		}
-		42% {
-			transform: translateY(-4.8rem);
-			animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4);
-		}
-		80% {
-			transform: translateY(0);
-			animation-timing-function: ease-out;
-		}
-		88% {
-			transform: translateY(-0.6rem);
-			animation-timing-function: ease-in;
-		}
-		95% {
-			transform: translateY(0);
-		}
-		97.5% {
-			transform: translateY(-0.12rem);
-		}
-		100% {
-			transform: translateY(0);
-		}
-	}
-	/* Five full turns in the air, flat on the winning side as it lands, then a rock. */
-	@keyframes flip-spin {
-		0% {
-			transform: rotateX(-7deg) rotateY(0deg);
-			animation-timing-function: cubic-bezier(0.3, 0.2, 0.6, 1);
-		}
-		80% {
-			transform: rotateX(calc(var(--land) + 1793deg)) rotateY(var(--lean));
-		}
-		88% {
-			transform: rotateX(calc(var(--land) + 1805deg)) rotateY(var(--lean));
-		}
-		95% {
-			transform: rotateX(calc(var(--land) + 1788deg)) rotateY(var(--lean));
-		}
-		100% {
-			transform: rotateX(calc(var(--land) + 1793deg)) rotateY(var(--lean));
-		}
-	}
-	@keyframes flip-shadow {
-		0%,
-		80%,
-		100% {
-			opacity: 1;
-			transform: scale(1);
-		}
-		42% {
-			opacity: 0.45;
-			transform: scale(0.55);
-		}
-		88% {
-			opacity: 0.85;
-			transform: scale(0.9);
-		}
-	}
-	@keyframes flip-ring {
-		from {
-			opacity: 0.8;
-			transform: scale(0.8);
-		}
-		to {
-			opacity: 0;
-			transform: scale(1.7);
-		}
-	}
-	@keyframes flip-glint {
-		0% {
-			background-position: 100% 0;
-			opacity: 1;
-		}
-		80% {
-			opacity: 1;
-		}
-		100% {
-			background-position: 0% 0;
-			opacity: 0;
 		}
 	}
 
@@ -482,11 +177,6 @@
 	@media (prefers-reduced-motion: reduce) {
 		.arcade-row-in,
 		.arcade-pop-in,
-		.coin-stage .coin,
-		.coin-stage .coin-lift,
-		.coin-stage .coin-shadow,
-		.coin-stage .coin-ring,
-		.coin-stage .coin-face::after,
 		.versus-side,
 		.pot-strip .pot-tape,
 		.pot-winner,
@@ -497,20 +187,9 @@
 		.pot-slot {
 			transition: none;
 		}
-		.coin-stage .coin-live {
-			display: none;
-		}
-		.coin-stage .coin {
-			visibility: visible;
-		}
 	}
 	[data-quiet] .arcade-row-in,
 	[data-quiet] .arcade-pop-in,
-	[data-quiet] .coin-stage .coin,
-	[data-quiet] .coin-stage .coin-lift,
-	[data-quiet] .coin-stage .coin-shadow,
-	[data-quiet] .coin-stage .coin-ring,
-	[data-quiet] .coin-stage .coin-face::after,
 	[data-quiet] .versus-side,
 	[data-quiet] .pot-strip .pot-tape,
 	[data-quiet] .pot-winner,
@@ -520,11 +199,5 @@
 	[data-quiet] .pot-slice,
 	[data-quiet] .pot-slot {
 		transition: none;
-	}
-	[data-quiet] .coin-stage .coin-live {
-		display: none;
-	}
-	[data-quiet] .coin-stage .coin {
-		visibility: visible;
 	}
 }
