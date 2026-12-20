@@ -79,8 +79,7 @@ function Terms({
 					{deliveryLabel(offer.deliveryHours)}
 				</span>
 				: the goods reach {whose} inventory about{" "}
-				<time dateTime={arrival}>{moment(arrival)}</time>
-				.
+				<time dateTime={arrival}>{moment(arrival)}</time>.
 			</li>
 			<li>Until then you can cancel under My orders and get {charge} back.</li>
 			{recipient ? (
