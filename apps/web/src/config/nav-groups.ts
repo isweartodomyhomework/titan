@@ -431,7 +431,7 @@ export const navGroups: NavGroup[] = [
 					{
 						href: "/contracts?view=pool",
 						keywords: ["quests", "reported quests"],
-						title: "Quest pool",
+						title: "Drop pool",
 					},
 				],
 				href: "/contracts",

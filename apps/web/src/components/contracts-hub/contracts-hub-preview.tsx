@@ -84,7 +84,7 @@ export function ContractsHubPreview({
 		onReport: (id) => {
 			setHub((h) => report(h, id));
 			toast.success("Report sent", {
-				description: "Staff see it in the reported quests list.",
+				description: "Staff see it in the reported contracts list.",
 			});
 		},
 		pending,

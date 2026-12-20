@@ -170,7 +170,7 @@ function TwoZones({
 					<ZoneHeading
 						id="zone-quests"
 						note={`No time limit. ${held} of ${hub.quests.max} slots`}
-						title="Quests"
+						title="Drops"
 					/>
 					<div className="space-y-4">
 						<Cards
@@ -318,7 +318,7 @@ export function ContractsHubView({
 			<div className="space-y-8">
 				<SignInRequired
 					callbackURL="/contracts"
-					description="Your jobs, side contracts and quests are tracked while you play. Sign in to take contracts, see your progress and claim rewards here."
+					description="Your contracts are tracked while you play. Sign in to take contracts, see your progress and claim rewards here."
 					title="Sign in to see your contracts"
 				/>
 				{hub.contracts.length > 0 ? (
@@ -326,7 +326,7 @@ export function ContractsHubView({
 						<ZoneHeading
 							id="zone-board"
 							note="Take one here once you sign in, or on a Titan server"
-							title="On the job board today"
+							title="On the board today"
 						/>
 						<Cards
 							actions={actions}

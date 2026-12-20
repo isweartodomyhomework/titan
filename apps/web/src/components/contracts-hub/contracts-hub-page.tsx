@@ -213,7 +213,7 @@ export function ContractsHubPage({
 				(one) => api.post<HubResult>(`${HUB}/quests/${one}/report`, body),
 				() =>
 					toast.success("Report sent", {
-						description: "Staff see it in the reported quests list.",
+						description: "Staff see it in the reported contracts list.",
 					})
 			),
 		onTake: take,

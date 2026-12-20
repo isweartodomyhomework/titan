@@ -52,33 +52,34 @@ export function QuestPool({
 }) {
 	const words = searchWords(query);
 	const { count, shown } = searchQuests(quests, query);
-	const noneFound = words.length > 0 ? "No matching quests." : "No quests yet.";
+	const noneFound =
+		words.length > 0 ? "No matching contracts." : "No contracts yet.";
 
 	return (
 		<div className="space-y-4">
 			<div className="max-w-xl space-y-2">
 				<ListSearch
 					hidden={{ view: "pool" }}
-					label="Search quests"
-					placeholder="Search quests by description, e.g. medic or capture"
+					label="Search contracts"
+					placeholder="Search by description, e.g. medic or capture"
 				/>
 				<SearchSummary
 					clearHref={QUEST_POOL_HREF}
 					count={count}
-					noun={["quest", "quests"]}
+					noun={["contract", "contracts"]}
 					query={words.length > 0 ? query : ""}
 				/>
 			</div>
 			{words.length > 0 && count === 0 ? (
-				<NoMatches clearHref={QUEST_POOL_HREF} query={query} what="quests" />
+				<NoMatches clearHref={QUEST_POOL_HREF} query={query} what="contracts" />
 			) : (
 				<div className="grid gap-4 lg:grid-cols-2">
 					<div className="space-y-4">
 						<Section
 							description={
-								<Hint>These quests have been disabled from the game.</Hint>
+								<Hint>These contracts have been disabled from the game.</Hint>
 							}
-							title="Disabled quests"
+							title="Disabled contracts"
 						>
 							{shown.disabled.length === 0 ? (
 								<SectionEmpty>{noneFound}</SectionEmpty>
@@ -90,10 +91,10 @@ export function QuestPool({
 							description={
 								<Hint>
 									Reported by players, in game or on the contracts page, on a
-									quest they hold.
+									contract they hold.
 								</Hint>
 							}
-							title="Reported quests"
+							title="Reported contracts"
 						>
 							{words.length > 0 && shown.reported.length === 0 ? (
 								<SectionEmpty>{noneFound}</SectionEmpty>
@@ -104,9 +105,11 @@ export function QuestPool({
 					</div>
 					<Section
 						description={
-							<Hint>All the quests you might receive on your next drop.</Hint>
+							<Hint>
+								All the contracts you might receive on your next drop.
+							</Hint>
 						}
-						title="Quests gallery"
+						title="Drop gallery"
 					>
 						{shown.gallery.length === 0 ? (
 							<SectionEmpty>{noneFound}</SectionEmpty>

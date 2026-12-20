@@ -104,14 +104,14 @@ export function HubSummary({
 				label={late ? "Late, fee charged in" : "Runs out first"}
 				note={
 					soonest
-						? `${soonest.contract.name || "Quest"} (${kindLabel(soonest.contract)})`
+						? `${soonest.contract.name || "Contract"} (${kindLabel(soonest.contract)})`
 						: "Nothing is on a clock"
 				}
 				tone={late ? "text-destructive" : undefined}
 				value={soonest ? formatSpan(soonest.endsAt - nowMs) : "None"}
 			/>
 			<Cell
-				label="Jobs restock in"
+				label="Board restocks in"
 				note={
 					<>
 						<LocalTime date={restock} nowMs={nowMs} />, your time
@@ -120,10 +120,10 @@ export function HubSummary({
 				value={formatSpan(restock - nowMs)}
 			/>
 			<Cell
-				label="Next quest in"
+				label="Next drop in"
 				note={
 					quests >= hub.quests.max
-						? "Finish a quest to free a slot"
+						? "Finish a drop to free a slot"
 						: questSlots(quests, hub.quests.max)
 				}
 				value={questValue}

@@ -71,7 +71,7 @@ export function ReportQuestDialog({
 			<DialogContent className="sm:max-w-md">
 				<form className="grid gap-4" noValidate onSubmit={submit}>
 					<DialogHeader>
-						<DialogTitle>Report a problem with this quest</DialogTitle>
+						<DialogTitle>Report a problem with this contract</DialogTitle>
 						<DialogDescription>
 							{title}.{" "}
 							{contract.reports > 0
@@ -129,10 +129,10 @@ export function ReportQuestDialog({
 							className="font-medium text-brand-text underline-offset-4 hover:underline"
 							href="/contracts?view=pool"
 						>
-							reported quests list
+							reported contracts list
 						</Link>
-						. The quest stays yours and keeps its progress. In game you can swap
-						a quest for another one once every 6 hours.
+						. The contract stays yours and keeps its progress. In game you can
+						swap a drop contract for another one once every 6 hours.
 					</p>
 					<DialogFooter>
 						<Button

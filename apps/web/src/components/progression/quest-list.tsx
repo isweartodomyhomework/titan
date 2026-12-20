@@ -45,7 +45,7 @@ export function QuestRow({
 			</div>
 			{progress === undefined ? null : (
 				<Progress
-					aria-label="Quest progress"
+					aria-label="Contract progress"
 					className="[&_[data-slot=progress-track]]:h-1"
 					value={
 						quest.points > 0

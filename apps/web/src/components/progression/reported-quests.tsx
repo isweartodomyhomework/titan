@@ -165,7 +165,7 @@ export function ReportedQuests({
 	const [open, setOpen] = useState<ReportedQuest | null>(null);
 
 	if (quests.length === 0) {
-		return <SectionEmpty>No quests were reported.</SectionEmpty>;
+		return <SectionEmpty>No contracts were reported.</SectionEmpty>;
 	}
 	return (
 		<>
@@ -208,7 +208,7 @@ export function ReportedQuests({
 			<Dialog onOpenChange={(v) => !v && setOpen(null)} open={open !== null}>
 				<DialogContent className="sm:max-w-3xl">
 					<DialogHeader>
-						<DialogTitle>Quest Reports</DialogTitle>
+						<DialogTitle>Contract reports</DialogTitle>
 						<DialogDescription>{open?.description}</DialogDescription>
 					</DialogHeader>
 					{open ? <ReportsTable questId={open.id} /> : null}

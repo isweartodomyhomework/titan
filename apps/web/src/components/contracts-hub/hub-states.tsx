@@ -38,7 +38,7 @@ export function ZoneHeading({
 	);
 }
 
-/** The free quest slots as one dashed box, with the time of the next drop. */
+/** The free drop slots as one dashed box, with the time of the next drop. */
 export function QuestSlots({
 	free,
 	nextDropMs,
@@ -58,16 +58,16 @@ export function QuestSlots({
 			</p>
 			<p className="mt-1.5 text-muted-foreground text-xs">
 				{nextDropMs !== null && nextDropMs > nowMs
-					? `The next quest drops in ${formatSpan(nextDropMs - nowMs)}, while you are on a Titan server.`
-					: "A quest drops the next time you are on a Titan server."}
+					? `The next contract drops in ${formatSpan(nextDropMs - nowMs)}, while you are on a Titan server.`
+					: "A contract drops the next time you are on a Titan server."}
 			</p>
 		</div>
 	);
 }
 
 /**
- * The last tile of the board: when the job board restocks, and that a
- * restock is a roll per job, not a promise. It fills the odd cell of the
+ * The last tile of the board: when the board restocks, and that a
+ * restock is a roll per contract, not a promise. It fills the odd cell of the
  * grid, or runs across both columns under an even number of cards.
  */
 export function RestockTile({
@@ -80,11 +80,12 @@ export function RestockTile({
 	return (
 		<li className="flex flex-col justify-center rounded-2xl border border-border border-dashed px-4 py-5 text-center md:odd:col-span-2">
 			<p className="font-display font-extrabold text-lg uppercase leading-none">
-				Jobs restock in {formatSpan(restockMs - nowMs)}
+				Board restocks in {formatSpan(restockMs - nowMs)}
 			</p>
 			<p className="mx-auto mt-1.5 max-w-sm text-muted-foreground text-xs">
 				The board restocks on <LocalTime date={restockMs} nowMs={nowMs} />. Each
-				job has its own chance to return, so a restock can bring nothing new.
+				contract has its own chance to return, so a restock can bring nothing
+				new.
 			</p>
 		</li>
 	);
@@ -99,7 +100,7 @@ function hint(view: HubView, hub: ContractsHub): string {
 		return `Side contracts pop up while you play. Today: ${hub.side.today} of ${hub.side.perDay}.`;
 	}
 	if (same(view.status, ["ready"])) {
-		return "A contract shows up here when every task is done. Quests pay out on their own.";
+		return "A contract shows up here when every task is done. Drop contracts pay out on their own.";
 	}
 	if (
 		same(view.status, ["claimed", "ended"]) ||
@@ -108,7 +109,7 @@ function hint(view: HubView, hub: ContractsHub): string {
 		return "Claimed, dropped and timed-out contracts are listed here.";
 	}
 	if (same(view.track, ["tracked"])) {
-		return "Pin a contract or quest from its card and it shows up here.";
+		return "Pin a contract from its card and it shows up here.";
 	}
 	return "Try fewer filters, or another status.";
 }
@@ -157,9 +158,9 @@ export function HubEmpty({ hub, nowMs }: { hub: ContractsHub; nowMs: number }) {
 			<EmptyHeader>
 				<EmptyTitle>Nothing to track yet</EmptyTitle>
 				<EmptyDescription>
-					The job board restocks in {formatSpan(restock - nowMs)}. Your first
-					quest drops once you play on a Titan server, and side contracts pop up
-					during a round. Everything you get is tracked here on its own.
+					The board restocks in {formatSpan(restock - nowMs)}. Your first
+					contract drops once you play on a Titan server, and side contracts pop
+					up during a round. Everything you get is tracked here on its own.
 				</EmptyDescription>
 			</EmptyHeader>
 			<OpenSection href="/servers">

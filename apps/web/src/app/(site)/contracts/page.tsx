@@ -74,12 +74,12 @@ export async function generateMetadata({
 }: Props): Promise<Metadata> {
 	return isPool(await searchParams)
 		? {
-				description: "Every quest that can drop while you play on Titan.",
-				title: "Quest pool",
+				description: "Every contract that can drop while you play on Titan.",
+				title: "Drop pool",
 			}
 		: {
 				description:
-					"Your jobs, side contracts, class contracts and quests: time left, progress and rewards, claimed right here.",
+					"Your board, side, class and drop contracts: time left, progress and rewards, claimed right here.",
 				title: "Contracts",
 			};
 }
