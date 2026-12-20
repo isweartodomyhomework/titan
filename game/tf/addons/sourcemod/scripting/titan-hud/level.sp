@@ -2,7 +2,8 @@
 // Client_PostThink, first half). Setting `levelHud`: 0 off, 1 Level + XP bar,
 // 2 Level + XP, 3 XP bar, 4 XP, 5 Level; `levelHudAnimation`: 0 static,
 // 1 basic, 2 inverse, 3 matrix; `levelHudPercent` adds the percentage and
-// `levelHudTitle` off leaves out the rank title after the level.
+// `levelHudTitle` off leaves out the equipped title after the level (#320,
+// #945: only a title the player picked shows, never a rank by itself).
 // Titan+ players see it in their target HUD colour; after 30 min on the
 // server it flashes yellow ("ϟ" supercharge) and orange right after an XP gain.
 // The gain ("+N" after the XP, the total of titan-economy's XP message) is

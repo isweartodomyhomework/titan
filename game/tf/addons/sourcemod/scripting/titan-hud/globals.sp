@@ -150,35 +150,18 @@ void Hud_FormatAfk(int client, char[] out, int maxlen)
 }
 
 /**
- * Legacy Client_TargetHud_Ranks: o moderator, p developer (custom2), q mapper
- * (custom3), r Titan+ (custom4), s hero (custom5); root shows "Developer".
+ * The title after the level in the level HUD and the target HUD: the title the
+ * player equipped in the loadout's Title slot (snapshot `profile.title.name`,
+ * #945), or nothing when the slot is empty. No rank is added by itself any
+ * more (the legacy Developer / Hero / Mapper / Titan+ / "Titan" words).
  */
 void Hud_FormatRanks(int client, char[] out, int maxlen)
 {
 	out[0] = '\0';
-	if (CheckCommandAccess(client, "root_admin", ADMFLAG_ROOT, false))
+	if (!TitanAPI_GetString(client, "profile.title.name", out, maxlen))
 	{
-		strcopy(out, maxlen, "Developer");
+		out[0] = '\0';
 		return;
 	}
-	if (CheckCommandAccess(client, "custom5_admin", ADMFLAG_CUSTOM5, false))
-	{
-		Hud_AppendRank(out, maxlen, "Hero");
-	}
-	if (CheckCommandAccess(client, "custom2_admin", ADMFLAG_CUSTOM2, false))
-	{
-		Hud_AppendRank(out, maxlen, "Developer");
-	}
-	if (CheckCommandAccess(client, "custom3_admin", ADMFLAG_CUSTOM3, false))
-	{
-		Hud_AppendRank(out, maxlen, "Mapper");
-	}
-	if (CheckCommandAccess(client, "custom4_admin", ADMFLAG_CUSTOM4, false) || g_Cache[client].plus)
-	{
-		Hud_AppendRank(out, maxlen, "Titan+");
-	}
-	if (out[0] == '\0')
-	{
-		strcopy(out, maxlen, "Titan");
-	}
+	TitanAPI_SanitizeRemoteText(out, maxlen);
 }

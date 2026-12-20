@@ -1,6 +1,7 @@
 // titan-hud: snapshot cache. Values are read from titan-api only when the
 // player loads or a section they depend on changes (hot patches included):
-// - profile: score, level, plus.active, description (legacy g_sStatus);
+// - profile: score, level, plus.active, description (legacy g_sStatus) and
+//   title.name, the equipped title shown after the level (#945);
 // - season: the season level after the level (#914), live on every XP grant;
 // - settings: levelHud, levelHudAnimation, levelHudPercent, levelHudTitle,
 //   targetHud, targetHudSpawn, spectators;
@@ -53,7 +54,7 @@ void Cache_OnSection(int client, const char[] section)
 	}
 }
 
-/** Admin flags arrive after the snapshot (titan-admin): refresh the rank text. */
+/** Refresh the title text once the client is fully in (the snapshot may land first). */
 public void OnClientPostAdminCheck(int client)
 {
 	if (Hud_IsHuman(client))
@@ -85,6 +86,7 @@ void Cache_Profile(int client, bool trackGain)
 	g_Cache[client].score = score;
 	g_Cache[client].level = level < 1 ? 1 : level;
 	g_Cache[client].plus = plus;
+	Cache_Ranks(client);
 	int rebirths, spentXp, boostPct;
 	TitanLevel_ReadRebirth(client, rebirths, spentXp, boostPct);
 	g_Cache[client].rebirths = rebirths;
