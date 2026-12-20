@@ -9,11 +9,14 @@ import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { SearchIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { FiltersButton } from "@/components/site/filters-button";
 import { InlineSkeleton } from "@/components/site/load-more";
-
 import { useMe } from "@/hooks/use-me";
+import { countLabel } from "@/lib/format";
 
 import {
 	SORT_OPTIONS,
@@ -21,6 +24,12 @@ import {
 	WORKSHOP_TYPES,
 	type WorkshopFilters,
 } from "./types";
+
+/* The phone's filter sheet is a chunk of its own, loaded on first open. */
+const FilterSheet = dynamic(
+	() => import("@/components/site/filter-sheet").then((m) => m.FilterSheet),
+	{ ssr: false }
+);
 
 type ListKey = "types" | "statuses" | "scope" | "items" | "maps";
 
@@ -98,7 +107,10 @@ function CheckGroup({
 	);
 }
 
-/** Right sidebar of /workshop (legacy checkbox groups rewriting the query). */
+/**
+ * The checkbox groups of /workshop, each rewriting the query: the right
+ * sidebar from a computer up, the filter sheet on a phone or tablet.
+ */
 export function WorkshopSidebar({
 	filters,
 	query,
@@ -169,10 +181,26 @@ const LABELS: Record<string, string> = {
 	...Object.fromEntries(STATUS_OPTIONS.map((s) => [s.value, s.label])),
 };
 
-/** Search box, sort select and removable active-filter pills. */
-export function WorkshopToolbar({ query }: { query: string }) {
+/**
+ * Search box, sort select and removable active-filter pills. Below a
+ * computer's width the sidebar is hidden and a Filters button opens the
+ * same checkbox groups in a sheet from the bottom.
+ */
+export function WorkshopToolbar({
+	filters,
+	query,
+	total,
+}: {
+	filters: WorkshopFilters;
+	/** The page's current query string (without `?`). */
+	query: string;
+	/** Submissions that match the current query. */
+	total: number;
+}) {
 	const { list, params, pending, push, toggle } = useUrlState(query);
 	const [search, setSearch] = useState(params.get("search") ?? "");
+	const [sheetOpen, setSheetOpen] = useState(false);
+	const sheetMounted = useOpenedOnce(sheetOpen);
 	const active = LIST_KEYS.flatMap((key) =>
 		list(key).map((value) => ({ key, value }))
 	);
@@ -208,6 +236,11 @@ export function WorkshopToolbar({ query }: { query: string }) {
 						<SearchIcon />
 					</Button>
 				</form>
+				<FiltersButton
+					active={active.length}
+					className="flex-1 sm:flex-none lg:hidden"
+					onClick={() => setSheetOpen(true)}
+				/>
 				<OptionSelect
 					aria-label="Sort"
 					className="w-40"
@@ -235,6 +268,25 @@ export function WorkshopToolbar({ query }: { query: string }) {
 					))}
 					{pending ? <InlineSkeleton label="Updating results" /> : null}
 				</div>
+			) : null}
+			{sheetMounted ? (
+				<FilterSheet
+					canClear={active.length > 0}
+					onClear={() =>
+						push((p) => {
+							for (const key of LIST_KEYS) {
+								p.delete(key);
+							}
+						})
+					}
+					onOpenChange={setSheetOpen}
+					open={sheetOpen}
+					showLabel={`Show ${countLabel(total, "submission")}`}
+				>
+					<div className="pb-2">
+						<WorkshopSidebar filters={filters} query={query} />
+					</div>
+				</FilterSheet>
 			) : null}
 		</div>
 	);

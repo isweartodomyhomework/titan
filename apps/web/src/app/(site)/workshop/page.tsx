@@ -112,7 +112,11 @@ export default async function WorkshopPage({
 			/>
 			<div className="grid gap-8 lg:grid-cols-[1fr_220px]">
 				<div className="min-w-0 space-y-4">
-					<WorkshopToolbar query={queryString} />
+					<WorkshopToolbar
+						filters={filters}
+						query={queryString}
+						total={list.total}
+					/>
 					{list.items.length === 0 ? (
 						<Empty className="border">
 							<EmptyHeader>
@@ -207,7 +211,7 @@ export default async function WorkshopPage({
 						) : null}
 					</div>
 				</div>
-				<aside className="order-first lg:order-last">
+				<aside className="hidden lg:block">
 					<WorkshopSidebar filters={filters} query={queryString} />
 				</aside>
 			</div>

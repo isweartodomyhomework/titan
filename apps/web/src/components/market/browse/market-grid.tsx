@@ -7,11 +7,11 @@ import {
 	type UseQueryResult,
 	useQuery,
 } from "@tanstack/react-query";
-import { SlidersHorizontalIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ReactNode, useRef, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { FiltersButton } from "@/components/site/filters-button";
 import { scrollBehavior } from "@/lib/a11y";
 import { countLabel } from "@/lib/format";
 
@@ -100,10 +100,7 @@ export function MarketGrid({
 	return (
 		<section aria-label="Items for sale" className="scroll-mt-16" ref={top}>
 			<PhoneBar action={phoneAction}>
-				<Button onClick={() => setSheetOpen(true)} variant="outline">
-					<SlidersHorizontalIcon data-icon="inline-start" />
-					{active > 0 ? `Filters (${active})` : "Filters"}
-				</Button>
+				<FiltersButton active={active} onClick={() => setSheetOpen(true)} />
 				<div className="min-w-0 flex-1">
 					<SortSelect
 						onChange={(sort) => change({ sort })}
