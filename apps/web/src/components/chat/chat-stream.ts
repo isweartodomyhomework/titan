@@ -15,6 +15,34 @@ export type StreamStatus = "connecting" | "live" | "fallback";
 export const STREAM_FAILURES_BEFORE_FALLBACK = 3;
 /** While polling as a fallback, try the stream again this often. */
 export const STREAM_RETRY_AFTER_FALLBACK_MS = 60_000;
+/**
+ * No event, not even the 15 s `ping`, for this long: the connection died
+ * without closing (sleep, a network switch, a proxy that dropped it) and the
+ * browser will not notice by itself.
+ */
+export const STREAM_IDLE_MS = 45_000;
+/** How often the open stream checks that it still hears the server. */
+export const STREAM_CHECK_MS = 5000;
+/**
+ * A check that comes this much later than planned means the device slept
+ * (timers stop during sleep): the connection is not trusted any more.
+ */
+export const STREAM_WAKE_GAP_MS = 20_000;
+
+/**
+ * Whether an open stream must be replaced: nothing heard for too long, or
+ * the device slept between two checks (`lastCheck`, null when unknown).
+ */
+export function streamStale(
+	lastEvent: number,
+	lastCheck: number | null,
+	now: number
+): boolean {
+	if (now - lastEvent > STREAM_IDLE_MS) {
+		return true;
+	}
+	return lastCheck !== null && now - lastCheck > STREAM_WAKE_GAP_MS;
+}
 
 /** URL of the stream of `channel`, continuing from cursor `live` if known. */
 export function streamUrl(channel: string, live: string | null): string {

@@ -29,16 +29,23 @@ import {
 	unseenMaps,
 	unseenMessages,
 } from "./message-list";
+import { catchUpAfter, mergeLines } from "./unread";
 import { type ChatStreamHandlers, useChatStream } from "./use-chat-stream";
+import { useUnread } from "./use-unread";
 
 /** Poll interval while the tab is visible (only while the stream is down). */
 export const POLL_MS = 3000;
 /**
  * Poll interval while the tab is hidden: background tabs only need to notice
- * that something happened (for the "New messages" marker); returning to the
- * tab refetches immediately.
+ * that something happened (for the "New messages" divider); returning to
+ * the tab reads the gap immediately.
  */
 export const HIDDEN_POLL_MS = 60_000;
+/**
+ * Pages (of 50) one catch-up read follows. A gap longer than this is read
+ * on by the next catch-up (the next return to the tab or reconnect).
+ */
+export const CATCH_UP_MAX_PAGES = 20;
 
 export const pollInterval = (hidden: boolean): number =>
 	hidden ? HIDDEN_POLL_MS : POLL_MS;
@@ -48,9 +55,6 @@ interface Cursor {
 	before: string | null;
 	eventsAfter: string | null;
 }
-
-/** True when the user is not looking at the page. */
-const isAway = () => document.hidden || !document.hasFocus();
 
 /** A read that carries only join/leave lines. */
 const eventsOnly = (events: MessagesResponse["events"]): MessagesResponse => ({
@@ -63,10 +67,12 @@ const eventsOnly = (events: MessagesResponse["events"]): MessagesResponse => ({
 
 /**
  * State of one open channel: the initial load, the live stream (polling only
- * while the stream is down), history paging, the unread marker, who is
- * typing and who is playing.
+ * while the stream is down), the catch-up read after the page was away or
+ * the stream reconnected, history paging, the unread divider, who is typing
+ * and who is playing. `atBottom` tells whether the viewer has the newest
+ * line in view.
  */
-export function useChannelFeed(channelId: string) {
+export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 	const { data: me } = useMe();
 	const selfSteamId = me?.user.steamId ?? null;
 	const [entries, setEntries] = useState<Entry[]>([]);
@@ -76,6 +82,8 @@ export function useChannelFeed(channelId: string) {
 	const [ready, setReady] = useState(false);
 	const [players, setPlayers] = useState<ChatAuthor[]>([]);
 	const [typists, setTypists] = useState<Typist[]>([]);
+	const unread = useUnread(channelId, atBottom);
+	const { arrived, back, dismiss, leave, opened } = unread;
 
 	const seen = useRef(new Set<string>());
 	const cursor = useRef<Cursor>({
@@ -83,23 +91,9 @@ export function useChannelFeed(channelId: string) {
 		before: null,
 		eventsAfter: null,
 	});
-	const markerShown = useRef<boolean>(false);
-	/** Set when the user left the tab; the next new line may show the marker. */
-	const wasAway = useRef<boolean>(false);
-
-	useEffect(() => {
-		const leave = () => {
-			if (isAway()) {
-				wasAway.current = true;
-			}
-		};
-		document.addEventListener("visibilitychange", leave);
-		window.addEventListener("blur", leave);
-		return () => {
-			document.removeEventListener("visibilitychange", leave);
-			window.removeEventListener("blur", leave);
-		};
-	}, []);
+	const readyRef = useRef(false);
+	/** The catch-up read in flight: a second request joins it. */
+	const catching = useRef<Promise<void> | null>(null);
 
 	// Typing notices expire on their own.
 	useEffect(() => {
@@ -137,43 +131,38 @@ export function useChannelFeed(channelId: string) {
 			before: data.cursor.before,
 			eventsAfter: data.cursor.eventsAfter,
 		};
-		setEntries(
-			byTime([
-				...data.items.map(messageEntry),
-				...unseenMaps(data.maps, seen.current),
-			])
-		);
+		const first = byTime([
+			...data.items.map(messageEntry),
+			...unseenMaps(data.maps, seen.current),
+		]);
+		setEntries(first);
+		opened(first);
 		setEmotes(data.emotes);
 		setHasMore(data.hasMore);
 		setPlayers(data.players);
+		readyRef.current = true;
 		setReady(true);
-	}, [openData, ready]);
+	}, [openData, ready, opened]);
 
-	/** Append new lines, with the "New messages" marker if the user is away. */
+	/** Add new lines in time order (no line twice) and count the unread ones. */
 	const appendFresh = useCallback(
 		(fresh: Entry[], newEmotes: Record<string, string>) => {
-			const away = isAway() || wasAway.current;
-			if (!isAway()) {
-				wasAway.current = false;
-			}
 			if (fresh.length === 0) {
 				return;
 			}
-			const hasOthers = fresh.some((e) => e.kind === "msg" && !e.msg.mine);
-			if (away && hasOthers && !markerShown.current) {
-				markerShown.current = true;
-				fresh.unshift({ id: `marker:${Date.now()}`, kind: "marker" });
-			}
 			setEmotes((prev) => ({ ...prev, ...newEmotes }));
-			setEntries((prev) => [...prev, ...fresh]);
+			setEntries((prev) => mergeLines(prev, fresh));
+			arrived(fresh);
 		},
-		[]
+		[arrived]
 	);
 
 	/** Apply a poll or catch-up read: cursors, new lines, players. */
 	const applyRead = useCallback(
 		(data: MessagesResponse) => {
-			cursor.current.after = data.cursor.after ?? cursor.current.after;
+			if (data.cursor.after) {
+				cursor.current.after = laterId(cursor.current.after, data.cursor.after);
+			}
 			cursor.current.eventsAfter =
 				data.cursor.eventsAfter ?? cursor.current.eventsAfter;
 			const global = channelId === GLOBAL_CHANNEL;
@@ -190,15 +179,71 @@ export function useChannelFeed(channelId: string) {
 		[appendFresh, channelId]
 	);
 
-	const readNew = useCallback(
-		() =>
+	const read = useCallback(
+		(after: string | null) =>
 			api.get<MessagesResponse>("/api/chat/messages", {
-				after: cursor.current.after,
+				after,
 				channel: channelId,
 				eventsAfter: cursor.current.eventsAfter,
 			}),
 		[channelId]
 	);
+
+	/**
+	 * Read every line since the newest one seen, page after page, oldest
+	 * first; lines already shown are dropped by id. Runs when the page is
+	 * shown again, the network comes back and the stream reconnects.
+	 */
+	const catchUp = useCallback((): Promise<void> => {
+		if (!readyRef.current) {
+			return Promise.resolve();
+		}
+		if (catching.current) {
+			return catching.current;
+		}
+		const run = async () => {
+			let from = catchUpAfter(cursor.current.after);
+			for (let page = 0; page < CATCH_UP_MAX_PAGES; page += 1) {
+				// biome-ignore lint/performance/noAwaitInLoops: each page starts where the last ended
+				const data = await read(from);
+				applyRead(data);
+				const next = data.cursor.after;
+				if (!(data.hasMore && next) || next === from) {
+					return;
+				}
+				from = next;
+			}
+		};
+		const running = run()
+			// Offline or the API is away: the next return, reconnect or
+			// `online` event reads again.
+			.catch(() => undefined)
+			.finally(() => {
+				catching.current = null;
+			});
+		catching.current = running;
+		return running;
+	}, [applyRead, read]);
+
+	// Away and back: hidden or unfocused marks the user away; shown and
+	// focused again reads the gap (its lines count as unread).
+	useEffect(() => {
+		const onBack = () => back(catchUp);
+		const onVisibility = () => (document.hidden ? leave() : onBack());
+		const onOnline = () => {
+			catchUp().catch(() => undefined);
+		};
+		document.addEventListener("visibilitychange", onVisibility);
+		window.addEventListener("blur", leave);
+		window.addEventListener("focus", onBack);
+		window.addEventListener("online", onOnline);
+		return () => {
+			document.removeEventListener("visibilitychange", onVisibility);
+			window.removeEventListener("blur", leave);
+			window.removeEventListener("focus", onBack);
+			window.removeEventListener("online", onOnline);
+		};
+	}, [back, catchUp, leave]);
 
 	const handlers = useMemo<ChatStreamHandlers>(
 		() => ({
@@ -215,16 +260,14 @@ export function useChannelFeed(channelId: string) {
 				cursor.current.eventsAfter = item.at;
 				applyRead(eventsOnly([item]));
 			},
-			// The stream could not replay the gap: read it the way a poll does.
+			// Reconnected, or the stream could not replay the gap: read it.
 			onResync: () => {
-				readNew()
-					.then(applyRead)
-					.catch(() => undefined);
+				catchUp().catch(() => undefined);
 			},
 			onTyping: (data) =>
 				setTypists((list) => addTypist(list, data, Date.now(), selfSteamId)),
 		}),
-		[appendFresh, applyRead, readNew, selfSteamId]
+		[appendFresh, applyRead, catchUp, selfSteamId]
 	);
 
 	const status = useChatStream({
@@ -236,7 +279,7 @@ export function useChannelFeed(channelId: string) {
 
 	const { data: pollData } = useQuery({
 		enabled: ready && status === "fallback",
-		queryFn: readNew,
+		queryFn: () => read(cursor.current.after),
 		queryKey: ["chat", "poll", channelId],
 		// Also evaluated while a linked channel renders on the server.
 		refetchInterval: () =>
@@ -286,17 +329,23 @@ export function useChannelFeed(channelId: string) {
 		[channelId, loadingOlder]
 	);
 
-	/** Add the viewer's own message (from the POST response) once. */
+	/**
+	 * Add the viewer's own message (from the POST response) once. Writing
+	 * means the viewer is caught up: the divider goes.
+	 */
 	const appendOwn = useCallback(
 		(item: ChatMessage, newEmotes: Record<string, string>) => {
 			setEmotes((prev) => ({ ...prev, ...newEmotes }));
 			cursor.current.after = laterId(cursor.current.after, item.id);
 			if (!seen.current.has(item.id)) {
 				seen.current.add(item.id);
-				setEntries((prev) => [...prev, messageEntry(item)]);
+				const own = [messageEntry(item)];
+				setEntries((prev) => mergeLines(prev, own));
+				arrived(own);
 			}
+			dismiss();
 		},
-		[]
+		[arrived, dismiss]
 	);
 
 	const removeEntry = useCallback(
@@ -304,18 +353,8 @@ export function useChannelFeed(channelId: string) {
 		[]
 	);
 
-	/** The user read the new messages: drop the marker. */
-	const clearMarker = useCallback(() => {
-		if (!markerShown.current) {
-			return;
-		}
-		markerShown.current = false;
-		setEntries((prev) => prev.filter((e) => e.kind !== "marker"));
-	}, []);
-
 	return {
 		appendOwn,
-		clearMarker,
 		emotes,
 		entries,
 		hasMore,
@@ -327,5 +366,6 @@ export function useChannelFeed(channelId: string) {
 		removeEntry,
 		status,
 		typists,
+		unread,
 	};
 }

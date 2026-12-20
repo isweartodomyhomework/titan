@@ -6,8 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import {
 	afterFailure,
 	parseData,
+	STREAM_CHECK_MS,
 	STREAM_RETRY_AFTER_FALLBACK_MS,
 	type StreamStatus,
+	streamStale,
 	streamUrl,
 } from "./chat-stream";
 
@@ -20,7 +22,10 @@ export interface ChatStreamHandlers {
 	onMembers: (data: ChatStreamEvents["members"]) => void;
 	onMessage: (data: ChatStreamEvents["message"]) => void;
 	onPresence: (data: ChatStreamEvents["presence"]) => void;
-	/** The stream could not replay what was missed: catch up another way. */
+	/**
+	 * Read what the stream may not have delivered: after a reconnect, or when
+	 * the stream could not replay what was missed.
+	 */
 	onResync: () => void;
 	onTyping: (data: ChatStreamEvents["typing"]) => void;
 }
@@ -39,6 +44,12 @@ interface Options {
  * resumes from the last event it saw; after a few failed connects in a row
  * the status turns `fallback` (the caller polls instead) and the stream is
  * tried again a minute later.
+ *
+ * The browser does not notice a connection that died without closing (a
+ * laptop waking from sleep, a phone that changed networks): the stream is
+ * replaced when no event, not even the server's 15 s `ping`, came for a
+ * while, when the device slept, when the network comes back and when the
+ * page is shown again with a stream that is down or silent.
  */
 export function useChatStream({
 	channelId,
@@ -68,6 +79,11 @@ export function useChatStream({
 		let retry: ReturnType<typeof setTimeout> | undefined;
 		let failures = 0;
 		let stopped = false;
+		/** Connections that reached `ready`: the first needs no catch-up read. */
+		let readies = 0;
+		/** When the current connection last sent anything (or was opened). */
+		let lastEvent = Date.now();
+		let lastCheck: number | null = null;
 
 		const on = <K extends keyof ChatStreamEvents>(
 			es: EventSource,
@@ -75,6 +91,10 @@ export function useChatStream({
 			run: (data: ChatStreamEvents[K]) => void
 		) => {
 			es.addEventListener(name, (event) => {
+				if (es !== source) {
+					return;
+				}
+				lastEvent = Date.now();
 				const message = event as MessageEvent;
 				if (message.lastEventId) {
 					lastId.current = message.lastEventId;
@@ -91,6 +111,7 @@ export function useChatStream({
 				return;
 			}
 			setStatus("connecting");
+			lastEvent = Date.now();
 			const es = new EventSource(
 				streamUrl(channelId, lastId.current ?? liveRef.current),
 				{ withCredentials: true }
@@ -98,11 +119,15 @@ export function useChatStream({
 			source = es;
 			on(es, "ready", (data) => {
 				failures = 0;
+				readies += 1;
 				setStatus("live");
-				if (!data.resumed) {
+				// A reconnect replays from the last cursor; the read also covers
+				// a server that restarted or a cursor it no longer holds.
+				if (!data.resumed || readies > 1) {
 					handlersRef.current.onResync();
 				}
 			});
+			on(es, "ping", () => undefined);
 			on(es, "reset", () => handlersRef.current.onResync());
 			on(es, "message", (data) => handlersRef.current.onMessage(data));
 			on(es, "delete", (data) => handlersRef.current.onDelete(data));
@@ -111,6 +136,9 @@ export function useChatStream({
 			on(es, "members", (data) => handlersRef.current.onMembers(data));
 			on(es, "typing", (data) => handlersRef.current.onTyping(data));
 			es.addEventListener("error", () => {
+				if (es !== source) {
+					return;
+				}
 				failures += 1;
 				const next = afterFailure(failures);
 				setStatus(next.status);
@@ -130,10 +158,56 @@ export function useChatStream({
 			});
 		};
 
+		/** Drop the current connection (or a pending retry) and open a new one now. */
+		const reconnect = () => {
+			if (stopped) {
+				return;
+			}
+			clearTimeout(retry);
+			source?.close();
+			source = null;
+			failures = 0;
+			connect();
+		};
+
+		// Background tabs run timers late on purpose (and their events still
+		// arrive): judge the stream only while the page is shown.
+		const check = setInterval(() => {
+			const now = Date.now();
+			const stale = streamStale(lastEvent, lastCheck, now);
+			lastCheck = now;
+			if (!document.hidden && source && stale) {
+				reconnect();
+			}
+		}, STREAM_CHECK_MS);
+
+		/** The page is shown again: a stream that is down or silent is replaced. */
+		const back = () => {
+			if (document.hidden) {
+				return;
+			}
+			lastCheck = Date.now();
+			if (
+				!source ||
+				source.readyState === EventSource.CLOSED ||
+				streamStale(lastEvent, null, Date.now())
+			) {
+				reconnect();
+			}
+		};
+
+		document.addEventListener("visibilitychange", back);
+		window.addEventListener("focus", back);
+		// Back online: the old connection went with the network.
+		window.addEventListener("online", reconnect);
 		connect();
 		return () => {
 			stopped = true;
 			clearTimeout(retry);
+			clearInterval(check);
+			document.removeEventListener("visibilitychange", back);
+			window.removeEventListener("focus", back);
+			window.removeEventListener("online", reconnect);
 			source?.close();
 		};
 	}, [channelId, enabled]);

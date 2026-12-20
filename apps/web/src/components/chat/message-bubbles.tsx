@@ -203,11 +203,19 @@ export function PresenceLine({ ev }: { ev: ChatPresence }) {
 	);
 }
 
-/** Where the unread messages start: a thin centred label, no rule. */
+/**
+ * Where the unread messages start: a blue rule across the timeline with
+ * "New messages" in it. `data-unread-divider` lets the channel scroll to it.
+ */
 export function NewMessagesMarker() {
 	return (
-		<p className="mx-auto w-fit rounded-full bg-brand/15 px-3 py-0.5 font-semibold text-brand-text text-xs">
+		<div
+			className="flex items-center gap-2 font-semibold text-brand-text text-xs"
+			data-unread-divider=""
+		>
+			<span aria-hidden="true" className="h-px flex-1 bg-brand" />
 			New messages
-		</p>
+			<span aria-hidden="true" className="h-px flex-1 bg-brand" />
+		</div>
 	);
 }

@@ -10,7 +10,11 @@ import {
 	laterId,
 	liveTypists,
 	parseData,
+	STREAM_CHECK_MS,
 	STREAM_FAILURES_BEFORE_FALLBACK,
+	STREAM_IDLE_MS,
+	STREAM_WAKE_GAP_MS,
+	streamStale,
 	streamUrl,
 	typingLabel,
 } from "./chat-stream";
@@ -45,6 +49,25 @@ describe("stream url and data", () => {
 			fallback: true,
 			status: "fallback",
 		});
+	});
+});
+
+describe("dead connections", () => {
+	const now = 10_000_000;
+
+	test("pings keep a stream trusted", () => {
+		expect(streamStale(now - 15_000, now - STREAM_CHECK_MS, now)).toBe(false);
+		expect(streamStale(now - STREAM_IDLE_MS, null, now)).toBe(false);
+	});
+
+	test("silence past the idle limit means a dead stream", () => {
+		expect(streamStale(now - STREAM_IDLE_MS - 1, null, now)).toBe(true);
+	});
+
+	test("a late check means the device slept", () => {
+		expect(streamStale(now - 1000, now - STREAM_WAKE_GAP_MS - 1, now)).toBe(
+			true
+		);
 	});
 });
 

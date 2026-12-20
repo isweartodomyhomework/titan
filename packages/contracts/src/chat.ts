@@ -258,6 +258,8 @@ export const streamQuerySchema = z.object({
  * - `members`: everyone in the channel now (see
  *   {@link OpenChannelResponse.players}); sent when the stream opens and
  *   whenever it changes. It replaces the client's list.
+ * - `ping`: the heartbeat, every 15 s. A client that hears nothing, not even
+ *   a ping, for much longer holds a dead connection and opens a new one.
  */
 export interface ChatStreamEvents<D = string> {
 	delete: { id: string };
@@ -265,6 +267,7 @@ export interface ChatStreamEvents<D = string> {
 	map: { item: ChatMapChange<D> };
 	members: { players: ChatAuthor[] };
 	message: { emotes: Record<string, string>; item: ChatMessage<D> };
+	ping: Record<string, never>;
 	presence: { item: ChatPresence<D> };
 	ready: { live: string; resumed: boolean };
 	reset: { live: string };

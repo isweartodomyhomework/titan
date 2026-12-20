@@ -8,7 +8,14 @@ import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { ChevronDownIcon, HistoryIcon } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { QueryError } from "@/components/site/query-state";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
@@ -21,10 +28,57 @@ import { channelStub } from "./channel-identity";
 import { SAMPLE_ENTRIES } from "./chat-samples";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
+import { newMessagesLabel, withDivider } from "./unread";
 import { useChannelFeed } from "./use-channel-feed";
 
-/** Distance from the bottom (px) beyond which "Scroll to bottom" shows (legacy 600). */
-const FAR_FROM_BOTTOM = 600;
+/** Closer to the bottom than this (px), the list follows new messages. */
+const AT_BOTTOM = 40;
+/** Scrolled up further than this (px), "Jump to latest" shows. */
+const SCROLLED_UP = 200;
+/** Room left above the divider when the list scrolls to it (px). */
+const DIVIDER_GAP = 16;
+
+/**
+ * Where the list scrolls to put the "New messages" divider at the top, or
+ * null when there is no divider or the unread lines fit on screen anyway
+ * (scrolling to the bottom shows the divider too).
+ */
+function dividerTop(el: HTMLElement): number | null {
+	const divider = el.querySelector<HTMLElement>("[data-unread-divider]");
+	if (!divider) {
+		return null;
+	}
+	const top =
+		divider.getBoundingClientRect().top -
+		el.getBoundingClientRect().top +
+		el.scrollTop -
+		DIVIDER_GAP;
+	return top < el.scrollHeight - el.clientHeight ? Math.max(top, 0) : null;
+}
+
+/** The way down: blue with the count while unread messages wait below. */
+function JumpToLatest({
+	count,
+	onClick,
+}: {
+	count: number;
+	onClick: () => void;
+}) {
+	return (
+		<Button
+			className={cn(
+				"absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full shadow-md",
+				count > 0 ? "bg-brand text-brand-foreground hover:bg-brand/85" : null
+			)}
+			onClick={onClick}
+			size="sm"
+			variant="secondary"
+		>
+			<ChevronDownIcon />
+			{count > 0 ? newMessagesLabel(count) : "Jump to latest"}
+		</Button>
+	);
+}
 
 /**
  * One open chat channel: header, history, live updates and the composer.
@@ -46,20 +100,28 @@ export function ChannelView({
 }) {
 	const { data: me } = useMe();
 	const canModerate = hasRole(me?.user.role, "mod");
-	const feed = useChannelFeed(channelId);
-	const { entries, open, ready } = feed;
-	const size = variant === "mini" ? "compact" : "default";
-	const [farFromBottom, setFarFromBottom] = useState(false);
-
 	const scroller = useRef<HTMLDivElement>(null);
 	const content = useRef<HTMLDivElement>(null);
 	const stickToBottom = useRef<boolean>(true);
 	const prependAnchor = useRef<number | null>(null);
+	const atBottom = useCallback(() => stickToBottom.current, []);
 
-	// Keep pinned to the bottom when already there; keep position when prepending.
+	const feed = useChannelFeed(channelId, atBottom);
+	const { entries, open, ready } = feed;
+	const { anchor, count, markSeen, returning, showDivider } = feed.unread;
+	const size = variant === "mini" ? "compact" : "default";
+	const [offBottom, setOffBottom] = useState(false);
+	const [scrolledUp, setScrolledUp] = useState(false);
+	const lines = useMemo(() => withDivider(entries, anchor), [entries, anchor]);
+
+	// Keep pinned to the bottom when already there; keep position when
+	// prepending. Unread lines that came in while the page was hidden (or
+	// were new when the channel opened) and do not fit below the divider:
+	// show the divider at the top instead, so reading starts there.
+	// `returning`: the catch-up read after coming back is in.
 	useLayoutEffect(() => {
 		const el = scroller.current;
-		if (!el || entries.length === 0) {
+		if (!el || returning || lines.length === 0) {
 			return;
 		}
 		if (prependAnchor.current !== null) {
@@ -67,10 +129,24 @@ export function ChannelView({
 			prependAnchor.current = null;
 			return;
 		}
-		if (stickToBottom.current) {
-			el.scrollTop = el.scrollHeight;
+		if (!stickToBottom.current) {
+			return;
 		}
-	}, [entries]);
+		const top = showDivider.current ? dividerTop(el) : null;
+		if (top !== null) {
+			showDivider.current = false;
+			stickToBottom.current = false;
+			el.scrollTop = top;
+			// No scroll event when the list was already there.
+			setOffBottom(true);
+			setScrolledUp(
+				el.scrollHeight - el.scrollTop - el.clientHeight > SCROLLED_UP
+			);
+			return;
+		}
+		el.scrollTop = el.scrollHeight;
+		markSeen();
+	}, [lines, markSeen, returning, showDivider]);
 
 	// Avatars, emotes and the window itself change size after the messages
 	// land: stay on the newest message while the reader is at the bottom.
@@ -96,11 +172,12 @@ export function ChannelView({
 			return;
 		}
 		const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-		stickToBottom.current = distance < 40;
-		setFarFromBottom(distance > FAR_FROM_BOTTOM);
-		if (distance < 4) {
-			// Read the new messages: drop the marker after a short delay.
-			setTimeout(feed.clearMarker, 2000);
+		stickToBottom.current = distance < AT_BOTTOM;
+		setOffBottom(distance >= AT_BOTTOM);
+		setScrolledUp(distance > SCROLLED_UP);
+		if (stickToBottom.current) {
+			// Read down to the newest line: the divider stays where it is.
+			markSeen();
 		}
 	};
 
@@ -108,6 +185,9 @@ export function ChannelView({
 		const el = scroller.current;
 		el?.scrollTo({ behavior: scrollBehavior(), top: el.scrollHeight });
 	};
+
+	// Unread messages below the view, or scrolled well up: offer the way down.
+	const showJump = scrolledUp || (offBottom && count > 0);
 
 	const loadOlder = () =>
 		feed.loadOlder(() => {
@@ -121,9 +201,13 @@ export function ChannelView({
 		onSuccess: (_data, id) => feed.removeEntry(id),
 	});
 
+<<<<<<< mine
+	const players = open.data?.players ?? [];
+=======
 	const hasMarker = entries.some((e) => e.kind === "marker");
 	// The live list (stream and polls keep it current), not the first load's.
 	const { players } = feed;
+>>>>>>> main
 	// The list's live numbers, with the name and map from the open call
 	// until the list has this channel (a `?channel=` link).
 	const base = channel ?? channelStub(channelId);
@@ -185,7 +269,7 @@ export function ChannelView({
 							</p>
 						) : null}
 						<SkeletonOf
-							data={open.isPending ? null : entries}
+							data={open.isPending ? null : lines}
 							label="Loading messages"
 							sample={SAMPLE_ENTRIES}
 						>
@@ -202,16 +286,8 @@ export function ChannelView({
 						</SkeletonOf>
 					</div>
 				</div>
-				{farFromBottom ? (
-					<Button
-						className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full shadow-md"
-						onClick={scrollToBottom}
-						size="sm"
-						variant="secondary"
-					>
-						<ChevronDownIcon />
-						{hasMarker ? "New messages" : "Scroll to bottom"}
-					</Button>
+				{showJump ? (
+					<JumpToLatest count={count} onClick={scrollToBottom} />
 				) : null}
 			</div>
 

@@ -51,6 +51,13 @@ function save(next: Reads): void {
 export const readMark = (state: Reads, channelId: string): string =>
 	state.reads[channelId] ?? state.since;
 
+/**
+ * The read mark of `channelId` in this browser: an opened channel puts its
+ * "New messages" divider above the first message from someone else after it.
+ */
+export const channelReadMark = (channelId: string): string =>
+	readMark(load(), channelId);
+
 /** True when `channel` has a message from someone else newer than its mark. */
 export function isUnread(state: Reads, channel: ChatChannel): boolean {
 	const { last } = channel;

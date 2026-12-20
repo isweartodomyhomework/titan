@@ -41,9 +41,12 @@ export const CHAT_STREAMS_PER_USER = 5;
 /** Open streams of this process, all users. */
 export const CHAT_STREAMS_MAX = 2000;
 /**
- * A comment line this often keeps every hop open: Bun closes idle sockets
+ * A `ping` event this often keeps every hop open: Bun closes idle sockets
  * after 120 s, nginx after 120 s, Next's `/api` rewrite after 30 s and
- * Cloudflare after 100 s.
+ * Cloudflare after 100 s. It is an event, not a comment line, because a
+ * browser's EventSource never shows comments: the website counts pings to
+ * notice a connection that died without closing (a laptop waking from sleep,
+ * a phone switching networks) and reconnects.
  */
 export const CHAT_STREAM_HEARTBEAT_MS = 15_000;
 /**
@@ -209,7 +212,7 @@ async function runStream(
 		// The cursor of NOW: every earlier event is already queued before this
 		// line, so a client that reconnects from it has missed nothing.
 		const id = hub.cursor();
-		enqueue(() => stream.write(`id: ${id}\n: hb\n\n`));
+		enqueue(() => stream.writeSSE({ data: "{}", event: "ping", id }));
 	}, CHAT_STREAM_HEARTBEAT_MS);
 	const members = sendMembers(stream, viewer.channel, enqueue);
 	const maxAge = setTimeout(finish, CHAT_STREAM_MAX_AGE_MS);
