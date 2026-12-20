@@ -164,7 +164,7 @@ void Actions_Abandon(int client, const char[] runId)
 		return;
 	}
 	// The fee is charged server-side: wait for it, one request at a time (#41).
-	Titan_ShowLoading(client, "Abandoning Job");
+	Titan_ShowLoading(client, "Cancelling Contract");
 	if (Contracts_ActionBusy(client))
 	{
 		return;

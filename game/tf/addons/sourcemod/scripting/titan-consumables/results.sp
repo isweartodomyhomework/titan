@@ -360,7 +360,7 @@ static void Results_ShowFailure(int client, TitanEventStatus status, const char[
 	}
 	else if (StrEqual(code, "CONTRACT_PLAYER_JOB"))
 	{
-		Titan_PrintPlain(client, "\x07FF4040Player-made jobs cannot be boosted. The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040Player-made contracts cannot be boosted. The item was not consumed.");
 	}
 	else if (StrEqual(code, "CONTRACT_BOOST_ACTIVE"))
 	{
