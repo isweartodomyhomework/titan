@@ -309,7 +309,8 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 			Titan_SwitchToSlot(client, TFWeaponSlot_Melee);
 			Looting_CameraOn(client);
 			Looting_Begin(client, kind);
-			CreateTimer(0.1, Timer_Looting, GetClientUserId(client), TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+			// Timer_Looting runs only while it is the player's g_hLootTimer (#1098).
+			g_hLootTimer[client] = CreateTimer(0.1, Timer_Looting, GetClientUserId(client), TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 		}
 	}
 	else if (!(buttons & IN_RELOAD) && (last & IN_RELOAD) && g_iLootKind[client] != LOOT_NONE)
