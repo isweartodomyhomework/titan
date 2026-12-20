@@ -214,11 +214,17 @@ function useSingleBuy(onDone: () => void) {
 			return;
 		}
 		sending.current = true;
-		buy.mutate(input, {
-			onSettled: () => {
+		// Free the guard on the request's own promise, not a per-call
+		// `onSettled`: a successful order closes the dialog, and that resets
+		// the mutation, which drops per-call callbacks. The guard then stayed
+		// set, so a second order did nothing until the page reloaded (#1108).
+		// Errors are toasted by useBuyOffer.
+		buy
+			.mutateAsync(input)
+			.catch(() => undefined)
+			.finally(() => {
 				sending.current = false;
-			},
-		});
+			});
 	};
 	return { buy, pay };
 }
