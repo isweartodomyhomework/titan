@@ -99,7 +99,7 @@ export function SantaRailCard({
 				)}
 			>
 				<div
-					className={cn("min-w-0 flex-1 space-y-2", compact ? "pb-3" : "pb-4")}
+					className={cn("min-w-0 flex-1 space-y-2", compact ? "pb-9" : "pb-10")}
 				>
 					<p className="sd-desk-soft font-bold text-[11px] uppercase tracking-[0.18em]">
 						December {state.event.year}
