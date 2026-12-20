@@ -317,6 +317,21 @@ Payload:
             }
           ]
         },
+        "bunnyHop": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "challengeNotifications": {
           "anyOf": [
             {
@@ -1318,6 +1333,9 @@ Hot paths: none
     "botChat": {
       "type": "boolean"
     },
+    "bunnyHop": {
+      "type": "boolean"
+    },
     "challengeNotifications": {
       "type": "boolean"
     },
@@ -1506,6 +1524,7 @@ Hot paths: none
   "required": [
     "autoConvert",
     "botChat",
+    "bunnyHop",
     "challengeNotifications",
     "chatBubbles",
     "chatPrefix",

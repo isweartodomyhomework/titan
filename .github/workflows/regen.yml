@@ -1,7 +1,8 @@
 name: Regenerate
 
 # Manual helper (#966): rewrites the generated files CI compares against
-# (apps/fumadocs/openapi.json, the game references from docs:gen) and
+# (apps/fumadocs/openapi.json, the game references from docs:gen, the game
+# API docs from game:gen-docs) and
 # applies Biome's safe fixes, then uploads
 # the change as `regen.patch`. It never pushes: download the patch, read it,
 # commit it. GitHub-hosted, read-only token, no secrets.
@@ -57,6 +58,9 @@ jobs:
       - name: Game references (commands.mdx, staff commands, convars)
         if: ${{ !cancelled() }}
         run: bun run docs:gen
+      - name: Game API docs (docs/game/API.md, docs/game/api)
+        if: ${{ !cancelled() }}
+        run: bun run game:gen-docs
       - name: Biome safe fixes
         if: ${{ !cancelled() }}
         run: bun x ultracite fix || true
