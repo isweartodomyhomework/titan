@@ -91,7 +91,7 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 		before: null,
 		eventsAfter: null,
 	});
-	const readyRef = useRef(false);
+	const readyRef = useRef<boolean>(false);
 	/** The catch-up read in flight: a second request joins it. */
 	const catching = useRef<Promise<void> | null>(null);
 

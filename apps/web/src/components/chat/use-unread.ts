@@ -35,17 +35,17 @@ export function useUnread(channelId: string, atBottom: () => boolean) {
 	const [returning, setReturning] = useState(false);
 	const anchorRef = useRef<UnreadAnchor | null>(null);
 	/** The divider's batch was read: the next unread batch moves it. */
-	const caughtUp = useRef(true);
+	const caughtUp = useRef<boolean>(true);
 	/** Left the page; cleared once the return's catch-up read is in. */
-	const away = useRef(false);
+	const away = useRef<boolean>(false);
 	/** The page was hidden (not just unfocused) since the user left. */
-	const wasHidden = useRef(false);
+	const wasHidden = useRef<boolean>(false);
 	/**
 	 * Bring the divider into view instead of following the newest line: set
 	 * for what came in while the page was hidden and on opening the channel.
 	 * The view clears it once it scrolled there.
 	 */
-	const showDivider = useRef(false);
+	const showDivider = useRef<boolean>(false);
 	const newest = useRef<string | null>(null);
 	const atBottomRef = useRef(atBottom);
 	atBottomRef.current = atBottom;
