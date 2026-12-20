@@ -5,6 +5,9 @@
 //     hides the player's own model), and a custom model (an !mm skin, an MvM robot) was lost when the dance ended;
 //   - the taunt goes through gamedata tf2.titan, without TF2Items (dance/look.sp); weapons, hats and the canteen are
 //     hidden by entity reference and shown again with their own render settings.
+//   - the dancer can walk while the dance plays (#1109): the Kazotsky Kick is a moving taunt (taunt move speed 50,
+//     turn speed 50 in items_game), and the game's switch for moving during a taunt is kept on for the whole dance;
+//     attack or secondary attack ends the dance.
 // Built by setup.sh when TITAN_HUB_PLUGINS names smugdance; setup-addons.sh installs the model, materials and music
 // (game/server/dances.sha256), the same files as the Titan Core pack and the FastDL.
 //
@@ -144,6 +147,25 @@ public void TF2_OnConditionRemoved(int client, TFCond condition)
 	{
 		Smug_Stop(client);
 	}
+}
+
+// Every tick of a dance: walking stays allowed (W/S walk, A/D turn), and an attack ends the dance.
+public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
+{
+	if (!g_bDancing[client] || !IsPlayerAlive(client))
+	{
+		return Plugin_Continue;
+	}
+	if (buttons & (IN_ATTACK | IN_ATTACK2))
+	{
+		TF2_RemoveCondition(client, TFCond_Taunting);
+		return Plugin_Continue;
+	}
+	if (!GetEntProp(client, Prop_Send, "m_bAllowMoveDuringTaunt"))
+	{
+		SetEntProp(client, Prop_Send, "m_bAllowMoveDuringTaunt", 1);
+	}
+	return Plugin_Continue;
 }
 
 public void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast)
