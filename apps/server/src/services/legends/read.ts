@@ -53,13 +53,13 @@ import { isFlagEnabled } from "../core/flags";
 import { loadProfileCards } from "../core/user-cards";
 import { legendVoteCounts } from "./fight";
 import { pendingLegendDeltas } from "./fold";
+import { gameTarget } from "./game-target";
 import {
 	gameLegendHeals,
 	legendEscortOf,
 	legendHealsOf,
 	legendSabotageOf,
 } from "./heal";
-import { gameTarget } from "./game-target";
 import { type HuntDoc, latestHunt } from "./roster";
 
 type Id = mongoose.Types.ObjectId;
