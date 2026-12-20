@@ -32,13 +32,13 @@ bool Legends_OriginReportsLoot(int origin)
  * keeps its origin (g_iBossOrigin), set at every promote and reset when it
  * leaves, so the plugin no longer needs a mark; the rule stays for the tests.
  */
-int Legends_MarkUserId(int userid, int origin)
+stock int Legends_MarkUserId(int userid, int origin)
 {
 	return origin == LEGENDS_ORIGIN_POOL ? 0 : userid;
 }
 
 /** Where the legend with `bossUserId` came from, given the mark (0 = no legend, no mark). */
-int Legends_MarkedOrigin(int bossUserId, int markUserId, int markOrigin)
+stock int Legends_MarkedOrigin(int bossUserId, int markUserId, int markOrigin)
 {
 	if (bossUserId != 0 && markUserId != 0 && markUserId == bossUserId)
 	{

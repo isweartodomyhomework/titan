@@ -82,7 +82,7 @@ void Neutral_Init()
 }
 
 /** `userid` is the bot of a neutral legend (coming or out). */
-bool Neutral_IsLegendBot(int userid)
+stock bool Neutral_IsLegendBot(int userid)
 {
 	return userid != 0 && Neutral_FindReq(userid) != -1;
 }
