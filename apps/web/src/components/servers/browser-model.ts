@@ -202,7 +202,9 @@ export function readPing(
 		const misses =
 			r.status === "failed"
 				? (r.fails ?? PING_MISSES_BEFORE_DOWN)
-				: (r.fails ?? 0);
+				: r.status === "measuring"
+					? (r.fails ?? 0)
+					: 0;
 		return {
 			state: misses >= PING_MISSES_BEFORE_DOWN ? "failed" : "measuring",
 			...via,
