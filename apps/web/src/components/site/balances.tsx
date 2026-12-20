@@ -7,7 +7,7 @@ import {
 } from "@hype/ui/components/popover";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
-import { type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import {
 	SpinningCreditsIcon,
 	SpinningGemsIcon,
@@ -161,25 +161,31 @@ export function BalanceTiles({
 		>
 			{ITEMS.map((item) => {
 				const full = `${item.label}: ${item.full(balances[item.key])}`;
+				const amount = item.format(balances[item.key]);
 				return (
+					// A tile is a size container (#1111): in the 18rem account menu
+					// the art sits above the name, so "Lucky coins" shows whole, and
+					// a long amount ("$9,999.99", nine characters) steps down from
+					// 14 px just enough to fit the tile's width.
 					<li
-						className="flex min-w-0 flex-col gap-1 rounded-lg bg-background/70 px-2 py-1.5 dark:bg-background/45"
+						className="@container flex min-w-0 flex-col gap-1 rounded-lg bg-background/70 px-2 py-1.5 dark:bg-background/45"
 						key={item.key}
 						title={full}
 					>
 						<span
 							aria-hidden="true"
-							className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground leading-4"
+							className="flex min-w-0 @[5.5rem]:flex-row flex-col items-start @[5.5rem]:items-center @[5.5rem]:gap-1.5 gap-1 text-[11px] text-muted-foreground leading-4"
 						>
 							<item.icon aria-hidden="true" className="size-4 shrink-0" />
-							<span className="truncate">{item.label}</span>
+							<span className="max-w-full truncate">{item.label}</span>
 						</span>
 						<span className="sr-only">{full}</span>
 						<span
 							aria-hidden="true"
-							className="whitespace-nowrap font-mono font-semibold text-foreground text-sm tabular-nums leading-5"
+							className="whitespace-nowrap font-mono font-semibold text-[length:min(0.875rem,calc(100cqi/(var(--chars)*0.58)))] text-foreground tabular-nums leading-5"
+							style={{ "--chars": amount.length } as CSSProperties}
 						>
-							{item.format(balances[item.key])}
+							{amount}
 						</span>
 					</li>
 				);

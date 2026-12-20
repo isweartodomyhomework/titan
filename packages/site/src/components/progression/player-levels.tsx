@@ -106,9 +106,13 @@ export function PlayerLevelChips({
 			{levels.map((l) => {
 				const rank = chipRank(l);
 				return (
+					// One line while it fits; in a narrow box (the account menu, a
+					// hover card) the chip wraps between its parts, never inside one,
+					// so a long career row ("Mercenary III", rebirth, Lv, lifetime)
+					// takes a second line instead of running past the edge (#1111).
 					<li
 						className={cn(
-							"inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pr-2.5 pl-1.5 text-xs leading-none",
+							"inline-flex min-h-6 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl py-1 pr-2.5 pl-1.5 text-xs leading-4",
 							onMuted ? "bg-background/70 dark:bg-background/45" : "bg-muted"
 						)}
 						key={l.kind}
@@ -121,21 +125,23 @@ export function PlayerLevelChips({
 							showNumber={false}
 							size={16}
 						/>
-						<span className="text-muted-foreground">{chipName(l)}</span>
+						<span className="whitespace-nowrap text-muted-foreground">
+							{chipName(l)}
+						</span>
 						{rank ? (
-							<span className="font-medium text-foreground tabular-nums">
+							<span className="whitespace-nowrap font-medium text-foreground tabular-nums">
 								{rank}
 							</span>
 						) : null}
 						<RebirthMark count={l.rebirths} />
-						<span className="text-foreground tabular-nums">
+						<span className="whitespace-nowrap text-foreground tabular-nums">
 							<span className="text-muted-foreground">Lv </span>
 							<span className="font-semibold">
 								<LevelNum value={chipLevel(l)} />
 							</span>
 						</span>
 						{l.lifetime ? (
-							<span className="text-muted-foreground tabular-nums">
+							<span className="whitespace-nowrap text-muted-foreground tabular-nums">
 								<LevelNum value={l.lifetime} /> lifetime
 							</span>
 						) : null}

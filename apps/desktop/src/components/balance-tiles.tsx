@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import type { CSSProperties } from "react";
 
 import {
 	formatCredits,
@@ -48,14 +49,16 @@ export function BalanceTiles({
 				const full = `${item.label}: ${item.full(amount)}`;
 				const art = currencyArt(item.key);
 				return (
+					// As on the website (#1111): a narrow tile puts the art above the
+					// name, so "Lucky coins" shows whole, and sizes the amount to fit.
 					<div
-						className="flex min-w-0 flex-col gap-1 rounded-lg bg-background/70 px-2 py-1.5 dark:bg-background/45"
+						className="@container flex min-w-0 flex-col gap-1 rounded-lg bg-background/70 px-2 py-1.5 dark:bg-background/45"
 						key={item.key}
 						title={full}
 					>
 						<span
 							aria-hidden="true"
-							className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground leading-4"
+							className="flex min-w-0 @[5.5rem]:flex-row flex-col items-start @[5.5rem]:items-center @[5.5rem]:gap-1.5 gap-1 text-[11px] text-muted-foreground leading-4"
 						>
 							{art ? (
 								// biome-ignore lint/performance/noImgElement: a Vite app, no next/image; the bundled coin art
@@ -67,12 +70,13 @@ export function BalanceTiles({
 									width={16}
 								/>
 							) : null}
-							<span className="truncate">{item.label}</span>
+							<span className="max-w-full truncate">{item.label}</span>
 						</span>
 						<span className="sr-only">{full}</span>
 						<span
 							aria-hidden="true"
-							className="truncate font-semibold text-sm tabular-nums leading-5"
+							className="whitespace-nowrap font-semibold text-[length:min(0.875rem,calc(100cqi/(var(--chars)*0.58)))] tabular-nums leading-5"
+							style={{ "--chars": item.format(amount).length } as CSSProperties}
 						>
 							{item.format(amount)}
 						</span>
