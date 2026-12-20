@@ -48,23 +48,26 @@ export const COIN = {
 /** Height of the face above the coin's middle. */
 export const FACE_Y = COIN.half - COIN.faceDrop;
 
-const SEGMENTS = COIN.reeds * 4;
 /** Folds sharper than this stay crisp; softer ones are rounded. */
 const CREASE = 0.7;
 
-/** The solid body, upright (faces towards +Y and -Y). */
-export function bodyGeometry() {
-	const h = COIN.half;
-	const channel = h - COIN.channelDrop;
+/**
+ * The solid body, upright (faces towards +Y and -Y). `shape` is COIN, or
+ * COIN with other radii (a wider face, a narrower channel).
+ */
+export function bodyGeometry(shape = COIN) {
+	const h = shape.half;
+	const face = h - shape.faceDrop;
+	const channel = h - shape.channelDrop;
 	// Half profile from the face edge over the bead, the channel and the rim
 	// down the edge to the middle; the other half mirrors it.
 	const top = [
-		[COIN.faceR, FACE_Y],
-		[COIN.faceR + 0.008, FACE_Y + 0.011],
-		[COIN.beadR - 0.01, FACE_Y + 0.011],
-		[COIN.beadR, channel],
-		[COIN.rimR - 0.012, channel],
-		[COIN.rimR, h],
+		[shape.faceR, face],
+		[shape.faceR + 0.008, face + 0.011],
+		[shape.beadR - 0.01, face + 0.011],
+		[shape.beadR, channel],
+		[shape.rimR - 0.012, channel],
+		[shape.rimR, h],
 		[0.95, h],
 		[0.975, h - 0.007],
 		[0.992, h - 0.022],
@@ -80,7 +83,7 @@ export function bodyGeometry() {
 			.reverse()
 			.map(([r, y]) => new Vector2(r, y)),
 	];
-	const geo = new LatheGeometry(profile, SEGMENTS);
+	const geo = new LatheGeometry(profile, shape.reeds * 4);
 	// Reeding: ridges cut into the edge band, between the two rim lips.
 	const pos = geo.getAttribute("position");
 	const v = new Vector3();
@@ -89,8 +92,8 @@ export function bodyGeometry() {
 		const r = Math.hypot(v.x, v.z);
 		if (r > 0.999 && Math.abs(v.y) < h - 0.06) {
 			const phi = Math.atan2(v.x, v.z);
-			const groove = 0.5 - 0.5 * Math.cos(phi * COIN.reeds);
-			const k = (r - COIN.reedDepth * groove ** 2) / r;
+			const groove = 0.5 - 0.5 * Math.cos(phi * shape.reeds);
+			const k = (r - shape.reedDepth * groove ** 2) / r;
 			pos.setXYZ(i, v.x * k, v.y, v.z * k);
 		}
 	}
@@ -99,8 +102,8 @@ export function bodyGeometry() {
 	for (let i = 0; i < pos.count; i += 1) {
 		v.fromBufferAttribute(pos, i);
 		const r = Math.hypot(v.x, v.z);
-		if (r > COIN.beadR - 0.001 && r < COIN.rimR - 0.011) {
-			tone.fill(COIN.channelTone, i * 3, i * 3 + 3);
+		if (r > shape.beadR - 0.001 && r < shape.rimR - 0.011) {
+			tone.fill(shape.channelTone, i * 3, i * 3 + 3);
 		}
 	}
 	geo.setAttribute("color", new Float32BufferAttribute(tone, 3));

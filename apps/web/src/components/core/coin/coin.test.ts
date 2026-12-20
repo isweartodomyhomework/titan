@@ -77,6 +77,18 @@ describe("3D coin", () => {
 		expect(webpSize(`${kind}-96.webp`)).toEqual({ height: 96, width: 96 });
 	});
 
+	test.each(["red", "blu"])(
+		"the coinflip coin has a square picture of its %s face",
+		(team) => {
+			expect(webpSize(`flip-${team}.webp`)).toEqual({
+				height: 384,
+				width: 384,
+			});
+			const css = readFileSync(join(WEB, "src/arcade.css"), "utf8");
+			expect(css).toContain(`/art/currency/flip-${team}.webp`);
+		}
+	);
+
 	test.each(KINDS)(
 		"coin.css steps through every frame of the %s spin sprite",
 		(kind) => {
@@ -97,5 +109,14 @@ describe("3D coin", () => {
 		expect(keyframes).not.toMatch(HELD_STOP);
 		expect(css).toContain("prefers-reduced-motion");
 		expect(css).toContain("[data-quiet] .coin-spin");
+	});
+
+	// coin.css is not in a layer, so its keyframes beat any of the same name
+	// in arcade.css: the coinflip coin once lost its toss spin that way.
+	test("the coinflip coin keeps its moves under their own names", () => {
+		const css = readFileSync(join(WEB, "src/arcade.css"), "utf8");
+		expect(css).not.toContain("@keyframes coin-");
+		expect(css).toContain("@keyframes flip-spin");
+		expect(css).toContain("animation: flip-spin");
 	});
 });

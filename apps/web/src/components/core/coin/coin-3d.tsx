@@ -16,7 +16,8 @@ function stillFor(currency: Coin3DCurrency, size: number): string {
 		: `/art/currency/${currency}-96.webp`;
 }
 
-function canTurn(): boolean {
+/** A coin may be drawn live: no reduced motion, Quiet look or data saver. */
+export function canTurn(): boolean {
 	if (prefersReducedMotion()) {
 		return false;
 	}

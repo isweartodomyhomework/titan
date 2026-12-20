@@ -14,7 +14,7 @@ export const COIN: {
 };
 /** Height of the face above the coin's middle. */
 export const FACE_Y: number;
-/** The solid body, upright (faces towards +Y and -Y). */
-export function bodyGeometry(): BufferGeometry;
+/** The solid body, upright; `shape` is COIN or COIN with other radii. */
+export function bodyGeometry(shape?: typeof COIN): BufferGeometry;
 /** The coins' studio (dark room, soft lights) as an environment map. */
 export function studioEnvironment(renderer: WebGLRenderer): Texture;

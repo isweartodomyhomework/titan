@@ -5,10 +5,14 @@
 //   <kind>-96.webp       96px still (CurrencyIcon, next to amounts)
 //   <kind>-spin-64.webp  one spin loop, 36 frames of 64px (coin.css)
 //
+// and the two faces of the coinflip coin, seen straight on:
+//
+//   flip-red.webp, flip-blu.webp  384px (the CSS coin in arcade.css)
+//
 //   bun apps/web/scripts/coin/render-coin.ts [--out dir]
 //
-// Run it after changing a look (GOLD, ENAMEL, GEM, a mark, the lighting) so
-// the small coins match the live one. It bundles render-coin-page.ts, opens
+// Run it after changing a look (GOLD, an enamel, GEM, a mark, the lighting)
+// so the pictures match the live coins. It bundles render-coin-page.ts, opens
 // it in headless Chromium (Playwright's, `bunx playwright install chromium`
 // once) and writes the files it hands back. If the frame count changes,
 // change coin.css to match (coin.test.ts checks it).
