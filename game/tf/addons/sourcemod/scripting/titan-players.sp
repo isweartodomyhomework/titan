@@ -8,7 +8,8 @@
 // of core.sp ("is joining." / "joined from", setting `connectNotifications`),
 // the found-items inbox on join (`items.found.claim`, found.sp), the Titan+
 // join line / once-per-map chat tip (plus.sp) and the look report behind the
-// profile's "Worn in game" card (`players.look`, look.sp).
+// profile's "Worn in game" card (`players.look`, look.sp). Leaderboard and
+// time played rows open that player's profile (board_profile.sp).
 //
 // Persistence only through titan-api natives (settings, events, counters,
 // snapshot reads, GET reads). Remote text goes through
@@ -58,6 +59,7 @@
 #include "titan-players/settings.sp"
 #include "titan-players/fov.sp"
 #include "titan-players/profile.sp"
+#include "titan-players/board_profile.sp"
 #include "titan-players/rank.sp"
 #include "titan-players/around.sp"
 #include "titan-players/playtime_board.sp"
@@ -179,6 +181,7 @@ public void OnClientDisconnect(int client)
 	Rank_OnDisconnect(client);
 	Around_OnDisconnect(client);
 	TopTime_OnDisconnect(client);
+	Board_OnDisconnect(client);
 	Ads_OnDisconnect(client);
 	Idle_OnDisconnect(client);
 	Cache_Reset(client);

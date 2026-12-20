@@ -5,7 +5,8 @@
 // Values are a particle name / effect index, "Random" (a new pick on every
 // spawn) or "" (off). The menu writes one point (or "Apply To All": the five
 // particle points) with `plus.set`, `Copy` emits `plus.lostTrails.copy` for
-// a player in game (the server copies their stored trails).
+// a player in game (the server copies their stored trails). "Random (once)"
+// in the menu picks one effect now and saves that effect, not "Random".
 //
 // The particle list (lost_data.sp, generated from the game's item schema by
 // `bun run game:unusuals`) holds every unusual hat and taunt effect, so a
@@ -60,7 +61,7 @@ void Lost_EffectName(int point, const char[] value, char[] out, int maxlen)
 	}
 	if (StrEqual(value, "Random"))
 	{
-		strcopy(out, maxlen, "Random");
+		strcopy(out, maxlen, "Random (each spawn)");
 		return;
 	}
 	out[0] = '\0';

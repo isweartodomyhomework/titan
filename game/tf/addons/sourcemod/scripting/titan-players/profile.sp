@@ -2,7 +2,10 @@
 // lists the players (or opens one), shows user id, country, session time,
 // level/XP, ranks and balances, plus a statistics page. Everything comes from
 // the cached snapshot; nothing is queried. Fixes the legacy KDR, which used
-// the viewer's kills instead of the target's.
+// the viewer's kills instead of the target's. Opened from a leaderboard row
+// (board_profile.sp), Back returns to that board page.
+
+static bool g_bProfileFromBoard[MAXPLAYERS + 1];
 
 void Profile_Init()
 {
@@ -98,8 +101,14 @@ static bool Profile_IsPlus(int target)
 /** XP inside the current (shown) level and the level's span (display). */
 void Profile_LevelXp(int target, int &current, int &span)
 {
-	int level = g_Player[target].level;
-	if (TitanLevel_ShownXp(g_Player[target].score, g_Player[target].spentXp) <= 25000)
+	Profile_LevelSpan(g_Player[target].level, g_Player[target].score, g_Player[target].spentXp,
+		g_Player[target].levelProgress, current, span);
+}
+
+/** Profile_LevelXp from plain values (also for a player who is not here). */
+void Profile_LevelSpan(int level, int score, int spentXp, float progress, int &current, int &span)
+{
+	if (TitanLevel_ShownXp(score, spentXp) <= 25000)
 	{
 		span = level <= 1 ? 2000 : 1000;
 	}
@@ -107,15 +116,16 @@ void Profile_LevelXp(int target, int &current, int &span)
 	{
 		span = 20000;
 	}
-	current = RoundToFloor(g_Player[target].levelProgress * float(span));
+	current = RoundToFloor(progress * float(span));
 }
 
-void Profile_Show(int client, int target)
+void Profile_Show(int client, int target, bool fromBoard = false)
 {
 	if (!Players_IsHuman(target))
 	{
 		return;
 	}
+	g_bProfileFromBoard[client] = fromBoard;
 	char userId[32], level[TITAN_LEVEL_TEXT], xp[16], span[16], total[16], rank[16], national[16], gems[16], credits[40], lucky[16];
 	int current, levelSpan;
 	Profile_LevelXp(target, current, levelSpan);
@@ -161,7 +171,14 @@ public int Menu_Profile(Menu menu, MenuAction action, int client, int item)
 		{
 			if (item == MenuCancel_ExitBack)
 			{
-				Command_Profiles(client, 0);
+				if (g_bProfileFromBoard[client])
+				{
+					Board_Back(client);
+				}
+				else
+				{
+					Command_Profiles(client, 0);
+				}
 			}
 		}
 		case MenuAction_End:
@@ -176,25 +193,34 @@ void Profile_ShowStatistics(int client, int target)
 {
 	Menu menu = new Menu(Menu_ProfileStatistics, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	menu.SetTitle("%N's Statistics\n%s\n \n", target, Profile_IsPlus(target) ? "Titan Plus" : "Player");
-	char id[16], text[512], kills[16], assists[16], deaths[16], rounds[16];
+	char id[16];
 	IntToString(GetClientUserId(target), id, sizeof(id));
-	Titan_FormatNumber(g_Player[target].kills, kills, sizeof(kills));
-	Titan_FormatNumber(g_Player[target].assists, assists, sizeof(assists));
-	Titan_FormatNumber(g_Player[target].deaths, deaths, sizeof(deaths));
-	Titan_FormatNumber(g_Player[target].roundsWon, rounds, sizeof(rounds));
-	Format(text, sizeof(text), "PvP\n  Kills: %s\n  Crit Kills: -\n  Assists: %s\n  Deaths: %s\n  KDR: %.2f\n  Headshots: -\n  Backstabs: -\n  Deflects: -\n  Rounds Won: %s\n \n",
-		kills, assists, deaths, Players_Kdr(g_Player[target].kills, g_Player[target].deaths), rounds);
-	menu.AddItem(id, text);
-	Titan_FormatNumber(g_Player[target].robotKills, kills, sizeof(kills));
-	Titan_FormatNumber(g_Player[target].robotAssists, assists, sizeof(assists));
-	Titan_FormatNumber(g_Player[target].robotDeaths, deaths, sizeof(deaths));
-	Format(text, sizeof(text), "PvE\n  Kills: %s\n  Assists: %s\n  Deaths: %s\n  KDR: %.2f\n  G. Kills: -\n  G. Assists: -\n  G. Deaths: -\n  Waves Won: -\n  Missions Completed: -\n \n",
-		kills, assists, deaths, Players_Kdr(g_Player[target].robotKills, g_Player[target].robotDeaths));
-	menu.AddItem(id, text);
-	menu.AddItem(id, "Titan\n  Items Used: -\n  Consumables Used: -\n  Chests Opened: -\n  S. Drop Fragments: -\n  S. Chests Opened: -\n \n");
+	Profile_AddStatistics(menu, id, g_Player[target].kills, g_Player[target].assists, g_Player[target].deaths,
+		g_Player[target].roundsWon, g_Player[target].robotKills, g_Player[target].robotAssists, g_Player[target].robotDeaths);
 	menu.AddItem(id, "Back");
 	menu.ExitBackButton = false;
 	menu.Display(client, MENU_TIME_FOREVER);
+}
+
+/** The PvP, PvE and Titan blocks of a statistics page (each item carries `info`). */
+void Profile_AddStatistics(Menu menu, const char[] info, int kills, int assists, int deaths, int roundsWon,
+	int robotKills, int robotAssists, int robotDeaths)
+{
+	char text[512], k[16], a[16], d[16], rounds[16];
+	Titan_FormatNumber(kills, k, sizeof(k));
+	Titan_FormatNumber(assists, a, sizeof(a));
+	Titan_FormatNumber(deaths, d, sizeof(d));
+	Titan_FormatNumber(roundsWon, rounds, sizeof(rounds));
+	Format(text, sizeof(text), "PvP\n  Kills: %s\n  Crit Kills: -\n  Assists: %s\n  Deaths: %s\n  KDR: %.2f\n  Headshots: -\n  Backstabs: -\n  Deflects: -\n  Rounds Won: %s\n \n",
+		k, a, d, Players_Kdr(kills, deaths), rounds);
+	menu.AddItem(info, text);
+	Titan_FormatNumber(robotKills, k, sizeof(k));
+	Titan_FormatNumber(robotAssists, a, sizeof(a));
+	Titan_FormatNumber(robotDeaths, d, sizeof(d));
+	Format(text, sizeof(text), "PvE\n  Kills: %s\n  Assists: %s\n  Deaths: %s\n  KDR: %.2f\n  G. Kills: -\n  G. Assists: -\n  G. Deaths: -\n  Waves Won: -\n  Missions Completed: -\n \n",
+		k, a, d, Players_Kdr(robotKills, robotDeaths));
+	menu.AddItem(info, text);
+	menu.AddItem(info, "Titan\n  Items Used: -\n  Consumables Used: -\n  Chests Opened: -\n  S. Drop Fragments: -\n  S. Chests Opened: -\n \n");
 }
 
 public int Menu_ProfileStatistics(Menu menu, MenuAction action, int client, int item)
@@ -206,7 +232,7 @@ public int Menu_ProfileStatistics(Menu menu, MenuAction action, int client, int 
 		int target = GetClientOfUserId(StringToInt(id));
 		if (target > 0)
 		{
-			Profile_Show(client, target);
+			Profile_Show(client, target, g_bProfileFromBoard[client]);
 		}
 	}
 	else if (action == MenuAction_End)

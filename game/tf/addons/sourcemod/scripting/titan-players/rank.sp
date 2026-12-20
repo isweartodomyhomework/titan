@@ -1,7 +1,8 @@
 // titan-players: rank, national rank, leaderboards and top nations (legacy
 // titan/progression/command.sp, rows 199–206). Reads: GET /players/:id/rank,
 // GET /leaderboards/players?country&page&size=6, GET /leaderboards/nations.
-// `sm_boost(s)` (same legacy file) belongs to titan-economy.
+// `sm_boost(s)` (same legacy file) belongs to titan-economy. Picking a
+// leaderboard row opens that player's profile (board_profile.sp, #254).
 
 static float g_fLastFunCommand[MAXPLAYERS + 1];
 static int g_iPage[MAXPLAYERS + 1];
@@ -150,6 +151,12 @@ public Action Command_Leaderboards(int client, int args)
 	return Plugin_Handled;
 }
 
+/** The leaderboard page the player was on (Back from a profile). */
+void Leaderboards_Reopen(int client)
+{
+	Leaderboards_Fetch(client);
+}
+
 static void Leaderboards_Fetch(int client)
 {
 	if (!g_bApi)
@@ -197,10 +204,12 @@ public void OnLeaderboards(int status, JSON body, const char[] error, any userid
 		strcopy(title, sizeof(title), "Leaderboards - Overall\n \n");
 	}
 	panel.SetTitle(title);
+	Board_Begin(client, BOARD_XP);
 	int count = items == null ? 0 : items.Length;
 	for (int i = 0; i < count; i++)
 	{
 		JSONObject row = view_as<JSONObject>(items.Get(i));
+		Board_SetRow(client, i, row);
 		row.GetString("name", name, sizeof(name));
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
 		Titan_FormatNumber(row.GetInt("score"), score, sizeof(score));
@@ -259,6 +268,13 @@ public int Panel_Leaderboards(Menu menu, MenuAction action, int client, int item
 		{
 			g_iPage[client]++;
 			Leaderboards_Fetch(client);
+		}
+		case 1, 2, 3, 4, 5, 6:
+		{
+			if (!Board_Open(client, item))
+			{
+				Leaderboards_Fetch(client);
+			}
 		}
 		default:
 		{

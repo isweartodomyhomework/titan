@@ -1,7 +1,8 @@
 // titan-players: the time played board (#161). `!toptime` and its aliases open
 // a period menu (this week, all time); each period is a paged panel of 6 rows
 // from GET /leaderboards/playtime?period=week|all&page&size=6, the same
-// Back / previous / next keys as the XP leaderboards in rank.sp.
+// Back / previous / next keys as the XP leaderboards in rank.sp. Picking a
+// row opens that player's profile (board_profile.sp, #254).
 
 #define TOPTIME_PAGE_SIZE 6
 
@@ -74,6 +75,12 @@ public int Menu_TopTimePeriod(Menu menu, MenuAction action, int client, int item
 	return 0;
 }
 
+/** The time played page the player was on (Back from a profile). */
+void TopTime_Reopen(int client)
+{
+	TopTime_Fetch(client);
+}
+
 static void TopTime_Fetch(int client)
 {
 	if (!g_bApi)
@@ -125,14 +132,16 @@ public void OnTopTime(int status, JSON body, const char[] error, any userid)
 	{
 		count = TOPTIME_PAGE_SIZE;
 	}
+	Board_Begin(client, BOARD_TIME);
 	for (int i = 0; i < count; i++)
 	{
 		JSONObject row = view_as<JSONObject>(items.Get(i));
+		Board_SetRow(client, i, row);
 		row.GetString("name", name, sizeof(name));
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
 		TopTime_Hours(row.GetInt("seconds"), hours, sizeof(hours));
 		Format(line, sizeof(line), "#%d %s  %s%s", row.GetInt("rank"), name, hours, i == count - 1 ? "\n \n" : "");
-		panel.DrawItem(line, ITEMDRAW_DISABLED);
+		panel.DrawItem(line);
 		delete row;
 	}
 	delete items;
@@ -176,6 +185,13 @@ public int Panel_TopTime(Menu menu, MenuAction action, int client, int item)
 		{
 			g_iTopTimePage[client]++;
 			TopTime_Fetch(client);
+		}
+		case 1, 2, 3, 4, 5, 6:
+		{
+			if (!Board_Open(client, item))
+			{
+				TopTime_Fetch(client);
+			}
 		}
 	}
 	return 0;

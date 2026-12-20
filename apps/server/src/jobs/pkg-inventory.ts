@@ -1,6 +1,7 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
 import { returnBankedItems } from "../services/inventory";
 import { ensureCardSeries } from "../services/inventory/card-series";
+import { fixAreaConsumableDurations } from "../services/inventory/consumable-durations";
 import { backfillGiftDrops } from "../services/inventory/gift-drops-backfill";
 import { backfillItemOrigins } from "../services/inventory/item-origin-backfill";
 import { ensureReleasedItems } from "../services/inventory/released-items";
@@ -50,6 +51,7 @@ export const ensureCardSeriesJob = defineJob({
  * minutes (UTC), adds any released item the catalog is missing once the game
  * contract knows its function, so the item goes on sale with the game deploy
  * that can deliver it. Nothing to do (no read at all) while no item is ready.
+ * It also sets the area consumables' descriptions to 60 seconds (#896).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -58,7 +60,11 @@ export const ensureReleasedItemsJob = defineJob({
 		if (added > 0) {
 			ctx.log("added released items to the catalog", { added });
 		}
-		return { added };
+		const durations = await fixAreaConsumableDurations();
+		if (durations > 0) {
+			ctx.log("set area consumable descriptions to 60 seconds", { durations });
+		}
+		return { added, durations };
 	},
 	schedule: "*/10 * * * *",
 });

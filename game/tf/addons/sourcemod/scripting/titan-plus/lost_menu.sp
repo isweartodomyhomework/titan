@@ -83,7 +83,10 @@ int Lost_ParticleGroup(const char[] value)
 	return -1;
 }
 
-/** Off, Random, then the special effects or the two particle groups. */
+/**
+ * Off, Random (each spawn), Random (once), then the special effects or the
+ * two particle groups. Random (once) stays enabled so it can be rolled again.
+ */
 void Lost_EffectsMenu(int client, int position)
 {
 	if (!Plus_Require(client))
@@ -97,7 +100,8 @@ void Lost_EffectsMenu(int client, int position)
 	Lost_MenuCurrent(client, current, sizeof(current));
 	menu.AddItem(":", current[0] == '\0' ? "Off ✓" : "Off", current[0] == '\0' ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	bool random = StrEqual(current, "Random");
-	menu.AddItem("Random:Random", random ? "Random ✓" : "Random", random ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
+	menu.AddItem("Random:Random (each spawn)", random ? "Random (each spawn) ✓" : "Random (each spawn)", random ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
+	menu.AddItem("#once", "Random (once)");
 	if (point == LOST_POINTS - 1)
 	{
 		for (int i = 0; i < sizeof(g_sLostSpecial); i++)
@@ -144,6 +148,12 @@ public int Menu_LostEffects(Menu menu, MenuAction action, int client, int item)
 	{
 		char info[96], parts[2][64];
 		menu.GetItem(item, info, sizeof(info));
+		if (StrEqual(info, "#once"))
+		{
+			Lost_SelectRandomOnce(client);
+			Lost_EffectsMenu(client, menu.Selection);
+			return 0;
+		}
 		if (info[0] == '#')
 		{
 			g_iLostMenuGroup[client] = StrEqual(info, "#hats") ? LOST_GROUP_HATS : LOST_GROUP_TAUNTS;
@@ -255,6 +265,50 @@ void Lost_Select(int client, const char[] value, const char[] name)
 	else
 	{
 		PrintHintText(client, "Updated lost trail to \"%s\".", name);
+	}
+}
+
+/**
+ * Random (once): one random effect is picked now and saved as the player's
+ * choice, so it stays until they change it. Apply To All rolls each of the
+ * five particle points on its own.
+ */
+void Lost_SelectRandomOnce(int client)
+{
+	int point = g_iLostMenuPoint[client];
+	if (point == LOST_POINTS - 1)
+	{
+		int pick = GetRandomInt(0, sizeof(g_sLostSpecial) - 1);
+		Lost_Select(client, g_sLostSpecial[pick], g_sLostSpecialNames[pick]);
+		return;
+	}
+	if (point != LOST_ALL)
+	{
+		int pick = GetRandomInt(0, sizeof(g_sLostParticles) - 1);
+		Lost_Select(client, g_sLostParticles[pick], g_sLostNames[pick]);
+		return;
+	}
+	int saved = 0;
+	for (int i = 0; i < LOST_POINTS - 1; i++)
+	{
+		int pick = GetRandomInt(0, sizeof(g_sLostParticles) - 1);
+		if (!Plus_SetLostTrail(client, g_sLostKeys[i], g_sLostParticles[pick]))
+		{
+			Plus_Reply(client, "Your lost trail could not be saved right now.");
+			break;
+		}
+		strcopy(g_sLost[client][i], LOST_VALUE_MAX, g_sLostParticles[pick]);
+		saved++;
+	}
+	if (saved == 0)
+	{
+		return;
+	}
+	g_bLostMenuPicked[client] = true;
+	Lost_Spawn(client);
+	if (saved == LOST_POINTS - 1)
+	{
+		PrintHintText(client, "Each lost trail got its own random effect.");
 	}
 }
 
