@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Add-ons from upstream releases, pinned by sha256: StAC, RTD, WarioWare, Freak Fortress 2, Attack on Teufort and VPhysics.
+# Add-ons from upstream releases, pinned by sha256: StAC, RTD, WarioWare, Freak Fortress 2, Attack on Teufort, VPhysics and Bowling.
 # setup.sh calls addons_fetch in step 2+3 (downloads, before the game stops) and addons_install in step 4 (after
 # its own plugins). Sourced by setup.sh, never run alone: it uses the variables and the pinned, say, tf2_install,
 # as_tf2 helpers that setup.sh defines.
@@ -76,6 +76,15 @@ addons_fetch() {
 		M_GG_DATA=$(pinned "$u/data/gungame-data.txt" 9fbebe275a2600292476785a46de4e759ddfcce3c38154d67857a057132e9e79) || exit 1
 		M_GG_GD=$(pinned "$u/gamedata/tf2gungame.txt" 22f9b85622a3c211ba8f1cab6399375381324f7412eea6231a6204b60ec189d1) || exit 1
 		M_GG_TR=$(pinned "$u/translations/tfgungame.phrases.txt" 090f0c19eb19bf1531054409e1ea27cd62fdc858c51c115687e84ce1bac68ffb) || exit 1
+	fi
+	# TITAN_GAMEMODES=1 on x1000: Bowling for bowl_ maps (titantf/Bowling v1.3.2, release of 20 Dec 2026,
+	# titantf/titan#322): bowling.smx and its lane positions from the release zip, and the two sounds it puts in
+	# the download table, from the same commit. The map comes from FastDL like any other.
+	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
+		B_ZIP=$(pinned https://github.com/titantf/Bowling/releases/download/v1.3.2/bowling.zip a0f115605368a0bb58358a58ee4f4775e0e7b144e72443550a48af98760c7420) || exit 1
+		u=https://raw.githubusercontent.com/titantf/Bowling/19da57c6106ebd434085435fe3603ecb5c585897/sound/bowling
+		B_HIT=$(pinned "$u/hit.wav" 5bebcef567a58213f89e4064404afda40016b517fa3d4f370c357c0fdced8bf8) || exit 1
+		B_ROLL=$(pinned "$u/roll.wav" eef5d7396eb367aa3c560a675aa677409cd24fec218690a7fb2ac6bccaec1be9) || exit 1
 	fi
 	addons_dances fetch
 }
@@ -215,6 +224,15 @@ addons_install() {
 		"$s/spcomp64" "$G/server/plugins/steamtools-noop.sp" -i"$s/include" -E -O2 -v0 -o"$x/steamtools-noop.smx" >>"$LOG" 2>&1 \
 			|| { say "steamtools-noop compile FAILED (see $LOG)"; exit 1; }
 		tf2_install "$x/steamtools-noop.smx" "$SM/plugins/disabled/"
+	fi
+	# Bowling (B_ZIP): map-cfg/bowling/bowl_.cfg loads disabled/tf2items_giveweapon (server archive, it gives the
+	# ball) and then disabled/bowling. Plugin and configs/bowling/maps.cfg from the release, sounds into tf/sound.
+	if [[ -n ${B_ZIP:-} ]]; then
+		x=$BUILD/bowling; rm -rf "$x"; mkdir -p "$x"; unzip -qo "$B_ZIP" -d "$x"; chmod -R a+rX "$x"
+		as_tf2 mkdir -p "$SM/plugins/disabled" "$SM/configs/bowling" "$TF/sound/bowling"
+		tf2_install "$x/addons/sourcemod/plugins/bowling.smx" "$SM/plugins/disabled/"
+		tf2_install "$x/addons/sourcemod/configs/bowling/maps.cfg" "$SM/configs/bowling/"
+		tf2_install "$B_HIT" "$B_ROLL" "$TF/sound/bowling/"
 	fi
 	addons_dances install
 	# titan's wording and colours for votes, nominate, rtv and menus (titantf/titan#682), over the stock phrase
