@@ -154,6 +154,11 @@ export function registerRewardHandler(
 	rewardHandlers.set(kind, fn);
 }
 
+/** Whether a pluggable kind has its domain handler (tests may load only a few domains). */
+export function hasRewardHandler(kind: PluggableKind): boolean {
+	return rewardHandlers.has(kind);
+}
+
 /* ---------------------------------- grants --------------------------------- */
 
 const LEGACY_ID_RE = /^\d{1,10}$/;

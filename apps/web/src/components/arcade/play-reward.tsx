@@ -18,7 +18,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { formatNumber } from "@/lib/format";
 
-type Pop = {
+interface Pop {
 	battlepassXp: number;
 	capped: boolean;
 	game: ArcadePlayReward["game"];
@@ -27,7 +27,7 @@ type Pop = {
 	level: number;
 	xp: number;
 	xpCap: number;
-};
+}
 
 const SHOW_MS = 2800;
 const listeners = new Set<() => void>();
@@ -75,14 +75,16 @@ export function showPlayReward(play: ArcadePlayReward | null | undefined) {
 		}
 		cappedShown.add(play.game);
 	}
-	const merge = current && current.game === play.game && play.xp > 0;
+	const prev =
+		current && current.game === play.game && play.xp > 0 ? current : null;
+	nextId += 1;
 	current = {
-		battlepassXp: (merge ? (current?.battlepassXp ?? 0) : 0) + play.battlepassXp,
+		battlepassXp: (prev ? prev.battlepassXp : 0) + play.battlepassXp,
 		capped: play.capped,
 		game: play.game,
-		id: nextId++,
-		level: Math.max(merge ? (current?.level ?? 0) : 0, ...play.levelUps, 0),
-		xp: (merge ? (current?.xp ?? 0) : 0) + play.xp,
+		id: nextId,
+		level: Math.max(prev ? prev.level : 0, ...play.levelUps, 0),
+		xp: (prev ? prev.xp : 0) + play.xp,
 		xpCap: play.xpCap,
 	};
 	emit();
@@ -105,7 +107,7 @@ export function PlayRewardPop() {
 		if (!pop) {
 			return;
 		}
-		const id = pop.id;
+		const { id } = pop;
 		const timer = window.setTimeout(() => {
 			if (current?.id === id) {
 				current = null;

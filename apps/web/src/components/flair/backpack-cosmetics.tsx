@@ -21,6 +21,7 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
+import type { Route } from "next";
 import Link from "next/link";
 import { SITE_SHELF_HREF } from "@/components/commerce/shop-filters";
 import { ItemGridSkeleton } from "@/components/inventory/item-tile";
@@ -69,7 +70,7 @@ export function BackpackCosmeticsView({
 				</EmptyHeader>
 				<Button
 					nativeButton={false}
-					render={<Link href={SITE_SHELF_HREF} />}
+					render={<Link href={SITE_SHELF_HREF as Route} />}
 					variant="outline"
 				>
 					Browse them in the Shop

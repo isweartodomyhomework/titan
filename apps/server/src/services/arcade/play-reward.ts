@@ -21,7 +21,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { utcDay } from "../game/core/counters";
 import type { EventCtx } from "../game/core/registry";
-import type { Reward } from "../game/core/rewards";
+import { hasRewardHandler, type Reward } from "../game/core/rewards";
 import { siteCtxIn } from "../game/core/site-ctx";
 
 type Session = mongoose.ClientSession;
@@ -111,8 +111,10 @@ export async function grantArcadePlay(
 	const before = totals[xpKey(play.game)] ?? 0;
 	const xp = Math.max(0, Math.min(base, cap - before));
 	const bpBefore = totals[BP_KEY] ?? 0;
+	// Battle-pass XP needs the quests-law handler (always registered by the
+	// game routes in the server; a test that loads only one game may not).
 	const bp =
-		xp > 0
+		xp > 0 && hasRewardHandler("battlepassXp")
 			? Math.max(
 					0,
 					Math.min(

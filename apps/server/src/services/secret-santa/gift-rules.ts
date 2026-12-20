@@ -308,10 +308,10 @@ export async function listGiftable(
 	]);
 	const defOf = new Map(defs.map((d) => [String(d._id), d]));
 	const values = await giftValues(defs);
-	const valueOf = (itemId: ObjectId) => values.get(String(itemId)) ?? 0;
+	const valueFor = (itemId: ObjectId) => values.get(String(itemId)) ?? 0;
 	const items = rows.map((row) => {
 		const def = defOf.get(String(row.itemId));
-		const valueCents = valueOf(row.itemId);
+		const valueCents = valueFor(row.itemId);
 		return {
 			...toParcelItem(
 				{ inventoryItemId: row._id, itemId: row.itemId, valueCents },
@@ -328,7 +328,7 @@ export async function listGiftable(
 				{
 					inventoryItemId: copy._id,
 					itemId: copy.itemId,
-					valueCents: valueOf(copy.itemId),
+					valueCents: valueFor(copy.itemId),
 				},
 				def
 			),

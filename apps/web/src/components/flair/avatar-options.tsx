@@ -176,6 +176,7 @@ export function LoadoutChoices({
 					"text-sm",
 					failed ? "text-destructive" : "text-muted-foreground"
 				)}
+				role="status"
 			>
 				{note}
 			</p>

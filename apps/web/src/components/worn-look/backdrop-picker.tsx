@@ -23,6 +23,7 @@ import {
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, LockIcon } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SkeletonBox } from "skullet/react";
@@ -302,7 +303,9 @@ export function BackdropPicker({
 		action = (
 			<Button
 				nativeButton={false}
-				render={<Link href={siteShopHref(siteShopRef("flair", item.id))} />}
+				render={
+					<Link href={siteShopHref(siteShopRef("flair", item.id)) as Route} />
+				}
 			>
 				Get it in the Shop
 			</Button>

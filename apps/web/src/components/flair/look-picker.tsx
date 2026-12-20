@@ -24,6 +24,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { CircleSlashIcon } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
@@ -117,7 +118,7 @@ function NoteBar({
 			{note?.href ? (
 				<Button
 					nativeButton={false}
-					render={<Link href={note.href} />}
+					render={<Link href={note.href as Route} />}
 					size="sm"
 				>
 					{note.label}
