@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Add-ons from upstream releases, pinned by sha256: StAC, RTD, WarioWare, Freak Fortress 2, Attack on Teufort, VPhysics and Bowling.
+# Add-ons from upstream releases, pinned by sha256: StAC, RTD, WarioWare, Freak Fortress 2, Attack on Teufort, VPhysics, Bowling and Deathrun Rebalance.
 # setup.sh calls addons_fetch in step 2+3 (downloads, before the game stops) and addons_install in step 4 (after
 # its own plugins). Sourced by setup.sh, never run alone: it uses the variables and the pinned, say, tf2_install,
 # as_tf2 helpers that setup.sh defines.
@@ -85,6 +85,11 @@ addons_fetch() {
 		u=https://raw.githubusercontent.com/titantf/Bowling/e7a5d0a7f88f0bd3ac3cdf375523916de24de318/sound/bowling
 		B_HIT=$(pinned "$u/hit.wav" 5bebcef567a58213f89e4064404afda40016b517fa3d4f370c357c0fdced8bf8) || exit 1
 		B_ROLL=$(pinned "$u/roll.wav" eef5d7396eb367aa3c560a675aa677409cd24fec218690a7fb2ac6bccaec1be9) || exit 1
+	fi
+	# TITAN_GAMEMODES=1 on x1000: Deathrun Rebalance for dr_ maps (titantf/Deathrun-Rebalance v1.0.1, release of
+	# 20 Dec 2026, titantf/titan#1117): plugin, attribute limits and its cvars, all from the release zip.
+	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
+		D_ZIP=$(pinned https://github.com/titantf/Deathrun-Rebalance/releases/download/v1.0.1/deathrun-rebalance.zip 47ee2119e3c281c49adbf4b4f6df8f8c6d49541555a0a20c67d1da7df85b9557) || exit 1
 	fi
 	addons_dances fetch
 }
@@ -233,6 +238,14 @@ addons_install() {
 		tf2_install "$x/addons/sourcemod/plugins/bowling.smx" "$SM/plugins/disabled/"
 		tf2_install "$x/addons/sourcemod/configs/bowling/maps.cfg" "$SM/configs/bowling/"
 		tf2_install "$B_HIT" "$B_ROLL" "$TF/sound/bowling/"
+	fi
+	# Deathrun Rebalance (D_ZIP): map-cfg/deathrun/dr_.cfg loads disabled/deathrun/deathrun-rebalance after tf2x1000.
+	if [[ -n ${D_ZIP:-} ]]; then
+		x=$BUILD/deathrun-rebalance; rm -rf "$x"; mkdir -p "$x"; unzip -qo "$D_ZIP" -d "$x"; chmod -R a+rX "$x"
+		as_tf2 mkdir -p "$SM/plugins/disabled/deathrun" "$SM/configs" "$TF/cfg/sourcemod"
+		tf2_install "$x/addons/sourcemod/plugins/deathrun-rebalance.smx" "$SM/plugins/disabled/deathrun/"
+		tf2_install "$x/addons/sourcemod/configs/deathrun-rebalance.attributes.txt" "$SM/configs/"
+		tf2_install "$x/cfg/sourcemod/plugin.deathrun-rebalance.cfg" "$TF/cfg/sourcemod/"
 	fi
 	addons_dances install
 	# titan's wording and colours for votes, nominate, rtv and menus (titantf/titan#682), over the stock phrase

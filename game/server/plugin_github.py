@@ -36,7 +36,7 @@ GH = "/usr/local/lib/plugin-pull/gh"  # only this one (root's, sha256 checked at
 SIGNER = f"{OWNER}/.github/.github/workflows/sourcemod-plugin.yml"
 OWNER_ID = "33184906"  # the number of the titantf organisation: a name can be taken over, the number cannot
 BUNDLE = "manifest.sigstore.json"
-MAIN = {"titan", "Freak-Fortress-x10", "Weapon-Multipliers"}  # default branch main, the other repos have master
+MAIN = {"titan", "Deathrun-Rebalance", "Freak-Fortress-x10", "Weapon-Multipliers"}  # default branch main, the other repos have master
 
 # Repo -> the plugins it may replace. titan-*.smx and the server's own plugins (game/server/plugins) are titan's.
 REPOS = {
@@ -49,6 +49,7 @@ REPOS = {
     "Change-Class-on-Kill": {"change-class-on-kill"},
     "ClassWarfare-Arena": {"arena_classwars"},
     "ClassWarfare-MvM": {"mvm_classwars"},
+    "Deathrun-Rebalance": {"deathrun-rebalance"},
     "Freak-Fortress-x10": {"tf2x10_redonly"},
     "Free-For-All": {"ffa"},
     "Infection": {"infection"},
