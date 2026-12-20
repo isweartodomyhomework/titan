@@ -33,6 +33,7 @@ import {
 	withAllDay,
 } from "./event-form-values";
 import { EventHostField, pickedFromProfile } from "./event-host-field";
+import { EventServerField } from "./event-server-field";
 import { EventTagsInput } from "./event-tags-input";
 import type {
 	ChallengeSetOption,
@@ -169,11 +170,14 @@ export function EventForm({
 				<FieldBox error={form.error("link")} htmlFor="link" label="Link">
 					<Input placeholder="https://" type="url" {...textInput("link")} />
 				</FieldBox>
-				<FieldBox htmlFor="ip" label="Server IP" note="Shows a Connect button.">
-					<Input
-						id="ip"
-						onChange={(e) => set("serverIp", e.target.value)}
-						placeholder="1.2.3.4:27015"
+				<FieldBox
+					error={form.error("serverIp")}
+					htmlFor="ip"
+					label="Server IP"
+					note="Shows a Connect button. Pick a Titan server or type any address."
+				>
+					<EventServerField
+						onChange={(address) => set("serverIp", address)}
 						value={values.serverIp}
 					/>
 				</FieldBox>
