@@ -63,8 +63,8 @@ stock void TitanItems_RarityColor(const char[] rarity, char[] out, int maxlen)
  */
 stock void TitanItems_TypeName(const char[] type, char[] out, int maxlen)
 {
-	static const char stored[][] = { "Battle Call", "Medic Cry", "Dispenser Theme", "Chat Dye", "Name Dye", "Ubercharge Reaction", "Taunt Reaction" };
-	static const char shown[][] = { "Battle Cry", "Medic Call", "Dispenser Music", "Chat Paint", "Name Paint", "Ubercharge Music", "Taunt Music" };
+	static const char stored[][] = { "Battle Call", "Medic Cry", "Dispenser Theme", "Chat Dye", "Name Dye", "Ubercharge Reaction", "Taunt Reaction", "Player Title" };
+	static const char shown[][] = { "Battle Cry", "Medic Call", "Dispenser Music", "Chat Paint", "Name Paint", "Ubercharge Music", "Taunt Music", "Title" };
 	for (int i = 0; i < sizeof(stored); i++)
 	{
 		if (StrEqual(type, stored[i]))

@@ -13,6 +13,8 @@ void Loadout_Init()
 	RegConsoleCmd("sm_ref", Command_RefreshLoadout, "Re-roll random slots and reload your loadout");
 	RegConsoleCmd("sm_refresh", Command_RefreshLoadout, "Re-roll random slots and reload your loadout");
 	RegConsoleCmd("sm_preset", Command_Preset, "Switch loadout preset: sm_preset <A-H|1-8>");
+	RegConsoleCmd("sm_titles", Command_Titles, "Pick the title you show, or None");
+	RegConsoleCmd("sm_title", Command_Titles, "Pick the title you show, or None");
 }
 
 public Action Command_Loadout(int client, int args)
@@ -22,6 +24,22 @@ public Action Command_Loadout(int client, int args)
 		float startedAt = GetEngineTime();
 		Loadout_Menu(client);
 		TitanPerf_Log("loadout", "cache", startedAt);
+	}
+	return Plugin_Handled;
+}
+
+/**
+ * !titles (#945): the titles you own and None, the same list as the loadout's
+ * Title row. Picking one equips it in the active preset (the site shows the
+ * same loadout); None empties the slot, so no title shows anywhere.
+ */
+public Action Command_Titles(int client, int args)
+{
+	if (Items_IsHuman(client))
+	{
+		g_Menu[client].fromLoadout = true;
+		strcopy(g_Menu[client].region, sizeof(g_Menu[].region), "title");
+		Backpack_Open(client, View_Type, "Player Title");
 	}
 	return Plugin_Handled;
 }

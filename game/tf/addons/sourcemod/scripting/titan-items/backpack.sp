@@ -261,7 +261,16 @@ static Menu Backpack_Build(int client, JSONObject obj, int &sig)
 	}
 	if (g_Menu[client].view == View_Type && g_Menu[client].fromLoadout)
 	{
-		menu.AddItem("#random", "Random");
+		if (StrEqual(g_Menu[client].region, "title"))
+		{
+			// A title is never rolled at random; None shows no title (#945).
+			int t = Slots_IndexOf("title");
+			menu.AddItem("#none", t >= 0 && g_bSlotFilled[client][t] ? "None" : "✔ None");
+		}
+		else
+		{
+			menu.AddItem("#random", "Random");
+		}
 	}
 
 	int count = rows == null ? 0 : rows.Length;
@@ -351,6 +360,22 @@ public int Backpack_MenuHandler(Menu menu, MenuAction action, int client, int it
 		strcopy(g_Selected[client].name, sizeof(g_Selected[].name), "Item");
 		strcopy(g_Selected[client].quality, sizeof(g_Selected[].quality), "Random");
 		Actions_EquipRandom(client);
+	}
+	else if (StrEqual(info, "#none"))
+	{
+		int t = Slots_IndexOf("title");
+		if (t >= 0 && g_bSlotFilled[client][t])
+		{
+			strcopy(g_Selected[client].name, sizeof(g_Selected[].name), g_sSlotName[client][t]);
+			strcopy(g_Selected[client].quality, sizeof(g_Selected[].quality), g_sSlotQuality[client][t]);
+			Actions_Unequip(client, "title");
+			PrintToChat(client, "%s No title shows now. Type %s!titles%s to pick one again.", CHAT_TAG, C_BLUE, C_WHITE);
+		}
+		else
+		{
+			PrintToChat(client, "%s You show no title.", CHAT_TAG);
+			Backpack_ProcessPrevious(client);
+		}
 	}
 	else if (StrEqual(info, "#more"))
 	{
