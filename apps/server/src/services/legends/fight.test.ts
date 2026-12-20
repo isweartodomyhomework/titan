@@ -157,7 +157,8 @@ describe("orders", () => {
 			.lean()
 			.then((rows) => rows.map((r) => r.status).sort());
 		expect(statuses).toEqual(["filled", "missed", "missed"]);
-		// Filled and missed orders both reach the site feed, once each.
+		// Filled and missed orders both reach the site feed, once each, and so
+		// does the heal of each missed order (#1002).
 		const titles = await PostModel.find({ kind: "news" })
 			.lean()
 			.then((rows) =>
@@ -168,7 +169,16 @@ describe("orders", () => {
 					})
 					.sort()
 			);
-		expect(titles).toEqual(["Order filled", "Order missed", "Order missed"]);
+		expect(titles.filter((t) => t.startsWith("Order "))).toEqual([
+			"Order filled",
+			"Order missed",
+			"Order missed",
+		]);
+		const heals = titles.filter((t) => !t.startsWith("Order "));
+		expect(heals).toHaveLength(2);
+		expect(
+			heals.every((t) => t.includes(" healed 10,000 HP: missed order ("))
+		).toBe(true);
 	});
 
 	test("an order of a legend that fell closes without a heal", async () => {
