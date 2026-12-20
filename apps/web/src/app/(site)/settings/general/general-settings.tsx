@@ -22,6 +22,7 @@ import {
 import { UserAvatar } from "@/components/core/user-chip";
 import { QueryView } from "@/components/site/query-state";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -192,7 +193,16 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 function PreferencesCard({ data }: { data: SettingsResponse }) {
 	const save = useSaveSettings("general");
 	const saved = data.general.timezone;
+	// The server renders this card too, and neither its time zone nor its list
+	// of zones is the browser's: until the page has hydrated the list holds
+	// only the current choice, named the same on both sides (#1132).
+	const hydrated = useHydrated();
 	const options = useMemo(() => {
+		if (!hydrated) {
+			return saved
+				? [{ label: zoneOffsetName(saved), value: saved }]
+				: [{ label: "This browser", value: "" }];
+		}
 		const zones =
 			typeof Intl.supportedValuesOf === "function"
 				? Intl.supportedValuesOf("timeZone")
@@ -207,7 +217,7 @@ function PreferencesCard({ data }: { data: SettingsResponse }) {
 				: [{ label: `This browser (${zoneName(deviceZone())})`, value: "" }]),
 			...all.map((z) => ({ label: zoneOffsetName(z), value: z })),
 		];
-	}, [saved]);
+	}, [hydrated, saved]);
 	return (
 		<SettingsCard id="preferences" title="Preferences">
 			<SettingRow
