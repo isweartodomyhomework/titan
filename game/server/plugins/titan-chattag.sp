@@ -6,6 +6,8 @@
 // names of the phrase files into colours (titantf/titan#682). Centre text gets the tag without colours.
 // Only chat and centre messages change: server log, error log and console keep "[SM]", scripts read it
 // there. Player chat is left alone, and a line without a tag stays without one.
+// A hex colour at the very end of a chat line is dropped: the game shows it as text (#1127, a level line
+// read "Season Lvl 114FFFFFF"), and with nothing after it the colour does nothing anyway.
 //
 // A message cannot be changed in its hook, nor a new one sent from there. So the line is blocked and
 // sent again in the next frame; chat lines that follow in the same frame wait too, so the order stays.
@@ -155,10 +157,8 @@ bool Rewrite(Line line, int start)
 		strcopy(text, sizeof(text), line.data[start]);
 	}
 	int body = SkipTags(text);
-	if (body == 0 && (centre || !coloured || line.id == g_SayText2))
-	{
-		return false; // SayText2 without a tag can be a player's words
-	}
+	// Nothing to tag (SayText2 without a tag can be a player's words): only an end colour may go.
+	bool asIs = body == 0 && (centre || !coloured || line.id == g_SayText2);
 
 	// What follows the text (the empty parameters of TextMsg) stays.
 	char tail[MAX_DATA + 1];
@@ -171,7 +171,11 @@ bool Rewrite(Line line, int start)
 
 	char result[TEXT_MAX];
 	int room = MAX_DATA - start - 1 - tailSize;
-	if (body == 0)
+	if (asIs)
+	{
+		strcopy(result, sizeof(result), line.data[start]);
+	}
+	else if (body == 0)
 	{
 		strcopy(result, sizeof(result), text[0] < ' ' ? "" : "\x01");
 		StrCat(result, sizeof(result), text);
@@ -190,6 +194,7 @@ bool Rewrite(Line line, int start)
 			FormatEx(result, sizeof(result), "\x01%s%s%s", TITAN_TAG_PLAIN, colour, text[body]);
 		}
 	}
+	DropEndColour(result);
 	Cut(result, room);
 	if (StrEqual(result, line.data[start]))
 	{
@@ -293,6 +298,26 @@ int LastColour(const char[] text, int at, char[] colour, int maxlength)
 		colour[0] = '\0';
 	}
 	return at;
+}
+
+/** Removes the hex colours ("\x07FFFFFF", "\x08FFFFFFFF") the text ends with, unless it is only colours. */
+void DropEndColour(char[] text)
+{
+	int at, end;
+	while (text[at] != '\0')
+	{
+		int size = text[at] == 0x07 || text[at] == 0x08 ? ColourSize(text[at]) : 0;
+		if (size > 1)
+		{
+			at += size;
+			continue;
+		}
+		end = ++at;
+	}
+	if (end > 0)
+	{
+		text[end] = '\0';
+	}
 }
 
 /** Cuts the text to `room` bytes, not inside a colour code or a UTF-8 character. */

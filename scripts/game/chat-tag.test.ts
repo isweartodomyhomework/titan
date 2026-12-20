@@ -131,14 +131,27 @@ describe("only lines that had a tag have one", () => {
 	});
 
 	test("titan-chattag leaves a line without a tag alone", () => {
-		expect(plugin).toContain("int body = SkipTags(text);\n\tif (body == 0 && ");
+		expect(plugin).toContain(
+			"int body = SkipTags(text);\n\t// Nothing to tag (SayText2 without a tag can be a player's words): only an end colour may go.\n\tbool asIs = body == 0 && ("
+		);
+		expect(plugin).toContain(
+			"if (asIs)\n\t{\n\t\tstrcopy(result, sizeof(result), line.data[start]);"
+		);
 		// The {titan...} colours of a phrase are sent again, without the tag.
 		const plain = plugin.slice(
-			plugin.indexOf("if (body == 0)\n"),
+			plugin.indexOf("else if (body == 0)\n"),
 			plugin.indexOf("\telse\n")
 		);
 		expect(plain).toContain("StrCat(result, sizeof(result), text);");
 		expect(plain).not.toMatch(TAG);
+	});
+
+	// "Season Lvl 114FFFFFF" (#1127): the game prints a hex colour that ends a line as text.
+	test("titan-chattag drops a hex colour at the end of every chat line", () => {
+		expect(plugin).toContain("\tDropEndColour(result);\n\tCut(result, room);");
+		const drop = plugin.slice(plugin.indexOf("void DropEndColour("));
+		expect(drop).toContain("text[at] == 0x07 || text[at] == 0x08");
+		expect(drop).toContain("if (end > 0)");
 	});
 });
 
