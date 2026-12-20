@@ -148,7 +148,7 @@ function Seats({ row }: { row: Row }) {
 
 function Badges({ row }: { row: Row }) {
 	const s = row.server.state;
-	const sponsor = row.server.sponsor;
+	const { sponsor } = row.server;
 	const sponsorName = sponsor ? sponsor.name || sponsor.steamId : "";
 	return (
 		<>
