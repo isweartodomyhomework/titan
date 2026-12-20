@@ -96,25 +96,25 @@ export function matchesSearch(item: PickerItem, search: string): boolean {
 	return words.every((word) => text.includes(word));
 }
 
-const byName = (a: PickerItem, b: PickerItem) =>
-	plainText(a.name).localeCompare(plainText(b.name), "en", {
-		sensitivity: "base",
-	});
+const NAMES = new Intl.Collator("en", { sensitivity: "base" });
 
 const time = (item: PickerItem): number =>
 	item.addedAt ? Date.parse(item.addedAt) || 0 : 0;
 
-type Compare = (a: PickerItem, b: PickerItem) => number;
-
-const COMPARE: Record<PickerSort, Compare> = {
-	// The order the feature handed in (a blueprint's own fill order).
-	given: () => 0,
-	name: byName,
-	newest: (a, b) => time(b) - time(a),
-	oldest: (a, b) => time(a) - time(b),
-	rarity: (a, b) => rarityRank(b.quality) - rarityRank(a.quality),
-	"value-asc": (a, b) => (a.valueCents ?? 0) - (b.valueCents ?? 0),
-	"value-desc": (a, b) => (b.valueCents ?? 0) - (a.valueCents ?? 0),
+/**
+ * The number each sort orders by, lowest first, read once per item (a big
+ * inventory sorts 25 000 copies: parsing a date or a name in every
+ * comparison made each pick and filter slow). Null: no number ("given"
+ * keeps the feature's order, "name" compares the names).
+ */
+const SORT_KEY: Record<PickerSort, ((item: PickerItem) => number) | null> = {
+	given: null,
+	name: null,
+	newest: (item) => -time(item),
+	oldest: time,
+	rarity: (item) => -rarityRank(item.quality),
+	"value-asc": (item) => item.valueCents ?? 0,
+	"value-desc": (item) => -(item.valueCents ?? 0),
 };
 
 /**
@@ -137,13 +137,21 @@ export function pickerResults<T extends PickerItem>(
 			(!query.cls || (item.classes ?? []).includes(query.cls)) &&
 			matchesSearch(item, query.search)
 	);
-	const compare = COMPARE[query.sort];
+	const keyOf = SORT_KEY[query.sort];
+	const byName = query.sort === "name";
 	return out
-		.map((item, index) => ({ index, item }))
+		.map((item, index) => ({
+			blocked: item.blocked ? 1 : 0,
+			index,
+			item,
+			key: keyOf ? keyOf(item) : 0,
+			name: byName ? plainText(item.name) : "",
+		}))
 		.sort(
 			(a, b) =>
-				Number(Boolean(a.item.blocked)) - Number(Boolean(b.item.blocked)) ||
-				compare(a.item, b.item) ||
+				a.blocked - b.blocked ||
+				a.key - b.key ||
+				(byName ? NAMES.compare(a.name, b.name) : 0) ||
 				a.index - b.index
 		)
 		.map(({ item }) => item);
