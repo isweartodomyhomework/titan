@@ -38,10 +38,14 @@ export function siteArea(
 }
 
 const SITE_SUFFIX = / · (?:Titan|titan\.tf)$/u;
+/** The home page's search title, "titan.tf · Team Fortress 2 servers, ...". */
+const HOME_TITLE = /^titan\.tf · /u;
 
 /** The page's title without the site's name; the feed is "Home" on the site. */
 export function siteTitle(title: string, feed: boolean): string {
-	const name = title.replace(SITE_SUFFIX, "").trim();
+	const name = HOME_TITLE.test(title)
+		? ""
+		: title.replace(SITE_SUFFIX, "").trim();
 	if (feed && (name === "" || name === "Home")) {
 		return "Feed";
 	}

@@ -37,6 +37,12 @@ describe("siteTitle", () => {
 		expect(siteTitle("Titan", false)).toBe("titan.tf");
 		expect(siteTitle("titan.tf", false)).toBe("titan.tf");
 		expect(siteTitle("", false)).toBe("titan.tf");
+		expect(
+			siteTitle(
+				"titan.tf · Team Fortress 2 servers, trading and community",
+				false
+			)
+		).toBe("titan.tf");
 	});
 
 	test("the feed is not a second Home", () => {

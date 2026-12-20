@@ -18,6 +18,8 @@ import {
 import { getFeatureSwitches } from "@/lib/feature-switches";
 import { navbarStyle } from "@/lib/navbar";
 import { seasonAt } from "@/lib/seasonal-theme";
+import { DEFAULT_OG_IMAGE, SITE_NAME, TITLE_SUFFIX } from "@/lib/seo";
+import { HOME_DESCRIPTION } from "@/lib/seo-site";
 import { getMe } from "@/lib/session";
 import type { Me } from "@/lib/types";
 
@@ -30,23 +32,32 @@ async function loadInitialMe(): Promise<Me | null | undefined> {
 	}
 }
 
-const description =
-	"Titan: Team Fortress 2 servers, a player economy and the community around them.";
-
+/**
+ * The defaults every page starts from: the title template and the share card
+ * (public/og/titan.png with its size and alt). Pages set their own title,
+ * description and image through `pageMetadata` (lib/seo.ts).
+ */
 export const metadata: Metadata = {
 	// "./" resolves to each page's own path on titan.tf, so every page names
 	// titan.tf as its canonical home (not the old docs host or a query variant).
 	alternates: { canonical: "./" },
-	description,
+	description: HOME_DESCRIPTION,
 	metadataBase: new URL(ENV.NEXT_PUBLIC_APP_URL),
 	openGraph: {
-		description,
-		siteName: "titan.tf",
+		description: HOME_DESCRIPTION,
+		images: [DEFAULT_OG_IMAGE],
+		locale: "en_US",
+		siteName: SITE_NAME,
 		type: "website",
 		url: "./",
 	},
-	title: { default: "titan.tf", template: "%s · titan.tf" },
-	twitter: { card: "summary_large_image" },
+	title: { default: SITE_NAME, template: `%s · ${TITLE_SUFFIX}` },
+	twitter: {
+		card: "summary_large_image",
+		description: HOME_DESCRIPTION,
+		images: [DEFAULT_OG_IMAGE],
+		site: "@titan_tf",
+	},
 };
 
 export const viewport: Viewport = {
