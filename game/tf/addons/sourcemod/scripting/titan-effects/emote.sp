@@ -15,6 +15,8 @@ char g_sCurrentEmote[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
 bool g_bRandomEmote[MAXPLAYERS + 1];
 /** Game time of the player's last seen action (damage, build, disguise, taunt, chat), -1 for none. */
 float g_fEmoteActionAt[MAXPLAYERS + 1] = { -1.0, ... };
+/** The live anchor carries the AFK sprite (the name above can be cleared while it still hangs there). */
+bool g_bEmoteAfkDrawn[MAXPLAYERS + 1];
 
 void Emote_Init()
 {
@@ -33,6 +35,7 @@ void Emote_OnClientPutInServer(int client)
 	g_sCurrentEmote[client][0] = '\0';
 	g_bRandomEmote[client] = false;
 	g_fEmoteActionAt[client] = -1.0;
+	g_bEmoteAfkDrawn[client] = false;
 }
 
 static void Emote_SpritePath(const char[] itemFunction, char[] out, int maxlen)
@@ -193,9 +196,12 @@ public void Event_EmoteSpawn(Event event, const char[] name, bool dontBroadcast)
 	// The AFK sprite is never restored as such: this check draws it again
 	// 3 s after the spawn only if the player is still AFK then.
 	CreateTimer(2.0, Timer_EmoteCheckAfk, userid, TIMER_FLAG_NO_MAPCHANGE);
-	bool afkKept = Emote_IsAfkSprite(g_sCurrentEmote[client]);
+	bool afkKept = Emote_HasAfk(client);
 	if (afkKept)
 	{
+		// A respawn without a death (round restart, class change in the spawn
+		// room) keeps the player entity and the sprite parented to it (#918).
+		Emote_Remove(client, false);
 		g_sCurrentEmote[client][0] = '\0';
 	}
 	char sprite[PLATFORM_MAX_PATH];
@@ -250,6 +256,12 @@ static bool Emote_IsAfkSprite(const char[] sprite)
 	return StrEqual(sprite, EMOTE_AFK_SPRITE, false);
 }
 
+/** The AFK sprite is drawn on the player, or remembered for the next spawn or uncloak. */
+static bool Emote_HasAfk(int client)
+{
+	return g_bEmoteAfkDrawn[client] || Emote_IsAfkSprite(g_sCurrentEmote[client]);
+}
+
 static float Emote_SinceAction(int client)
 {
 	return g_fEmoteActionAt[client] < 0.0 ? -1.0 : GetGameTime() - g_fEmoteActionAt[client];
@@ -269,7 +281,7 @@ void Emote_OnAction(int client)
 		return;
 	}
 	g_fEmoteActionAt[client] = GetGameTime();
-	if (Emote_IsAfkSprite(g_sCurrentEmote[client]))
+	if (Emote_HasAfk(client))
 	{
 		Emote_Remove(client, true);
 	}
@@ -290,7 +302,7 @@ public Action Timer_EmoteAfkSweep(Handle timer)
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (Effects_IsHuman(client) && Emote_IsAfkSprite(g_sCurrentEmote[client])
+		if (Effects_IsHuman(client) && Emote_HasAfk(client)
 			&& EmotePure_SweepClears(true, Emote_IsIdle(client), Emote_SinceAction(client), EMOTE_AFK_GRACE))
 		{
 			Emote_Remove(client, true);
@@ -331,7 +343,7 @@ void Emote_Create(int client, const char[] sprite)
 	// for a player who is back is dropped, not drawn or kept.
 	if (!Emote_MayDraw(client, sprite))
 	{
-		if (Emote_IsAfkSprite(g_sCurrentEmote[client]))
+		if (Emote_HasAfk(client))
 		{
 			Emote_Remove(client, true);
 		}
@@ -397,6 +409,7 @@ void Emote_Create(int client, const char[] sprite)
 	offset[2] = EMOTE_OFFSET;
 	Titan_SetParent(client, anchor, "head", offset);
 	g_iEmoteAnchor[client] = EntIndexToEntRef(anchor);
+	g_bEmoteAfkDrawn[client] = Emote_IsAfkSprite(sprite);
 
 	Emote_Particle(client, origin, "ExplosionCore_sapperdestroyed");
 }
@@ -428,6 +441,7 @@ void Emote_Remove(int client, bool discard)
 {
 	int anchor = EntRefToEntIndex(g_iEmoteAnchor[client]);
 	g_iEmoteAnchor[client] = INVALID_ENT_REFERENCE;
+	g_bEmoteAfkDrawn[client] = false;
 	if (discard)
 	{
 		g_sCurrentEmote[client][0] = '\0';
