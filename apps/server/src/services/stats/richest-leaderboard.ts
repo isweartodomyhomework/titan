@@ -59,6 +59,9 @@ export const PUBLIC_WEALTH = {
 
 type UserId = mongoose.Types.ObjectId;
 
+/** A user id as stored on inventory rows: 24 hex characters. */
+const OBJECT_ID = /^[0-9a-f]{24}$/i;
+
 const toObjectId = (id: string): UserId => new mongoose.Types.ObjectId(id);
 
 /** One player's quantity of one store item (all their rows of it). */
@@ -93,6 +96,11 @@ export async function allItemValues(
 		// biome-ignore lint/performance/noAwaitInLoops: one item at a time keeps the 6.4M-row scan light on prod
 		for await (const owner of owners) {
 			const id = String(owner._id);
+			// Rows with no user or a user id that is not an ObjectId (old
+			// imports) belong to no profile; converting them broke the job.
+			if (!OBJECT_ID.test(id)) {
+				continue;
+			}
 			values.set(id, (values.get(id) ?? 0) + owner.quantity * item.price);
 		}
 	}

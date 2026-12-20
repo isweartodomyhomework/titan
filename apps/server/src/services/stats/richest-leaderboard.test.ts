@@ -125,6 +125,22 @@ describe("richest", () => {
 		expect(values.size).toBe(2);
 	});
 
+	test("skips inventory rows with no user or a user id that is not an ObjectId", async () => {
+		await seedStore();
+		const hats = await makeProfile({ credits: 0, name: "hats" });
+		await give(hats.userId, HAT, 1);
+		await seed(InventoryItemModel, [
+			{ itemId: HAT, quantity: 5 },
+			{ itemId: HAT, quantity: 5, userId: null },
+			{ itemId: HAT, quantity: 5, userId: "76561198000000000" },
+		]);
+
+		const values = await allItemValues();
+		expect([...values.keys()]).toEqual([String(hats.userId)]);
+		const board = await computeRichest();
+		expect(board.items.map((r) => r.totalCents)).toEqual([1500]);
+	});
+
 	test("the job stores the board and works it out again after an hour", async () => {
 		await seedStore();
 		const now = new Date("2026-12-20T15:00:00.000Z");
