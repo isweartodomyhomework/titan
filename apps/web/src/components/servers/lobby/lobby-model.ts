@@ -8,11 +8,11 @@ import { gradeInfo } from "@/lib/ping/grade";
 
 import {
 	NO_FILTERS,
-	type Place,
 	type Row,
 	regionIdOf,
 	visibleRows,
 } from "../browser-model";
+import type { Place } from "../browser-places";
 import { MODES, type ModeKey } from "../modes";
 import { isOnline, seated } from "../server-status";
 import type { BrowserSection, LivePlayer, ServerView } from "../types";

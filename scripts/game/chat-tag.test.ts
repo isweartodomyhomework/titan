@@ -159,11 +159,20 @@ describe("only lines that had a tag have one", () => {
 describe("centre text stays up", () => {
 	test("titan-chattag keeps every centre line and sends it again until the hold ends", () => {
 		expect(plugin).toContain("#define CENTRE_HOLD 6.0");
-		expect(plugin).toContain("CreateTimer(CENTRE_REPEAT, Timer_Centre, _, TIMER_REPEAT);");
-		const hook = plugin.slice(plugin.indexOf("public Action OnChatMessage("), plugin.indexOf("void Frame_Send()"));
+		expect(plugin).toContain(
+			"CreateTimer(CENTRE_REPEAT, Timer_Centre, _, TIMER_REPEAT);"
+		);
+		const hook = plugin.slice(
+			plugin.indexOf("public Action OnChatMessage("),
+			plugin.indexOf("void Frame_Send()")
+		);
 		// Held before the early return, so a centre line without a tag is held too.
-		expect(hook.indexOf("Centre_Hold(line, players, playersNum);")).toBeGreaterThan(-1);
-		expect(hook.indexOf("Centre_Hold(line, players, playersNum);")).toBeLessThan(hook.indexOf("return Plugin_Continue;\n\t}\n\tline.flags"));
+		expect(
+			hook.indexOf("Centre_Hold(line, players, playersNum);")
+		).toBeGreaterThan(-1);
+		expect(
+			hook.indexOf("Centre_Hold(line, players, playersNum);")
+		).toBeLessThan(hook.indexOf("return Plugin_Continue;\n\t}\n\tline.flags"));
 	});
 
 	test("an empty centre line ends the hold, and repeats skip the plugin's own hook", () => {

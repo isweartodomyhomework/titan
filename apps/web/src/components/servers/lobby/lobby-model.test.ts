@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { places, toRows } from "../browser-model";
+import { toRows } from "../browser-model";
+import { places } from "../browser-places";
 import { ids, ok, player, readings, server } from "../server-fixtures";
 import {
 	connectionSentence,

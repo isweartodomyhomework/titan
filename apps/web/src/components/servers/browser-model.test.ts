@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { REGION_PING_POINTS } from "@/lib/ping/regions";
 import {
-	bestPing,
 	bestRow,
 	type Filters,
 	favoriteRows,
@@ -11,13 +10,13 @@ import {
 	pingOutage,
 	pingPointOf,
 	pingTargets,
-	places,
 	readPing,
 	regionIdOf,
 	toRows,
 	visibleRows,
 	withoutKind,
 } from "./browser-model";
+import { bestPing, places } from "./browser-places";
 
 import { ids, ok, point, readings, server } from "./server-fixtures";
 
