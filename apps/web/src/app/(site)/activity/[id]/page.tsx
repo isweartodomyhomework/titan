@@ -64,6 +64,12 @@ export default async function PostPage({ params, searchParams }: Props) {
 				{data.post.author ? `Post by ${data.post.author.name}` : "Post"}
 			</h1>
 			<ComposerRoot
+				// Desktop: the author's post column, beside their Insights (#1156).
+				className={
+					data.post.canEdit && mode === "view"
+						? "lg:mr-[calc(280px+1.5rem)]"
+						: undefined
+				}
 				replyable={data.post.deleted === 0 && mode === "view"}
 				replyTo={data.post.author?.name}
 			>

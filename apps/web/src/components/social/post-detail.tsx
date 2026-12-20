@@ -110,65 +110,75 @@ export function PostDetail({
 	// Insights are the author's own (#790): canEdit is their visible post.
 	const isAuthor = post.canEdit && mode === "view";
 	return (
-		<div className="min-w-0 space-y-3">
-			{mode === "source" ? (
-				<Alert>
-					<AlertDescription>
-						Viewing the source of this post.{" "}
-						<Link className="underline" href={postHref(post.id)}>
-							Back to post
-						</Link>
-					</AlertDescription>
-				</Alert>
-			) : null}
-			{mode === "edit" ? <EditPost post={post} /> : null}
-			{mode === "source" ? (
-				<pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border bg-muted p-3 font-mono text-xs">
-					{post.message}
-				</pre>
-			) : null}
-			{mode === "view" ? (
-				<PostCard
-					className="hover:bg-transparent"
-					pageComments={{ count: commentCount }}
-					post={post}
-				/>
-			) : null}
-			{mode === "view" ? (
-				<div className="flex items-center gap-3 px-4 text-muted-foreground text-xs">
-					{isAuthor ? <ViewsLink postId={post.id} /> : null}
-					{post.kind === "user" && post.deleted === 0 ? (
-						<Link
-							className="hover:underline"
-							href={`/activity/${post.id}?source=1` as Route}
-						>
-							View source
-						</Link>
-					) : null}
-				</div>
-			) : null}
-			{mode === "view" && canComment ? (
-				<div className="space-y-3 pt-5">
-					<ReplyBar
-						onActivity={isAuthor ? () => setActivityOpen(true) : undefined}
-						order={replyOrder}
+		// The author sees their Insights in a right column on desktop and below
+		// the post on phones (#1156); everyone else gets the post full width.
+		<div
+			className={
+				isAuthor ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]" : undefined
+			}
+		>
+			<div className="min-w-0 space-y-3">
+				{mode === "source" ? (
+					<Alert>
+						<AlertDescription>
+							Viewing the source of this post.{" "}
+							<Link className="underline" href={postHref(post.id)}>
+								Back to post
+							</Link>
+						</AlertDescription>
+					</Alert>
+				) : null}
+				{mode === "edit" ? <EditPost post={post} /> : null}
+				{mode === "source" ? (
+					<pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border bg-muted p-3 font-mono text-xs">
+						{post.message}
+					</pre>
+				) : null}
+				{mode === "view" ? (
+					<PostCard
+						className="hover:bg-transparent"
+						pageComments={{ count: commentCount }}
+						post={post}
 					/>
-					<Comments
-						arrange={replyOrder.arrange}
-						layout="page"
-						onCountChange={(d) => setCommentCount((n) => Math.max(0, n + d))}
-						postAuthor={post.author}
-						postId={post.id}
-					/>
-				</div>
-			) : null}
-			{isAuthor ? <PostInsightsCard postId={post.id} /> : null}
+				) : null}
+				{mode === "view" ? (
+					<div className="flex items-center gap-3 px-4 text-muted-foreground text-xs">
+						{isAuthor ? <ViewsLink postId={post.id} /> : null}
+						{post.kind === "user" && post.deleted === 0 ? (
+							<Link
+								className="hover:underline"
+								href={`/activity/${post.id}?source=1` as Route}
+							>
+								View source
+							</Link>
+						) : null}
+					</div>
+				) : null}
+				{mode === "view" && canComment ? (
+					<div className="space-y-3 pt-5">
+						<ReplyBar
+							onActivity={isAuthor ? () => setActivityOpen(true) : undefined}
+							order={replyOrder}
+						/>
+						<Comments
+							arrange={replyOrder.arrange}
+							layout="page"
+							onCountChange={(d) => setCommentCount((n) => Math.max(0, n + d))}
+							postAuthor={post.author}
+							postId={post.id}
+						/>
+					</div>
+				) : null}
+			</div>
 			{isAuthor ? (
-				<PostActivitySheet
-					onOpenChange={setActivityOpen}
-					open={activityOpen}
-					post={post}
-				/>
+				<aside className="min-w-0 space-y-3">
+					<PostInsightsCard postId={post.id} />
+					<PostActivitySheet
+						onOpenChange={setActivityOpen}
+						open={activityOpen}
+						post={post}
+					/>
+				</aside>
 			) : null}
 		</div>
 	);
