@@ -362,16 +362,27 @@ const ITEM_ART_BY_IMAGE: Record<string, string> = {
 	"images/items/xp2.png": "/art/currency/xp.webp",
 };
 
+/**
+ * The "?" placeholder for an item with no picture. The server resolves an
+ * empty picture to it before sending the item (itemImageUrl), so it counts
+ * as no picture here: the painted art by name still applies (#1041).
+ */
+const NO_PICTURE = new Set([
+	"images/items/unknown.gif",
+	"images/items/unknown.png",
+]);
+
 /** A painted replacement for an item's legacy picture, when there is one. */
 export function paintedArt(
 	image: string | null | undefined,
 	name: string | null | undefined
 ): string | null {
-	const byImage = image ? ITEM_ART_BY_IMAGE[image.replace(LEADING, "")] : null;
+	const path = image ? image.replace(LEADING, "") : "";
+	const byImage = path ? ITEM_ART_BY_IMAGE[path] : null;
 	if (byImage) {
 		return byImage;
 	}
-	if (!image && name) {
+	if ((!path || NO_PICTURE.has(path)) && name) {
 		return ITEM_ART_BY_NAME[name] ?? null;
 	}
 	return null;

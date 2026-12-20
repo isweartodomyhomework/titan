@@ -2,6 +2,7 @@
 
 import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
 import { cn } from "cn";
+import { FLOATING_LAYER } from "../lib/layers";
 
 function HoverCard<Payload = unknown>({
 	...props
@@ -34,7 +35,7 @@ function HoverCardContent({
 			<PreviewCardPrimitive.Positioner
 				align={align}
 				alignOffset={alignOffset}
-				className="isolate z-50"
+				className={FLOATING_LAYER}
 				side={side}
 				sideOffset={sideOffset}
 			>

@@ -4,6 +4,7 @@ import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { cn } from "cn";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import type * as React from "react";
+import { FLOATING_LAYER } from "../lib/layers";
 
 const Select = SelectPrimitive.Root;
 
@@ -76,7 +77,7 @@ function SelectContent({
 				align={align}
 				alignItemWithTrigger={alignItemWithTrigger}
 				alignOffset={alignOffset}
-				className="isolate z-50"
+				className={FLOATING_LAYER}
 				side={side}
 				sideOffset={sideOffset}
 			>

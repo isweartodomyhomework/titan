@@ -3,6 +3,7 @@
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
 import type * as React from "react";
+import { FLOATING_LAYER } from "../lib/layers";
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
 	return <PopoverPrimitive.Root data-slot="popover" {...props} />;
@@ -37,7 +38,7 @@ function PopoverContent({
 				align={align}
 				alignOffset={alignOffset}
 				anchor={anchor}
-				className="isolate z-50"
+				className={FLOATING_LAYER}
 				collisionPadding={collisionPadding}
 				side={side}
 				sideOffset={sideOffset}

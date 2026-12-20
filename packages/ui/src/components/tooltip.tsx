@@ -2,6 +2,7 @@
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import { cn } from "cn";
+import { FLOATING_LAYER } from "../lib/layers";
 
 function TooltipProvider({
 	delay = 0,
@@ -42,7 +43,7 @@ function TooltipContent({
 			<TooltipPrimitive.Positioner
 				align={align}
 				alignOffset={alignOffset}
-				className="isolate z-50"
+				className={FLOATING_LAYER}
 				side={side}
 				sideOffset={sideOffset}
 			>
