@@ -425,3 +425,48 @@ export interface DisconnectClusters {
 	available: boolean;
 	clusters: DisconnectCluster[];
 }
+
+/** The Time played board's period: the last 7 UTC days, or all time. */
+export type PlaytimePeriod = "all" | "week";
+
+/** A row of the Time played board (#161). */
+export interface PlaytimeRow {
+	/** `null` for a SteamID with no site profile (a legacy all-time row). */
+	player: PlayerRef | null;
+	rank: number;
+	/** Seconds on the game servers in the period. */
+	seconds: number;
+	steamId: string;
+}
+
+/** GET /api/stats/leaderboards/playtime: the top 25 of a period. */
+export interface PlaytimeLeaderboard {
+	items: PlaytimeRow[];
+	period: PlaytimePeriod;
+}
+
+/** A row of the Richest board (#107): the in-game `!networth` figures in cents. */
+export interface RichestRow {
+	creditsCents: number;
+	itemsCents: number;
+	player: PlayerRef;
+	rank: number;
+	/** Credits plus the store value of every item owned. */
+	totalCents: number;
+}
+
+/** GET /api/stats/leaderboards/richest: the top 25 by net worth. */
+export interface RichestLeaderboard {
+	/** ISO time the board was worked out (it is cached for 10 minutes). */
+	computedAt: string;
+	items: RichestRow[];
+}
+
+/**
+ * An "around you" window of a board: up to 5 places above the signed-in
+ * player, their own row, then the places below (10 rows, fewer at the top or
+ * bottom). Empty when they are not on the board.
+ */
+export interface AroundYou<Row> {
+	items: Row[];
+}

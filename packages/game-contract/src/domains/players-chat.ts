@@ -298,10 +298,39 @@ export const socialSection = defineSection({
 export const RankResponse = SocialSection.shape.rank;
 
 export const LeaderboardPlayersQuery = z.object({
+	/**
+	 * The ranks around this player (#156): up to 5 above, the player and the
+	 * rest below, `size` rows in all; `page` is ignored and `hasMore` is false.
+	 */
+	around: SteamId64.optional(),
 	country: z.string().max(64).optional(),
 	page: z.coerce.number().int().min(0).max(1000).default(0),
 	size: z.coerce.number().int().min(1).max(25).default(6),
 });
+
+/** `GET /leaderboards/playtime` (#161): most time played on the network. */
+export const LeaderboardPlaytimeQuery = z.object({
+	page: z.coerce.number().int().min(0).max(1000).default(0),
+	/** `week`: the last 7 UTC days, today included; `all`: all time. */
+	period: z.enum(["all", "week"]).default("week"),
+	size: z.coerce.number().int().min(1).max(25).default(6),
+});
+
+export const LeaderboardPlaytimeResponse = z.object({
+	hasMore: z.boolean(),
+	items: z.array(
+		z.object({
+			name: z.string(),
+			rank: z.number().int().min(1),
+			/** Seconds on a team (red, blu or spectator) in the period. */
+			seconds: z.number().int().min(0),
+			steamId: SteamId64,
+		})
+	),
+});
+export type LeaderboardPlaytimeResponse = z.infer<
+	typeof LeaderboardPlaytimeResponse
+>;
 
 /**
  * Cursor of `GET /chat/messages`: the id of the newest line the server has

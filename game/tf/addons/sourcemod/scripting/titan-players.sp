@@ -59,6 +59,8 @@
 #include "titan-players/fov.sp"
 #include "titan-players/profile.sp"
 #include "titan-players/rank.sp"
+#include "titan-players/around.sp"
+#include "titan-players/playtime_board.sp"
 #include "titan-players/events_data.sp"
 #include "titan-players/events.sp"
 #include "titan-players/events_boosts.sp"
@@ -93,6 +95,8 @@ public void OnPluginStart()
 	Fov_Init();
 	Profile_Init();
 	Rank_Init();
+	Around_Init();
+	TopTime_Init();
 	Events_Init();
 	Today_Init();
 	Help_Init();
@@ -173,6 +177,8 @@ public void OnClientDisconnect(int client)
 	Look_OnDisconnect(client);
 	Discord_OnDisconnect(client);
 	Rank_OnDisconnect(client);
+	Around_OnDisconnect(client);
+	TopTime_OnDisconnect(client);
 	Ads_OnDisconnect(client);
 	Idle_OnDisconnect(client);
 	Cache_Reset(client);

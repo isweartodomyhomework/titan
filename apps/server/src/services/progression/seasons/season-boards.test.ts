@@ -10,8 +10,6 @@ import { Hono } from "hono";
 import type { AppEnv } from "../../../lib/http";
 import { FREEZE_GRACE_MS, runSeasonRollover } from "./freeze";
 import {
-	mySeason,
-	playerSeasons,
 	seasonCountries,
 	seasonLeaderboard,
 	seasonsOverview,
@@ -23,6 +21,7 @@ import {
 	S1_END,
 	setupSeasonsDatabase,
 } from "./seasons.fixtures";
+import { mySeason, playerSeasons } from "./standing";
 
 setupSeasonsDatabase();
 

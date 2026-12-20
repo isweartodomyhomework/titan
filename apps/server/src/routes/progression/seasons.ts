@@ -1,15 +1,20 @@
 // Work package: progression, seasons (1-month UTC calendar seasons, season XP,
 // season leaderboards, past seasons' frozen standings, season badges).
-// Mounted at /api/progression/seasons. Every read is public except /me; the
-// card of a private profile (/players/:steamId) is only for its owner and
-// staff, like the profile itself.
+// Mounted at /api/progression/seasons. Every read is public except /me and
+// /:number/around; the card of a private profile (/players/:steamId) is only
+// for its owner and staff, like the profile itself.
 import type {
 	MySeasonResponse,
 	PlayerSeasonsResponse,
+	SeasonAroundResponse,
 	SeasonCountriesResponse,
 	SeasonLeaderboardResponse,
 	SeasonsResponse,
 } from "@hype/contracts/progression";
+import {
+	SEASON_BOARD_STATS,
+	SEASON_STAT_KEYS,
+} from "@hype/contracts/progression-season-stats";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 
@@ -23,13 +28,16 @@ import {
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import {
-	mySeason,
-	playerSeasonsFor,
+	seasonAround,
 	seasonCountries,
 	seasonLeaderboard,
 	seasonsOverview,
 } from "../../services/progression/seasons/leaderboard";
 import { toSeasonDto } from "../../services/progression/seasons/seasons";
+import {
+	mySeason,
+	playerSeasonsFor,
+} from "../../services/progression/seasons/standing";
 import { viewerOf } from "../social/context";
 
 const TAGS = ["progression"];
@@ -50,6 +58,10 @@ const countryQuery = z.object({
 		.regex(/^[A-Za-z]{2}$/u, "ISO 3166 alpha-2 code")
 		.transform((v) => v.toUpperCase())
 		.optional(),
+});
+/** A season board: the country, and what it ranks by (default: season XP). */
+const boardQuery = countryQuery.extend({
+	stat: z.enum(SEASON_BOARD_STATS).optional(),
 });
 
 /* ------------------------- response schemas (docs) ------------------------ */
@@ -87,24 +99,34 @@ const seasonsResponseSchema = z.object({
 	current: seasonSchema.nullable(),
 	items: z.array(seasonSchema),
 });
+/** Every season stat (0 for the ones the player has none of yet). */
+const seasonStatsSchema = z.object(
+	Object.fromEntries(SEASON_STAT_KEYS.map((key) => [key, z.number()]))
+);
+const leaderboardRowSchema = z.object({
+	country: countrySchema.nullable(),
+	level: z.number().int(),
+	player: z.object({
+		avatar: z.string(),
+		name: z.string(),
+		nameColor: z.string(),
+		steamId: z.string(),
+	}),
+	rank: z.number().int(),
+	stats: seasonStatsSchema,
+	/** What the board ranks by: the season XP, or the picked stat as stored. */
+	value: z.number(),
+	xp: z.number().int(),
+});
 const leaderboardResponseSchema = z.object({
 	country: countrySchema.nullable(),
 	frozen: z.boolean(),
-	items: z.array(
-		z.object({
-			country: countrySchema.nullable(),
-			level: z.number().int(),
-			player: z.object({
-				avatar: z.string(),
-				name: z.string(),
-				nameColor: z.string(),
-				steamId: z.string(),
-			}),
-			rank: z.number().int(),
-			xp: z.number().int(),
-		})
-	),
+	items: z.array(leaderboardRowSchema),
 	season: seasonSchema,
+	stat: z.enum(SEASON_BOARD_STATS),
+});
+const aroundResponseSchema = z.object({
+	items: z.array(leaderboardRowSchema),
 });
 const countriesResponseSchema = z.object({
 	items: z.array(countrySchema.extend({ players: z.number().int() })),
@@ -209,22 +231,51 @@ export const seasonsRoutes = new Hono<AppEnv>()
 			errors: [{ code: "SEASON_NOT_FOUND", status: 404 }],
 			response: leaderboardResponseSchema,
 			summary:
-				"Top 100 of a season by season XP (live, or the frozen final standings), globally or in one country",
+				"Top 100 of a season by season XP (live, or the frozen final standings) or by one season stat (`stat`), globally or in one country",
 			tags: TAGS,
 		}),
 		validate("param", numberParam),
-		validate("query", countryQuery),
+		validate("query", boardQuery),
 		async (c) => {
 			const { number } = c.req.valid("param");
-			const { country } = c.req.valid("query");
+			const { country, stat } = c.req.valid("query");
 			const body: SeasonLeaderboardResponse | null = await seasonLeaderboard(
 				number,
-				country ?? null
+				country ?? null,
+				stat
 			);
 			if (!body) {
 				throw seasonNotFound();
 			}
 			publicCache(c);
+			return c.json(body);
+		}
+	)
+	.get(
+		"/:number/around",
+		describe({
+			errors: [{ code: "SEASON_NOT_FOUND", status: 404 }],
+			response: aroundResponseSchema,
+			summary:
+				"Me and the players ranked around me on a season board: up to 5 above, me, then below, 10 rows in all (empty when I am not on that board)",
+			tags: TAGS,
+		}),
+		requireUser,
+		validate("param", numberParam),
+		validate("query", boardQuery),
+		async (c) => {
+			const { number } = c.req.valid("param");
+			const { country, stat } = c.req.valid("query");
+			// Depends on the viewer: keeps the API's default `private, no-store`.
+			const body: SeasonAroundResponse | null = await seasonAround(
+				number,
+				currentUser(c).id,
+				country ?? null,
+				stat
+			);
+			if (!body) {
+				throw seasonNotFound();
+			}
 			return c.json(body);
 		}
 	)

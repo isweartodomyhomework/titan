@@ -31,7 +31,8 @@ const CHIP =
 const CHIP_ON = "bg-brand font-semibold text-brand-foreground";
 const CHIP_OFF = "bg-tint text-foreground hover:bg-tint-strong";
 
-function ScopeChip({
+/** One choice of a board switch: a link chip, ticked when it is the open one. */
+export function ScopeChip({
 	active,
 	children,
 	href,

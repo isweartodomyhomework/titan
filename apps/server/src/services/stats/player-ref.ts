@@ -93,7 +93,7 @@ export const stat = (p: ProfileLean, key: string): number =>
 	p.stats?.[key] ?? 0;
 
 /** Key of core's {country, score, _id} index (the order of the keys matters). */
-const COUNTRY_SCORE_INDEX: Record<string, 1 | -1> = Object.fromEntries([
+export const COUNTRY_SCORE_INDEX: Record<string, 1 | -1> = Object.fromEntries([
 	["country", 1],
 	["score", -1],
 	["_id", 1],

@@ -5,6 +5,12 @@ import type {
 	SeasonDto,
 	SeasonLeaderboardRow,
 } from "@hype/contracts/progression";
+import {
+	SEASON_XP_BOARD,
+	type SeasonBoardStat,
+	type SeasonStatKey,
+	seasonBoardLabel,
+} from "@hype/contracts/progression-season-stats";
 import { SEASON_REWARD_TOP } from "@hype/contracts/season-rewards";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import type { Route } from "next";
@@ -14,12 +20,19 @@ import { SimpleSelect } from "@/components/admin/simple-select";
 import { Num } from "@/components/core/num";
 import { LevelBadge } from "@/components/seasons/level-badge";
 import { SeasonRankBadge } from "@/components/seasons/season-rank-badge";
+import {
+	formatHours,
+	seasonEmptyLine,
+} from "@/components/seasons/season-stat-format";
 import { type Column, DataTable } from "@/components/stats/data-table";
 import { flagEmoji } from "@/components/stats/format";
 import { PlayerCell } from "@/components/stats/player-cell";
 
-/** Change the `?season=` / `?country=` query of the page (server-rendered board). */
-function useQueryNav() {
+/**
+ * Change the `?season=` / `?country=` / `?stat=` query of the page
+ * (server-rendered board), staying where the page is scrolled.
+ */
+export function useQueryNav() {
 	const router = useRouter();
 	const pathname = usePathname();
 	const params = useSearchParams();
@@ -33,7 +46,9 @@ function useQueryNav() {
 			}
 		}
 		const qs = q.toString();
-		router.push((qs ? `${pathname}?${qs}` : pathname) as Route);
+		router.push((qs ? `${pathname}?${qs}` : pathname) as Route, {
+			scroll: false,
+		});
 	};
 }
 
@@ -118,19 +133,63 @@ export function ScopeSwitch({
 	);
 }
 
+/** Columns kept off a phone (390 px): rank, player and the board's value stay. */
+const WIDE_ONLY = "hidden md:table-cell";
+
+/** The stats the table shows after the board's own value (wide screens). */
+const EXTRA_STATS: readonly { header: string; id: SeasonStatKey }[] = [
+	{ header: "Kills", id: "kills" },
+	{ header: "Deaths", id: "deaths" },
+	{ header: "Assists", id: "assists" },
+	{ header: "Damage", id: "damage" },
+	{ header: "Healing", id: "healing" },
+];
+
+/** A board value in a cell: counts like the other boards, time played in hours. */
+function StatValue({ stat, value }: { stat: SeasonBoardStat; value: number }) {
+	return stat === "timePlayed" ? (
+		<span title={`${formatHours(value)} hours`}>{formatHours(value)} h</span>
+	) : (
+		<Num value={value} />
+	);
+}
+
+/** A stat column's header: switches the board to that stat. */
+function StatHeader({ label, stat }: { label: string; stat: SeasonStatKey }) {
+	const go = useQueryNav();
+	const name = seasonBoardLabel(stat);
+	return (
+		<button
+			aria-label={`Rank by ${name}`}
+			className="inline-flex items-center gap-1 hover:text-foreground"
+			onClick={() => go({ stat })}
+			title={`Rank by ${name}`}
+			type="button"
+		>
+			{label}
+		</button>
+	);
+}
+
 /** The rows of a season board under its podium (global or one country). */
 export function SeasonTable({
 	rows,
 	highlight,
 	country,
+	stat = SEASON_XP_BOARD,
 	badges = null,
+	caption = "Season leaderboard",
 }: {
 	rows: SeasonLeaderboardRow[];
 	/** The viewer's SteamID64 (row highlighted). */
 	highlight: string | null;
 	country: boolean;
+	/** What the board ranks by (default: season XP). */
+	stat?: SeasonBoardStat;
 	/** A paid season's final board: the top 100 show their rank badge. */
 	badges?: SeasonDto | null;
+	/** What the table lists, for screen readers. */
+	caption?: string;
 }) {
 	const columns: Column<SeasonLeaderboardRow>[] = [
 		{
@@ -155,14 +214,14 @@ export function SeasonTable({
 		},
 		{
 			cell: (r) => <LevelBadge level={r.level} size="sm" />,
-			className: "w-12",
+			className: `w-12 ${WIDE_ONLY}`,
 			header: "Level",
 			id: "level",
 			sort: (r) => r.level,
 		},
 		{
 			cell: (r) => <PlayerCell player={r.player} />,
-			className: "max-w-56",
+			className: "max-w-40 md:max-w-56",
 			header: "Name",
 			id: "name",
 			sort: (r) => r.player.name.toLowerCase(),
@@ -180,6 +239,7 @@ export function SeasonTable({
 							) : (
 								<span className="text-muted-foreground">-</span>
 							),
+						className: WIDE_ONLY,
 						header: "Country",
 						id: "country",
 						sort: (r: SeasonLeaderboardRow) => r.country?.name ?? "",
@@ -189,20 +249,33 @@ export function SeasonTable({
 			align: "right",
 			cell: (r) => (
 				<span className="font-mono tabular-nums">
-					<Num value={r.xp} />
+					<StatValue stat={stat} value={r.value} />
 				</span>
 			),
-			header: "Season XP",
-			id: "xp",
-			sort: (r) => r.xp,
+			header: seasonBoardLabel(stat),
+			id: "value",
+			sort: (r) => r.value,
 		},
+		...EXTRA_STATS.filter((extra) => extra.id !== stat).map(
+			(extra): Column<SeasonLeaderboardRow> => ({
+				align: "right",
+				cell: (r) => (
+					<span className="font-mono text-muted-foreground tabular-nums">
+						<Num value={r.stats[extra.id]} />
+					</span>
+				),
+				className: WIDE_ONLY,
+				header: <StatHeader label={extra.header} stat={extra.id} />,
+				id: extra.id,
+			})
+		),
 	];
 	return (
 		<DataTable
-			caption="Season leaderboard"
+			caption={caption}
 			columns={columns}
 			defaultSort={{ id: "rank" }}
-			empty="No season XP yet. Play on any server to get on the board."
+			empty={seasonEmptyLine(stat)}
 			pageSize={100}
 			rowClassName={(r) =>
 				r.player.steamId === highlight ? "bg-muted/60" : undefined

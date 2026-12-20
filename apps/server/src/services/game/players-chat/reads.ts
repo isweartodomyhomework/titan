@@ -4,9 +4,11 @@
 import {
 	EventModel,
 	GamePresenceModel,
+	type mongoose,
 	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
+import type { LeaderboardPlaytimeResponse } from "@hype/game-contract";
 
 import { levelTag, type ShownLevelSource } from "../../core/shown-level";
 import { VISIBLE } from "../../events/access";
@@ -15,6 +17,10 @@ import { activeNews } from "../../servers/game";
 import { cached } from "../../stats/cache";
 import { countryCode, countryName } from "../../stats/countries";
 import { countryLeaderboard } from "../../stats/leaderboards";
+import {
+	type PlaytimePeriod,
+	playtimeRanking,
+} from "../../stats/playtime-leaderboard";
 import { SITE_URL } from "../../support/constants";
 import { secondsSince, weeklyClaims } from "./playtime";
 import { countryAliases } from "./section";
@@ -190,18 +196,57 @@ export const LEADERBOARD_CACHE_MS = 60_000;
 /**
  * `GET /leaderboards/players?country=&page=` (rows 204–206; 6 per page like
  * the legacy panel). Served from the {score: -1, _id: 1} index and cached for
- * LEADERBOARD_CACHE_MS.
+ * LEADERBOARD_CACHE_MS. With `around` (#156): the window of ranks around that
+ * player instead of a page (see `leaderboardAround`).
  */
 export function leaderboardPlayers(input: {
+	around?: string;
 	country?: string;
 	page: number;
 	size: number;
 }): Promise<{ hasMore: boolean; items: LeaderboardRow[] }> {
+	const { around } = input;
+	if (around) {
+		return cached(
+			`game:leaderboard-around:${input.country ?? ""}:${around}:${input.size}`,
+			LEADERBOARD_CACHE_MS,
+			async () => ({
+				hasMore: false,
+				items: await leaderboardAround(around, input.country, input.size),
+			})
+		);
+	}
 	return cached(
 		`game:leaderboard-players:${input.country ?? ""}:${input.page}:${input.size}`,
 		LEADERBOARD_CACHE_MS,
 		() => readLeaderboardPlayers(input)
 	);
+}
+
+const ROW_FIELDS = {
+	country: 1,
+	name: 1,
+	rebirth: 1,
+	score: 1,
+	steamId: 1,
+} as const;
+
+type BoardProfile = ShownLevelSource & {
+	_id: mongoose.Types.ObjectId;
+	country?: string;
+	name?: string;
+	steamId: string;
+};
+
+function toRow(p: BoardProfile, rank: number): LeaderboardRow {
+	return {
+		country: p.country ? countryName(countryCode(p.country) ?? p.country) : "",
+		...levelTag(p),
+		name: stripGameMarkup(p.name || p.steamId, 64),
+		rank,
+		score: Math.floor(p.score ?? 0),
+		steamId: p.steamId,
+	};
 }
 
 async function readLeaderboardPlayers(input: {
@@ -213,39 +258,108 @@ async function readLeaderboardPlayers(input: {
 		? { country: { $in: countryAliases(input.country) } }
 		: {};
 	const skip = input.page * input.size;
-	const rows = await ProfileModel.find(filter, {
-		country: 1,
-		name: 1,
-		rebirth: 1,
-		score: 1,
-		steamId: 1,
-	})
+	const rows = await ProfileModel.find(filter, ROW_FIELDS)
 		.sort([
 			["score", -1],
 			["_id", 1],
 		])
 		.skip(skip)
 		.limit(input.size + 1)
-		.lean<
-			(ShownLevelSource & {
-				country?: string;
-				name?: string;
-				steamId: string;
-			})[]
-		>();
+		.lean<BoardProfile[]>();
 	return {
 		hasMore: rows.length > input.size,
-		items: rows.slice(0, input.size).map((p, i) => ({
-			country: p.country
-				? countryName(countryCode(p.country) ?? p.country)
-				: "",
-			...levelTag(p),
-			name: stripGameMarkup(p.name || p.steamId, 64),
-			rank: skip + i + 1,
-			score: Math.floor(p.score ?? 0),
-			steamId: p.steamId,
-		})),
+		items: rows.slice(0, input.size).map((p, i) => toRow(p, skip + i + 1)),
 	};
+}
+
+/** Rows shown above the player in an "around" window. */
+export const AROUND_ABOVE = 5;
+
+/**
+ * The ranks around `steamId` on the XP board (global, or `country`'s): up to
+ * AROUND_ABOVE players above, the player, the rest below, `size` rows in all.
+ * Ranks match the paged board (score desc, then _id). Every read is a range on
+ * the {score: -1, _id: 1} (or {country: 1, score: -1, _id: 1}) index: ties
+ * with the player's score are read apart from the higher and lower scores.
+ * Empty when the player has no profile or is not in `country`.
+ */
+export async function leaderboardAround(
+	steamId: string,
+	country: string | undefined,
+	size: number
+): Promise<LeaderboardRow[]> {
+	const me = await ProfileModel.findOne(
+		{ steamId },
+		ROW_FIELDS
+	).lean<BoardProfile>();
+	if (!me) {
+		return [];
+	}
+	const aliases = country ? countryAliases(country) : null;
+	if (aliases && !aliases.includes(me.country ?? "")) {
+		return [];
+	}
+	const base = aliases ? { country: { $in: aliases } } : {};
+	const score = me.score ?? 0;
+	const tiedAbove = { ...base, _id: { $lt: me._id }, score };
+	const higher = { ...base, score: { $gt: score } };
+	const [aboveTied, aboveHigher] = await Promise.all([
+		ProfileModel.countDocuments(tiedAbove),
+		ProfileModel.countDocuments(higher),
+	]);
+	const myRank = aboveTied + aboveHigher + 1;
+	const wantAbove = Math.min(AROUND_ABOVE, size - 1, myRank - 1);
+	const above = await nearest(
+		tiedAbove,
+		{ _id: -1 },
+		higher,
+		[
+			["score", 1],
+			["_id", -1],
+		],
+		wantAbove
+	);
+	const wantBelow = size - 1 - above.length;
+	const below = await nearest(
+		{ ...base, _id: { $gt: me._id }, score },
+		{ _id: 1 },
+		{ ...base, score: { $lt: score } },
+		[
+			["score", -1],
+			["_id", 1],
+		],
+		wantBelow
+	);
+	return [
+		...above.reverse().map((p, i) => toRow(p, myRank - above.length + i)),
+		toRow(me, myRank),
+		...below.map((p, i) => toRow(p, myRank + 1 + i)),
+	];
+}
+
+/** Up to `limit` profiles nearest the player: ties first, then the next scores. */
+async function nearest(
+	tied: Record<string, unknown>,
+	tiedSort: Record<string, 1 | -1>,
+	next: Record<string, unknown>,
+	nextSort: [string, 1 | -1][],
+	limit: number
+): Promise<BoardProfile[]> {
+	if (limit <= 0) {
+		return [];
+	}
+	const ties = await ProfileModel.find(tied, ROW_FIELDS)
+		.sort(tiedSort)
+		.limit(limit)
+		.lean<BoardProfile[]>();
+	if (ties.length >= limit) {
+		return ties;
+	}
+	const rest = await ProfileModel.find(next, ROW_FIELDS)
+		.sort(nextSort)
+		.limit(limit - ties.length)
+		.lean<BoardProfile[]>();
+	return [...ties, ...rest];
 }
 
 /** `GET /leaderboards/nations` (row 203; the stats package's country leaderboard, cached 5 min). */
@@ -260,6 +374,43 @@ export function leaderboardNations() {
 			score: Math.floor(r.score),
 		}));
 	});
+}
+
+/**
+ * `GET /leaderboards/playtime?period=&page=&size=` (#161): most time played,
+ * this week (the last 7 UTC days) or all time, with the players' names. The
+ * ranking is the website's (`services/stats/playtime-leaderboard.ts`).
+ */
+export function leaderboardPlaytime(input: {
+	page: number;
+	period: PlaytimePeriod;
+	size: number;
+}): Promise<LeaderboardPlaytimeResponse> {
+	return cached(
+		`game:leaderboard-playtime:${input.period}:${input.page}:${input.size}`,
+		LEADERBOARD_CACHE_MS,
+		async () => {
+			const { hasMore, rows } = await playtimeRanking(
+				input.period,
+				input.page * input.size,
+				input.size
+			);
+			const profiles = await ProfileModel.find(
+				{ steamId: { $in: rows.map((r) => r.steamId) } },
+				{ _id: 0, name: 1, steamId: 1 }
+			).lean<{ name?: string; steamId: string }[]>();
+			const names = new Map(profiles.map((p) => [p.steamId, p.name]));
+			return {
+				hasMore,
+				items: rows.map((r) => ({
+					name: stripGameMarkup(names.get(r.steamId) || r.steamId, 64),
+					rank: r.rank,
+					seconds: Math.floor(r.seconds),
+					steamId: r.steamId,
+				})),
+			};
+		}
+	);
 }
 
 /* ---------------------------------- misc ----------------------------------- */

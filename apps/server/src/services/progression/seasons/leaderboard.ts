@@ -1,31 +1,30 @@
 // Season reads: the season list, the top 100 of a season (live season XP while
-// active, the frozen standings after), a player's own rank (also outside the
-// top 100) and the profile card. Viewer-independent reads go through the
-// stats `cached()` TTL cache like the other leaderboards; the freeze job
-// clears the `seasons:` keys. The profile card of a private profile is only
-// for its owner and staff (`playerSeasonsFor`).
+// active, the frozen standings after, or one season stat, #472) and the players
+// around the viewer (#156). A player's own rank and the profile card are in
+// standing.ts. Viewer-independent reads go through the stats `cached()` TTL
+// cache like the other leaderboards; the freeze job clears the `seasons:` keys.
 import type {
-	PlayerSeasonsResponse,
-	SeasonBadgeDto,
-	SeasonBadgeKind,
+	SeasonAroundResponse,
 	SeasonCountriesResponse,
 	SeasonCountry,
 	SeasonLeaderboardResponse,
 	SeasonLeaderboardRow,
-	SeasonStandingDto,
 	SeasonsResponse,
 } from "@hype/contracts/progression";
 import {
+	SEASON_XP_BOARD,
+	type SeasonBoardStat,
+	type SeasonStats,
+	seasonStatsOf,
+} from "@hype/contracts/progression-season-stats";
+import {
 	mongoose,
 	ProfileModel,
-	SeasonBadgeModel,
 	SeasonPlayerModel,
 	SeasonStandingModel,
 } from "@hype/db";
 import { progressInLevel } from "@hype/game-contract";
 
-import { canViewProfile } from "../../social/profiles";
-import type { Viewer } from "../../social/viewer";
 import { cached } from "../../stats/cache";
 import { countryName } from "../../stats/countries";
 import {
@@ -34,9 +33,7 @@ import {
 	type ProfileLean,
 	playerRef,
 } from "../../stats/player-ref";
-import { seasonRanksOf } from "./payouts";
 import {
-	latestSeason,
 	listSeasons,
 	type SeasonLean,
 	seasonByNumber,
@@ -49,10 +46,10 @@ export const LIVE_TTL_MS = 60_000;
 /** Frozen standings never change (the freeze job clears the cache anyway). */
 export const FROZEN_TTL_MS = 10 * 60_000;
 
-const frozen = (s: SeasonLean) => s.status === "frozen";
+export const frozen = (s: SeasonLean) => s.status === "frozen";
 const ttl = (s: SeasonLean) => (frozen(s) ? FROZEN_TTL_MS : LIVE_TTL_MS);
 
-const toCountry = (code: string | null | undefined): SeasonCountry | null =>
+export const toCountry = (code: string | null | undefined): SeasonCountry | null =>
 	code ? { code, name: countryName(code) } : null;
 
 /* --------------------------------- seasons -------------------------------- */
@@ -69,74 +66,188 @@ export function seasonsOverview(): Promise<SeasonsResponse> {
 interface RankedRow {
 	country?: string;
 	rank: number;
+	stats: SeasonStats;
 	userId: mongoose.Types.ObjectId;
+	/** What the board ranks by (the season XP, or the picked stat). */
+	value: number;
 	xp: number;
 }
 
-/** Top rows of a live season with competition ranks (ties share the rank). */
-async function liveTop(
+type Filter = Record<string, unknown>;
+
+/** A `season_players` row as the boards read it. */
+interface PlayerDoc {
+	_id: mongoose.Types.ObjectId;
+	country?: string;
+	stats?: unknown;
+	userId: mongoose.Types.ObjectId;
+	xp: number;
+}
+const PLAYER_FIELDS = { _id: 1, country: 1, stats: 1, userId: 1, xp: 1 };
+
+/** A `season_standings` row (the frozen XP board). */
+interface StandingDoc {
+	_id: mongoose.Types.ObjectId;
+	country?: string;
+	countryRank?: number;
+	rank: number;
+	userId: mongoose.Types.ObjectId;
+	xp: number;
+}
+const STANDING_FIELDS = {
+	_id: 1,
+	country: 1,
+	countryRank: 1,
+	rank: 1,
+	userId: 1,
+	xp: 1,
+};
+
+/**
+ * The XP board of a frozen season reads the frozen standings. Every stat
+ * board reads `season_players`, also once the season is frozen: the standings
+ * keep no stats, and a season's stats stop changing when it ends.
+ */
+const readsStandings = (season: SeasonLean, stat: SeasonBoardStat) =>
+	frozen(season) && stat === SEASON_XP_BOARD;
+
+/** The `season_players` field a board sorts by. */
+const boardField = (stat: SeasonBoardStat): string =>
+	stat === SEASON_XP_BOARD ? "xp" : `stats.${stat}`;
+
+/**
+ * The rows of a live board: the season (and country) with more than 0 of
+ * what it ranks by. Rows with season stats but no XP yet are not on the XP
+ * board. Each stat has a partial index `{ season, stats.<key> desc, _id }`
+ * (packages/db models/seasons.ts) for the sort; a country board filters that
+ * on top, which stays cheap at a few thousand rows per season.
+ */
+const boardFilter = (
 	season: number,
-	country: string | null
-): Promise<RankedRow[]> {
-	const rows = await SeasonPlayerModel.find(
-		country ? { country, season } : { season },
-		{ _id: 1, country: 1, userId: 1, xp: 1 }
-	)
-		.sort([
-			["xp", -1],
-			["_id", 1],
-		])
-		.limit(SEASON_TOP)
-		.lean<
-			{ country?: string; userId: mongoose.Types.ObjectId; xp: number }[]
-		>();
-	let rank = 0;
-	let lastXp = Number.NaN;
-	return rows.map((r, i) => {
-		if (r.xp !== lastXp) {
-			rank = i + 1;
-			lastXp = r.xp;
+	country: string | null,
+	stat: SeasonBoardStat
+): Filter => ({
+	season,
+	...(country ? { country } : {}),
+	[boardField(stat)]: { $gt: 0 },
+});
+
+/** Best first, ties in a fixed order. */
+const boardSort = (stat: SeasonBoardStat): [string, 1 | -1][] => [
+	[boardField(stat), -1],
+	["_id", 1],
+];
+
+const boardValue = (
+	doc: Pick<PlayerDoc, "xp">,
+	stats: SeasonStats,
+	stat: SeasonBoardStat
+): number => (stat === SEASON_XP_BOARD ? doc.xp : stats[stat]);
+
+/**
+ * Competition ranks (ties share the rank) of live board rows read from
+ * position `skip`; `firstRank` is the rank of the first one.
+ */
+function rankRows(
+	docs: PlayerDoc[],
+	stat: SeasonBoardStat,
+	skip: number,
+	firstRank: number
+): RankedRow[] {
+	let rank = firstRank;
+	let last = Number.NaN;
+	return docs.map((doc, i) => {
+		const stats = seasonStatsOf(doc.stats);
+		const value = boardValue(doc, stats, stat);
+		if (i > 0 && value !== last) {
+			rank = skip + i + 1;
 		}
-		return { country: r.country, rank, userId: r.userId, xp: r.xp };
+		last = value;
+		return {
+			country: doc.country,
+			rank,
+			stats,
+			userId: doc.userId,
+			value,
+			xp: doc.xp,
+		};
 	});
 }
 
-/** Top rows of a frozen season, from the snapshot. */
+/** Top rows of a live board (season XP, or any stat of a live or frozen season). */
+async function liveTop(
+	season: number,
+	country: string | null,
+	stat: SeasonBoardStat
+): Promise<RankedRow[]> {
+	const docs = await SeasonPlayerModel.find(
+		boardFilter(season, country, stat),
+		PLAYER_FIELDS
+	)
+		.sort(boardSort(stat))
+		.limit(SEASON_TOP)
+		.lean<PlayerDoc[]>();
+	return rankRows(docs, stat, 0, 1);
+}
+
+/** The season stats of these players (frozen standings keep none). */
+async function statsOf(
+	season: number,
+	userIds: mongoose.Types.ObjectId[]
+): Promise<Map<string, SeasonStats>> {
+	if (userIds.length === 0) {
+		return new Map();
+	}
+	const docs = await SeasonPlayerModel.find(
+		{ season, userId: { $in: userIds } },
+		{ _id: 0, stats: 1, userId: 1 }
+	).lean<{ stats?: unknown; userId: mongoose.Types.ObjectId }[]>();
+	return new Map(docs.map((d) => [String(d.userId), seasonStatsOf(d.stats)]));
+}
+
+/** Frozen standings rows with their ranks (inside `country` on a country board). */
+async function standingRows(
+	season: number,
+	country: string | null,
+	docs: StandingDoc[]
+): Promise<RankedRow[]> {
+	const stats = await statsOf(
+		season,
+		docs.map((d) => d.userId)
+	);
+	return docs.map((d) => ({
+		country: d.country,
+		rank: country ? (d.countryRank ?? d.rank) : d.rank,
+		stats: stats.get(String(d.userId)) ?? seasonStatsOf(undefined),
+		userId: d.userId,
+		value: d.xp,
+		xp: d.xp,
+	}));
+}
+
+const standingsFilter = (season: number, country: string | null): Filter =>
+	country ? { country, season } : { season };
+
+/** The frozen standings' rank field: inside the country on a country board. */
+const standingsField = (country: string | null) =>
+	country ? "countryRank" : "rank";
+
+/** Top rows of a frozen season's XP board, from the snapshot. */
 async function frozenTop(
 	season: number,
 	country: string | null
 ): Promise<RankedRow[]> {
-	const rows = await SeasonStandingModel.find(
-		country ? { country, season } : { season },
-		{ _id: 1, country: 1, countryRank: 1, rank: 1, userId: 1, xp: 1 }
+	const docs = await SeasonStandingModel.find(
+		standingsFilter(season, country),
+		STANDING_FIELDS
 	)
-		.sort(
-			country
-				? [
-						["countryRank", 1],
-						["_id", 1],
-					]
-				: [
-						["rank", 1],
-						["_id", 1],
-					]
-		)
+		.sort([
+			[standingsField(country), 1],
+			["_id", 1],
+		])
 		.limit(SEASON_TOP)
-		.lean<
-			{
-				country?: string;
-				countryRank?: number;
-				rank: number;
-				userId: mongoose.Types.ObjectId;
-				xp: number;
-			}[]
-		>();
-	return rows.map((r) => ({
-		country: r.country,
-		rank: country ? (r.countryRank ?? r.rank) : r.rank,
-		userId: r.userId,
-		xp: r.xp,
-	}));
+		.lean<StandingDoc[]>();
+	return await standingRows(season, country, docs);
 }
 
 async function withPlayers(rows: RankedRow[]): Promise<SeasonLeaderboardRow[]> {
@@ -161,6 +272,8 @@ async function withPlayers(rows: RankedRow[]): Promise<SeasonLeaderboardRow[]> {
 			level: progressInLevel(r.xp).level,
 			player: playerRef(p),
 			rank: r.rank,
+			stats: r.stats,
+			value: r.value,
 			xp: r.xp,
 		};
 		out.push(row);
@@ -170,30 +283,145 @@ async function withPlayers(rows: RankedRow[]): Promise<SeasonLeaderboardRow[]> {
 	return out;
 }
 
-/** Top 100 of season `number`, globally or inside one country (ISO2). Null: no such season. */
+/**
+ * Top 100 of season `number` by `stat` (default: season XP), globally or
+ * inside one country (ISO2). A stat board lists only players with more than
+ * 0 of it. Null: no such season.
+ */
 export async function seasonLeaderboard(
 	number: number,
-	country: string | null
+	country: string | null,
+	stat: SeasonBoardStat = SEASON_XP_BOARD
 ): Promise<SeasonLeaderboardResponse | null> {
 	const season = await seasonByNumber(number);
 	if (!season) {
 		return null;
 	}
 	return cached(
-		`seasons:lb:${number}:${country ?? ""}`,
+		`seasons:lb:${number}:${country ?? ""}:${stat}`,
 		ttl(season),
 		async () => {
-			const rows = frozen(season)
+			const rows = readsStandings(season, stat)
 				? await frozenTop(number, country)
-				: await liveTop(number, country);
+				: await liveTop(number, country, stat);
 			return {
 				country: toCountry(country),
 				frozen: frozen(season),
 				items: await withPlayers(rows),
 				season: toSeasonDto(season),
+				stat,
 			};
 		}
 	);
+}
+
+/** Rows "around you" in all: up to this many above the viewer, the viewer, the rest below. */
+export const AROUND_SIZE = 10;
+const AROUND_ABOVE = 5;
+
+/** The window of a live board (or a stat board) around one player. */
+async function liveAround(
+	season: number,
+	userId: mongoose.Types.ObjectId,
+	country: string | null,
+	stat: SeasonBoardStat
+): Promise<RankedRow[]> {
+	const filter = boardFilter(season, country, stat);
+	const me = await SeasonPlayerModel.findOne(
+		{ ...filter, userId },
+		PLAYER_FIELDS
+	).lean<PlayerDoc>();
+	if (!me) {
+		return []; // no row, a 0 value, or another country
+	}
+	const field = boardField(stat);
+	const value = boardValue(me, seasonStatsOf(me.stats), stat);
+	const [above, tiedBefore] = await Promise.all([
+		SeasonPlayerModel.countDocuments({ ...filter, [field]: { $gt: value } }),
+		SeasonPlayerModel.countDocuments({
+			...filter,
+			_id: { $lt: me._id },
+			[field]: value,
+		}),
+	]);
+	const skip = Math.max(0, above + tiedBefore - AROUND_ABOVE);
+	const docs = await SeasonPlayerModel.find(filter, PLAYER_FIELDS)
+		.sort(boardSort(stat))
+		.skip(skip)
+		.limit(AROUND_SIZE)
+		.lean<PlayerDoc[]>();
+	const [first] = docs;
+	if (!first) {
+		return [];
+	}
+	const firstValue = boardValue(first, seasonStatsOf(first.stats), stat);
+	const firstRank =
+		firstValue === value
+			? above + 1
+			: (await SeasonPlayerModel.countDocuments({
+					...filter,
+					[field]: { $gt: firstValue },
+				})) + 1;
+	return rankRows(docs, stat, skip, firstRank);
+}
+
+/** The window of a frozen season's XP board around one player (the final ranks). */
+async function frozenAround(
+	season: number,
+	userId: mongoose.Types.ObjectId,
+	country: string | null
+): Promise<RankedRow[]> {
+	const filter = standingsFilter(season, country);
+	const me = await SeasonStandingModel.findOne(
+		{ ...filter, userId },
+		STANDING_FIELDS
+	).lean<StandingDoc>();
+	const field = standingsField(country);
+	const rank = country ? me?.countryRank : me?.rank;
+	if (!(me && rank && me.xp > 0)) {
+		return [];
+	}
+	const [before, tiedBefore] = await Promise.all([
+		SeasonStandingModel.countDocuments({ ...filter, [field]: { $lt: rank } }),
+		SeasonStandingModel.countDocuments({
+			...filter,
+			_id: { $lt: me._id },
+			[field]: rank,
+		}),
+	]);
+	const docs = await SeasonStandingModel.find(filter, STANDING_FIELDS)
+		.sort([
+			[field, 1],
+			["_id", 1],
+		])
+		.skip(Math.max(0, before + tiedBefore - AROUND_ABOVE))
+		.limit(AROUND_SIZE)
+		.lean<StandingDoc[]>();
+	return await standingRows(season, country, docs);
+}
+
+/**
+ * The signed-in player and the players ranked around them on a season board
+ * (#156): up to 5 above, the player, then the ones below, `AROUND_SIZE` rows
+ * in all, ranked like the board (the frozen ranks on a past season's XP
+ * board). No rows when the player is not on that board. It depends on the
+ * viewer, so it is never cached. Null: no such season.
+ */
+export async function seasonAround(
+	number: number,
+	userId: string,
+	country: string | null,
+	stat: SeasonBoardStat = SEASON_XP_BOARD
+): Promise<SeasonAroundResponse | null> {
+	const season = await seasonByNumber(number);
+	if (!season) {
+		return null;
+	}
+	const user = new mongoose.Types.ObjectId(userId);
+	const rows = readsStandings(season, stat)
+		? await frozenAround(number, user, country)
+		: await liveAround(number, user, country, stat);
+	return { items: await withPlayers(rows) };
 }
 
 /** Countries with players in season `number`, most players first. */
@@ -223,217 +451,4 @@ export async function seasonCountries(
 			.sort((a, b) => b.players - a.players || a.name.localeCompare(b.name));
 		return { items };
 	});
-}
-
-/* ------------------------------ one player ------------------------------- */
-
-/** Live rank: players with more XP + 1 (shared by every player with this XP). */
-function liveRank(
-	season: number,
-	xp: number,
-	country: string | null
-): Promise<{ countryRank: number | null; rank: number }> {
-	return cached(
-		`seasons:rank:${season}:${xp}:${country ?? ""}`,
-		LIVE_TTL_MS,
-		async () => {
-			const [above, aboveInCountry] = await Promise.all([
-				SeasonPlayerModel.countDocuments({ season, xp: { $gt: xp } }),
-				country
-					? SeasonPlayerModel.countDocuments({
-							country,
-							season,
-							xp: { $gt: xp },
-						})
-					: Promise.resolve(null),
-			]);
-			return {
-				countryRank: aboveInCountry === null ? null : aboveInCountry + 1,
-				rank: above + 1,
-			};
-		}
-	);
-}
-
-type PlayerKey = { steamId: string } | { userId: mongoose.Types.ObjectId };
-
-/** A player's standing in `season` (live rank, or the frozen one). Null: no season XP. */
-export async function standingOf(
-	season: SeasonLean,
-	key: PlayerKey
-): Promise<SeasonStandingDto | null> {
-	if (frozen(season)) {
-		const s = await SeasonStandingModel.findOne(
-			{ season: season.number, ...key },
-			{ country: 1, countryRank: 1, rank: 1, xp: 1 }
-		).lean<{
-			country?: string;
-			countryRank?: number;
-			rank: number;
-			xp: number;
-		}>();
-		return s
-			? {
-					...progressInLevel(s.xp),
-					country: toCountry(s.country),
-					countryRank: s.countryRank ?? null,
-					frozen: true,
-					rank: s.rank,
-					season: season.number,
-					xp: s.xp,
-				}
-			: null;
-	}
-	const row = await SeasonPlayerModel.findOne(
-		{ season: season.number, ...key },
-		{ country: 1, xp: 1 }
-	).lean<{ country?: string; xp: number }>();
-	if (!row) {
-		return null;
-	}
-	const { countryRank, rank } = await liveRank(
-		season.number,
-		row.xp,
-		row.country ?? null
-	);
-	return {
-		...progressInLevel(row.xp),
-		country: toCountry(row.country),
-		countryRank,
-		frozen: false,
-		rank,
-		season: season.number,
-		xp: row.xp,
-	};
-}
-
-/** The season `number` (default: latest) and the signed-in player's standing in it. */
-export async function mySeason(
-	userId: string,
-	number?: number
-): Promise<{ season: SeasonLean | null; standing: SeasonStandingDto | null }> {
-	const season =
-		number === undefined ? await latestSeason() : await seasonByNumber(number);
-	if (!season) {
-		return { season: null, standing: null };
-	}
-	return {
-		season,
-		standing: await standingOf(season, {
-			userId: new mongoose.Types.ObjectId(userId),
-		}),
-	};
-}
-
-const toBadgeDto = (b: {
-	createdAt?: Date;
-	kind: SeasonBadgeKind;
-	label: string;
-	season: number;
-}): SeasonBadgeDto => ({
-	awardedAt: (b.createdAt ?? new Date(0)).toISOString(),
-	kind: b.kind,
-	label: b.label,
-	season: b.season,
-});
-
-/** How many past seasons the profile card lists. */
-export const PROFILE_HISTORY = 12;
-
-/** Profile card: current season level and rank, past standings and badges. */
-export function playerSeasons(steamId: string): Promise<PlayerSeasonsResponse> {
-	return cached(`seasons:player:${steamId}`, LIVE_TTL_MS, async () => {
-		const [season, badges, history, ranks] = await Promise.all([
-			latestSeason(),
-			SeasonBadgeModel.find(
-				{ steamId },
-				{ createdAt: 1, kind: 1, label: 1, season: 1 }
-			)
-				.sort({ season: -1 })
-				.limit(PROFILE_HISTORY * 2)
-				.lean<
-					{
-						createdAt?: Date;
-						kind: SeasonBadgeKind;
-						label: string;
-						season: number;
-					}[]
-				>(),
-			SeasonStandingModel.find(
-				{ steamId },
-				{ country: 1, countryRank: 1, rank: 1, season: 1, xp: 1 }
-			)
-				.sort({ season: -1 })
-				.limit(PROFILE_HISTORY)
-				.lean<
-					{
-						country?: string;
-						countryRank?: number;
-						rank: number;
-						season: number;
-						xp: number;
-					}[]
-				>(),
-			seasonRanksOf(steamId),
-		]);
-		return {
-			badges: badges.map(toBadgeDto),
-			current: season
-				? {
-						season: toSeasonDto(season),
-						standing: frozen(season)
-							? null
-							: await standingOf(season, { steamId }),
-					}
-				: null,
-			history: history.map((s) => ({
-				...progressInLevel(s.xp),
-				country: toCountry(s.country),
-				countryRank: s.countryRank ?? null,
-				frozen: true,
-				rank: s.rank,
-				season: s.season,
-				xp: s.xp,
-			})),
-			ranks,
-		};
-	});
-}
-
-/**
- * The profile card as `viewer` (null: signed out) may see it. A private
- * profile hides its season level, history and badges under the rule of the
- * profile read (`canViewProfile`: the owner and staff still see them). Anyone
- * else gets what a player without season data gets: the current season with
- * no standing, no history, no badges.
- * `shared` is false when the answer depends on the viewer: it must never be
- * cached publicly.
- */
-export async function playerSeasonsFor(
-	steamId: string,
-	viewer: Viewer | null
-): Promise<{ body: PlayerSeasonsResponse; shared: boolean }> {
-	const profile = await ProfileModel.findOne({ steamId })
-		.select({ "settings.privateProfile": 1, userId: 1 })
-		.lean<{
-			settings?: { privateProfile?: boolean } | null;
-			userId: mongoose.Types.ObjectId;
-		}>();
-	// No profile, or one everybody may view: the same answer for every viewer.
-	if (!profile || canViewProfile(profile, null)) {
-		return { body: await playerSeasons(steamId), shared: true };
-	}
-	if (canViewProfile(profile, viewer)) {
-		return { body: await playerSeasons(steamId), shared: false };
-	}
-	const season = await latestSeason();
-	return {
-		body: {
-			badges: [],
-			current: season ? { season: toSeasonDto(season), standing: null } : null,
-			history: [],
-			ranks: [],
-		},
-		shared: false,
-	};
 }

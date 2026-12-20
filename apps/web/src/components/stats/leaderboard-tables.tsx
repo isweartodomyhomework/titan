@@ -82,7 +82,7 @@ interface BoardProps<Row> {
 const numCell = (v: number | null): ReactNode =>
 	v === null || v === undefined ? "—" : <Num value={Math.round(v)} />;
 
-const num = <T,>(
+export const num = <T,>(
 	id: string,
 	header: ReactNode,
 	get: (r: T) => number | null,
@@ -159,6 +159,48 @@ const levelColumn: Column<OverallRow> = {
 	id: "level",
 	sort: (r) => r.level,
 };
+
+/** Extra columns step aside on a phone: rank, name and the main figure stay. */
+const WIDE_ONLY = "hidden sm:table-cell";
+
+export const wideOnly = <T,>(column: Column<T>): Column<T> => ({
+	...column,
+	className: cn(column.className, WIDE_ONLY),
+});
+
+/**
+ * The viewer's window of the overall board ("Around you"): their own row
+ * with the players just above and below, in the board's order.
+ */
+export function OverallAroundTable({
+	rows,
+	where = "",
+}: BoardProps<OverallRow>) {
+	const me = useMySteamId();
+	const columns: Column<OverallRow>[] = [
+		rank(),
+		player(me, false),
+		num("score", "Score", (r) => r.score),
+		wideOnly(levelColumn),
+		wideOnly({
+			cell: (r) => <CountryCell country={r.country} />,
+			header: "Country",
+			id: "country",
+			sort: (r) => r.country.name,
+		}),
+	];
+	return (
+		<DataTable
+			caption={`Players around you${where}`}
+			columns={columns}
+			defaultSort={{ desc: false, id: "rank" }}
+			pageSize={25}
+			rowClassName={mine(me)}
+			rowKey={(r) => r.player.steamId}
+			rows={rows}
+		/>
+	);
+}
 
 export function OverallTable({ rows, where = "" }: BoardProps<OverallRow>) {
 	const me = useMySteamId();

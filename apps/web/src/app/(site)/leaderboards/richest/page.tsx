@@ -1,0 +1,33 @@
+import type { RichestLeaderboard } from "@hype/contracts/stats";
+import type { Metadata } from "next";
+import { RichestPodium } from "@/components/leaderboards/podium/board-podiums";
+import { PageHeader } from "@/components/site/page-header";
+import { RichestTable } from "@/components/stats/time-and-wealth-tables";
+import { apiGetPublic } from "@/lib/api";
+import { orNotFound } from "@/lib/page-read";
+
+const API = "/api/stats/leaderboards/richest";
+/** The API works the board out at most once per 10 minutes and serves it with a 60 s cache. */
+const REVALIDATE = 60;
+
+export const metadata: Metadata = {
+	description:
+		"The richest players on Titan by net worth: credits plus the value of their items.",
+	title: "Richest players",
+};
+
+export default async function RichestLeaderboardPage() {
+	const data = await orNotFound(
+		apiGetPublic<RichestLeaderboard>(API, {}, { revalidate: REVALIDATE })
+	);
+	return (
+		<>
+			<PageHeader
+				description="Top 25 players by net worth: credits plus the store value of every item they own, the same figure as !networth in game. Players with a private profile or inventory are not listed. Updated every 10 minutes."
+				title="Richest"
+			/>
+			<RichestPodium rows={data.items} />
+			<RichestTable rows={data.items} />
+		</>
+	);
+}

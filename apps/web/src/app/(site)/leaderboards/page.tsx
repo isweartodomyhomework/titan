@@ -3,6 +3,7 @@ import type { ScopedLeaderboard } from "@hype/contracts/stats-regions";
 import type { Metadata } from "next";
 import { OverallPodium } from "@/components/leaderboards/podium/board-podiums";
 import { PageHeader } from "@/components/site/page-header";
+import { OverallAroundYou } from "@/components/stats/around-you";
 import { boardHref } from "@/components/stats/board-scope";
 import { BoardScopeBar } from "@/components/stats/board-scope-bar";
 import {
@@ -72,6 +73,7 @@ export default async function LeaderboardsPage({ searchParams }: Props) {
 				callbackURL={boardHref(BASE, query)}
 				scope={data.scope}
 			/>
+			<OverallAroundYou query={query} where={where} />
 			<OverallTable rows={data.items} where={where} />
 		</>
 	);

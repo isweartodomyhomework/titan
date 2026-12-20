@@ -1,6 +1,6 @@
 ---
 title: Leaderboards
-description: The website leaderboards (overall, activity, casino, countries, Dodgeball League) and the in-game rank and leaderboard commands.
+description: The website leaderboards (overall, activity, time played, casino, countries, Dodgeball League, richest) and the in-game rank and leaderboard commands.
 ---
 
 The <SiteLink href="/leaderboards">leaderboards</SiteLink> page has a tab for each board. Your
@@ -13,9 +13,11 @@ level starts over and shows an R mark, but the score and your place stay. The bo
 | --- | --- | --- |
 | Overall | The top **10** players by score | Score |
 | Activity | The **25** players with the most posts plus forum threads | Activity score |
+| Time played | The **25** players with the most hours on Titan servers, this week or all time | Hours |
 | Casino | The top **25** players by score | Coinflip wins |
 | Countries | Every country, with the stats of its players added up | Combined score |
 | Dodgeball League | The top **25** players by season 1 skill rating | Season 2 skill rating |
+| Richest | The **25** players with the highest net worth | Net worth |
 
 The tab bar also links to the couples leaderboard and the MvM leaderboard.
 
@@ -23,6 +25,9 @@ The tab bar also links to the couples leaderboard and the MvM leaderboard.
 
 Each row shows the player's country, score, level, currency, gems, kills, assists, deaths, KDR,
 rounds won, quests completed and two battle pass columns (Killing Camp and Tour of Destruction).
+
+When you are signed in, **Around you** under the table lists the 10 players ranked around
+you: up to 5 above you, your own row, and the rest below.
 
 ## Activity
 
@@ -48,6 +53,14 @@ The activity score counts what you do on the feed and the forum:
 The total is rounded to a whole number. Deleted posts, threads and comments do not count. You
 can filter the table by player name.
 
+## Time played
+
+Hours on Titan servers, counted while you are connected (time on a team, spectating
+and AFK all count). **This week** adds up the last 7 days in UTC, today included.
+**All time** counts every hour on record. More hours rank first.
+The board updates every minute. When you are signed in and have played in that period,
+**Around you** shows the players ranked next to you.
+
 ## Casino
 
 For each player: coinflip wins and losses (finished coinflips only), jackpot wins, safes opened
@@ -64,6 +77,13 @@ Players without a country are left out. You can filter the table by country name
 Skill rating and top rocket speed (in MPH) for season 1, and skill rating, season high and top
 speed for season 2.
 
+## Richest
+
+Net worth is your credits plus the store value of every item you own, the same figure
+as `!networth` in game. Each row shows the net worth, the credits and the items value.
+Players with a private profile or a private inventory are left out. The board updates
+every **10 minutes**.
+
 ## In game
 
 | Command | What it does |
@@ -72,6 +92,8 @@ speed for season 2.
 | `!ntop` (or `!topnations`, `!nation`, `!national` and similar) | Opens **Top Countries - Overall**. Pick a country to see its top players |
 | `!rank` (or `!pos`, `!position`, `!place`, `!xp`, `!exp`, `!level`) | Posts your level, XP bar and your place among all players to the chat |
 | `!nrank` (or `!nr`) | Posts your place among the players of your country to the chat |
+| `!around` (or `!near`) | Shows the 10 players ranked around you on the XP board |
+| `!toptime` (or `!toptimes`, `!topplaytime`, `!mostactive`) | Opens **Time played**: **This week** or **All time**, six per page |
 
 On the overall panel, **[Top Nations]** switches to the countries list, and inside a country
 **[Overall Top Players]** switches back. `!rank` and `!nrank` can be used once every **5

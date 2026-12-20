@@ -7,7 +7,8 @@
 //   GET /players/:id/motd-link       one-time MOTD sign-in link (GET wrapper of the foundation's
 //                                    POST /players/:id/motd-token for titan-api's read native;
 //                                    same rules: sso capability, fresh presence, never staff)
-//   GET /leaderboards/players        ?country&page&size
+//   GET /leaderboards/players        ?country&page&size, or ?around=<steamId64>&size (#156)
+//   GET /leaderboards/playtime       ?period=week|all&page&size (#161)
 //   GET /leaderboards/nations
 //   GET /events/upcoming
 //   GET /chat/messages               ?after&wait (long-poll ≤ 20 s)&limit
@@ -17,6 +18,8 @@
 import {
 	ChatMessagesQuery,
 	LeaderboardPlayersQuery,
+	LeaderboardPlaytimeQuery,
+	LeaderboardPlaytimeResponse,
 	RandomNamesQuery,
 	SteamId64,
 	TradePostBroadcastResponse,
@@ -35,6 +38,7 @@ import { pollGameChat } from "../../../services/game/players-chat/chat";
 import {
 	leaderboardNations,
 	leaderboardPlayers,
+	leaderboardPlaytime,
 	onlineStats,
 	randomNames,
 	todayFeed,
@@ -94,6 +98,21 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 		perServerLimit("game.leaderboards", 120),
 		validate("query", LeaderboardPlayersQuery),
 		async (c) => c.json(await leaderboardPlayers(c.req.valid("query")))
+	)
+	.get(
+		"/leaderboards/playtime",
+		describe({
+			response: LeaderboardPlaytimeResponse,
+			summary: "Most time played this week or all time, 6 a page",
+		}),
+		perServerLimit("game.leaderboards", 120),
+		validate("query", LeaderboardPlaytimeQuery),
+		async (c) => {
+			const body: LeaderboardPlaytimeResponse = await leaderboardPlaytime(
+				c.req.valid("query")
+			);
+			return c.json(body);
+		}
 	)
 	.get(
 		"/leaderboards/nations",

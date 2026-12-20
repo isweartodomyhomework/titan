@@ -115,6 +115,7 @@ public void OnRank(int status, JSON body, const char[] error, any userid)
 		g_Player[client].levelProgress * 100.0);
 	PrintToChatAll("%s (Progression) %s %sis ranked %s%s/%s %swith a total of %s%s %sXP.", CHAT_TAG, name, C_WHITE,
 		C_BLUE, place, total, C_WHITE, C_BLUE, score, C_WHITE);
+	PrintToChat(client, "%s Type %s!around%s to see the players ranked around you.", CHAT_TAG, C_BLUE, C_WHITE);
 }
 
 public void OnNationalRank(int status, JSON body, const char[] error, any userid)

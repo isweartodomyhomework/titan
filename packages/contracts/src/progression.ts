@@ -3,6 +3,7 @@
  * battle pass, seasons), shared by the server, web and native.
  */
 import type { PageResult } from "./pagination";
+import type { SeasonBoardStat, SeasonStats } from "./progression-season-stats";
 import type { SeasonRankDto } from "./season-rewards";
 import type { PlayerRef } from "./stats";
 
@@ -269,16 +270,35 @@ export interface SeasonLeaderboardRow {
 	player: PlayerRef;
 	/** Competition rank (ties share it): global, or inside the country. */
 	rank: number;
+	/** Every season stat (0 for the ones the player has none of yet). */
+	stats: SeasonStats;
+	/** What the board ranks by: the season XP, or the picked stat as stored. */
+	value: number;
 	xp: number;
 }
 
-/** GET /api/progression/seasons/:number/leaderboard?country=XX (top 100). */
+/**
+ * GET /api/progression/seasons/:number/leaderboard?country=XX&stat=kills
+ * (top 100). `stat` defaults to season XP; a stat board lists only players
+ * with more than 0 of it.
+ */
 export interface SeasonLeaderboardResponse {
 	country: SeasonCountry | null;
 	/** Final standings (frozen at season end) instead of live XP. */
 	frozen: boolean;
 	items: SeasonLeaderboardRow[];
 	season: SeasonDto;
+	/** What the board is ranked by. */
+	stat: SeasonBoardStat;
+}
+
+/**
+ * GET /api/progression/seasons/:number/around?country=XX&stat=kills (signed
+ * in): up to 5 players above the viewer, the viewer, then the ones below, 10
+ * rows in all, ranked like the board. Empty when the viewer is not on it.
+ */
+export interface SeasonAroundResponse {
+	items: SeasonLeaderboardRow[];
 }
 
 /** GET /api/progression/seasons/:number/countries (countries with players, most players first). */

@@ -20,16 +20,22 @@ export interface PodiumRow {
  * second, first, third, the winner's plinth tallest and gold, each plaque
  * with the XP and the level hex. Rows 4 and on stay in the table under it.
  */
-export function SeasonPodium({
+export function SeasonPodium<Row extends PodiumRow>({
 	rows,
 	accent,
 	className,
+	metricLabel = "season XP",
+	valueLabel = (row) => `${formatXp(row.xp)} XP`,
 }: {
 	/** The board, best first; only the first three are used. */
-	rows: PodiumRow[];
+	rows: Row[];
 	/** The light behind the stage, e.g. the season's colour. */
 	accent?: string;
 	className?: string;
+	/** What the board ranks by ("Top three by kills"); default season XP. */
+	metricLabel?: string;
+	/** A plaque's value ("1,204 kills"); default the season XP. */
+	valueLabel?: (row: Row) => string;
 }) {
 	return (
 		<LeaderboardPodium
@@ -50,9 +56,9 @@ export function SeasonPodium({
 				href: profileHref(row.player.steamId),
 				name: row.player.name,
 				steamId: row.player.steamId,
-				value: `${formatXp(row.xp)} XP`,
+				value: valueLabel(row),
 			}))}
-			metricLabel="season XP"
+			metricLabel={metricLabel}
 		/>
 	);
 }

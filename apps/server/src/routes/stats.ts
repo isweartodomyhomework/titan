@@ -4,6 +4,7 @@
 // Mounted at /api/stats by ./index.ts (pre-wired). All reads are public
 // except the personal MvM history (signed in) and the research data (mod+).
 import type {
+	AroundYou,
 	BountyBoard,
 	CasinoRow,
 	DodgeballRow,
@@ -15,7 +16,7 @@ import type {
 	ScopedActivityLeaderboard,
 	ScopedLeaderboard,
 } from "@hype/contracts/stats-regions";
-import { type Context, Hono } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
 
 import {
@@ -29,8 +30,6 @@ import {
 } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
-import { withFactionTags } from "../services/factions/tags";
-import { withGuildTags } from "../services/guilds/tags";
 import { readItemCount } from "../services/inventory";
 import { activityLeaderboard } from "../services/stats/activity-leaderboard";
 import { bountyBoard } from "../services/stats/bounty-board";
@@ -40,6 +39,7 @@ import {
 	dodgeballLeaderboard,
 	overallLeaderboard,
 } from "../services/stats/leaderboards";
+import { overallAround } from "../services/stats/overall-around";
 import { playerStanding } from "../services/stats/player-standing";
 import { type Scope, scopeKey, scopeOf } from "../services/stats/scope";
 import {
@@ -61,33 +61,23 @@ import {
 	casinoResponse,
 	countriesResponse,
 	dodgeballResponse,
+	overallAroundResponse,
 	overallQuery,
 	overallResponse,
 	regionsResponse,
 	scopeQuery,
 	standingResponse,
 } from "./stats/schemas";
+import { publicCache, SCOPE_ERRORS, withNameTags } from "./stats/shared";
+import { timeAndWealthRoutes } from "./stats/time-and-wealth";
 
 /** Public aggregates are cached in-process for this long. */
 const TTL_MS = 5 * 60_000;
-/** Browser/CDN cache of public aggregates: 60 s fresh, 5 min stale-while-revalidate. */
-const publicCache = (c: Context<AppEnv>) =>
-	cacheFor(c, 60, { staleWhileRevalidate: 300 });
-
 const limitQuery = (def: number, max: number) =>
 	z.object({ limit: z.coerce.number().int().min(1).max(max).default(def) });
 
-/** Guild and faction tag chips next to names (one lookup each per board). */
-const withNameTags = async <
-	T extends Parameters<typeof withGuildTags>[0][number] &
-		Parameters<typeof withFactionTags>[0][number],
->(
-	rows: T[]
-): Promise<T[]> => withFactionTags(await withGuildTags(rows));
-
 /** The overall board is cached at this length per scope and cut to `?limit=`. */
 const OVERALL_MAX = 100;
-const SCOPE_ERRORS = [{ code: "VALIDATION_ERROR", status: 400 }];
 
 /**
  * A player board of everyone, a region or a country: the rows and the scope
@@ -111,6 +101,7 @@ function scopedBoard<Row>(
  * decided by the country on their profile (@hype/contracts/player-regions).
  */
 const leaderboardRoutes = new Hono<AppEnv>()
+	.route("/", timeAndWealthRoutes)
 	/** GET /leaderboards/overall?limit=10 — top players by score (leaderboards.php). */
 	.get(
 		"/overall",
@@ -136,6 +127,29 @@ const leaderboardRoutes = new Hono<AppEnv>()
 				scope: board.scope,
 			};
 			publicCache(c);
+			return c.json(body);
+		}
+	)
+	/** GET /leaderboards/overall/around: the signed-in player's place on the overall board with the players next to them. */
+	.get(
+		"/overall/around",
+		describe({
+			description:
+				"Up to 5 players above the signed-in player, their own row, then the players below: 10 rows, fewer at the top or bottom of the board. Same order and ranks as the overall board in the same scope (?region= or ?country=); empty when the player is not in that scope.",
+			errors: SCOPE_ERRORS,
+			response: overallAroundResponse,
+			summary: "Players around you on the XP board",
+			tags: ["stats"],
+		}),
+		validate("query", scopeQuery),
+		requireUser,
+		rateLimit({ key: "stats.around", max: 30, windowMs: 60_000 }),
+		async (c) => {
+			const scope = scopeOf(c.req.valid("query"));
+			const items = await withNameTags(
+				await overallAround(currentProfile(c), scope)
+			);
+			const body: AroundYou<OverallRow> = { items };
 			return c.json(body);
 		}
 	)

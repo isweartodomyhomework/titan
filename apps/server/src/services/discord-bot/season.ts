@@ -4,11 +4,9 @@ import { progressInLevel } from "@hype/game-contract";
 
 import { getBattlepass, listCampaigns } from "../progression/battlepass";
 import { LEVEL_BADGES } from "../progression/seasons/freeze";
-import {
-	seasonLeaderboard,
-	standingOf,
-} from "../progression/seasons/leaderboard";
+import { seasonLeaderboard } from "../progression/seasons/leaderboard";
 import { latestSeason, type SeasonLean } from "../progression/seasons/seasons";
+import { standingOf } from "../progression/seasons/standing";
 import { cached } from "../stats/cache";
 import { type Asker, findAsker } from "./asker";
 import type { SeasonView } from "./game-schemas";

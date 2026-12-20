@@ -25,6 +25,50 @@ import { GLOBAL_SCOPE, type Scope, scopeFilter } from "./scope";
 
 /* --------------------------------- overall -------------------------------- */
 
+/** Profile fields an overall row needs beyond the player card. */
+export const OVERALL_FIELDS = {
+	country: 1,
+	credits: 1,
+	gems: 1,
+	rebirth: 1,
+	score: 1,
+	stats: 1,
+} as const;
+
+/**
+ * One row of the overall board at `rank`. `globalRanks` (region and country
+ * boards) adds the player's place on the Global board.
+ */
+export function overallRowOf(
+	p: ProfileLean,
+	rank: number,
+	globalRanks: Map<string, number> | null
+): OverallRow {
+	const kills = stat(p, "kills");
+	const deaths = stat(p, "deaths");
+	return {
+		assists: stat(p, "assists"),
+		battlepassKillingCamp: stat(p, "battlepassKillingCamp"),
+		battlepassTourOfDestruction: stat(p, "battlepassTourOfDestruction"),
+		country: { code: countryCode(p.country), name: countryName(p.country) },
+		credits: p.credits ?? 0,
+		deaths,
+		gems: p.gems ?? 0,
+		...(globalRanks
+			? { globalRank: globalRanks.get(String(p._id)) ?? null }
+			: {}),
+		kdr: kdr(kills, deaths),
+		kills,
+		// Ranked by lifetime XP, shown with the level names carry.
+		...levelTag(p),
+		player: playerRef(p),
+		questsCompleted: stat(p, "questsCompleted"),
+		rank,
+		roundsWon: stat(p, "roundsWon"),
+		score: p.score ?? 0,
+	};
+}
+
 /**
  * Top players by score (legacy: top 10, ORDER BY score DESC). In a region or
  * country `scope` the ranks run from 1 inside it and each row also carries
@@ -35,38 +79,10 @@ export async function overallLeaderboard(
 	scope: Scope = GLOBAL_SCOPE
 ): Promise<OverallRow[]> {
 	const [profiles, globalRanks] = await Promise.all([
-		topProfilesByScore(
-			limit,
-			{ country: 1, credits: 1, gems: 1, rebirth: 1, score: 1, stats: 1 },
-			scopeFilter(scope)
-		),
+		topProfilesByScore(limit, OVERALL_FIELDS, scopeFilter(scope)),
 		scope.kind === "global" ? null : globalRankIndex(),
 	]);
-	const rows = profiles.map((p, i): OverallRow => {
-		const kills = stat(p, "kills");
-		const deaths = stat(p, "deaths");
-		return {
-			assists: stat(p, "assists"),
-			battlepassKillingCamp: stat(p, "battlepassKillingCamp"),
-			battlepassTourOfDestruction: stat(p, "battlepassTourOfDestruction"),
-			country: { code: countryCode(p.country), name: countryName(p.country) },
-			credits: p.credits ?? 0,
-			deaths,
-			gems: p.gems ?? 0,
-			...(globalRanks
-				? { globalRank: globalRanks.get(String(p._id)) ?? null }
-				: {}),
-			kdr: kdr(kills, deaths),
-			kills,
-			// Ranked by lifetime XP, shown with the level names carry.
-			...levelTag(p),
-			player: playerRef(p),
-			questsCompleted: stat(p, "questsCompleted"),
-			rank: i + 1,
-			roundsWon: stat(p, "roundsWon"),
-			score: p.score ?? 0,
-		};
-	});
+	const rows = profiles.map((p, i) => overallRowOf(p, i + 1, globalRanks));
 	await addNameTags(
 		rows.map((r, i) => ({ player: r.player, profile: profiles[i] }))
 	);

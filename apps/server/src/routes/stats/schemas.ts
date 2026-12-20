@@ -51,6 +51,17 @@ export const overallQuery = z
 	})
 	.refine(oneScope, ONE_SCOPE);
 
+/** The Time played board's `?period=` (this week by default). */
+export const PLAYTIME_PERIODS = ["week", "all"] as const;
+
+/** `?period=week|all` of the Time played board. */
+export const playtimeQuery = z.object({
+	period: z
+		.enum(PLAYTIME_PERIODS)
+		.default("week")
+		.describe("week: the last 7 UTC days including today; all: all time"),
+});
+
 /* -------------------------------- response -------------------------------- */
 
 /** A guild or faction tag chip next to a player's name. */
@@ -266,4 +277,37 @@ export const standingResponse = z.object({
 	region: regionRef.nullable(),
 	score: z.number(),
 	steamId: z.string(),
+});
+
+/** `{ items }`: the signed-in player's window of a board (up to 5 above, them, the rest below). */
+export const overallAroundResponse = z.object({ items: z.array(overallRow) });
+
+const playtimeRow = z.object({
+	player: playerRef
+		.nullable()
+		.describe("null for a SteamID with no site profile (a legacy row)"),
+	rank: z.number(),
+	seconds: z.number().describe("Seconds on the game servers in the period"),
+	steamId: z.string(),
+});
+
+export const playtimeResponse = z.object({
+	items: z.array(playtimeRow),
+	period: z.enum(PLAYTIME_PERIODS),
+});
+export const playtimeAroundResponse = z.object({
+	items: z.array(playtimeRow),
+});
+
+const richestRow = z.object({
+	creditsCents: z.number(),
+	itemsCents: z.number().describe("Store value of the items owned"),
+	player: playerRef,
+	rank: z.number(),
+	totalCents: z.number().describe("Net worth: credits plus items"),
+});
+
+export const richestResponse = z.object({
+	computedAt: z.string().describe("ISO time the board was worked out"),
+	items: z.array(richestRow),
 });

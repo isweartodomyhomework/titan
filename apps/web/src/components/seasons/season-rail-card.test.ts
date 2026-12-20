@@ -3,6 +3,7 @@ import type {
 	SeasonLeaderboardResponse,
 	SeasonLeaderboardRow,
 } from "@hype/contracts/progression";
+import { seasonStatsOf } from "@hype/contracts/progression-season-stats";
 import { seasonLeaders, standingLine } from "./season-rail-card";
 
 const row = (rank: number): SeasonLeaderboardRow => ({
@@ -15,6 +16,8 @@ const row = (rank: number): SeasonLeaderboardRow => ({
 		steamId: `7656119800000000${rank}`,
 	},
 	rank,
+	stats: seasonStatsOf(undefined),
+	value: 10_000 - rank,
 	xp: 10_000 - rank,
 });
 
@@ -32,6 +35,7 @@ const board = (rows: number): SeasonLeaderboardResponse => ({
 		startsAt: "2026-12-01T00:00:00.000Z",
 		status: "active",
 	},
+	stat: "xp",
 });
 
 describe("seasonLeaders", () => {

@@ -1,12 +1,19 @@
+import type { Me } from "@hype/contracts/core";
 import type {
 	MySeasonResponse,
 	PlayerSeasonsResponse,
+	SeasonAroundResponse,
 	SeasonBadgeKind,
 	SeasonCountriesResponse,
 	SeasonDto,
 	SeasonLeaderboardResponse,
 	SeasonsResponse,
 } from "@hype/contracts/progression";
+import {
+	isSeasonBoardStat,
+	SEASON_XP_BOARD,
+	type SeasonBoardStat,
+} from "@hype/contracts/progression-season-stats";
 import type { Metadata } from "next";
 
 import {
@@ -15,18 +22,25 @@ import {
 	SeasonTable,
 } from "@/components/progression/seasons";
 import { LevelUpWatch } from "@/components/seasons/level-up";
+import { SeasonAround } from "@/components/seasons/season-around";
 import { LevelMetals, SeasonBadges } from "@/components/seasons/season-badges";
 import { SeasonHero } from "@/components/seasons/season-hero";
 import { SeasonPodium } from "@/components/seasons/season-podium";
 import { SeasonRewards } from "@/components/seasons/season-rewards";
+import {
+	seasonMetricLabel,
+	seasonValueLabel,
+} from "@/components/seasons/season-stat-format";
+import { SeasonStatPicker } from "@/components/seasons/season-stat-picker";
 import { seasonTheme } from "@/components/seasons/season-theme";
 import { PageHeader } from "@/components/site/page-header";
 import { apiGetOrNull, apiGetPublic, apiGetPublicOrNull } from "@/lib/api";
+import type { Query } from "@/lib/api-client";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
 	description:
-		"Monthly seasons: season XP from every XP you earn, season levels, the top 100, the rewards each place earns and past seasons' final standings.",
+		"Monthly seasons: season XP from every XP you earn, season levels, the top 100 by season XP or by any season stat, the rewards each place earns and past seasons' final standings.",
 	title: "Seasons",
 };
 
@@ -54,15 +68,24 @@ function pickCountry(requested: string | undefined): string | null {
 	return requested && ISO2_RE.test(requested) ? requested.toUpperCase() : null;
 }
 
+/** `?stat=` names a season stat board, else the season XP board. */
+function pickStat(requested: string | undefined): SeasonBoardStat {
+	return isSeasonBoardStat(requested) ? requested : SEASON_XP_BOARD;
+}
+
 /**
  * Season history: a paid season's final top 100 show their rank badges (not
- * on a country board, whose places differ from the paid ones).
+ * on a country board or a stat board, whose places differ from the paid ones).
  */
 function historyBadges(
 	season: SeasonDto,
-	country: string | null
+	country: string | null,
+	stat: SeasonBoardStat
 ): SeasonDto | null {
-	return season.status === "frozen" && season.rewardsPaidAt && country === null
+	return season.status === "frozen" &&
+		season.rewardsPaidAt &&
+		country === null &&
+		stat === SEASON_XP_BOARD
 		? season
 		: null;
 }
@@ -74,6 +97,37 @@ function earnedIn(
 ): ReadonlySet<SeasonBadgeKind> {
 	const badges = profile?.badges ?? [];
 	return new Set(badges.filter((b) => b.season === season).map((b) => b.kind));
+}
+
+/**
+ * The signed-in viewer's reads for one season board: their standing, their
+ * badges and paid places (rank badges, from every season), and the players
+ * ranked around them on this board (#156).
+ */
+function viewerReads(
+	season: number,
+	board: Query,
+	me: Me | null
+): Promise<
+	[
+		MySeasonResponse | null,
+		PlayerSeasonsResponse | null,
+		SeasonAroundResponse | null,
+	]
+> {
+	if (!me) {
+		return Promise.resolve([null, null, null]);
+	}
+	return Promise.all([
+		apiGetOrNull<MySeasonResponse>("/api/progression/seasons/me", { season }),
+		apiGetOrNull<PlayerSeasonsResponse>(
+			`/api/progression/seasons/players/${me.user.steamId}`
+		),
+		apiGetOrNull<SeasonAroundResponse>(
+			`/api/progression/seasons/${season}/around`,
+			board
+		),
+	]);
 }
 
 export default async function SeasonsPage({
@@ -101,28 +155,23 @@ export default async function SeasonsPage({
 	}
 	const season = pickSeason(overview.items, current, one(query.season));
 	const country = pickCountry(one(query.country));
+	const stat = pickStat(one(query.stat));
+	const boardQuery: Query = {
+		country,
+		stat: stat === SEASON_XP_BOARD ? null : stat,
+	};
 
 	const me = await getMe();
 	const frozen = season.status === "frozen";
-	const [board, countries, mine, profile] = await Promise.all([
+	const [board, countries, [mine, profile, around]] = await Promise.all([
 		apiGetPublicOrNull<SeasonLeaderboardResponse>(
 			`/api/progression/seasons/${season.number}/leaderboard`,
-			country ? { country } : {}
+			boardQuery
 		),
 		apiGetPublicOrNull<SeasonCountriesResponse>(
 			`/api/progression/seasons/${season.number}/countries`
 		),
-		me
-			? apiGetOrNull<MySeasonResponse>("/api/progression/seasons/me", {
-					season: season.number,
-				})
-			: null,
-		// The viewer's badges and paid places (rank badges), from every season.
-		me
-			? apiGetOrNull<PlayerSeasonsResponse>(
-					`/api/progression/seasons/players/${me.user.steamId}`
-				)
-			: null,
+		viewerReads(season.number, boardQuery, me),
 	]);
 	const rows = board?.items ?? [];
 	const countryItems = countries?.items ?? [];
@@ -152,6 +201,7 @@ export default async function SeasonsPage({
 						{frozen ? "Final standings" : "Leaderboard"}
 					</h2>
 					<div className="flex flex-wrap items-center gap-2">
+						<SeasonStatPicker value={stat} />
 						<ScopeSwitch
 							countries={countryItems}
 							country={country}
@@ -162,15 +212,29 @@ export default async function SeasonsPage({
 						) : null}
 					</div>
 				</div>
-				<SeasonPodium accent={seasonTheme(season).color} rows={rows} />
+				{me?.user.steamId ? (
+					<SeasonAround
+						country={country !== null}
+						rows={around?.items ?? []}
+						stat={stat}
+						viewer={me.user.steamId}
+					/>
+				) : null}
+				<SeasonPodium
+					accent={seasonTheme(season).color}
+					metricLabel={seasonMetricLabel(stat)}
+					rows={rows}
+					valueLabel={(row) => seasonValueLabel(stat, row.value)}
+				/>
 				{/* A board that ends on the podium needs no table; an empty one
 				    still says so. */}
 				{rows.length === 0 || rows.length > PODIUM_PLACES ? (
 					<SeasonTable
-						badges={historyBadges(season, country)}
+						badges={historyBadges(season, country, stat)}
 						country={country !== null}
 						highlight={me?.user.steamId ?? null}
 						rows={rows.slice(PODIUM_PLACES)}
+						stat={stat}
 					/>
 				) : null}
 			</section>

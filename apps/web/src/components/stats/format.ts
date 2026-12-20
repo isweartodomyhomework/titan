@@ -3,7 +3,6 @@
 import { compactNumber } from "@hype/contracts/number-format";
 
 import { safeDateFormat } from "@/lib/utc";
-import { zonedFormat } from "@/lib/zone";
 
 const dec2 = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 2,
@@ -22,6 +21,10 @@ export const fmt2 = (value: number | null | undefined): string =>
 
 export const fmt1 = (value: number | null | undefined): string =>
 	value === null || value === undefined ? "—" : dec1.format(value);
+
+/** Seconds as hours with one decimal: "12.5", "1,204.3". */
+export const formatHours = (seconds: number): string =>
+	dec1.format(Math.max(0, seconds) / 3600);
 
 const pad = (n: number, width: number) => String(n).padStart(width, "0");
 
@@ -66,7 +69,7 @@ export function flagEmoji(code: string | null | undefined): string {
 }
 
 const dateTime = safeDateFormat(
-	zonedFormat("en-GB", {
+	new Intl.DateTimeFormat("en-GB", {
 		dateStyle: "medium",
 		timeStyle: "short",
 	})
