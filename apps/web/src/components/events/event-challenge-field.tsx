@@ -11,6 +11,8 @@ import { api } from "@/lib/api-client";
 
 import type { ChallengeSetOption } from "./types";
 
+const WHITESPACE_RE = /\s+/;
+
 const packLabel = (pack: ChallengeSetOption) =>
 	`${pack.category ? `${pack.category}: ` : ""}${pack.name}`;
 
@@ -21,7 +23,7 @@ function matches(pack: ChallengeSetOption, q: string): boolean {
 	}
 	const fields = [pack.name, pack.category, pack.code, pack.description];
 	const text = fields.join(" ").toLowerCase();
-	const words = q.toLowerCase().split(/\s+/);
+	const words = q.toLowerCase().split(WHITESPACE_RE);
 	return words.every((word) => text.includes(word));
 }
 

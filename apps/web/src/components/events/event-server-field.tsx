@@ -15,6 +15,8 @@ import { liveServers, noLiveText } from "@/components/social/live-servers";
 import { api } from "@/lib/api-client";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 
+const WHITESPACE_RE = /\s+/;
+
 /** What a search matches: the name, region, mode, map and address. */
 function matches(server: ServerView, q: string): boolean {
 	if (!q) {
@@ -29,7 +31,7 @@ function matches(server: ServerView, q: string): boolean {
 		server.address,
 	];
 	const text = fields.join(" ").toLowerCase();
-	const words = q.toLowerCase().split(/\s+/);
+	const words = q.toLowerCase().split(WHITESPACE_RE);
 	return words.every((word) => text.includes(word));
 }
 
