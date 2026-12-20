@@ -257,6 +257,20 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   `difficulty` normal, intermediate, advanced, expert, 666 or none; `next_interval` the
   seconds to the next legend after this one leaves, 0 when it is one per wave). A rescale logs
   `Legend <legend id> rescaled for <n> humans: <health> / <max> health`.
+- Giant robot strength (#1083, `titan-legends/stats.sp`), on top of health and size: body
+  knockback and airblast 0.1 (MvM giants 0.4), blast, bullet and fire damage taken 0.75, move
+  speed 0.6; stuns and scares (TFCond_Dazed) are taken off at once; under half its max health it
+  gets crits until it dies, with a chat line. Every weapon it holds gets its class's attributes
+  (index = value): Soldier 2 = 2.0, 6 = 0.4, 97 = 0.4, 4 = 3.0, 103 = 1.4; Demoman 2 = 2.0,
+  6 = 0.5, 97 = 0.4, 4 = 3.0; Heavy 2 = 1.75, 45 = 2.0; Pyro 2 = 2.0, secondary 6 = 0.5; Scout
+  2 = 2.0, 6 = 0.5, 45 = 2.0; Sniper 2 = 2.0, 90 = 3.0, secondary 6 = 0.5; Engineer 2 = 2.0,
+  6 = 0.5, 4 = 3.0; Medic and Spy 2 = 2.0, 6 = 0.5. With tf2x1000 on (`tf2x1000_enabled 1`) the
+  weapon first gets the server's x1000 stats (`configs/x1000.default.txt`) and these multiply
+  them (fire rate and reload never under 0.1). Tuning without a rebuild: optional
+  `configs/titan-legends-stats.cfg` (read at each spawn), blocks of `"<index or attribute
+  name>" "<value>"`: `body`, `classes/<class>/{body,all,primary,secondary,melee}`,
+  `legends/<legend id>/{same}`, and `enrage` (health share, 0 for none) at the top or per legend.
+  `sm_spawnlegend` health and size (#1081) stay as given; these stats never change them.
 - Which legend: a random one of the awake legends that can fight, never the one the server
   fought last while another can (#871). The list is `GET /legends`, read every minute and at
   map start, so a new rotation is picked up at the next wave or round with no restart.

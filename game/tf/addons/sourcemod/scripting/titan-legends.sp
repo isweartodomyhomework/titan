@@ -40,7 +40,7 @@
 // Modules (titan-legends/*.sp): pure, pure-scale, globals, poll, spawn, fight,
 // larper, powers, signature, signature-skills, weapon-pure, weapon-hold,
 // weapon-drop, robot-loot, target-pure, target, scale, neutral, neutral-fight,
-// admin, egg-pure, egg.
+// admin, egg-pure, egg, stats.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -90,6 +90,7 @@
 #include "titan-legends/neutral-fight.sp"
 #include "titan-legends/admin.sp"
 #include "titan-legends/egg.sp"
+#include "titan-legends/stats.sp"
 
 public Plugin myinfo =
 {
@@ -212,6 +213,7 @@ public void OnMapEnd()
 	g_iBossNameTag = INVALID_ENT_REFERENCE;
 	g_bWindowOpen = false;
 	g_bRobotServer = false;
+	Stats_Reset();
 	WeaponDrop_Reset();
 	Neutral_Shutdown();
 }

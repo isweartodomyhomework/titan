@@ -158,6 +158,7 @@ void Spawn_Promote(int client, const Legend legend)
 	s_iStillTicks = 0;
 	SetEntProp(client, Prop_Send, "m_bIsMiniBoss", 1);
 	SetEntityHealth(client, g_iBossRobotHealth);
+	Stats_Apply(client, legend); // giant robot strength (#1083)
 
 	char title[128];
 	Legends_Title(legend, title, sizeof(title));
@@ -453,6 +454,7 @@ void Spawn_Clear(bool leaving = false)
 		g_fBossGoneAt = GetEngineTime(); // a one-wave mission's next legend counts from here (#910)
 	}
 	Powers_Stop();
+	Stats_Clear(client);
 	g_iBoss = 0;
 	g_iBossUserId = 0;
 	Admin_MarkOrigin(0, LEGENDS_ORIGIN_POOL); // the next legend on this bot is not an egg or test one (#1075)
