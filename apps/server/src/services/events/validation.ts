@@ -43,6 +43,11 @@ export const eventInputSchema = z
 		challengeSetId: z.string().regex(objectIdRe).nullable().default(null),
 		description: z.string().max(20_000).default(""),
 		endAt: isoDateTimeSchema,
+		/**
+		 * User id of the host (staff only; others host their own events). null:
+		 * the creator hosts a new event, an edit keeps the current host.
+		 */
+		hostId: z.string().regex(objectIdRe).nullable().default(null),
 		link: httpUrl(["https:", "http:"]).default(""),
 		repeatEnd: isoDateTimeSchema.nullable().default(null),
 		repeatInterval: z.enum(EVENT_REPEAT_INTERVALS).default("none"),

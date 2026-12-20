@@ -99,16 +99,19 @@ export function DateTimeField({
 	label,
 	error,
 	disabled,
+	note,
 	onNow,
 	...input
 }: Omit<ComponentProps<typeof Input>, "type"> & {
 	id: string;
 	label: string;
 	error?: ReactNode;
+	/** One line under the field (e.g. the time zone). */
+	note?: string;
 	onNow: () => void;
 }) {
 	return (
-		<FieldBox error={error} htmlFor={input.id} label={label}>
+		<FieldBox error={error} htmlFor={input.id} label={label} note={note}>
 			<div className="flex gap-2">
 				<Input disabled={disabled} required type="datetime-local" {...input} />
 				<Button

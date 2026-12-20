@@ -8,6 +8,7 @@ import {
 	EventRegistrationModel,
 	type EventRepeatInterval,
 	mongoose,
+	UserModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -38,6 +39,32 @@ function sanitizeBoosts(boosts: BoostInput[]) {
 	}));
 }
 
+interface HostFields {
+	hostId: ObjectIdT | null;
+	hostSteamId: string | null;
+}
+
+/**
+ * The host a staff member picked (`input.hostId`), or null when they picked
+ * none or are not staff. A user id that is not a player is refused.
+ */
+async function pickedHost(
+	actor: Actor,
+	input: EventInput,
+	session?: Session
+): Promise<HostFields | null> {
+	if (!(input.hostId && isStaff(actor))) {
+		return null;
+	}
+	const user = await UserModel.findById(input.hostId, { steamId: 1 })
+		.session(session ?? null)
+		.lean<{ _id: ObjectIdT; steamId?: string | null }>();
+	if (!user) {
+		throw new EventError("NOT_FOUND", "That host is not a player here");
+	}
+	return { hostId: user._id, hostSteamId: user.steamId ?? null };
+}
+
 /* --------------------------------- create --------------------------------- */
 
 export interface CreateResult {
@@ -60,6 +87,13 @@ export async function createEvent(
 		? input.repeatInterval
 		: "none";
 	const repeatEnd = repeatInterval === "none" ? null : input.repeatEnd;
+	const picked = system ? null : await pickedHost(actor, input);
+	const host: HostFields = system
+		? { hostId: null, hostSteamId: null }
+		: (picked ?? {
+				hostId: new ObjectId(actor.userId),
+				hostSteamId: actor.steamId ?? null,
+			});
 
 	const base = {
 		banner: input.banner,
@@ -67,8 +101,8 @@ export async function createEvent(
 		challengeSetId:
 			staff && input.challengeSetId ? new ObjectId(input.challengeSetId) : null,
 		description: input.description,
-		hostId: system ? null : new ObjectId(actor.userId),
-		hostSteamId: system ? null : (actor.steamId ?? null),
+		hostId: host.hostId,
+		hostSteamId: host.hostSteamId,
 		link: input.link,
 		pending: !staff,
 		repeatEnd,
@@ -114,8 +148,10 @@ export async function createEvent(
 
 /* ---------------------------------- edit ---------------------------------- */
 
+/** Same minute: the form edits whole minutes, so stored seconds are not a change. */
 const sameTime = (a?: Date | null, b?: Date | null) =>
-	(a?.getTime() ?? null) === (b?.getTime() ?? null);
+	(a ? Math.floor(a.getTime() / 60_000) : null) ===
+	(b ? Math.floor(b.getTime() / 60_000) : null);
 
 async function purgeChildren(rootId: ObjectIdT, session: Session) {
 	const children = await EventModel.find({ parentId: rootId }, { _id: 1 })
@@ -139,7 +175,12 @@ async function purgeChildren(rootId: ObjectIdT, session: Session) {
  * (legacy wiped challenge / recurrence on non-staff edits and moved the host
  * to whoever edited).
  */
-function privilegedFields(actor: Actor, root: EventLean, input: EventInput) {
+function privilegedFields(
+	actor: Actor,
+	root: EventLean,
+	input: EventInput,
+	picked: HostFields | null
+) {
 	const admin = isAdmin(actor);
 	let challengeSetId = root.challengeSetId ?? null;
 	if (isStaff(actor)) {
@@ -157,11 +198,15 @@ function privilegedFields(actor: Actor, root: EventLean, input: EventInput) {
 		if (input.system) {
 			hostId = null;
 			hostSteamId = null;
-		} else if (!hostId) {
+		} else if (!(hostId || picked)) {
 			// Turning "system" off makes the editing admin the host.
 			hostId = new ObjectId(actor.userId);
 			hostSteamId = actor.steamId ?? null;
 		}
+	}
+	// Staff may hand the event to another host (not while it is hosted by Titan).
+	if (picked && !(admin && input.system)) {
+		({ hostId, hostSteamId } = picked);
 	}
 	return { challengeSetId, hostId, hostSteamId, repeatEnd, repeatInterval };
 }
@@ -187,8 +232,9 @@ export async function updateEvent(
 			throw new EventError("FORBIDDEN", "You cannot edit this event");
 		}
 		const staff = isStaff(actor);
+		const picked = await pickedHost(actor, input, session);
 		const { challengeSetId, hostId, hostSteamId, repeatEnd, repeatInterval } =
-			privilegedFields(actor, root, input);
+			privilegedFields(actor, root, input, picked);
 		const shared = {
 			banner: input.banner,
 			canRegister: input.canRegister,

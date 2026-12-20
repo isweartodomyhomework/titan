@@ -15,9 +15,9 @@ import {
 	XIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { EventBanner, LiveBadge } from "./event-banner";
-import { HostAvatar } from "./host-avatar";
+import { HostAvatar, HostName } from "./host-avatar";
 import type { EventItem, RsvpResponse } from "./types";
 import { countdown, formatEventRange, steamConnectUrl } from "./utils";
 
@@ -122,10 +122,15 @@ export function EventCard({
 					<span className="flex min-w-0 items-center gap-1.5">
 						<HostAvatar profile={event.host} />
 						{event.host ? (
-							<>
-								<span className="truncate">by {event.host.name}</span>
-								<PlayerLevel steamId={event.host.steamId} />
-							</>
+							<span className="flex min-w-0 items-center gap-1.5">
+								<span className="shrink-0">by</span>
+								<PlayerLink
+									className="inline-flex min-w-0 items-center gap-1.5 hover:underline"
+									steamId={event.host.steamId}
+								>
+									<HostName className="text-xs" profile={event.host} />
+								</PlayerLink>
+							</span>
 						) : null}
 					</span>
 					<span className="shrink-0" suppressHydrationWarning>

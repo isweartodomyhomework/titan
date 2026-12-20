@@ -1,15 +1,47 @@
 import { cn } from "@hype/ui/lib/utils";
+import { PlayerName } from "@/components/flair/player-name";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLink } from "@/components/social/profile-hover";
 import type { PublicProfile } from "./types";
 
-const HEX_COLOR_RE = /^[0-9a-f]{3,8}$/i;
-
 export const avatarUrl = (avatar: string) =>
 	avatar.startsWith("https://") ? avatar : undefined;
 
-/** Avatar, with `showName` also name and level, of a user (links to the public profile). */
+/**
+ * A host's name as profiles and chat show it: their name tags (the titles
+ * they chose) around the name in their colour and flair, then the career
+ * level. Not a link: put it inside one.
+ */
+export function HostName({
+	profile,
+	className,
+}: {
+	profile: PublicProfile;
+	className?: string;
+}) {
+	return (
+		<>
+			<PlayerName
+				birthday={profile.birthday}
+				className={cn("truncate font-medium text-sm", className)}
+				flair={profile.flair}
+				nameColor={profile.nameColor}
+				steamId={profile.steamId}
+				tags={profile.tags}
+			>
+				{profile.name || "Unknown"}
+			</PlayerName>
+			<PlayerLevel
+				level={profile.level ?? null}
+				rebirths={profile.rebirths ?? null}
+				steamId={profile.steamId}
+			/>
+		</>
+	);
+}
+
+/** Avatar, with `showName` also the name (`HostName`), of a user (links to the public profile). */
 export function HostAvatar({
 	profile,
 	size = "sm",
@@ -28,9 +60,6 @@ export function HostAvatar({
 			</span>
 		);
 	}
-	const color = HEX_COLOR_RE.test(profile.nameColor)
-		? `#${profile.nameColor}`
-		: undefined;
 	return (
 		<PlayerLink
 			className={cn(
@@ -43,14 +72,7 @@ export function HostAvatar({
 				player={{ ...profile, avatar: avatarUrl(profile.avatar) }}
 				size={size}
 			/>
-			{showName ? (
-				<>
-					<span className="truncate font-medium text-sm" style={{ color }}>
-						{profile.name || "Unknown"}
-					</span>
-					<PlayerLevel steamId={profile.steamId} />
-				</>
-			) : null}
+			{showName ? <HostName profile={profile} /> : null}
 		</PlayerLink>
 	);
 }

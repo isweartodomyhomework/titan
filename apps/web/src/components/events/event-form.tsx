@@ -11,9 +11,11 @@ import { useQuery } from "@tanstack/react-query";
 import { InfoIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, useState } from "react";
+import type { PickedPlayer } from "@/components/admin/pickers/player-field";
 import { PictureField } from "@/components/core/picture-field";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { EventBoostsEditor } from "./event-boosts-editor";
@@ -30,9 +32,11 @@ import {
 	REPEAT_OPTIONS,
 	withAllDay,
 } from "./event-form-values";
+import { EventHostField, pickedFromProfile } from "./event-host-field";
 import { EventTagsInput } from "./event-tags-input";
 import type {
 	ChallengeSetOption,
+	EventForEdit,
 	EventFormValues,
 	RepeatInterval,
 } from "./types";
@@ -54,14 +58,22 @@ export function EventForm({
 	initial,
 }: {
 	eventId?: string;
-	initial?: EventFormValues;
+	initial?: EventForEdit;
 }) {
 	const router = useRouter();
 	const { data: me } = useMe();
 	const staff = hasRole(me?.user.role, "mod");
 	const admin = hasRole(me?.user.role, "admin");
+	// The times are read on this device's clock. The server renders the form
+	// in its own time zone, so the time inputs show only once hydrated; until
+	// then they are empty and locked, and the state (set up again in the
+	// browser) holds the saved times.
+	const hydrated = useHydrated();
 	const [values, setValues] = useState<EventFormValues>(() =>
 		initial ? editEventValues(initial) : newEventValues()
+	);
+	const [hostPick, setHostPick] = useState<PickedPlayer | null>(() =>
+		pickedFromProfile(initial?.host)
 	);
 	const set = <K extends keyof EventFormValues>(
 		key: K,
@@ -89,6 +101,13 @@ export function EventForm({
 		...form.invalid(id),
 		value: values[key],
 	});
+
+	/** A time input: as `textInput`, but empty and locked until hydrated. */
+	const timeInput = (key: "endAt" | "startAt", id: string) =>
+		hydrated ? textInput(key, id) : { ...textInput(key, id), value: "" };
+	const timeZone = hydrated
+		? Intl.DateTimeFormat().resolvedOptions().timeZone
+		: null;
 
 	return (
 		<form
@@ -180,6 +199,19 @@ export function EventForm({
 						/>
 					</FieldBox>
 				) : null}
+				<EventHostField
+					admin={admin}
+					creating={!eventId}
+					host={initial?.host ?? null}
+					onHostChange={(player) => {
+						setHostPick(player);
+						set("hostId", player?.id ?? null);
+					}}
+					onSystemChange={(v) => set("system", v)}
+					picked={hostPick}
+					staff={staff}
+					system={values.system}
+				/>
 				<FieldBox
 					htmlFor="tags"
 					label="Tags"
@@ -199,15 +231,6 @@ export function EventForm({
 					note="Users can indicate whether they are going, interested or cannot attend."
 					onCheckedChange={(v) => set("canRegister", v)}
 				/>
-				{admin ? (
-					<SwitchField
-						checked={values.system}
-						id="system"
-						label="System"
-						note="This event is hosted by nobody."
-						onCheckedChange={(v) => set("system", v)}
-					/>
-				) : null}
 			</Section>
 
 			{staff ? (
@@ -221,17 +244,23 @@ export function EventForm({
 
 			<Section step={staff ? 4 : 3} title="Event time">
 				<DateTimeField
+					disabled={!hydrated}
 					error={form.error("from")}
 					label="From *"
+					note={
+						timeZone
+							? `In your time zone (${timeZone}). Everyone sees it in theirs.`
+							: undefined
+					}
 					onNow={() => set("startAt", toLocalInput(new Date()))}
-					{...textInput("startAt", "from")}
+					{...timeInput("startAt", "from")}
 				/>
 				<DateTimeField
-					disabled={allDay}
+					disabled={allDay || !hydrated}
 					error={form.error("to")}
 					label="To *"
 					onNow={() => set("endAt", toLocalInput(new Date()))}
-					{...textInput("endAt", "to")}
+					{...timeInput("endAt", "to")}
 				/>
 				<div className="flex items-center gap-3 md:col-span-2">
 					<Switch
@@ -275,7 +304,7 @@ export function EventForm({
 				<Button onClick={() => router.back()} type="button" variant="ghost">
 					Cancel
 				</Button>
-				<Button disabled={save.isPending} type="submit">
+				<Button disabled={save.isPending || !hydrated} type="submit">
 					{eventId ? "Save" : "Create"}
 				</Button>
 			</div>

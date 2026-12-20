@@ -3,6 +3,8 @@
  * posts, daily raids), shared by the server, web and native. Dates are ISO
  * strings on the wire. Every mutation takes an `Idempotency-Key` header.
  */
+import type { FlairLoadout } from "./flair-catalog";
+import type { NameTags } from "./name-tags";
 import type { CursorPage, PageResult } from "./pagination";
 
 export type RsvpResponse = "yes" | "maybe" | "no";
@@ -10,9 +12,19 @@ export type RepeatInterval = "none" | "day" | "week" | "month" | "year";
 
 export interface PublicProfile {
 	avatar: string;
+	/** True while it is this player's birthday. */
+	birthday?: boolean;
+	/** Equipped flair ids, null when nothing is worn. */
+	flair?: FlairLoadout | null;
+	/** Career level since the last rebirth. */
+	level?: number;
 	name: string;
 	nameColor: string;
+	/** Rebirths so far (the R mark beside the level). */
+	rebirths?: number;
 	steamId: string;
+	/** The name tags (chosen titles) they wear, shown around the name as on profiles and chat. */
+	tags?: NameTags | null;
 	userId: string;
 }
 
@@ -92,6 +104,11 @@ export interface EventFormValues {
 	challengeSetId: string | null;
 	description: string;
 	endAt: string;
+	/**
+	 * User id of the host. null: the creator hosts a new event and an edit
+	 * keeps the current host. Staff may pick someone else.
+	 */
+	hostId: string | null;
 	link: string;
 	repeatEnd: string | null;
 	repeatInterval: RepeatInterval;
@@ -103,6 +120,8 @@ export interface EventFormValues {
 }
 
 export interface EventForEdit extends EventFormValues {
+	/** The current host (null when the event is hosted by Titan). */
+	host: PublicProfile | null;
 	id: string;
 	pending: boolean;
 }

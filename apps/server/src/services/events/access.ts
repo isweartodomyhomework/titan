@@ -1,13 +1,14 @@
 // Event types, errors, permissions and loaders shared by every events module.
 import { hasRole, outranks } from "@hype/auth/lib/roles";
 import { DomainError } from "@hype/contracts/errors";
+import type { PublicProfile } from "@hype/contracts/events";
 import {
 	EventModel,
 	type EventRepeatInterval,
 	mongoose,
 	UserModel,
 } from "@hype/db";
-import { loadProfileCards } from "../core/user-cards";
+import { loadUserCards } from "../core/user-cards";
 import type { ObjectIdT, Session } from "./types";
 
 /* --------------------------------- types ---------------------------------- */
@@ -152,26 +153,29 @@ export async function mustLoad(id: string, session?: Session) {
 
 /* -------------------------------- profiles -------------------------------- */
 
-export interface PublicProfile {
-	avatar: string;
-	name: string;
-	nameColor: string;
-	steamId: string;
-	userId: string;
-}
+export type { PublicProfile } from "@hype/contracts/events";
 
+/**
+ * Hosts and comment authors by user id: name, picture, colour, and what
+ * profiles and chat show beside the name (name tags first, then the level).
+ */
 export async function profilesFor(
 	userIds: (ObjectIdT | string | null | undefined)[]
 ): Promise<Map<string, PublicProfile>> {
-	const cards = await loadProfileCards(userIds);
+	const cards = await loadUserCards(userIds);
 	return new Map(
-		[...cards].map(([id, p]) => [
+		[...cards].map(([id, card]) => [
 			id,
 			{
-				avatar: p.avatar,
-				name: p.name,
-				nameColor: p.nameColor,
-				steamId: p.steamId,
+				avatar: card.avatar,
+				birthday: card.birthday,
+				flair: card.flair,
+				level: card.level,
+				name: card.name,
+				nameColor: card.nameColor,
+				rebirths: card.rebirths,
+				steamId: card.steamId,
+				tags: card.tags,
 				userId: id,
 			},
 		])

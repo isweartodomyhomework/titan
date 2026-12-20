@@ -29,6 +29,7 @@ export function newEventValues(now = new Date()): EventFormValues {
 		challengeSetId: null,
 		description: "",
 		endAt: toLocalInput(new Date(start.getTime() + HOUR_MS)),
+		hostId: null,
 		link: "",
 		repeatEnd: null,
 		repeatInterval: "none",
@@ -40,10 +41,15 @@ export function newEventValues(now = new Date()): EventFormValues {
 	};
 }
 
-/** The saved event as input values (local `datetime-local` and `date`). */
+/**
+ * The saved event as input values (`datetime-local` and `date` on this
+ * device's clock). Run it in the browser: on the server it would read the
+ * server's time zone.
+ */
 export function editEventValues(initial: EventFormValues): EventFormValues {
 	return {
 		...initial,
+		hostId: initial.hostId ?? null,
 		endAt: toLocalInput(initial.endAt),
 		repeatEnd: initial.repeatEnd ? toDateInput(initial.repeatEnd) : null,
 		startAt: toLocalInput(initial.startAt),

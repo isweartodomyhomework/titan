@@ -317,11 +317,13 @@ export async function eventDetail(
 	};
 }
 
-/** Data needed to pre-fill the edit form (series root). */
+/** Data needed to pre-fill the edit form (series root), with its host. */
 export async function eventForEdit(root: EventLean) {
-	const boosts = await EventBoostModel.find({ eventId: root._id })
-		.sort({ _id: 1 })
-		.lean();
+	const [boosts, profiles] = await Promise.all([
+		EventBoostModel.find({ eventId: root._id }).sort({ _id: 1 }).lean(),
+		profilesFor([root.hostId]),
+	]);
+	const hostId = root.hostId ? String(root.hostId) : null;
 	return {
 		banner: root.banner,
 		boosts: boosts.map((b) => ({
@@ -333,6 +335,8 @@ export async function eventForEdit(root: EventLean) {
 		challengeSetId: root.challengeSetId ? String(root.challengeSetId) : null,
 		description: root.description,
 		endAt: (root.endAt ?? root.startAt).toISOString(),
+		host: hostId ? (profiles.get(hostId) ?? null) : null,
+		hostId,
 		id: String(root._id),
 		link: root.link,
 		pending: root.pending,
