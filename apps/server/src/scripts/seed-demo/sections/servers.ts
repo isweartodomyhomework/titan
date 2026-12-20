@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { GameServerModel, type GameServerRegion } from "@hype/db";
 import type { Trust } from "@hype/game-contract";
 
+import { setGameVersion } from "../../../services/servers/game";
 import {
 	canonicalRequest,
 	signCanonical,
@@ -369,16 +370,19 @@ export async function seedServers(s: Seeder): Promise<void> {
 		);
 	}
 
-	// Version, news, commands, maps, map requests.
-	await s.call(root, "PUT", "/servers/admin/version", {
+	// Version, news, commands, maps, map requests. The published build is a
+	// plugins-stable release (published-build-sync, off while seeding): set
+	// it as the job would, then through the panel's one control.
+	await setGameVersion({
 		build: 421,
-		buildName: "Harvest Moon",
-		commit: "a1b2c3d",
-		major: 4,
-		minor: 2,
+		buildName: "plugins-v3.1.0.421",
+		commit: "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+		major: 3,
+		minor: 1,
 		required: false,
-		revision: 1,
+		revision: 0,
 	});
+	await s.call(root, "PUT", "/servers/admin/version", { required: false });
 	const now = Date.now();
 	for (const [i, news] of [
 		["Double XP weekend!", "All MvM servers give 2x XP until Monday."],

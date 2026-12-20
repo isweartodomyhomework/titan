@@ -60435,6 +60435,9 @@
 												"type": "boolean"
 											}
 										},
+										"eventReminders": {
+											"type": "boolean"
+										},
 										"push": {
 											"type": "boolean"
 										},
@@ -60469,6 +60472,7 @@
 									},
 									"required": [
 										"categories",
+										"eventReminders",
 										"push",
 										"quietHours"
 									],
@@ -60539,6 +60543,9 @@
 												"type": "boolean"
 											}
 										},
+										"eventReminders": {
+											"type": "boolean"
+										},
 										"push": {
 											"type": "boolean"
 										},
@@ -60573,6 +60580,7 @@
 									},
 									"required": [
 										"categories",
+										"eventReminders",
 										"push",
 										"quietHours"
 									],
@@ -60644,6 +60652,9 @@
 										"additionalProperties": {
 											"type": "boolean"
 										}
+									},
+									"eventReminders": {
+										"type": "boolean"
 									},
 									"push": {
 										"type": "boolean"
@@ -164762,50 +164773,16 @@
 							"schema": {
 								"type": "object",
 								"properties": {
-									"build": {
-										"type": "integer",
-										"minimum": 0,
-										"maximum": 1000000
-									},
-									"buildName": {
-										"default": "",
-										"type": "string",
-										"maxLength": 64
-									},
-									"commit": {
-										"default": "",
-										"type": "string",
-										"maxLength": 64
-									},
-									"major": {
-										"type": "integer",
-										"minimum": 0,
-										"maximum": 1000000
-									},
-									"minor": {
-										"type": "integer",
-										"minimum": 0,
-										"maximum": 1000000
-									},
-									"required": {
+									"announce": {
 										"default": false,
 										"type": "boolean"
 									},
-									"revision": {
-										"type": "integer",
-										"minimum": 0,
-										"maximum": 1000000
-									},
-									"announce": {
-										"default": false,
+									"required": {
 										"type": "boolean"
 									}
 								},
 								"required": [
-									"build",
-									"major",
-									"minor",
-									"revision"
+									"required"
 								]
 							}
 						}

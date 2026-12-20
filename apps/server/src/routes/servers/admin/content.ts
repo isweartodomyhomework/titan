@@ -1,4 +1,4 @@
-// In-game content: the plugin version (configure.php). The chat commands
+// In-game content: the published plugin build (configure.php). The chat commands
 // (./commands), the map library (./maps), the map requests (./map-requests)
 // and the in-game news (./news) are mounted here too.
 
@@ -13,8 +13,9 @@ import {
 import { idempotent } from "../../../lib/idempotency";
 import { staffActorOf } from "../../../lib/staff-audit";
 import { logStaffAction } from "../../../services/admin/logs";
-import { getGameVersion, setGameVersion } from "../../../services/servers/game";
-import { announcePatch, versionSchema } from "../version";
+import { getGameVersion } from "../../../services/servers/game";
+import { setPublishedBuildRequired } from "../../../services/servers/stable-build";
+import { announcePatch } from "../version";
 import { commandRoutes } from "./commands";
 import { mapRequestRoutes } from "./map-requests";
 import { mapRoutes } from "./maps";
@@ -35,18 +36,24 @@ export const contentRoutes = new Hono<AppEnv>()
 		"/version",
 		requireRole("root"),
 		idempotent(),
+		// The build itself is the plugins-stable release (published-build-sync,
+		// titantf/titan#1044): staff only choose whether servers must take it
+		// at once. Version numbers, name or commit in the body are ignored.
 		validate(
 			"json",
-			versionSchema.extend({ announce: z.boolean().default(false) })
+			z.object({
+				announce: z.boolean().default(false),
+				required: z.boolean(),
+			})
 		),
 		async (c) => {
 			const user = currentUser(c);
-			const { announce, ...input } = c.req.valid("json");
+			const { announce, required } = c.req.valid("json");
 			const before = await getGameVersion();
-			const version = await setGameVersion(input, user.id);
+			const version = await setPublishedBuildRequired(required, user.id);
 			await logStaffAction(
 				staffActorOf(c),
-				`set the game version ${JSON.stringify(before)} → ${JSON.stringify(input)}${announce ? " (announced)" : ""}`
+				`set build ${version.version} to ${required ? "required" : "optional"} (was ${before.required ? "required" : "optional"})${announce ? " (announced)" : ""}`
 			);
 			if (announce) {
 				await announcePatch(version);

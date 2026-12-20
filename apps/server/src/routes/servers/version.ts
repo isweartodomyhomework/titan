@@ -1,34 +1,22 @@
-// Plugin versioning (legacy `updates` + update_patchnumber.php CI hook).
+// Plugin versioning (legacy `updates` + update_patchnumber.php CI hook). The
+// published build is the plugins-stable release (services/servers/stable-build,
+// titantf/titan#1044): nothing here sets its numbers.
 import { Hono } from "hono";
 import { z } from "zod";
 
 import { ENV } from "../../env.server";
-import {
-	type AppEnv,
-	badRequest,
-	safeEqual,
-	unauthorized,
-	validate,
-} from "../../lib/http";
+import { type AppEnv, safeEqual, unauthorized, validate } from "../../lib/http";
 import { describe, documentAuth } from "../../lib/route-meta";
 import {
 	getServersConfig,
 	hexColor,
 	postWebhook,
 } from "../../services/servers/discord";
-import { setGameVersion } from "../../services/servers/game";
-
-const part = z.coerce.number().int().min(0).max(1_000_000);
-
-export const versionSchema = z.object({
-	build: part,
-	buildName: z.string().trim().max(64).default(""),
-	commit: z.string().trim().max(64).default(""),
-	major: part,
-	minor: part,
-	required: z.boolean().default(false),
-	revision: part,
-});
+import { getGameVersion } from "../../services/servers/game";
+import {
+	setPublishedBuildRequired,
+	syncPublishedBuild,
+} from "../../services/servers/stable-build";
 
 /** Legacy "New Patch" Discord embed (color #11D76E). */
 export function patchMessage(version: string, required: boolean) {
@@ -61,6 +49,8 @@ export async function announcePatch(v: { required: boolean; version: string }) {
 /**
  * POST /api/servers/version/ci — CI hook (Bearer CI_PATCH_SECRET):
  * { patchno: "major.minor.revision.build", name, commit, required: "0"|"1" }.
+ * Publishes the plugins-stable build; `patchno` only names the build that
+ * `required` is meant for.
  */
 const versionCiResponse = z.object({
 	announced: z.boolean().describe("Posted to the patch Discord webhook"),
@@ -106,20 +96,15 @@ export const versionRoutes = new Hono<AppEnv>().post(
 	),
 	async (c) => {
 		const body = c.req.valid("json");
-		const [major, minor, revision, build] = body.patchno.split(".").map(Number);
-		if ([major, minor, revision, build].some((n) => n === undefined)) {
-			throw badRequest("Invalid patch number");
-		}
+		// The hook reads plugins-stable now instead of at the next 5-minute
+		// run; the body's numbers, name and commit are never stored (#1044).
+		// `required` applies only when `patchno` is the build just read.
+		await syncPublishedBuild();
+		let version = await getGameVersion();
 		const required = body.required === true || body.required === "1";
-		const version = await setGameVersion({
-			build: build ?? 0,
-			buildName: body.name,
-			commit: body.commit,
-			major: major ?? 0,
-			minor: minor ?? 0,
-			required,
-			revision: revision ?? 0,
-		});
+		if (required && !version.required && version.version === body.patchno) {
+			version = await setPublishedBuildRequired(true);
+		}
 		const announced = await announcePatch(version);
 		return c.json({ ...version, announced });
 	}

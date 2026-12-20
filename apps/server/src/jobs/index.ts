@@ -66,14 +66,30 @@ function startCrons() {
 	);
 }
 
+/** Jobs marked `runOnStart` run once now (each deploy), under their lock. */
+function runStartJobs() {
+	for (const job of jobs) {
+		if (job.runOnStart) {
+			runJob(job, "start").catch((error: unknown) => {
+				log.error({
+					action: "job.start_failed",
+					error: error instanceof Error ? error.message : String(error),
+					job: job.name,
+				});
+			});
+		}
+	}
+}
+
 /**
- * Start the scheduler: the backstop cron schedules, the delayed job
- * dispatcher and the job change stream (`live: false` skips the last two).
- * Returns a stop function.
+ * Start the scheduler: the backstop cron schedules (and the `runOnStart`
+ * jobs once), the delayed job dispatcher and the job change stream
+ * (`live: false` skips the last two). Returns a stop function.
  */
 export function startScheduler({ live: withLive = true } = {}): () => void {
 	stopScheduler();
 	startCrons();
+	runStartJobs();
 	if (withLive) {
 		live = startLiveJobs().catch((error: unknown) => {
 			log.error({

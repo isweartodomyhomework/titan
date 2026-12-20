@@ -1,0 +1,209 @@
+// The published build the game servers compare with (titantf/titan#1044):
+// the plugins-stable release, written by published-build-sync. The legacy
+// stored 2.1.100.1696 or a hand edit never outlives the next sync, and neither
+// the admin panel nor the CI hook can store version numbers of their own.
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	spyOn,
+	test,
+} from "bun:test";
+
+import type { AppEnv } from "../../../lib/http";
+import { setTestEnv } from "../../../testing/test-env";
+
+const CI_SECRET = "ci-patch-secret-for-tests-0123456789abcdef";
+setTestEnv({ CI_PATCH_SECRET: CI_SECRET });
+
+const h = await import("./maps-commands.testing");
+const { Hono } = await import("hono");
+const { onError } = await import("../../../lib/http");
+const { versionRoutes } = await import("../version");
+const { getGameVersion, setGameVersion } = await import(
+	"../../../services/servers/game"
+);
+const { STABLE_MANIFEST_URL, syncPublishedBuild } = await import(
+	"../../../services/servers/stable-build"
+);
+
+const { GameVersionModel } = h.db;
+const COMMIT = "2d2e3ad8da9b234ae41e952e7f444460d003ce88";
+
+const manifest = (build: number) => ({
+	commit: COMMIT,
+	files: [],
+	repo: "titantf/titan",
+	schema: 1,
+	tag: `plugins-v3.1.0.${build}`,
+	version: `3.1.0.${build}`,
+});
+
+/** A fetch that answers the plugins-stable manifest of `build` (or `status`). */
+const stableFetch = (build: number, status = 200): typeof fetch =>
+	((url: string | URL | Request) => {
+		expect(String(url)).toBe(STABLE_MANIFEST_URL);
+		return Promise.resolve(
+			new Response(JSON.stringify(manifest(build)), { status })
+		);
+	}) as unknown as typeof fetch;
+
+/** The row as the legacy import wrote it: no timestamps, the old build. */
+const insertLegacyRow = () =>
+	GameVersionModel.collection.insertOne({
+		build: 1696,
+		buildName: "",
+		commit: "fa03bb49",
+		key: "current",
+		legacyId: 1,
+		major: 2,
+		minor: 1,
+		required: false,
+		revision: 100,
+	});
+
+beforeAll(async () => {
+	await h.connect();
+	await GameVersionModel.createCollection();
+	await GameVersionModel.syncIndexes();
+});
+beforeEach(() => h.freshData());
+afterAll(() => h.disconnect());
+
+describe("published-build-sync", () => {
+	test("replaces the legacy stored build with the plugins-stable one", async () => {
+		await insertLegacyRow();
+		const result = await syncPublishedBuild({
+			fetch: stableFetch(100),
+		});
+		expect(result).toEqual({
+			changed: true,
+			from: "2.1.100.1696",
+			to: "3.1.0.100",
+		});
+		const v = await getGameVersion();
+		expect(v).toMatchObject({
+			buildName: "plugins-v3.1.0.100",
+			commit: COMMIT,
+			required: false,
+			version: "3.1.0.100",
+		});
+		expect(v.updatedAt).not.toBeNull();
+		expect(await GameVersionModel.countDocuments()).toBe(1);
+	});
+
+	test("a hand edit lasts only until the next run; the next release follows", async () => {
+		await syncPublishedBuild({ fetch: stableFetch(100) });
+		await setGameVersion({
+			build: 1696,
+			buildName: "",
+			commit: "fa03bb49",
+			major: 2,
+			minor: 1,
+			required: false,
+			revision: 100,
+		});
+		await syncPublishedBuild({ fetch: stableFetch(100) });
+		expect((await getGameVersion()).version).toBe("3.1.0.100");
+
+		expect(await syncPublishedBuild({ fetch: stableFetch(100) })).toEqual({
+			changed: false,
+			version: "3.1.0.100",
+		});
+		await syncPublishedBuild({ fetch: stableFetch(101) });
+		expect((await getGameVersion()).version).toBe("3.1.0.101");
+	});
+
+	test("an unreadable manifest keeps the stored build and says why", async () => {
+		await syncPublishedBuild({ fetch: stableFetch(100) });
+		const result = await syncPublishedBuild({
+			fetch: stableFetch(101, 503),
+		});
+		expect(result).toEqual({ changed: false, reason: "manifest answered 503" });
+		expect((await getGameVersion()).version).toBe("3.1.0.100");
+	});
+});
+
+describe("PUT /admin/version", () => {
+	test("only marks the published build required; typed numbers are ignored", async () => {
+		await syncPublishedBuild({ fetch: stableFetch(100) });
+		const app = h.buildApp("root");
+		const res = await h.send(app, "PUT", "/admin/version", {
+			build: 1696,
+			buildName: "hand",
+			commit: "fa03bb49",
+			major: 2,
+			minor: 1,
+			required: true,
+			revision: 100,
+		});
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({
+			buildName: "plugins-v3.1.0.100",
+			commit: COMMIT,
+			required: true,
+			version: "3.1.0.100",
+		});
+		expect(await getGameVersion()).toMatchObject({
+			required: true,
+			version: "3.1.0.100",
+		});
+		const logs = await h.logMessages();
+		expect(logs).toHaveLength(1);
+		expect(logs[0]).toEndWith(
+			" set build 3.1.0.100 to required (was optional)"
+		);
+	});
+
+	test("`required` is the one field it needs", async () => {
+		const app = h.buildApp("root");
+		const res = await h.send(app, "PUT", "/admin/version", {});
+		expect(res.status).toBe(400);
+	});
+});
+
+describe("POST /version/ci", () => {
+	const ci = new Hono<AppEnv>().route("/version", versionRoutes);
+	ci.onError(onError);
+	const post = (body: unknown, token = CI_SECRET) =>
+		ci.request("/version/ci", {
+			body: JSON.stringify(body),
+			headers: {
+				authorization: `Bearer ${token}`,
+				"content-type": "application/json",
+			},
+			method: "POST",
+		});
+	let fetchSpy: ReturnType<typeof spyOn> | undefined;
+	afterEach(() => fetchSpy?.mockRestore());
+
+	test("publishes plugins-stable, never the posted numbers", async () => {
+		await insertLegacyRow();
+		fetchSpy = spyOn(globalThis, "fetch").mockImplementation(stableFetch(100));
+		const res = await post({
+			commit: "fa03bb49",
+			name: "hand",
+			patchno: "9.9.9.9",
+			required: "1",
+		});
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({
+			buildName: "plugins-v3.1.0.100",
+			commit: COMMIT,
+			required: false,
+		});
+		expect((await getGameVersion()).version).toBe("3.1.0.100");
+
+		const again = await post({ patchno: "3.1.0.100", required: "1" });
+		expect(await again.json()).toMatchObject({ required: true });
+		expect((await getGameVersion()).required).toBe(true);
+	});
+
+	test("rejects a wrong token", async () => {
+		const res = await post({ patchno: "3.1.0.100", required: "0" }, "nope");
+		expect(res.status).toBe(401);
+	});
+});

@@ -5,6 +5,9 @@
 // its manifest.json names the build the servers run: 3.1.0.N and its commit.
 // A rollback (promote of an older release) is followed too. The repository is
 // public: no token. A failed read changes nothing; the next run tries again.
+// The job runs every 5 minutes and once when the API starts, so each plugin
+// release and each backend deploy writes the build; nothing else can set the
+// version numbers (the admin panel and the CI hook only mark it required).
 import { getGameVersion, setGameVersion } from "./game";
 
 export const STABLE_MANIFEST_URL =
@@ -89,16 +92,39 @@ export async function syncPublishedBuild(
 		throw new Error("plugins-stable manifest.json names no build");
 	}
 	const current = await getGameVersion();
+	const next = publishedBuildUpdate(current, stable);
+	if (!next) {
+		return { changed: false, version: current.version };
+	}
+	await setGameVersion(next);
+	return { changed: true, from: current.version, to: stable.version };
+}
+
+type StoredBuild = Pick<
+	Awaited<ReturnType<typeof getGameVersion>>,
+	"buildName" | "commit" | "required" | "version"
+>;
+
+/**
+ * What the stored published build becomes for this plugins-stable build, or
+ * null when it already is that build. Whatever was stored before (the legacy
+ * 2.1.100.1696, a hand edit, an older release) gives way to the release
+ * (titantf/titan#1044). A new build is never a required one: servers take it
+ * at the next map change (an empty one at once), as for every plugin release;
+ * staff can still mark the build they are on as required.
+ */
+export function publishedBuildUpdate(
+	current: StoredBuild,
+	stable: StableBuild
+) {
 	if (
 		current.version === stable.version &&
 		current.commit.toLowerCase() === stable.commit &&
 		current.buildName === stable.tag
 	) {
-		return { changed: false, version: current.version };
+		return null;
 	}
-	// A new build is never a required one: servers take it at the next map
-	// change (an empty one at once), as for every plugin release.
-	await setGameVersion({
+	return {
 		build: stable.build,
 		buildName: stable.tag,
 		commit: stable.commit,
@@ -106,6 +132,29 @@ export async function syncPublishedBuild(
 		minor: stable.minor,
 		required: current.version === stable.version ? current.required : false,
 		revision: stable.revision,
-	});
-	return { changed: true, from: current.version, to: stable.version };
+	};
+}
+
+/**
+ * Staff's only change to the published build: whether servers must take it at
+ * once (`required`). The build itself (numbers, tag, commit) is the
+ * plugins-stable one and is never typed in (titantf/titan#1044).
+ */
+export async function setPublishedBuildRequired(
+	required: boolean,
+	updatedBy?: string | null
+) {
+	const current = await getGameVersion();
+	return setGameVersion(
+		{
+			build: current.build,
+			buildName: current.buildName,
+			commit: current.commit,
+			major: current.major,
+			minor: current.minor,
+			required,
+			revision: current.revision,
+		},
+		updatedBy
+	);
 }

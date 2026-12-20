@@ -8,7 +8,6 @@ import {
 	CardTitle,
 } from "@hype/ui/components/card";
 import { Field, FieldLabel } from "@hype/ui/components/field";
-import { Input } from "@hype/ui/components/input";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { Switch } from "@hype/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,52 +20,41 @@ import { toast } from "@/lib/toast";
 import type { GameVersion } from "../types";
 
 const KEY = ["servers", "admin", "version"] as const;
-const NUMBERS = ["major", "minor", "revision", "build"] as const;
+const REPO = "titantf/titan";
+const SHA_RE = /^[0-9a-f]{40}$/;
+const TAG_RE = /^plugins-v[0-9.]+$/;
 
-/** Legacy configure.php "Versioning" card (updates row id=1). */
+/**
+ * The published plugin build (legacy configure.php "Versioning" card). The
+ * build is the plugins-stable release, set by the API job
+ * published-build-sync (titantf/titan#1044); staff only choose whether
+ * servers must take it at once, and may announce it.
+ */
 export function VersionPanel() {
 	const queryClient = useQueryClient();
 	const { data, error, refetch } = useQuery({
 		queryFn: () => api.get<GameVersion>("/api/servers/admin/version"),
 		queryKey: KEY,
 	});
-	const [form, setForm] = useState({
-		build: "0",
-		buildName: "",
-		commit: "",
-		major: "0",
-		minor: "0",
-		required: false,
-		revision: "0",
-	});
+	const [required, setRequired] = useState(false);
 	const [announce, setAnnounce] = useState(false);
 	useEffect(() => {
 		if (data) {
-			setForm({
-				build: String(data.build),
-				buildName: data.buildName,
-				commit: data.commit,
-				major: String(data.major),
-				minor: String(data.minor),
-				required: data.required,
-				revision: String(data.revision),
-			});
+			setRequired(data.required);
 		}
 	}, [data]);
 	const save = useMutation({
 		mutationFn: () =>
 			api.put<GameVersion>("/api/servers/admin/version", {
-				...form,
 				announce,
-				build: Number(form.build),
-				major: Number(form.major),
-				minor: Number(form.minor),
-				revision: Number(form.revision),
+				required,
 			}),
 		onError: (e) =>
 			toast.error(e instanceof ApiError ? e.message : "Could not save"),
 		onSuccess: (v) => {
-			toast.success(`Saved version ${v.version}`);
+			toast.success(
+				`Build ${v.version} is ${v.required ? "required" : "optional"}`
+			);
 			queryClient.setQueryData(KEY, v);
 		},
 	});
@@ -81,21 +69,20 @@ export function VersionPanel() {
 	}
 	if (!data) {
 		// The form must not be saved before the current version has loaded.
-		return <Skeleton className="h-80 w-full max-w-2xl" />;
+		return <Skeleton className="h-60 w-full max-w-2xl" />;
 	}
+	const commit = data.commit.toLowerCase();
 	return (
 		<Card className="max-w-2xl">
 			<CardHeader>
 				<CardTitle className="text-sm">
 					Versioning{" "}
-					{data ? (
-						<span className="font-mono font-normal text-muted-foreground text-xs">
-							current {data.version}
-							{data.updatedAt ? (
-								<RelativeTime date={data.updatedAt} prefix=" · updated" />
-							) : null}
-						</span>
-					) : null}
+					<span className="font-mono font-normal text-muted-foreground text-xs">
+						current {data.version}
+						{data.updatedAt ? (
+							<RelativeTime date={data.updatedAt} prefix=" · updated" />
+						) : null}
+					</span>
 				</CardTitle>
 			</CardHeader>
 			<CardContent>
@@ -106,62 +93,58 @@ export function VersionPanel() {
 						save.mutate();
 					}}
 				>
-					<div className="grid grid-cols-4 gap-3">
-						{NUMBERS.map((key) => (
-							<Field key={key}>
-								<FieldLabel className="capitalize" htmlFor={`v-${key}`}>
-									{key}
-								</FieldLabel>
-								<Input
-									className="font-mono"
-									id={`v-${key}`}
-									inputMode="numeric"
-									onChange={(e) =>
-										setForm((f) => ({
-											...f,
-											[key]: e.target.value.replace(/\D/g, ""),
-										}))
-									}
-									value={form[key]}
-								/>
-							</Field>
-						))}
-					</div>
-					<div className="grid gap-3 sm:grid-cols-2">
-						<Field>
-							<FieldLabel htmlFor="v-name">Build name</FieldLabel>
-							<Input
-								id="v-name"
-								maxLength={64}
-								onChange={(e) =>
-									setForm((f) => ({ ...f, buildName: e.target.value }))
-								}
-								value={form.buildName}
-							/>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor="v-commit">Commit</FieldLabel>
-							<Input
-								className="font-mono"
-								id="v-commit"
-								maxLength={64}
-								onChange={(e) =>
-									setForm((f) => ({ ...f, commit: e.target.value }))
-								}
-								value={form.commit}
-							/>
-						</Field>
-					</div>
+					<dl className="grid gap-3 text-sm sm:grid-cols-3">
+						<div>
+							<dt className="text-muted-foreground text-xs">Build</dt>
+							<dd className="font-mono">{data.version}</dd>
+						</div>
+						<div>
+							<dt className="text-muted-foreground text-xs">Release</dt>
+							<dd className="font-mono">
+								{TAG_RE.test(data.buildName) ? (
+									<a
+										className="hover:underline"
+										href={`https://github.com/${REPO}/releases/tag/${data.buildName}`}
+										rel="noopener"
+										target="_blank"
+									>
+										{data.buildName}
+									</a>
+								) : (
+									data.buildName || "none"
+								)}
+							</dd>
+						</div>
+						<div>
+							<dt className="text-muted-foreground text-xs">Commit</dt>
+							<dd className="font-mono">
+								{SHA_RE.test(commit) ? (
+									<a
+										className="hover:underline"
+										href={`https://github.com/${REPO}/commit/${commit}`}
+										rel="noopener"
+										target="_blank"
+									>
+										{commit.slice(0, 12)}
+									</a>
+								) : (
+									data.commit || "none"
+								)}
+							</dd>
+						</div>
+					</dl>
+					<p className="text-muted-foreground text-xs">
+						Follows the plugins-stable release by itself, within 5 minutes of
+						each release and at each API deploy.
+					</p>
 					<Field orientation="horizontal">
 						<Switch
-							checked={form.required}
+							checked={required}
 							id="v-required"
-							onCheckedChange={(checked) =>
-								setForm((f) => ({ ...f, required: checked }))
-							}
+							onCheckedChange={setRequired}
 						/>
 						<FieldLabel htmlFor="v-required">
-							{form.required ? "Force update" : "Optional update"}
+							{required ? "Force update" : "Optional update"}
 						</FieldLabel>
 					</Field>
 					<Field orientation="horizontal">

@@ -78,9 +78,10 @@ const fxRates = defineJob({
 });
 
 /**
- * The published build (Admin → Servers → Builds) is the plugins-stable
- * release the servers install, read from its manifest on GitHub every 5
- * minutes (titantf/titan#952). Staff no longer type it in by hand.
+ * The published build (Admin → Servers → Builds, the `version` the game
+ * servers compare with) is the plugins-stable release the servers install,
+ * read from its manifest on GitHub every 5 minutes and at each API start
+ * (titantf/titan#952, #1044). Nothing else sets it.
  */
 const publishedBuildSync = defineJob({
 	name: "published-build-sync",
@@ -88,9 +89,12 @@ const publishedBuildSync = defineJob({
 		const result = await syncPublishedBuild({ signal: ctx.signal });
 		if (result.changed) {
 			ctx.log("published build follows plugins-stable", { ...result });
+		} else if (result.reason) {
+			ctx.log("plugins-stable not read, published build kept", { ...result });
 		}
 		return result;
 	},
+	runOnStart: true,
 	schedule: "*/5 * * * *",
 	timeoutMs: 60_000,
 });

@@ -1,8 +1,9 @@
 /**
- * What started a run: its backstop schedule, POST /api/jobs/:name/run, or the
- * delayed job queue (a record's due time or an event trigger, ./live.ts).
+ * What started a run: its backstop schedule, POST /api/jobs/:name/run, the
+ * delayed job queue (a record's due time or an event trigger, ./live.ts), or
+ * the scheduler starting (`Job.runOnStart`).
  */
-export type JobTrigger = "cron" | "manual" | "queue";
+export type JobTrigger = "cron" | "manual" | "queue" | "start";
 
 export interface JobContext {
 	/**
@@ -27,6 +28,12 @@ export interface Job {
 	/** Unique, kebab-case. Also the URL segment for POST /api/jobs/:name/run. */
 	name: string;
 	run: (ctx: JobContext) => Promise<unknown>;
+	/**
+	 * Also run once when the scheduler starts (each deploy), under the same
+	 * lock: for cheap idempotent syncs a deploy should not leave stale until
+	 * the next slot.
+	 */
+	runOnStart?: boolean;
 	/**
 	 * 5/6-field cron expression, evaluated in UTC. For jobs the queue runs at
 	 * exact times this is the slow backstop sweep.
