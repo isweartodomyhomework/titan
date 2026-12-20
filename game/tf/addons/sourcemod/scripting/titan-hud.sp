@@ -13,7 +13,7 @@
 //
 // Depends only on titan-api (§10.2). Every value drawn on the HUD ticks is
 // cached from the snapshot on TitanAPI_OnPlayerLoaded /
-// TitanAPI_OnPlayerSectionUpdated (profile, settings, plus, loadout); no
+// TitanAPI_OnPlayerSectionUpdated (profile, season, settings, plus, loadout); no
 // getter runs on a HUD tick. The target HUD colour is set by titan-plus
 // (`sm_th`, `plus.set {field:"hudColor"}`) and read here from `plus.targetHudColor`.
 //

@@ -176,6 +176,10 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	{
 		Player_CacheProfile(client);
 	}
+	else if (StrEqual(section, "season"))
+	{
+		Player_CacheSeason(client, g_bLoaded[client]);
+	}
 	else if (StrEqual(section, "settings"))
 	{
 		Player_CacheSettings(client);

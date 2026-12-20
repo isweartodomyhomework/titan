@@ -120,7 +120,7 @@ void Profile_Show(int client, int target)
 	int current, levelSpan;
 	Profile_LevelXp(target, current, levelSpan);
 	strcopy(userId, sizeof(userId), g_Player[target].userId);
-	TitanLevel_Format(g_Player[target].level, g_Player[target].rebirths, level, sizeof(level));
+	TitanLevel_Format(g_Player[target].level, g_Player[target].rebirths, level, sizeof(level), _, g_Player[target].season);
 	Titan_FormatNumber(current, xp, sizeof(xp));
 	Titan_FormatNumber(levelSpan, span, sizeof(span));
 	Titan_FormatNumber(g_Player[target].score, total, sizeof(total));

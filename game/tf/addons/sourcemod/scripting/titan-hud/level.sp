@@ -7,8 +7,9 @@
 // server it flashes yellow ("ϟ" supercharge) and orange right after an XP gain.
 // The gain ("+N" after the XP, the total of titan-economy's XP message) is
 // pushed by titan-economy through TitanHud_AddLevelXp and reset every 3.5 s.
-// The level is the shown one with its R mark ("Level R3 · 12") and the bar
-// counts the XP since the last rebirth (include/titan/level.inc).
+// The level is the shown one with its R mark and season level ("Level R3 · 12 ·
+// Season Lvl 7") and the bar counts the XP since the last rebirth
+// (include/titan/level.inc).
 
 // native void TitanHud_AddLevelXp(int client, int milliXp);
 public any Native_AddLevelXp(Handle plugin, int numParams)
@@ -154,7 +155,7 @@ void Level_Draw(int client)
 	char currentText[16], spanText[16], levelText[TITAN_LEVEL_TEXT];
 	Titan_FormatNumber(current, currentText, sizeof(currentText));
 	Titan_FormatNumber(span, spanText, sizeof(spanText));
-	TitanLevel_Format(g_Cache[client].level, g_Cache[client].rebirths, levelText, sizeof(levelText));
+	TitanLevel_Format(g_Cache[client].level, g_Cache[client].rebirths, levelText, sizeof(levelText), _, g_Cache[client].season);
 
 	char afk[72], afkLine[80];
 	Hud_FormatAfk(client, afk, sizeof(afk));

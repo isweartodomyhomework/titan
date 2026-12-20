@@ -13,6 +13,13 @@
 //   profile.rebirth.boost          career XP multiplier, 1 = none
 //   profile.rebirth.lifetimeLevel  level of all XP ever earned
 // Unlocks and every other gate go by the lifetime level, never the shown one.
+//
+// The season level (#914) follows the level: "R3 · 12 · Season Lvl 7", in chat
+// in the metal of the website's season level badge. Snapshot section `season`
+// (packages/game-contract/src/domains/economy.ts), hot on every XP grant:
+//   season.level   season level, 1 at 0 season XP
+//   season.xp      season XP; 0 = no season level yet, nothing shown
+//   season.endsAt  end of the season (unix seconds); none shown after it
 #if defined _titan_level_included
  #endinput
 #endif
@@ -20,8 +27,8 @@
 
 #include <titan/common/number>
 
-/** Room for a level text with its mark ("R12 · 1,234", colour codes included). */
-#define TITAN_LEVEL_TEXT 48
+/** Room for a level text with its marks ("R12 · 1,234 · Season Lvl 1,234", colour codes included). */
+#define TITAN_LEVEL_TEXT 96
 
 /** Room for a rebirth name ("Rebirth XXXVIII"). */
 #define TITAN_REBIRTH_NAME 32
@@ -130,11 +137,59 @@ stock void TitanLevel_RebirthName(int rebirths, char[] out, int maxlen)
 }
 
 /**
- * Plain level text for HUDs, hints and menus: "12" without a rebirth, "R3 · 12"
- * with one. `number` is the level as the caller already writes it ("1,234",
- * "1.2K", "12").
+ * Metal colour (hex, no "#") of a season level, the face colours of the
+ * website's season level badge (packages/site season-look.ts LEVEL_TIERS,
+ * apps/web/src/seasons.css `.level-badge[data-tier]`): Tin, Bronze from 5,
+ * Silver from 15, Gold from 30, Australium (its gradient's first stop) from 50.
  */
-stock void TitanLevel_Join(const char[] number, int rebirths, char[] out, int maxlen)
+stock void TitanLevel_SeasonColor(int season, char[] out, int maxlen)
+{
+	if (season >= 50)
+	{
+		strcopy(out, maxlen, "FFB857");
+	}
+	else if (season >= 30)
+	{
+		strcopy(out, maxlen, "F3C14B");
+	}
+	else if (season >= 15)
+	{
+		strcopy(out, maxlen, "CFD7DE");
+	}
+	else if (season >= 5)
+	{
+		strcopy(out, maxlen, "C47B3F");
+	}
+	else
+	{
+		strcopy(out, maxlen, "A7B0B7");
+	}
+}
+
+/** True for a season level that starts a new metal or a prestige star (5, 15, 30, 50, 100, 150, ...). */
+stock bool TitanLevel_SeasonMilestone(int season)
+{
+	return season == 5 || season == 15 || season == 30 || (season >= 50 && season % 50 == 0);
+}
+
+/** "Season Lvl 7" (grouped), or "" for no season level (0). */
+stock void TitanLevel_SeasonText(int season, char[] out, int maxlen)
+{
+	out[0] = 0;
+	if (season > 0)
+	{
+		char number[16];
+		Titan_FormatNumber(season, number, sizeof(number));
+		Format(out, maxlen, "Season Lvl %s", number);
+	}
+}
+
+/**
+ * Plain level text for HUDs, hints and menus: "12" without a rebirth, "R3 · 12"
+ * with one, then " · Season Lvl 7" for a `season` level (0 = none). `number` is
+ * the level as the caller already writes it ("1,234", "1.2K", "12").
+ */
+stock void TitanLevel_Join(const char[] number, int rebirths, char[] out, int maxlen, int season = 0)
 {
 	if (rebirths > 0)
 	{
@@ -144,14 +199,21 @@ stock void TitanLevel_Join(const char[] number, int rebirths, char[] out, int ma
 	{
 		strcopy(out, maxlen, number);
 	}
+	if (season > 0)
+	{
+		char text[32];
+		TitanLevel_SeasonText(season, text, sizeof(text));
+		Format(out, maxlen, "%s · %s", out, text);
+	}
 }
 
 /**
  * Chat level text: the R mark in its rebirth colour, then `color` (hex, no
- * "#") again for " · 12". Without a rebirth only the number, so the line keeps
- * its colours exactly as before.
+ * "#") again for " · 12"; a `season` level follows in its metal, and the text
+ * ends in `color` again. Without a rebirth or a season level only the number,
+ * so the line keeps its colours exactly as before.
  */
-stock void TitanLevel_JoinChat(const char[] number, int rebirths, const char[] color, char[] out, int maxlen)
+stock void TitanLevel_JoinChat(const char[] number, int rebirths, const char[] color, char[] out, int maxlen, int season = 0)
 {
 	if (rebirths > 0)
 	{
@@ -163,10 +225,17 @@ stock void TitanLevel_JoinChat(const char[] number, int rebirths, const char[] c
 	{
 		strcopy(out, maxlen, number);
 	}
+	if (season > 0)
+	{
+		char metal[8], text[32];
+		TitanLevel_SeasonColor(season, metal, sizeof(metal));
+		TitanLevel_SeasonText(season, text, sizeof(text));
+		Format(out, maxlen, "%s · \x07%s%s\x07%s", out, metal, text, color);
+	}
 }
 
 /** TitanLevel_Join of a level: grouped ("1,234") unless `grouped` is false ("1234"). */
-stock void TitanLevel_Format(int level, int rebirths, char[] out, int maxlen, bool grouped = true)
+stock void TitanLevel_Format(int level, int rebirths, char[] out, int maxlen, bool grouped = true, int season = 0)
 {
 	char number[16];
 	if (grouped)
@@ -177,11 +246,11 @@ stock void TitanLevel_Format(int level, int rebirths, char[] out, int maxlen, bo
 	{
 		IntToString(level, number, sizeof(number));
 	}
-	TitanLevel_Join(number, rebirths, out, maxlen);
+	TitanLevel_Join(number, rebirths, out, maxlen, season);
 }
 
 /** TitanLevel_JoinChat of a level: grouped ("1,234") unless `grouped` is false ("1234"). */
-stock void TitanLevel_FormatChat(int level, int rebirths, const char[] color, char[] out, int maxlen, bool grouped = true)
+stock void TitanLevel_FormatChat(int level, int rebirths, const char[] color, char[] out, int maxlen, bool grouped = true, int season = 0)
 {
 	char number[16];
 	if (grouped)
@@ -192,7 +261,7 @@ stock void TitanLevel_FormatChat(int level, int rebirths, const char[] color, ch
 	{
 		IntToString(level, number, sizeof(number));
 	}
-	TitanLevel_JoinChat(number, rebirths, color, out, maxlen);
+	TitanLevel_JoinChat(number, rebirths, color, out, maxlen, season);
 }
 
 #if defined _titan_api_included
@@ -220,5 +289,25 @@ stock void TitanLevel_ReadRebirth(int client, int &rebirths, int &spentXp, int &
 	{
 		boostPct = RoundFloat(boost * 100.0);
 	}
+}
+
+/**
+ * Season level of a loaded player from the snapshot (call on load or a
+ * section update, never on a HUD tick): 0 without one, that is before the
+ * first season XP of the current season, after its end or with no season.
+ */
+stock int TitanLevel_ReadSeason(int client)
+{
+	int xp, level, endsAt;
+	if (!TitanAPI_GetInt(client, "season.xp", xp) || xp <= 0
+		|| !TitanAPI_GetInt(client, "season.level", level) || level < 1)
+	{
+		return 0;
+	}
+	if (TitanAPI_GetInt(client, "season.endsAt", endsAt) && endsAt > 0 && GetTime() >= endsAt)
+	{
+		return 0;
+	}
+	return level;
 }
 #endif

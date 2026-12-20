@@ -8,7 +8,8 @@
 // a player's own level-up sounds and the voice lines of everyone's level-ups
 // for them. Level tiers are unlocks: they go by the lifetime
 // level, so a shown level after a rebirth announces none. The
-// `economy.rebirth` notice is announced here as well (LevelUp_OnRebirth).
+// `economy.rebirth` notice is announced here as well (LevelUp_OnRebirth), and
+// the season level-ups seen in the `season` section (LevelUp_OnSeasonLevel).
 
 Handle g_hLevelHud;
 
@@ -363,4 +364,32 @@ void LevelUp_OnRebirth(int client, JSONObject data)
 	LevelUp_Sound(client, g_sRankSounds[sizeof(g_sRankSounds) - 1]);
 	LevelUp_PlayVoice(client);
 	TitanAPI_RefreshPlayer(client, "profile");
+}
+
+/**
+ * A season level-up (#914), seen when the `season` section's level rises:
+ * "<name> has reached: Season Lvl 7" in the metal of the season level badge.
+ * The player reads every one; everyone reads a new metal or prestige star
+ * (5, 15, 30, 50, then every 50). Item notifications off hides it, like the
+ * level-up line.
+ */
+void LevelUp_OnSeasonLevel(int client, int season)
+{
+	if (!Economy_IsHuman(client) || season <= 1)
+	{
+		return;
+	}
+	char prefix[512], text[512], metal[8], level[32];
+	Display_Notification(client, "reached", prefix, sizeof(prefix));
+	TitanLevel_SeasonColor(season, metal, sizeof(metal));
+	TitanLevel_SeasonText(season, level, sizeof(level));
+	Format(text, sizeof(text), "%s\x07%s%s", prefix, metal, level);
+	if (TitanLevel_SeasonMilestone(season))
+	{
+		Display_ItemMessageAll(text);
+	}
+	else
+	{
+		Display_ItemMessage(client, text);
+	}
 }

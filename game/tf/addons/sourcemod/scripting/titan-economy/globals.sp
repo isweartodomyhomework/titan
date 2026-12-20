@@ -26,6 +26,9 @@ int g_iRebirthPct[MAXPLAYERS + 1];
 int g_iRebirthNext[MAXPLAYERS + 1];
 /** Snapshot `profile.rebirth.lifetimeLevel` (0 until read). */
 int g_iLifetimeLevel[MAXPLAYERS + 1];
+/** Season level (`season.level`, 0 = none yet, include/titan/level.inc) and its season number. */
+int g_iSeason[MAXPLAYERS + 1];
+int g_iSeasonNumber[MAXPLAYERS + 1];
 int g_iCredits[MAXPLAYERS + 1];
 int g_iGems[MAXPLAYERS + 1];
 int g_iLucky[MAXPLAYERS + 1];
@@ -70,6 +73,8 @@ void Player_Reset(int client)
 	g_iRebirthPct[client] = 100;
 	g_iRebirthNext[client] = TITAN_REBIRTH_LEVELS[0];
 	g_iLifetimeLevel[client] = 0;
+	g_iSeason[client] = 0;
+	g_iSeasonNumber[client] = 0;
 	g_iCredits[client] = 0;
 	g_iGems[client] = 0;
 	g_iLucky[client] = 0;
@@ -102,6 +107,26 @@ void Player_CacheProfile(int client)
 	g_iRebirthNext[client] = TitanAPI_GetInt(client, "profile.rebirth.nextLevel", value) && value > 0
 		? value
 		: TITAN_REBIRTH_LEVELS[TitanLevel_RuleIndex(g_iRebirths[client] + 1)];
+}
+
+/**
+ * Season level from the `season` section (hot on every XP grant). With
+ * `announce`, a rise within the same season gets the season level-up line
+ * (LevelUp_OnSeasonLevel); the first season XP and a new season get none.
+ */
+void Player_CacheSeason(int client, bool announce)
+{
+	int season = TitanLevel_ReadSeason(client);
+	int number = 0;
+	TitanAPI_GetInt(client, "season.number", number);
+	int from = g_iSeason[client];
+	bool sameSeason = number == g_iSeasonNumber[client];
+	g_iSeason[client] = season;
+	g_iSeasonNumber[client] = number;
+	if (announce && sameSeason && from > 0 && season > from)
+	{
+		LevelUp_OnSeasonLevel(client, season);
+	}
 }
 
 /**
@@ -164,6 +189,7 @@ void Player_Cache(int client)
 	}
 	g_bLoaded[client] = true;
 	Player_CacheProfile(client);
+	Player_CacheSeason(client, false);
 	Player_CacheSettings(client);
 	Wallet_Snapshot(client);
 }

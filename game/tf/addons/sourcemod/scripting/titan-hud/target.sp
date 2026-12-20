@@ -1,6 +1,7 @@
 // titan-hud: the target HUD under the crosshair (legacy titan/hud.sp
-// Client_PostThink, second half). Shows level, ranks, status, badge and AFK
-// time of the teammate you aim at (anyone in SF2 / dodgeball / jailbreak),
+// Client_PostThink, second half). Shows level and season level, ranks, status,
+// badge and AFK time of the teammate you aim at (anyone in SF2 / dodgeball /
+// jailbreak),
 // of the player you spectate, or yourself for 5 s after spawning when
 // `targetHudSpawn` is on. A disguised spy shows the disguise target. Titan+
 // targets are drawn in their target HUD colour and opacity (RRGGBBAA).
@@ -76,7 +77,7 @@ void Target_Draw(int client, int target)
 		SetHudTextParams(-1.0, 0.57, 3.1, 255, 255, 255, 255);
 	}
 	char level[TITAN_LEVEL_TEXT];
-	TitanLevel_Format(g_Cache[target].level, g_Cache[target].rebirths, level, sizeof(level));
+	TitanLevel_Format(g_Cache[target].level, g_Cache[target].rebirths, level, sizeof(level), _, g_Cache[target].season);
 	char badge[128];
 	if (g_Cache[target].badge[0] != '\0')
 	{

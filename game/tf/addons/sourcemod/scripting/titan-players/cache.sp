@@ -38,6 +38,7 @@ void Cache_Load(int client)
 	c.score = Cache_Int(client, "profile.score");
 	c.rebirths = Cache_Int(client, "profile.rebirth.count");
 	c.spentXp = Cache_Int(client, "profile.rebirth.spentXp");
+	c.season = TitanLevel_ReadSeason(client);
 	c.rankGlobal = Cache_Int(client, "social.rank.global");
 	c.rankNational = Cache_Int(client, "social.rank.national");
 	c.rankGlobalTotal = Cache_Int(client, "social.rank.globalTotal");

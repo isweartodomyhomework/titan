@@ -1,6 +1,7 @@
 // titan-hud: snapshot cache. Values are read from titan-api only when the
 // player loads or a section they depend on changes (hot patches included):
 // - profile: score, level, plus.active, description (legacy g_sStatus);
+// - season: the season level after the level (#914), live on every XP grant;
 // - settings: levelHud, levelHudAnimation, levelHudPercent, levelHudTitle,
 //   targetHud, targetHudSpawn, spectators;
 // - plus: targetHudColor, RRGGBB or RRGGBBAA (legacy g_sCustomTargetHud,
@@ -15,6 +16,7 @@ void Cache_Load(int client)
 		return;
 	}
 	Cache_Profile(client, false);
+	g_Cache[client].season = TitanLevel_ReadSeason(client);
 	Cache_Settings(client);
 	Cache_Plus(client);
 	Cache_Loadout(client);
@@ -32,6 +34,10 @@ void Cache_OnSection(int client, const char[] section)
 	{
 		Cache_Profile(client, true);
 		Cache_Ranks(client);
+	}
+	else if (StrEqual(section, "season"))
+	{
+		g_Cache[client].season = TitanLevel_ReadSeason(client);
 	}
 	else if (StrEqual(section, "settings"))
 	{
