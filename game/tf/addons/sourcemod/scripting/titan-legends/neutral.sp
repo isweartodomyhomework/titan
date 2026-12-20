@@ -62,6 +62,7 @@ void Neutral_Init()
 	s_cvNeutralMinHumans = CreateConVar("titan_legends_normal_min_humans", "6", "Fewest humans on RED and BLU together for a neutral legend to come on a normal server", _, true, 0.0);
 	s_cvNeutralModes = CreateConVar("titan_legends_normal_modes", "x1000 class-wars randomizer halloween winter", "titan-modes ids (space separated) where the neutral legend also comes; with no mode it always may");
 	HookEvent("player_spawn", Neutral_OnPlayerSpawn);
+	HookEvent("player_team", Neutral_OnPlayerTeamPre, EventHookMode_Pre);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client))

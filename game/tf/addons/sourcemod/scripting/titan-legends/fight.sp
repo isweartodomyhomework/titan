@@ -92,8 +92,9 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 	}
 	if (credited >= health)
 	{
+		// A neutral legend does not cross sides here (#1079): friendly fire is on,
+		// so a kill from its own side of the moment is credited as any other.
 		g_iBossFatalRemaining = health - credited;
-		Neutral_OnFatalHit(victim, attacker);
 	}
 	if (capped != damage)
 	{

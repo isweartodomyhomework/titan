@@ -28,6 +28,7 @@ static const char s_sNeutralBlocked[][] =
 static bool s_bNeutralFF;
 
 /* Side and camping, per power tick. */
+static bool s_bNeutralSwitching;
 static float s_fNeutralSideAt;
 static float s_fNeutralStillPos[3];
 static int s_iNeutralStillTicks;
@@ -139,26 +140,40 @@ static void Neutral_SetQuietly(ConVar cv, bool value)
 
 /* ------------------------- its side and its moves ------------------------- */
 
-/** fight.sp: the hit that kills it comes from its side of the moment: it crosses first, so the kill counts. */
-void Neutral_OnFatalHit(int legend, int attacker)
+/**
+ * The legend's side, and its sentries with it: a real team change (#1079).
+ * Writing m_iTeamNum alone left the bot in its old team's player list; when it
+ * left the server the engine removed it from the other team, so the old team
+ * kept a dead entry until the map changed and every game client on that team
+ * crashed. ChangeClientTeam moves it between the team lists. The life state
+ * is "dead" for that moment only, so TF2 does not kill it for switching (the
+ * same way boss-mode plugins move a live boss), and the switch is silent.
+ */
+static void Neutral_SetSide(int client, int team)
 {
-	if (!Neutral_IsActive() || legend != g_iBoss)
+	if (team < 2 || GetClientTeam(client) == team || !IsPlayerAlive(client))
 	{
 		return;
 	}
-	int team = GetClientTeam(attacker);
-	if (team >= 2 && team == GetClientTeam(legend))
-	{
-		Neutral_SetSide(legend, Legends_OtherTeam(team));
-	}
-}
-
-/** The legend's side: its team number only (no team change, no respawn), and its sentries with it. */
-static void Neutral_SetSide(int client, int team)
-{
-	SetEntProp(client, Prop_Send, "m_iTeamNum", team);
+	s_bNeutralSwitching = true;
+	int life = GetEntProp(client, Prop_Send, "m_lifeState");
+	SetEntProp(client, Prop_Send, "m_lifeState", 2);
+	ChangeClientTeam(client, team);
+	SetEntProp(client, Prop_Send, "m_lifeState", life);
+	s_bNeutralSwitching = false;
 	Powers_SetSentryTeam(team);
 	s_fNeutralSideAt = GetEngineTime();
+}
+
+/** Its side switches stay out of chat and the kill feed. */
+public Action Neutral_OnPlayerTeamPre(Event event, const char[] name, bool dontBroadcast)
+{
+	if (s_bNeutralSwitching || (g_iBoss != 0 && event.GetInt("userid") == g_iBossUserId && Neutral_IsActive()))
+	{
+		event.BroadcastDisabled = true;
+		event.SetBool("silent", true);
+	}
+	return Plugin_Continue;
 }
 
 /** Each power tick: pick the side to fight, and never stand still or camp a spawn. */
