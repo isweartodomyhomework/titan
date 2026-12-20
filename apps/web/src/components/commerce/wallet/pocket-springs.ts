@@ -3,6 +3,8 @@
  * offset and one tilt per card, plus the pocket's own offset. Values are
  * pixels and degrees, written straight to each element's transform from a
  * requestAnimationFrame loop, so a drag or a flick never re-renders React.
+ * The pocket's offset is also how much taller the stage gets (`--pw-grow`),
+ * so the wallet makes room for an open card in step with the leather.
  *
  * Calm (reduced motion or the Quiet look): every value jumps to its target
  * and the sheet's plain transition slides it there (`.pw[data-calm]`).
@@ -45,6 +47,7 @@ const paint = (b: Body) => {
 export class PocketSprings {
 	private readonly cards: Body[] = [];
 	private readonly pocket = body();
+	private stage: HTMLElement | null = null;
 	private frame = 0;
 	private last = 0;
 	/** The card the pointer holds: it follows the hand, not a spring. */
@@ -71,7 +74,21 @@ export class PocketSprings {
 
 	pocketEl(el: HTMLElement | null) {
 		this.pocket.el = el;
+		this.paintPocket();
+	}
+
+	/** The stage the cards stand on: it grows by the pocket's offset. */
+	stageEl(el: HTMLElement | null) {
+		this.stage = el;
+		this.paintPocket();
+	}
+
+	private paintPocket() {
 		paint(this.pocket);
+		this.stage?.style.setProperty(
+			"--pw-grow",
+			`${this.pocket.y.toFixed(2)}px`
+		);
 	}
 
 	/** Where a card sits now, in pixels from its place in the stack. */
@@ -96,7 +113,7 @@ export class PocketSprings {
 		this.pocket.ty = pocket;
 		if (snap) {
 			Object.assign(this.pocket, { vy: 0, y: pocket });
-			paint(this.pocket);
+			this.paintPocket();
 		}
 		this.run();
 	}
@@ -113,16 +130,6 @@ export class PocketSprings {
 		b.vy = 0;
 		b.vr = 0;
 		paint(b);
-	}
-
-	/** An open card leans toward the pointer over it (degrees, 0 to stand). */
-	lean(index: number, tilt: number) {
-		const b = this.cards[index];
-		if (!b || this.calm || index === this.held || b.tr === tilt) {
-			return;
-		}
-		b.tr = tilt;
-		this.run();
 	}
 
 	/** The pointer lets go: the card springs on with the hand's speed (px/s). */
@@ -148,6 +155,7 @@ export class PocketSprings {
 					paint(b);
 				}
 			}
+			this.paintPocket();
 			return;
 		}
 		if (this.frame === 0) {
@@ -170,9 +178,10 @@ export class PocketSprings {
 			});
 			moving = step(this.pocket, h) || moving;
 		}
-		for (const b of [...this.cards, this.pocket]) {
+		for (const b of this.cards) {
 			paint(b);
 		}
+		this.paintPocket();
 		this.frame = moving ? requestAnimationFrame(this.tick) : 0;
 	};
 }

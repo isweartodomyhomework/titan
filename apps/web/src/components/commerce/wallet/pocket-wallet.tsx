@@ -68,11 +68,13 @@ export interface PocketCard {
 const FIRST = 6;
 const STEP = 8;
 const CARD_H = 62;
-/** Where a pulled-out card stops, from the top of the wallet. */
+/** How high a tucked card may follow the hand: just under the wallet's top. */
 const OPEN_TOP = 2;
+/** How much of an open card's face shows until the faces are measured. */
+const REVEAL = 44;
 /** How far a pulled card's tilt follows the hand, at most (degrees). */
 const MAX_TILT = 8;
-/** Pull past this share of the way, or flick (px/ms), and the card stays out. */
+/** Pull past this share of the face, or flick (px/ms), and the card opens. */
 const PULL_SHARE = 0.4;
 const FLICK = 0.35;
 /** Push an open card this far down (px) and it goes back in. */
@@ -81,26 +83,40 @@ const PUSH_BACK = 40;
 const topOf = (index: number) => FIRST + STEP * index;
 
 /**
- * Which card is out once the hand lets go of a dragged one at `y` (px from
- * its place; `low` is all the way out): pulled far or flicked up, it stays
- * out; pushed back or flicked down, it goes in.
+ * Where each card rests, in px down from its place in the stack: with a card
+ * open, every card under it moves down by `grow` (the pocket too), so the
+ * open card's face shows above their heads while its foot stays tucked.
  */
-function landing(
-	d: Drag,
-	y: number,
-	low: number,
-	open: number | null
-): number | null {
-	if (open === d.index) {
-		return y - low > PUSH_BACK || d.vy > FLICK ? null : d.index;
+function resting(count: number, open: number | null, grow: number) {
+	const ys: number[] = [];
+	for (let i = 0; i < count; i += 1) {
+		ys.push(open !== null && i > open ? grow : 0);
 	}
-	return -y > PULL_SHARE * -low || d.vy < -FLICK ? d.index : null;
+	return ys;
+}
+
+const same = (a: readonly number[], b: readonly number[]) =>
+	a.length === b.length && a.every((n, i) => n === b[i]);
+
+/**
+ * Which card is open once the hand lets go of a dragged one (`d.dy` px from
+ * where it was picked up, up is negative; `reveal` is the card's face): a
+ * tucked card pulled past a share of its face, or flicked up, opens; an open
+ * card pushed down, or flicked down, goes back in.
+ */
+function landing(d: Drag, reveal: number, open: number | null): number | null {
+	if (open === d.index) {
+		return d.dy > PUSH_BACK || d.vy > FLICK ? null : d.index;
+	}
+	return -d.dy > PULL_SHARE * reveal || d.vy < -FLICK ? d.index : null;
 }
 const clamp = (value: number, low: number, high: number) =>
 	Math.min(high, Math.max(low, value));
 
 interface Drag {
 	base: number;
+	/** How far the hand has moved down since it picked the card up (px). */
+	dy: number;
 	index: number;
 	lastT: number;
 	lastY: number;
@@ -114,11 +130,14 @@ interface Drag {
 
 /**
  * The cards stand in a leather pocket with only their head strips showing.
- * Drag a card up (mouse or touch) or press its head to pull it out; drag it
- * back down, press the head again or press Esc to tuck it away. Arrow keys,
- * Home and End move between the heads. A tucked card's face is inert, so Tab
- * only reaches what can be seen. Reduced motion and the Quiet look get a
- * plain slide with no tilt.
+ * Press a head, or drag its card up (mouse or touch), to open the card: it
+ * stays seated in the wallet while the cards under it and the pocket move
+ * down just far enough to show its face (balance, stats, links). Every other
+ * head stays in view above the leather, so pressing one switches straight to
+ * that card (#999). Press the open head again, push the card down or press
+ * Esc to tuck it away. Arrow keys, Home and End move between the heads. A
+ * tucked card's face is inert, so Tab only reaches what can be seen. Reduced
+ * motion and the Quiet look get a plain slide with no tilt.
  */
 export function PocketWallet({
 	cards,
@@ -142,6 +161,7 @@ export function PocketWallet({
 	springs.setCalm(calm);
 	const rootRef = useRef<HTMLDivElement>(null);
 	const heads = useRef<(HTMLButtonElement | null)[]>([]);
+	const faces = useRef<(HTMLDivElement | null)[]>([]);
 	const drag = useRef<Drag | null>(null);
 	/** When the last drag ended: the click it makes must not toggle. */
 	const draggedAt = useRef(0);
@@ -149,15 +169,23 @@ export function PocketWallet({
 	const [dragging, setDragging] = useState<number | null>(null);
 	// Pixels per cqw, from the wallet's width.
 	const [unit, setUnit] = useState(0);
-	const lastUnit = useRef(0);
+	// Each card's face (everything under its head), in px.
+	const [faceHeights, setFaceHeights] = useState<readonly number[]>([]);
+	const lastFit = useRef("");
 	// SVG url(#…) references cannot hold the colons of a React id.
 	const uid = useId().replace(/[^\w-]/g, "");
 
 	const count = cards.length;
 	const pocketTop = topOf(count);
-	const sink = OPEN_TOP + CARD_H + 2 - pocketTop;
-	/** How far up (px, negative) card `index` travels to come out. */
-	const reach = (index: number) => (OPEN_TOP - topOf(index)) * unit;
+	/** How much of card `index` shows when open (px): its whole face. */
+	const reveal = (index: number) => {
+		const face = faceHeights[index] ?? 0;
+		return face > 0 ? Math.min(face, (CARD_H - STEP) * unit) : REVEAL * unit;
+	};
+	/** How far up (px, negative) a tucked card follows the hand. */
+	const lift = (index: number) =>
+		-Math.min(reveal(index), (topOf(index) - OPEN_TOP) * unit);
+	const grow = open === null ? 0 : reveal(open);
 
 	useEffect(() => () => springs.stop(), [springs]);
 
@@ -173,27 +201,33 @@ export function PocketWallet({
 		return () => observer.disconnect();
 	}, []);
 
-	// Every change of the open card, or of the width, sets new resting places.
 	useEffect(() => {
-		const snap = lastUnit.current !== unit;
-		lastUnit.current = unit;
-		const ys = Array.from({ length: count }, (_, i) => {
-			if (open === null) {
-				return 0;
+		const els = faces.current.slice(0, count);
+		const measure = () => {
+			const next = els.map((el) => el?.offsetHeight ?? 0);
+			setFaceHeights((prev) => (same(prev, next) ? prev : next));
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		for (const el of els) {
+			if (el) {
+				observer.observe(el);
 			}
-			return i === open ? (OPEN_TOP - topOf(i)) * unit : sink * unit;
-		});
-		springs.aim(ys, open === null ? 0 : sink * unit, snap);
-	}, [count, open, sink, springs, unit]);
+		}
+		return () => observer.disconnect();
+	}, [count]);
+
+	// Every change of the open card sets new resting places; a new width or
+	// face size jumps straight there.
+	const fit = `${unit}:${faceHeights.join()}`;
+	useEffect(() => {
+		const snap = lastFit.current !== fit;
+		lastFit.current = fit;
+		springs.aim(resting(count, open, grow), grow, snap);
+	}, [count, fit, grow, open, springs]);
 
 	const settle = () => {
-		const ys = Array.from({ length: count }, (_, i) => {
-			if (open === null) {
-				return 0;
-			}
-			return i === open ? reach(i) : sink * unit;
-		});
-		springs.aim(ys, open === null ? 0 : sink * unit);
+		springs.aim(resting(count, open, grow), grow);
 	};
 
 	const onPointerDown = (event: PointerEvent<HTMLElement>, index: number) => {
@@ -203,6 +237,7 @@ export function PocketWallet({
 		}
 		drag.current = {
 			base: springs.offsetOf(index),
+			dy: 0,
 			index,
 			lastT: event.timeStamp,
 			lastY: event.clientY,
@@ -227,11 +262,6 @@ export function PocketWallet({
 		light(event);
 		const d = drag.current;
 		if (!d || d.pointerId !== event.pointerId) {
-			if (open === index && !calm) {
-				const box = event.currentTarget.getBoundingClientRect();
-				const across = (event.clientX - box.left) / (box.width || 1) - 0.5;
-				springs.lean(index, across * 4);
-			}
 			return;
 		}
 		const dx = event.clientX - d.startX;
@@ -250,8 +280,10 @@ export function PocketWallet({
 		}
 		d.lastY = event.clientY;
 		d.lastT = event.timeStamp;
-		// Past either end the card follows the hand at a third of the speed.
-		const low = reach(index);
+		d.dy = dy;
+		// A tucked card follows the hand up to the wallet's top; an open one
+		// stays seated. Past either end it follows at a third of the speed.
+		const low = open === index ? 0 : lift(index);
 		const raw = d.base + dy;
 		let y = raw;
 		if (raw < low) {
@@ -273,9 +305,7 @@ export function PocketWallet({
 		}
 		draggedAt.current = performance.now();
 		setDragging(null);
-		const next = cancel
-			? open
-			: landing(d, springs.offsetOf(d.index), reach(d.index), open);
+		const next = cancel ? open : landing(d, reveal(d.index), open);
 		springs.release(d.vy * 1000);
 		if (next === open) {
 			settle();
@@ -316,7 +346,8 @@ export function PocketWallet({
 		}
 	};
 
-	const stageHeight = pocketTop + CARD_H - STEP + (open === null ? 0 : sink);
+	// The springs set --pw-grow: the stage grows with the pocket as it moves.
+	const closedHeight = pocketTop + CARD_H - STEP;
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a group of cards, not a form; Esc and the arrow keys of the card heads are handled here
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: the keys come from the head buttons inside
@@ -330,7 +361,11 @@ export function PocketWallet({
 			ref={rootRef}
 			role="group"
 		>
-			<div className="pw-stage" style={{ height: `${stageHeight}cqw` }}>
+			<div
+				className="pw-stage"
+				ref={(el) => springs.stageEl(el)}
+				style={{ height: `calc(${closedHeight}cqw + var(--pw-grow, 0px))` }}
+			>
 				{cards.map((card, i) => {
 					const isOpen = open === i;
 					const bodyId = `${uid}-${card.id}`;
@@ -349,7 +384,6 @@ export function PocketWallet({
 							}}
 							onPointerCancel={(event) => onPointerEnd(event, true)}
 							onPointerDown={(event) => onPointerDown(event, i)}
-							onPointerLeave={() => springs.lean(i, 0)}
 							onPointerMove={(event) => onPointerMove(event, i)}
 							onPointerUp={(event) => onPointerEnd(event)}
 							ref={(el) => springs.card(i, el)}
@@ -357,7 +391,9 @@ export function PocketWallet({
 								{
 									"--c": card.color,
 									top: `${topOf(i)}cqw`,
-									zIndex: isOpen ? 50 : i + 1,
+									// Each card lies over the one before it, so the heads
+									// under an open card cover its tucked foot.
+									zIndex: i + 1,
 								} as CSSProperties
 							}
 						>
@@ -374,7 +410,14 @@ export function PocketWallet({
 							>
 								{card.head}
 							</button>
-							<div className="pw-body" id={bodyId} inert={!isOpen}>
+							<div
+								className="pw-body"
+								id={bodyId}
+								inert={!isOpen}
+								ref={(el) => {
+									faces.current[i] = el;
+								}}
+							>
 								{card.body}
 							</div>
 						</div>

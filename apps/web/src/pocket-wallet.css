@@ -3,8 +3,10 @@
  * rebuilt from "Pocket Pass" by Aashir Zayd (MouseUI, 21st.dev), MIT License
  * (full notice in pocket-wallet.tsx). Sizes are container units: cqw is a
  * hundredth of the wallet's width, so the wallet scales as one piece. The
- * springs write each card's and the pocket's `transform`; the hover peek uses
- * `translate`, so the two never fight. Fonts are the site's own.
+ * springs write each card's and the pocket's `transform`, and the stage's
+ * `--pw-grow`; the hover peek uses `translate`, so the two never fight. An
+ * open card stays seated: the cards under it and the pocket move down by its
+ * face, so every head stays in view (#999). Fonts are the site's own.
  */
 @layer components {
 	.pw {
@@ -38,7 +40,6 @@
 	}
 	.pw-stage {
 		position: relative;
-		transition: height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
 	.pw-card {
 		position: absolute;
@@ -87,8 +88,11 @@
 	.pw-card[data-dragging] {
 		cursor: grabbing;
 	}
-	.pw:not([data-open]) .pw-card:hover {
-		translate: 0 -1.6cqw;
+	/* A tucked head peeks up under a mouse, also while another card is open. */
+	@media (hover: hover) {
+		.pw-card:not([data-open], [data-dragging]):hover {
+			translate: 0 -1.6cqw;
+		}
 	}
 	.pw-head {
 		position: relative;
@@ -125,14 +129,14 @@
 		font-variant-numeric: tabular-nums;
 		opacity: 0.85;
 	}
+	/* The face keeps its own height: an open card shows exactly this much. */
 	.pw-body {
 		position: relative;
 		z-index: 1;
 		display: flex;
-		flex: 1;
+		flex: none;
 		flex-direction: column;
 		gap: 2.4cqw;
-		min-height: 0;
 		padding: 1cqw 4.5cqw 4cqw;
 	}
 	.pw-amount {
@@ -190,7 +194,6 @@
 		gap: 2cqw;
 		align-items: center;
 		justify-content: space-between;
-		margin-top: auto;
 	}
 	.pw-note {
 		min-width: 0;
@@ -279,7 +282,7 @@
 	.pw[data-calm] .pw-stage {
 		transition: height 0.3s ease;
 	}
-	.pw[data-calm]:not([data-open]) .pw-card:hover {
+	.pw[data-calm] .pw-card:hover {
 		translate: none;
 	}
 }
