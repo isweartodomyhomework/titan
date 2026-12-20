@@ -1,7 +1,10 @@
 // titan-players: weekly playtime rewards display (legacy
 // titan/item/function/weekly.sp, sole owner). The server grants the 10/25/50 h
 // rewards in the `playtime` counter handler and sends the
-// `players.weeklyReward` notice; this shows the legacy reward panel.
+// `players.weeklyReward` notice; this shows the legacy reward panel and
+// announces each granted item. The panel lists the notice `label` ("Epic Chest
+// + Supply Drop Fragment") and the chat lines its `items` (name, quality, qty),
+// both from WEEKLY_REWARD_TIERS, so new rewards need no plugin change.
 
 void Weekly_OnReward(int client, JSONObject data)
 {
@@ -10,20 +13,29 @@ void Weekly_OnReward(int client, JSONObject data)
 		return;
 	}
 	int hours = data.GetInt("hours");
-	char text[256];
+	char label[160];
+	if (!data.GetString("label", label, sizeof(label)) || label[0] == '\0')
+	{
+		return;
+	}
+	TitanAPI_SanitizeRemoteText(label, sizeof(label));
+	ReplaceString(label, sizeof(label), " + ", "\n - ");
+	char heading[16];
 	switch (hours)
 	{
-		case 10: strcopy(text, sizeof(text), "Epic!\nYou have unlocked the following rewards\nfor having played here 10 hours this week.\n \n - Epic Chest\n \n");
-		case 25: strcopy(text, sizeof(text), "Legendary!\nYou have unlocked the following rewards\nfor having played here 25 hours this week.\n \n - Legendary Chest\n \n");
-		case 50: strcopy(text, sizeof(text), "Wow!\nYou have unlocked the following rewards\nfor having played here 50 hours this week.\n \n - Legendary Chest\n - 3x Supply Drop Fragments\n \n");
-		default: return;
+		case 10: strcopy(heading, sizeof(heading), "Epic!");
+		case 25: strcopy(heading, sizeof(heading), "Legendary!");
+		case 50: strcopy(heading, sizeof(heading), "Wow!");
+		default: strcopy(heading, sizeof(heading), "Well played!");
 	}
+	char text[512];
+	Format(text, sizeof(text), "%s\nYou have unlocked the following rewards\nfor having played here %d hours this week.\n \n - %s\n \n", heading, hours, label);
 	Panel panel = new Panel();
 	panel.DrawText(text);
 	panel.DrawItem("Continue", ITEMDRAW_CONTROL);
 	panel.Send(client, Panel_Nothing, MENU_TIME_FOREVER);
 	delete panel;
-	Weekly_Announce(client, hours);
+	Weekly_Announce(client, hours, data);
 	switch (hours)
 	{
 		case 10: g_Player[client].weekly10 = true;
@@ -34,22 +46,49 @@ void Weekly_OnReward(int client, JSONObject data)
 
 /**
  * Legacy Item_Create(..., "earned from playing N hours this week", ...) lines:
- * the rewards the server granted, announced through titan-items to everyone
- * with item notifications on.
+ * the rewards the server granted (the notice `items`), announced through
+ * titan-items to everyone with item notifications on. "Epic Chest" of quality
+ * "Epic" shows as "Chest" in the Epic colour, as the legacy line did.
  */
-static void Weekly_Announce(int client, int hours)
+static void Weekly_Announce(int client, int hours, JSONObject data)
 {
-	if (!LibraryExists(TITAN_ITEMS_LIBRARY))
+	if (!LibraryExists(TITAN_ITEMS_LIBRARY) || !data.HasKey("items"))
+	{
+		return;
+	}
+	JSONArray items = view_as<JSONArray>(data.Get("items"));
+	if (items == null)
 	{
 		return;
 	}
 	char method[64];
 	Format(method, sizeof(method), "earned from playing %d hours this week", hours);
-	TitanItems_AnnounceItem(client, method, hours == 10 ? "Epic" : "Legendary", "Chest");
-	if (hours == 50)
+	char name[64], quality[32];
+	for (int i = 0; i < items.Length; i++)
 	{
-		TitanItems_AnnounceItem(client, method, "Legendary", "Supply Drop Fragments", 3);
+		JSONObject item = view_as<JSONObject>(items.Get(i));
+		if (item == null)
+		{
+			continue;
+		}
+		int qty = item.GetInt("qty");
+		bool ok = item.GetString("name", name, sizeof(name)) && item.GetString("quality", quality, sizeof(quality));
+		delete item;
+		if (!ok || qty < 1)
+		{
+			continue;
+		}
+		TitanAPI_SanitizeRemoteText(name, sizeof(name));
+		TitanAPI_SanitizeRemoteText(quality, sizeof(quality));
+		int skip = 0;
+		int len = strlen(quality);
+		if (len > 0 && strncmp(name, quality, len) == 0 && name[len] == ' ')
+		{
+			skip = len + 1;
+		}
+		TitanItems_AnnounceItem(client, method, quality, name[skip], qty);
 	}
+	delete items;
 }
 
 public int Panel_Nothing(Menu menu, MenuAction action, int param1, int param2)

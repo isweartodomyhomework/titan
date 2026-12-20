@@ -37,31 +37,72 @@ export const REPORT_CATEGORIES = [
 	"Other",
 ] as const;
 
-/** Weekly playtime reward tiers (legacy `titan/item/function/weekly.sp`). */
+/**
+ * Weekly playtime reward tiers (legacy `titan/item/function/weekly.sp`,
+ * refreshed in #197): the one place they are defined. The server grants
+ * `items` (legacy item ids: 2517 Epic chest, 2518 Legendary chest, 3473
+ * Supply Drop Fragment) once per tier and week (`Profile.weekly[flag]`); the
+ * game's reward panel and Today menu, the website's dailies and the docs
+ * (progression/dailies.mdx) show `label`. `label` lists `items` in order,
+ * "2x Name" for more than one (pinned by weekly-rewards.test.ts). `quality` is
+ * the colour of the in-game "earned from playing N hours" chat line (#1105).
+ */
 export const WEEKLY_REWARD_TIERS = [
 	{
 		flag: "h5",
 		hours: 10,
-		items: [{ itemRef: "2517", qty: 1 }],
+		items: [
+			{ itemRef: "2517", name: "Epic Chest", quality: "Epic", qty: 1 },
+			{
+				itemRef: "3473",
+				name: "Supply Drop Fragment",
+				quality: "Legendary",
+				qty: 1,
+			},
+		],
 		key: "h10",
-		label: "Epic Chest",
+		label: "Epic Chest + Supply Drop Fragment",
 	},
 	{
 		flag: "h15",
 		hours: 25,
-		items: [{ itemRef: "2518", qty: 1 }],
+		items: [
+			{
+				itemRef: "2518",
+				name: "Legendary Chest",
+				quality: "Legendary",
+				qty: 1,
+			},
+			{
+				itemRef: "3473",
+				name: "Supply Drop Fragment",
+				quality: "Legendary",
+				qty: 2,
+			},
+		],
 		key: "h25",
-		label: "Legendary Chest",
+		label: "Legendary Chest + 2x Supply Drop Fragments",
 	},
 	{
 		flag: "h30",
 		hours: 50,
 		items: [
-			{ itemRef: "2518", qty: 1 },
-			{ itemRef: "3473", qty: 3 },
+			{
+				itemRef: "2518",
+				name: "Legendary Chest",
+				quality: "Legendary",
+				qty: 1,
+			},
+			{ itemRef: "2517", name: "Epic Chest", quality: "Epic", qty: 1 },
+			{
+				itemRef: "3473",
+				name: "Supply Drop Fragment",
+				quality: "Legendary",
+				qty: 5,
+			},
 		],
 		key: "h50",
-		label: "Legendary Chest + 3x Supply Drop Fragments",
+		label: "Legendary Chest + Epic Chest + 5x Supply Drop Fragments",
 	},
 ] as const;
 

@@ -8,7 +8,10 @@ import {
 	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
-import type { LeaderboardPlaytimeResponse } from "@hype/game-contract";
+import {
+	type LeaderboardPlaytimeResponse,
+	WEEKLY_REWARD_TIERS,
+} from "@hype/game-contract";
 
 import { levelTag, type ShownLevelSource } from "../../core/shown-level";
 import { VISIBLE } from "../../events/access";
@@ -111,6 +114,8 @@ export interface TodayFeed {
 		latest: { at: number; link: string; title: string } | null;
 	};
 	weeklyRewards: { h10: boolean; h25: boolean; h50: boolean };
+	/** The weekly playtime tiers in order: hours, what they pay, claimed this week. */
+	weeklyTiers: { claimed: boolean; hours: number; label: string }[];
 }
 
 /** Newest shop items (legacy `store_items … ORDER BY item_id DESC LIMIT 5`). */
@@ -154,6 +159,7 @@ export async function todayFeed(
 		upcomingEvents(now),
 	]);
 	const [latest] = news;
+	const claims = weeklyClaims(profile?.weekly);
 	return {
 		events: {
 			active: events.filter((e) => e.startAt <= unix(now)),
@@ -172,7 +178,12 @@ export async function todayFeed(
 				: null,
 		},
 		newestItems: items,
-		weeklyRewards: weeklyClaims(profile?.weekly),
+		weeklyRewards: claims,
+		weeklyTiers: WEEKLY_REWARD_TIERS.map((tier) => ({
+			claimed: claims[tier.key],
+			hours: tier.hours,
+			label: tier.label,
+		})),
 	};
 }
 

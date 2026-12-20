@@ -107,7 +107,18 @@ export interface DailiesState {
 		pearls: { day: number; done: boolean; gems: number }[];
 	};
 	tasks: DailyTask[];
-	weekly: { claimed: boolean; hours: number; key: string }[];
+	weekly: WeeklyPlaytimeTier[];
+}
+
+/** A weekly playtime reward tier (granted in game, reset every Monday). */
+export interface WeeklyPlaytimeTier {
+	claimed: boolean;
+	hours: number;
+	/** What the tier pays, one line per item ("Legendary Chest", 1). */
+	items: { name: string; qty: number }[];
+	key: string;
+	/** The whole reward in words: "Legendary Chest + 2x Supply Drop Fragments". */
+	reward: string;
 }
 
 export interface DailyClaimResponse {

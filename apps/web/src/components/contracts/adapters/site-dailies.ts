@@ -55,7 +55,7 @@ export function fromDailyTask(task: DailyTask, streakDay = 1): UnifiedContract {
 	});
 }
 
-/** A weekly playtime reward; collected in game, resets on Monday. */
+/** A weekly playtime reward and what it pays; collected in game, resets on Monday. */
 export function fromPlaytime(
 	w: DailiesState["weekly"][number],
 	now: number
@@ -66,6 +66,11 @@ export function fromPlaytime(
 		expiresAt: nextMondayUtc(now),
 		id: unifiedId("gem", `playtime-${w.key}`),
 		objective: `Play ${w.hours} hours on Titan servers this week`,
+		rewards: w.items.map((item) => ({
+			amount: item.qty,
+			kind: "item" as const,
+			label: item.name,
+		})),
 		source: "gem",
 		status: w.claimed ? "done" : "active",
 		title: "Weekly playtime",

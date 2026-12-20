@@ -11,6 +11,7 @@ import {
 	ServerPlaytimeModel,
 	StoreItemModel,
 } from "@hype/db";
+import { WEEKLY_REWARD_TIERS } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { createSimServer, type SimServer } from "../testing/sim";
@@ -71,6 +72,17 @@ async function seedPastWeek(seconds: number) {
 
 const chestCount = async () =>
 	InventoryItemModel.countDocuments({ steamId: A });
+
+/** Item units the first `tiers` weekly tiers grant (one inventory row each). */
+function unitsOf(tiers: number): number {
+	let units = 0;
+	for (const tier of WEEKLY_REWARD_TIERS.slice(0, tiers)) {
+		for (const item of tier.items) {
+			units += item.qty;
+		}
+	}
+	return units;
+}
 
 describe("playtime counters", () => {
 	test("updates ServerPlaytime, the day bucket and the weekly-hours hot value", async () => {
@@ -156,7 +168,7 @@ describe("playtime counters", () => {
 });
 
 describe("weekly rewards", () => {
-	test("crossing 10 h grants the Epic Chest once, even with duplicated + lost responses", async () => {
+	test("crossing 10 h grants the 10 h tier once, even with duplicated + lost responses", async () => {
 		const sim = await connected();
 		await seedPastWeek(10 * 3600 - 5);
 		sim.counter(A, "playtime:red", 10);
@@ -166,7 +178,7 @@ describe("weekly rewards", () => {
 		const again = await sim.flush({ duplicate: true });
 		const statuses = again.responses.flatMap((r) => r.body?.results ?? []);
 		expect(statuses.every((r) => r.status === "duplicate")).toBe(true);
-		expect(await chestCount()).toBe(1);
+		expect(await chestCount()).toBe(unitsOf(1));
 		const p = await ProfileModel.findOne({ steamId: A }).lean();
 		expect(p?.weekly?.h5).toBe(1);
 		expect(p?.weekly?.h15 ?? 0).toBe(0);
@@ -175,7 +187,7 @@ describe("weekly rewards", () => {
 		sim.counter(A, "playtime:red", 10);
 		sim.flushCounters(A);
 		await sim.flush();
-		expect(await chestCount()).toBe(1);
+		expect(await chestCount()).toBe(unitsOf(1));
 	});
 
 	test("concurrent delivery of the threshold flush grants every crossed tier exactly once", async () => {
@@ -190,12 +202,21 @@ describe("weekly rewards", () => {
 		}
 		const results = allResultsOf(sim, flush, row);
 		expect(results.filter((r) => r.status === "applied")).toHaveLength(1);
-		// 10 h: 1 chest, 25 h: 1 chest, 50 h: 1 chest + 3 fragments.
-		expect(await chestCount()).toBe(6);
+		// 10 h: 2 items, 25 h: 3 items, 50 h: 7 items (WEEKLY_REWARD_TIERS).
+		expect(await chestCount()).toBe(unitsOf(3));
+		expect(unitsOf(3)).toBe(12);
 		const notices = flush.responses.flatMap((r) => r.body?.notices ?? []);
-		expect(
-			notices.filter((n) => n.kind === "players.weeklyReward").length
-		).toBeGreaterThanOrEqual(3);
+		const weekly = notices.filter((n) => n.kind === "players.weeklyReward");
+		expect(weekly.length).toBeGreaterThanOrEqual(3);
+		// The plugin announces the notice items (#1105), so they match the tier.
+		const top = weekly.find((n) => (n.data as { hours?: number }).hours === 50);
+		expect((top?.data as { items?: unknown })?.items).toEqual(
+			WEEKLY_REWARD_TIERS[2].items.map(({ name, quality, qty }) => ({
+				name,
+				quality,
+				qty,
+			}))
+		);
 		const p = await ProfileModel.findOne({ steamId: A }).lean();
 		expect(p?.weekly).toMatchObject({ h15: 1, h30: 1, h5: 1 });
 		const snap = await sim.snapshot(A, { sections: ["social"] });
@@ -217,7 +238,7 @@ describe("weekly rewards", () => {
 		sim.flushCounters(A);
 		const flush = await sim.flush();
 		expect(flush.responses[0]?.body?.results.at(-1)?.status).toBe("applied");
-		expect(await chestCount()).toBe(1);
+		expect(await chestCount()).toBe(unitsOf(1));
 	});
 });
 

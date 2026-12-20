@@ -79,9 +79,37 @@ export const SAMPLE_DAILIES: DailiesState = {
 			2
 		),
 	],
-	weekly: [5, 10, 20].map((hours) => ({
-		claimed: false,
-		hours,
-		key: `weekly-${hours}`,
-	})),
+	weekly: [
+		{
+			claimed: false,
+			hours: 10,
+			items: [
+				{ name: "Epic Chest", qty: 1 },
+				{ name: "Supply Drop Fragment", qty: 1 },
+			],
+			key: "h10",
+			reward: "Epic Chest + Supply Drop Fragment",
+		},
+		{
+			claimed: false,
+			hours: 25,
+			items: [
+				{ name: "Legendary Chest", qty: 1 },
+				{ name: "Supply Drop Fragment", qty: 2 },
+			],
+			key: "h25",
+			reward: "Legendary Chest + 2x Supply Drop Fragments",
+		},
+		{
+			claimed: false,
+			hours: 50,
+			items: [
+				{ name: "Legendary Chest", qty: 1 },
+				{ name: "Epic Chest", qty: 1 },
+				{ name: "Supply Drop Fragment", qty: 5 },
+			],
+			key: "h50",
+			reward: "Legendary Chest + Epic Chest + 5x Supply Drop Fragments",
+		},
+	],
 };

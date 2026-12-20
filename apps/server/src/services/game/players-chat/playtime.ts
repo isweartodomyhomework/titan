@@ -155,8 +155,14 @@ async function claimWeeklyRewards(
 			tier.items.map((i) => ({ itemRef: i.itemRef, kind: "item", qty: i.qty })),
 			{ reason: `weekly-${tier.hours}h` }
 		);
+		// The plugin shows `label` in its panel and announces each of `items`.
 		ctx.notice(steamId, "players.weeklyReward", {
 			hours: tier.hours,
+			items: tier.items.map(({ name, quality, qty }) => ({
+				name,
+				quality,
+				qty,
+			})),
 			label: tier.label,
 			tier: tier.key,
 		});

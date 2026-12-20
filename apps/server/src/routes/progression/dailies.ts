@@ -4,6 +4,7 @@ import type {
 	DailyClaimResponse,
 } from "@hype/contracts/progression";
 import { ProfileModel } from "@hype/db";
+import { WEEKLY_REWARD_TIERS } from "@hype/game-contract";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -29,16 +30,16 @@ import {
 
 const TAGS = ["progression"];
 
-/** Weekly playtime reward tiers (claimed in-game; reset every Monday). */
-const WEEKLY_TIERS = [
-	{ hours: 5, key: "h5" },
-	{ hours: 15, key: "h15" },
-	{ hours: 30, key: "h30" },
-] as const;
-
 interface DailyProfile extends DailyProfileLike {
-	weekly?: Partial<Record<"h5" | "h15" | "h30", number>> | null;
+	/** Weekly playtime claim flags (`flag` of WEEKLY_REWARD_TIERS). */
+	weekly?: Partial<
+		Record<(typeof WEEKLY_REWARD_TIERS)[number]["flag"], number>
+	> | null;
 }
+
+/** The items of one weekly tier as the client shows them. */
+const rewardItems = (items: readonly { name: string; qty: number }[]) =>
+	items.map((item) => ({ name: item.name, qty: item.qty }));
 
 /** Typed against the client contract so the server cannot drift from it. */
 async function loadState(userId: string): Promise<DailiesState> {
@@ -61,10 +62,13 @@ async function loadState(userId: string): Promise<DailiesState> {
 			...s,
 			...DAILY_TASK_DEFS[s.key],
 		})),
-		weekly: WEEKLY_TIERS.map((tier) => ({
-			claimed: (profile.weekly?.[tier.key] ?? 0) !== 0,
+		// The tiers the game grants (claimed in game; reset every Monday).
+		weekly: WEEKLY_REWARD_TIERS.map((tier) => ({
+			claimed: Number(profile.weekly?.[tier.flag] ?? 0) !== 0,
 			hours: tier.hours,
+			items: rewardItems(tier.items),
 			key: tier.key,
+			reward: tier.label,
 		})),
 	};
 }

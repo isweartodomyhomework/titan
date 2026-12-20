@@ -268,7 +268,12 @@ export function Dailies({
 								className="flex items-center justify-between px-3 py-2.5 text-sm"
 								key={w.key}
 							>
-								<span>Play {w.hours} hours this week</span>
+								<span className="flex flex-col">
+									<span>Play {w.hours} hours this week</span>
+									<span className="text-muted-foreground text-xs">
+										{w.reward}
+									</span>
+								</span>
 								{w.claimed ? (
 									<Badge>Collected</Badge>
 								) : (

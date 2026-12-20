@@ -259,6 +259,12 @@ static void Today_Render(int client, JSONObject feed)
 	Today_Tick(w25, "25H", t25, sizeof(t25));
 	Today_Tick(w50, "50H", t50, sizeof(t50));
 	Format(text, sizeof(text), "Help\n \nTasks\n%s — %s — %s (Current: %dH)", t10, t25, t50, RoundToFloor(hoursWeek));
+	char reward[160];
+	int rewardHours = feed != null ? Today_NextWeekly(feed, reward, sizeof(reward)) : 0;
+	if (rewardHours > 0)
+	{
+		Format(text, sizeof(text), "%s\n  %dH: %s", text, rewardHours, reward);
+	}
 	menu.AddItem("help", text);
 
 	// Contracts pool (formerly quests; quests-law snapshot: nextDropAt, items)
@@ -395,6 +401,29 @@ static void Today_Render(int client, JSONObject feed)
 	{
 		s_TodayMenu[client] = menu;
 	}
+}
+
+/** First unclaimed weekly tier of the feed (`weeklyTiers`): its reward label in `out`, its hours, or 0. */
+static int Today_NextWeekly(JSONObject feed, char[] out, int maxlen)
+{
+	JSONArray tiers = view_as<JSONArray>(feed.Get("weeklyTiers"));
+	if (tiers == null)
+	{
+		return 0;
+	}
+	int hours = 0;
+	for (int i = 0; i < tiers.Length && hours == 0; i++)
+	{
+		JSONObject tier = view_as<JSONObject>(tiers.Get(i));
+		if (!tier.GetBool("claimed") && tier.GetString("label", out, maxlen) && out[0] != '\0')
+		{
+			TitanAPI_SanitizeRemoteText(out, maxlen);
+			hours = tier.GetInt("hours");
+		}
+		delete tier;
+	}
+	delete tiers;
+	return hours;
 }
 
 /** "\n  Title (start - end)" lines of the today feed's events. */
