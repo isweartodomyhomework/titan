@@ -7,6 +7,7 @@
 @import "./sheet-motion.css";
 @import "./toast.css";
 @import "./scrollbars.css";
+@import "./scroll-fade.css";
 @import "./classic.css";
 @import "./navy.css";
 @plugin "@tailwindcss/typography";

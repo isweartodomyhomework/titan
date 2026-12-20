@@ -1,0 +1,243 @@
+/*
+ * Scroll fades (#1120): a soft edge on every box that scrolls, on the side
+ * where there is more to see. It shows only while there is content past that
+ * edge and is gone at the end, so nothing is left under a fade.
+ *
+ * How: each box is masked by two gradients (one per axis). Their edge
+ * opacity comes from four custom properties that the box's own scroll
+ * position drives (scroll-driven animations, not time, so it is not motion
+ * and stays on under reduced motion). A box that does not scroll has no
+ * active scroll timeline, so every edge stays at full opacity and the mask
+ * changes nothing. Browsers without scroll timelines keep the plain edge.
+ *
+ * The mask is drawn 4rem past each side of the box and is solid there
+ * (`mask-clip: no-clip`), so a menu's or card's own shadow and focus ring are
+ * never cut off.
+ *
+ * It applies on its own to anything with a Tailwind overflow auto/scroll
+ * class (any breakpoint), the ScrollArea viewport and code blocks. For a box
+ * whose overflow is set in a CSS file, add `scroll-fade`. To turn it off add
+ * `scroll-fade-none`; for one axis or one edge only use `scroll-fade-x`,
+ * `scroll-fade-y`, `scroll-fade-t` or `scroll-fade-b` (e.g. a list with a
+ * sticky header keeps its top edge solid with `scroll-fade-b`).
+ *
+ * The mask itself is set inside the keyframes, so it exists only while a
+ * scroll timeline is active: a box that does not scroll gets no mask at all
+ * (and nothing it shows past its edge on wider screens is cut off). The mask
+ * text is written out in full here on purpose: Chrome drops a mask that
+ * comes from a var() inside keyframes.
+ *
+ * A box that runs its own CSS animation (a menu's open animation) keeps it;
+ * the fade then waits for the open animation to be removed, or the box puts
+ * its scrolling on an inner element.
+ */
+
+/* 1 = solid edge, 0 = fully faded. */
+@property --sf-t {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 1;
+}
+@property --sf-b {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 1;
+}
+@property --sf-l {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 1;
+}
+@property --sf-r {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 1;
+}
+
+@keyframes sf-t {
+	from {
+		--sf-t: 1;
+		mask-image:
+			linear-gradient(
+				to bottom,
+				#000 var(--sf-out),
+				rgb(0 0 0 / var(--sf-a-t)) var(--sf-out),
+				#000 calc(var(--sf-out) + var(--sf-size)),
+				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				rgb(0 0 0 / var(--sf-a-b)) calc(100% - var(--sf-out)),
+				#000 calc(100% - var(--sf-out))
+			),
+			linear-gradient(
+				to right,
+				#000 var(--sf-out),
+				rgb(0 0 0 / var(--sf-a-l)) var(--sf-out),
+				#000 calc(var(--sf-out) + var(--sf-size)),
+				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				rgb(0 0 0 / var(--sf-a-r)) calc(100% - var(--sf-out)),
+				#000 calc(100% - var(--sf-out))
+			);
+	}
+	to {
+		--sf-t: 0;
+		mask-image:
+			linear-gradient(
+				to bottom,
+				#000 var(--sf-out),
+				rgb(0 0 0 / var(--sf-a-t)) var(--sf-out),
+				#000 calc(var(--sf-out) + var(--sf-size)),
+				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				rgb(0 0 0 / var(--sf-a-b)) calc(100% - var(--sf-out)),
+				#000 calc(100% - var(--sf-out))
+			),
+			linear-gradient(
+				to right,
+				#000 var(--sf-out),
+				rgb(0 0 0 / var(--sf-a-l)) var(--sf-out),
+				#000 calc(var(--sf-out) + var(--sf-size)),
+				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				rgb(0 0 0 / var(--sf-a-r)) calc(100% - var(--sf-out)),
+				#000 calc(100% - var(--sf-out))
+			);
+	}
+}
+@keyframes sf-b {
+	from {
+		--sf-b: 0;
+	}
+	to {
+		--sf-b: 1;
+	}
+}
+@keyframes sf-l {
+	from {
+		--sf-l: 1;
+		mask-image:
+			linear-gradient(
+				to bottom,
+				#000 var(--sf-out),
+				rgb(0 0 0 / var(--sf-a-t)) var(--sf-out),
+				#000 calc(var(--sf-out) + var(--sf-size)),
+				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				rgb(0 0 0 / var(--sf-a-b)) calc(100% - var(--sf-out)),
+				#000 calc(100% - var(--sf-out))
+			),
+			linear-gradient(
+				to right,
+				#000 var(--sf-out),
+				rgb(0 0 0 / var(--sf-a-l)) var(--sf-out),
+				#000 calc(var(--sf-out) + var(--sf-size)),
+				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				rgb(0 0 0 / var(--sf-a-r)) calc(100% - var(--sf-out)),
+				#000 calc(100% - var(--sf-out))
+			);
+	}
+	to {
+		--sf-l: 0;
+		mask-image:
+			linear-gradient(
+				to bottom,
+				#000 var(--sf-out),
+				rgb(0 0 0 / var(--sf-a-t)) var(--sf-out),
+				#000 calc(var(--sf-out) + var(--sf-size)),
+				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				rgb(0 0 0 / var(--sf-a-b)) calc(100% - var(--sf-out)),
+				#000 calc(100% - var(--sf-out))
+			),
+			linear-gradient(
+				to right,
+				#000 var(--sf-out),
+				rgb(0 0 0 / var(--sf-a-l)) var(--sf-out),
+				#000 calc(var(--sf-out) + var(--sf-size)),
+				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				rgb(0 0 0 / var(--sf-a-r)) calc(100% - var(--sf-out)),
+				#000 calc(100% - var(--sf-out))
+			);
+	}
+}
+@keyframes sf-r {
+	from {
+		--sf-r: 0;
+	}
+	to {
+		--sf-r: 1;
+	}
+}
+
+@layer base {
+	@supports (animation-timeline: scroll()) {
+		:where(
+				[class*="overflow-auto"],
+				[class*="overflow-scroll"],
+				[class*="overflow-y-auto"],
+				[class*="overflow-y-scroll"],
+				[class*="overflow-x-auto"],
+				[class*="overflow-x-scroll"],
+				[data-slot="scroll-area-viewport"],
+				.scroll-fade,
+				.scroll-fade-x,
+				.scroll-fade-y,
+				.scroll-fade-t,
+				.scroll-fade-b,
+				pre
+			) {
+			/* Fade length and the solid margin drawn around the box. */
+			--sf-size: 2rem;
+			--sf-out: 4rem;
+			/* Which edges may fade: 1 on, 0 off. */
+			--sf-on-t: 1;
+			--sf-on-b: 1;
+			--sf-on-l: 1;
+			--sf-on-r: 1;
+			--sf-a-t: calc(1 - (1 - var(--sf-t)) * var(--sf-on-t));
+			--sf-a-b: calc(1 - (1 - var(--sf-b)) * var(--sf-on-b));
+			--sf-a-l: calc(1 - (1 - var(--sf-l)) * var(--sf-on-l));
+			--sf-a-r: calc(1 - (1 - var(--sf-r)) * var(--sf-on-r));
+			mask-size: calc(100% + 2 * var(--sf-out)) calc(100% + 2 * var(--sf-out));
+			mask-position: calc(-1 * var(--sf-out)) calc(-1 * var(--sf-out));
+			mask-repeat: no-repeat;
+			mask-origin: border-box;
+			mask-clip: no-clip;
+			mask-composite: intersect;
+			animation:
+				sf-t linear both,
+				sf-b linear both,
+				sf-l linear both,
+				sf-r linear both;
+			animation-timeline:
+				scroll(self y), scroll(self y), scroll(self x), scroll(self x);
+			animation-range:
+				0 var(--sf-size),
+				calc(100% - var(--sf-size)) 100%,
+				0 var(--sf-size),
+				calc(100% - var(--sf-size)) 100%;
+		}
+	}
+}
+
+@utility scroll-fade {
+	--sf-on-t: 1;
+}
+@utility scroll-fade-x {
+	--sf-on-t: 0;
+	--sf-on-b: 0;
+}
+@utility scroll-fade-y {
+	--sf-on-l: 0;
+	--sf-on-r: 0;
+}
+@utility scroll-fade-t {
+	--sf-on-b: 0;
+	--sf-on-l: 0;
+	--sf-on-r: 0;
+}
+@utility scroll-fade-b {
+	--sf-on-t: 0;
+	--sf-on-l: 0;
+	--sf-on-r: 0;
+}
+@utility scroll-fade-none {
+	--sf-on-t: 0;
+	--sf-on-b: 0;
+	--sf-on-l: 0;
+	--sf-on-r: 0;
+}
