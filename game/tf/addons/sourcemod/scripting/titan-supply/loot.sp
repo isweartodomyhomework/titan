@@ -1,6 +1,17 @@
 // economy.loot emission and result display. The plugin reports WHAT was picked
 // up; the server rolls amounts, applies hourly caps and grants (§13). Effects
 // shown to players come from TitanAPI_OnEventResult (persistent forward, §4.2).
+// Every loot XP gain is also pushed to the level HUD as "+N" (titan-hud only
+// shows titan-economy's live gains once it has them, so loot XP never showed
+// there), and each floor XP badge (medal) shows "XP Medal +N" in the hint
+// panel like titan-economy's XP lines (setting dropXp, #931).
+
+/** Medal XP lines within this many seconds add up to one total. */
+#define LOOT_MEDAL_WINDOW 3.5
+
+static int g_iLootMedalXp[MAXPLAYERS + 1];
+static int g_iLootMedalCount[MAXPLAYERS + 1];
+static float g_flLootMedalAt[MAXPLAYERS + 1];
 
 /** Broke a special faucet (paid 2x): its result line says so, as legacy faucet.sp did. */
 static bool g_bLootFaucetBreaker[MAXPLAYERS + 1];
@@ -9,6 +20,62 @@ static bool g_bLootFaucetBreaker[MAXPLAYERS + 1];
 void Loot_SetFaucetBreaker(int client, bool breaker)
 {
 	g_bLootFaucetBreaker[client] = breaker;
+}
+
+/** Forget a leaving player's medal total. */
+void Loot_ResetClient(int client)
+{
+	g_iLootMedalXp[client] = 0;
+	g_iLootMedalCount[client] = 0;
+	g_flLootMedalAt[client] = 0.0;
+}
+
+/** "+N" on the level HUD for XP the server granted (titan-hud's TitanHud_AddLevelXp). */
+static void Loot_PushLevelXp(int client, int xp)
+{
+	if (g_bHud && xp > 0 && GetFeatureStatus(FeatureType_Native, "TitanHud_AddLevelXp") == FeatureStatus_Available)
+	{
+		TitanHud_AddLevelXp(client, xp * 1000);
+	}
+}
+
+/**
+ * Hint line of one medal, the style of titan-economy's XP lines: "XP Medal +N"
+ * and "Total +N XP", the total adding up the medals of one burst. Off with the
+ * dropXp setting at 0, like the other XP lines.
+ */
+static void Loot_ShowMedalXp(int client, int xp)
+{
+	float now = GetEngineTime();
+	if (now - g_flLootMedalAt[client] > LOOT_MEDAL_WINDOW)
+	{
+		g_iLootMedalXp[client] = 0;
+		g_iLootMedalCount[client] = 0;
+	}
+	g_flLootMedalAt[client] = now;
+	g_iLootMedalXp[client] += xp;
+	g_iLootMedalCount[client]++;
+	LogMessage("Medal XP: %L +%d XP (%d in a row, +%d)", client, xp, g_iLootMedalCount[client], g_iLootMedalXp[client]);
+	int mode = 2;
+	if (g_bApi)
+	{
+		TitanAPI_GetSetting(client, "dropXp", mode);
+	}
+	if (mode <= 0)
+	{
+		return;
+	}
+	char amount[24], total[24];
+	Titan_FormatNumber(xp, amount, sizeof(amount));
+	Titan_FormatNumber(g_iLootMedalXp[client], total, sizeof(total));
+	if (g_iLootMedalCount[client] > 1)
+	{
+		PrintHintText(client, "XP Medal +%s\nTotal +%s XP (%d medals)", amount, total, g_iLootMedalCount[client]);
+	}
+	else
+	{
+		PrintHintText(client, "XP Medal +%s\nTotal +%s XP", amount, total);
+	}
 }
 
 /** Report a pickup. `rollId`/`role` only for faucets. */
@@ -163,7 +230,12 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	Loot_FirstItem(granted, name, sizeof(name), quality, sizeof(quality));
 	delete granted;
 	Titan_FormatNumber(xp, amount, sizeof(amount));
-	if (StrEqual(kind, "xpVial") && xp > 0)
+	Loot_PushLevelXp(client, xp);
+	if (StrEqual(kind, "xpBadge") && xp > 0)
+	{
+		Loot_ShowMedalXp(client, xp);
+	}
+	else if (StrEqual(kind, "xpVial") && xp > 0)
 	{
 		Format(amount, sizeof(amount), "%s XP", amount);
 		Util_AnnounceAll(client, "collected an XP drop", SUPPLY_RARITY_MYTHIC, amount);

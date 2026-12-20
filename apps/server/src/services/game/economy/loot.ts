@@ -58,6 +58,14 @@ const HOURLY_CAP: Readonly<Record<string, number>> = {
 	xpVial: 6,
 };
 
+/**
+ * Base XP of one floor XP badge (medal), both ends included (#931). Scaled to
+ * the level curve (1 000 XP a level up to 25, then 20 000): about six kills
+ * (30 XP each), a quarter of the smallest XP vial at most. The legacy 1–49 was
+ * set for the old curve and went unnoticed.
+ */
+export const XP_BADGE_XP = { max: 250, min: 100 } as const;
+
 /** Legacy `SpawnDrop` vial tiers (percent thresholds → XP, unboosted). */
 const XP_VIAL_TIERS = [
 	{ upTo: 45, xp: 1000 },
@@ -370,9 +378,9 @@ async function collectLoot(
 			await gemPickup(ctx, rewards, granted);
 			return;
 		case "xpBadge":
-			// Legacy `Hook_BadgeTouch`: skin 0..48 + 1 XP (boosted).
+			// Legacy `Hook_BadgeTouch` paid skin 0..48 + 1 XP; now XP_BADGE_XP (boosted).
 			rewards.push({
-				baseMilliXp: randomInt(1, 50) * 1000,
+				baseMilliXp: randomInt(XP_BADGE_XP.min, XP_BADGE_XP.max + 1) * 1000,
 				kind: "xp",
 				reason: "loot:xpBadge",
 			});

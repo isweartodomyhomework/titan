@@ -187,6 +187,7 @@ public void OnMapEnd()
 public void OnClientDisconnect(int client)
 {
 	Looting_Reset(client);
+	Loot_ResetClient(client);
 	Oddity_ClearPicked(client);
 	g_bInSpawn[client] = false;
 	g_bThirdPerson[client] = false;

@@ -30,7 +30,7 @@ import {
 	setupEconomyTests,
 	simServer,
 } from "./economy.fixtures";
-import { rollTradingCard, TIMER_ODDS, timerRoll } from "./loot";
+import { rollTradingCard, TIMER_ODDS, timerRoll, XP_BADGE_XP } from "./loot";
 
 setupEconomyTests();
 
@@ -60,7 +60,7 @@ describe("economy.loot", () => {
 		expect((await profileOf(A))?.score).toBe(xp);
 	});
 
-	test("xpBadge 1–49 XP (boosted), gems pickup, crumpkin (nothing)", async () => {
+	test("xpBadge XP_BADGE_XP (boosted), gems pickup, crumpkin (nothing)", async () => {
 		const sim = await simServer();
 		await joined(sim, A);
 		const badge = loot(sim, A, { kind: "xpBadge", source: "death" });
@@ -69,8 +69,8 @@ describe("economy.loot", () => {
 		const { results } = await sim.flush();
 		const pct = await bonusPct(sim, A, new Date(badge.occurredAt * 1000));
 		const b = grantedOf(results.get(sim.eventId(badge.seq)));
-		expect(b.xp).toBeGreaterThanOrEqual(boosted(1, pct));
-		expect(b.xp).toBeLessThanOrEqual(boosted(49, pct));
+		expect(b.xp).toBeGreaterThanOrEqual(boosted(XP_BADGE_XP.min, pct));
+		expect(b.xp).toBeLessThanOrEqual(boosted(XP_BADGE_XP.max, pct));
 		const g = grantedOf(results.get(sim.eventId(gems.seq)));
 		expect(g.gems > 0 !== g.luckycoins > 0).toBe(true);
 		const p = await profileOf(A);
