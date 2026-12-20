@@ -23,13 +23,17 @@ const supplyDropSettingsSchema = new Schema(
 	{
 		/** The daily deals shelf: { enabled, minCount, maxCount, topPercent, … } */
 		deals: { default: {}, type: Mixed },
-		enabled: { default: true, type: Boolean },
+		// No schema defaults on these: a field staff never saved must stay
+		// missing so it reads as SUPPLY_DROP_DEFAULTS (mergeDropSettings).
+		// Defaults here were written into the row by the first run's upsert
+		// and froze the old 4 to 6 item drop after the defaults changed.
+		enabled: { type: Boolean },
 		key: { required: true, type: String, unique: true },
-		markupPercent: { default: 110, type: Number },
-		maxCount: { default: 6, type: Number },
-		minCount: { default: 4, type: Number },
+		markupPercent: { type: Number },
+		maxCount: { type: Number },
+		minCount: { type: Number },
 		/** Orders of one drop item one player may hold. */
-		perPlayerLimit: { default: 1, type: Number },
+		perPlayerLimit: { type: Number },
 		/** { [quality]: { floorPrice, stock, weight } } */
 		rarities: { default: {}, type: Mixed },
 		/** When the starting pool was filled (once, by the first run). */
