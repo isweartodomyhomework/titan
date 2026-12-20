@@ -13,6 +13,7 @@ import {
 	launcherSettingsSchema,
 	rebirthSchema,
 	siteSettingsSchema,
+	statsSchema,
 	weeklySchema,
 } from "./profile-parts";
 
@@ -83,45 +84,6 @@ const dailySchema = new Schema(
 		like: { type: Date }, // dailylike
 		post: { type: Date }, // dailypost
 		visit: { type: Date }, // dailyvisit
-	},
-	{ _id: false }
-);
-
-/** Game statistics written by the game servers. */
-const statsSchema = new Schema(
-	{
-		aprilFools2019Bans: { default: 0, type: Number }, // banned (April Fools 2019 counter — NOT a real ban)
-		assists: { default: 0, type: Number }, // assists
-		backstabs: { default: 0, type: Number }, // new (#472)
-		battlepassKillingCamp: { default: 0, type: Number }, // battlepass_killingcamp
-		battlepassTourOfDestruction: { default: 0, type: Number }, // battlepass_tourofdestruction
-		buildingsBuilt: { default: 0, type: Number }, // new (#472)
-		buildingsDestroyed: { default: 0, type: Number }, // new (#472)
-		captures: { default: 0, type: Number }, // new (#472)
-		coinSummerWar2017: { default: 0, type: Number }, // coin_summerwar2017
-		creditsCollected: { default: 0, type: Number }, // new (#472)
-		critKills: { default: 0, type: Number }, // new (#472)
-		damage: { default: 0, type: Number }, // new (#472)
-		damageTaken: { default: 0, type: Number }, // new (#472)
-		deaths: { default: 0, type: Number }, // deaths
-		giantsKilled: { default: 0, type: Number }, // new (#472)
-		headshots: { default: 0, type: Number }, // new (#472)
-		healing: { default: 0, type: Number }, // new (#472)
-		kills: { default: 0, type: Number }, // kills
-		questsCompleted: { default: 0, type: Number }, // quest_completed
-		revives: { default: 0, type: Number }, // new (#472)
-		robotAssists: { default: 0, type: Number }, // robotassists
-		robotDeaths: { default: 0, type: Number }, // robotdeaths
-		robotKills: { default: 0, type: Number }, // robotkills
-		roundsWon: { default: 0, type: Number }, // rounds_won
-		sentryKills: { default: 0, type: Number }, // new (#472)
-		shDodgeballS2: { default: 0, type: Number }, // sh_dodgeball_s2
-		speedDodgeball: { default: 0, type: Number }, // speed_db
-		speedDodgeballS2: { default: 0, type: Number }, // speed_db_s2
-		srDodgeball: { default: 0, type: Number }, // sr_dodgeball
-		srDodgeballS2: { default: 0, type: Number }, // sr_dodgeball_s2
-		summerChallenge: { default: 0, type: Number }, // summerchallenge
-		uberchargesDeployed: { default: 0, type: Number }, // new (#472)
 	},
 	{ _id: false }
 );
