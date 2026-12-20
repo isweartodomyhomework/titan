@@ -341,6 +341,22 @@ bool Slots_StillUsable(int client, int slot, const char[] fn)
 	return Slots_CheckUsable(client, fn);
 }
 
+/**
+ * The Emote Spray is a spray can, not a use-up item: the server never takes it
+ * as a consumable (it is not in CONSUMABLE_FUNCTIONS), so using it only opens
+ * titan-effects' spray menu and spends nothing. It was refused as unknown (#39).
+ */
+static void Slots_OpenSprays(int client)
+{
+	if (GetFeatureStatus(FeatureType_Native, "TitanEffects_ShowSprayMenu") != FeatureStatus_Available)
+	{
+		Cons_Refuse(client, "Item_EmoteSpray", true, "bridge_missing", "Sprays are not running on this server right now. The item was not consumed.");
+		return;
+	}
+	TitanEffects_ShowSprayMenu(client);
+	Cons_Log(client, "Item_EmoteSpray", "use path=menu");
+}
+
 /** Use the consumable in `slot` (1..8): gate locally, then emit `store.consume`. */
 void Slots_Use(int client, int slot, bool roomRetried = false)
 {
@@ -353,6 +369,11 @@ void Slots_Use(int client, int slot, bool roomRetried = false)
 	if (Slots_Count(client, index) <= 0)
 	{
 		Cons_Refuse(client, g_sSlotFunction[client][index], false, "none_left", "You do not have any %ss.", g_sSlotName[client][index]);
+		return;
+	}
+	if (StrEqual(g_sSlotFunction[client][index], "Item_EmoteSpray"))
+	{
+		Slots_OpenSprays(client);
 		return;
 	}
 	if (!roomRetried && Slots_Spawns(g_sSlotFunction[client][index]) && !Cons_HasRoom())
