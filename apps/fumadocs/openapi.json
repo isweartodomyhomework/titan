@@ -556,12 +556,19 @@
 																			},
 																			"name": {
 																				"type": "string"
+																			},
+																			"steamId": {
+																				"type": [
+																					"string",
+																					"null"
+																				]
 																			}
 																		},
 																		"required": [
 																			"avatar",
 																			"id",
-																			"name"
+																			"name",
+																			"steamId"
 																		],
 																		"additionalProperties": false
 																	},
@@ -667,12 +674,19 @@
 															},
 															"name": {
 																"type": "string"
+															},
+															"steamId": {
+																"type": [
+																	"string",
+																	"null"
+																]
 															}
 														},
 														"required": [
 															"avatar",
 															"id",
-															"name"
+															"name",
+															"steamId"
 														],
 														"additionalProperties": false
 													},
@@ -853,12 +867,19 @@
 																},
 																"name": {
 																	"type": "string"
+																},
+																"steamId": {
+																	"type": [
+																		"string",
+																		"null"
+																	]
 																}
 															},
 															"required": [
 																"avatar",
 																"id",
-																"name"
+																"name",
+																"steamId"
 															],
 															"additionalProperties": false
 														},
@@ -964,12 +985,19 @@
 												},
 												"name": {
 													"type": "string"
+												},
+												"steamId": {
+													"type": [
+														"string",
+														"null"
+													]
 												}
 											},
 											"required": [
 												"avatar",
 												"id",
-												"name"
+												"name",
+												"steamId"
 											],
 											"additionalProperties": false
 										},
@@ -1012,12 +1040,19 @@
 														},
 														"name": {
 															"type": "string"
+														},
+														"steamId": {
+															"type": [
+																"string",
+																"null"
+															]
 														}
 													},
 													"required": [
 														"avatar",
 														"id",
-														"name"
+														"name",
+														"steamId"
 													],
 													"additionalProperties": false
 												},
@@ -1042,12 +1077,19 @@
 														},
 														"name": {
 															"type": "string"
+														},
+														"steamId": {
+															"type": [
+																"string",
+																"null"
+															]
 														}
 													},
 													"required": [
 														"avatar",
 														"id",
-														"name"
+														"name",
+														"steamId"
 													],
 													"additionalProperties": false
 												},
@@ -1106,12 +1148,19 @@
 															},
 															"name": {
 																"type": "string"
+															},
+															"steamId": {
+																"type": [
+																	"string",
+																	"null"
+																]
 															}
 														},
 														"required": [
 															"avatar",
 															"id",
-															"name"
+															"name",
+															"steamId"
 														],
 														"additionalProperties": false
 													}
@@ -1141,12 +1190,19 @@
 													},
 													"name": {
 														"type": "string"
+													},
+													"steamId": {
+														"type": [
+															"string",
+															"null"
+														]
 													}
 												},
 												"required": [
 													"avatar",
 													"id",
-													"name"
+													"name",
+													"steamId"
 												],
 												"additionalProperties": false
 											}
@@ -1307,12 +1363,19 @@
 																},
 																"name": {
 																	"type": "string"
+																},
+																"steamId": {
+																	"type": [
+																		"string",
+																		"null"
+																	]
 																}
 															},
 															"required": [
 																"avatar",
 																"id",
-																"name"
+																"name",
+																"steamId"
 															],
 															"additionalProperties": false
 														},
@@ -1418,12 +1481,19 @@
 												},
 												"name": {
 													"type": "string"
+												},
+												"steamId": {
+													"type": [
+														"string",
+														"null"
+													]
 												}
 											},
 											"required": [
 												"avatar",
 												"id",
-												"name"
+												"name",
+												"steamId"
 											],
 											"additionalProperties": false
 										},
@@ -1466,12 +1536,19 @@
 														},
 														"name": {
 															"type": "string"
+														},
+														"steamId": {
+															"type": [
+																"string",
+																"null"
+															]
 														}
 													},
 													"required": [
 														"avatar",
 														"id",
-														"name"
+														"name",
+														"steamId"
 													],
 													"additionalProperties": false
 												},
@@ -1496,12 +1573,19 @@
 														},
 														"name": {
 															"type": "string"
+														},
+														"steamId": {
+															"type": [
+																"string",
+																"null"
+															]
 														}
 													},
 													"required": [
 														"avatar",
 														"id",
-														"name"
+														"name",
+														"steamId"
 													],
 													"additionalProperties": false
 												},
@@ -1560,12 +1644,19 @@
 															},
 															"name": {
 																"type": "string"
+															},
+															"steamId": {
+																"type": [
+																	"string",
+																	"null"
+																]
 															}
 														},
 														"required": [
 															"avatar",
 															"id",
-															"name"
+															"name",
+															"steamId"
 														],
 														"additionalProperties": false
 													}
@@ -1595,12 +1686,19 @@
 													},
 													"name": {
 														"type": "string"
+													},
+													"steamId": {
+														"type": [
+															"string",
+															"null"
+														]
 													}
 												},
 												"required": [
 													"avatar",
 													"id",
-													"name"
+													"name",
+													"steamId"
 												],
 												"additionalProperties": false
 											}
@@ -1833,12 +1931,19 @@
 																},
 																"name": {
 																	"type": "string"
+																},
+																"steamId": {
+																	"type": [
+																		"string",
+																		"null"
+																	]
 																}
 															},
 															"required": [
 																"avatar",
 																"id",
-																"name"
+																"name",
+																"steamId"
 															],
 															"additionalProperties": false
 														},
@@ -1944,12 +2049,19 @@
 												},
 												"name": {
 													"type": "string"
+												},
+												"steamId": {
+													"type": [
+														"string",
+														"null"
+													]
 												}
 											},
 											"required": [
 												"avatar",
 												"id",
-												"name"
+												"name",
+												"steamId"
 											],
 											"additionalProperties": false
 										},
@@ -1992,12 +2104,19 @@
 														},
 														"name": {
 															"type": "string"
+														},
+														"steamId": {
+															"type": [
+																"string",
+																"null"
+															]
 														}
 													},
 													"required": [
 														"avatar",
 														"id",
-														"name"
+														"name",
+														"steamId"
 													],
 													"additionalProperties": false
 												},
@@ -2022,12 +2141,19 @@
 														},
 														"name": {
 															"type": "string"
+														},
+														"steamId": {
+															"type": [
+																"string",
+																"null"
+															]
 														}
 													},
 													"required": [
 														"avatar",
 														"id",
-														"name"
+														"name",
+														"steamId"
 													],
 													"additionalProperties": false
 												},
@@ -2086,12 +2212,19 @@
 															},
 															"name": {
 																"type": "string"
+															},
+															"steamId": {
+																"type": [
+																	"string",
+																	"null"
+																]
 															}
 														},
 														"required": [
 															"avatar",
 															"id",
-															"name"
+															"name",
+															"steamId"
 														],
 														"additionalProperties": false
 													}
@@ -2121,12 +2254,19 @@
 													},
 													"name": {
 														"type": "string"
+													},
+													"steamId": {
+														"type": [
+															"string",
+															"null"
+														]
 													}
 												},
 												"required": [
 													"avatar",
 													"id",
-													"name"
+													"name",
+													"steamId"
 												],
 												"additionalProperties": false
 											}
@@ -86754,6 +86894,43 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"heals": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"amount": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"at": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"id": {
+														"type": "string"
+													},
+													"legend": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"text": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"amount",
+													"at",
+													"id",
+													"legend",
+													"text"
+												],
+												"additionalProperties": false
+											}
+										},
 										"legends": {
 											"type": "array",
 											"items": {
@@ -108181,13 +108358,95 @@
 													"at": {
 														"type": "string"
 													},
+													"gift": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"at": {
+																		"type": "string"
+																	},
+																	"giver": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"avatar": {
+																						"type": "string"
+																					},
+																					"name": {
+																						"type": "string"
+																					},
+																					"nameColor": {
+																						"type": "string"
+																					},
+																					"steamId": {
+																						"type": [
+																							"string",
+																							"null"
+																						]
+																					}
+																				},
+																				"required": [
+																					"avatar",
+																					"name",
+																					"nameColor",
+																					"steamId"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"kind": {
+																		"type": "string",
+																		"enum": [
+																			"gift",
+																			"giveaway",
+																			"staff-grant"
+																		]
+																	},
+																	"via": {
+																		"anyOf": [
+																			{
+																				"type": "string",
+																				"enum": [
+																					"shop",
+																					"secret-santa",
+																					"birthday",
+																					"giveaway",
+																					"staff"
+																				]
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	}
+																},
+																"required": [
+																	"at",
+																	"giver",
+																	"kind",
+																	"via"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
 													"how": {
 														"type": "string",
 														"enum": [
 															"drop",
 															"unbox",
 															"craft",
-															"reward"
+															"reward",
+															"gift"
 														]
 													},
 													"id": {
@@ -108327,6 +108586,7 @@
 												"required": [
 													"activity",
 													"at",
+													"gift",
 													"how",
 													"id",
 													"item",
@@ -108423,7 +108683,8 @@
 								"drop",
 								"unbox",
 								"craft",
-								"reward"
+								"reward",
+								"gift"
 							]
 						}
 					},
@@ -108502,13 +108763,95 @@
 													"at": {
 														"type": "string"
 													},
+													"gift": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"at": {
+																		"type": "string"
+																	},
+																	"giver": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"avatar": {
+																						"type": "string"
+																					},
+																					"name": {
+																						"type": "string"
+																					},
+																					"nameColor": {
+																						"type": "string"
+																					},
+																					"steamId": {
+																						"type": [
+																							"string",
+																							"null"
+																						]
+																					}
+																				},
+																				"required": [
+																					"avatar",
+																					"name",
+																					"nameColor",
+																					"steamId"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"kind": {
+																		"type": "string",
+																		"enum": [
+																			"gift",
+																			"giveaway",
+																			"staff-grant"
+																		]
+																	},
+																	"via": {
+																		"anyOf": [
+																			{
+																				"type": "string",
+																				"enum": [
+																					"shop",
+																					"secret-santa",
+																					"birthday",
+																					"giveaway",
+																					"staff"
+																				]
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	}
+																},
+																"required": [
+																	"at",
+																	"giver",
+																	"kind",
+																	"via"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
 													"how": {
 														"type": "string",
 														"enum": [
 															"drop",
 															"unbox",
 															"craft",
-															"reward"
+															"reward",
+															"gift"
 														]
 													},
 													"id": {
@@ -108648,6 +108991,7 @@
 												"required": [
 													"activity",
 													"at",
+													"gift",
 													"how",
 													"id",
 													"item",
@@ -109800,6 +110144,96 @@
 															{
 																"type": "object",
 																"properties": {
+																	"escort": {
+																		"default": null,
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"healPerHour": {
+																						"type": "integer",
+																						"minimum": -9007199254740991,
+																						"maximum": 9007199254740991
+																					},
+																					"hp": {
+																						"type": "integer",
+																						"minimum": -9007199254740991,
+																						"maximum": 9007199254740991
+																					},
+																					"maxHp": {
+																						"type": "integer",
+																						"minimum": -9007199254740991,
+																						"maximum": 9007199254740991
+																					},
+																					"name": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"healPerHour",
+																					"hp",
+																					"maxHp",
+																					"name"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"heals": {
+																		"default": [],
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"amount": {
+																					"type": "integer",
+																					"minimum": -9007199254740991,
+																					"maximum": 9007199254740991
+																				},
+																				"at": {
+																					"type": "string"
+																				},
+																				"id": {
+																					"type": "string"
+																				},
+																				"label": {
+																					"type": "string"
+																				},
+																				"legend": {
+																					"type": "integer",
+																					"minimum": -9007199254740991,
+																					"maximum": 9007199254740991
+																				},
+																				"source": {
+																					"type": "string",
+																					"enum": [
+																						"regen",
+																						"missed_order",
+																						"sabotage",
+																						"escort",
+																						"counterattack",
+																						"second_wind"
+																					]
+																				},
+																				"text": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"amount",
+																				"at",
+																				"id",
+																				"label",
+																				"legend",
+																				"source",
+																				"text"
+																			],
+																			"additionalProperties": false
+																		}
+																	},
 																	"orders": {
 																		"type": "array",
 																		"items": {
@@ -109866,6 +110300,30 @@
 																	},
 																	"phaseText": {
 																		"type": "string"
+																	},
+																	"sabotage": {
+																		"default": null,
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"endsAt": {
+																						"type": "string"
+																					},
+																					"label": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"endsAt",
+																					"label"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
 																	},
 																	"vote": {
 																		"type": "object",
@@ -109934,10 +110392,13 @@
 																	}
 																},
 																"required": [
+																	"escort",
+																	"heals",
 																	"orders",
 																	"phase",
 																	"phaseLabel",
 																	"phaseText",
+																	"sabotage",
 																	"vote"
 																],
 																"additionalProperties": false
@@ -110496,6 +110957,96 @@
 															{
 																"type": "object",
 																"properties": {
+																	"escort": {
+																		"default": null,
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"healPerHour": {
+																						"type": "integer",
+																						"minimum": -9007199254740991,
+																						"maximum": 9007199254740991
+																					},
+																					"hp": {
+																						"type": "integer",
+																						"minimum": -9007199254740991,
+																						"maximum": 9007199254740991
+																					},
+																					"maxHp": {
+																						"type": "integer",
+																						"minimum": -9007199254740991,
+																						"maximum": 9007199254740991
+																					},
+																					"name": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"healPerHour",
+																					"hp",
+																					"maxHp",
+																					"name"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"heals": {
+																		"default": [],
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"amount": {
+																					"type": "integer",
+																					"minimum": -9007199254740991,
+																					"maximum": 9007199254740991
+																				},
+																				"at": {
+																					"type": "string"
+																				},
+																				"id": {
+																					"type": "string"
+																				},
+																				"label": {
+																					"type": "string"
+																				},
+																				"legend": {
+																					"type": "integer",
+																					"minimum": -9007199254740991,
+																					"maximum": 9007199254740991
+																				},
+																				"source": {
+																					"type": "string",
+																					"enum": [
+																						"regen",
+																						"missed_order",
+																						"sabotage",
+																						"escort",
+																						"counterattack",
+																						"second_wind"
+																					]
+																				},
+																				"text": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"amount",
+																				"at",
+																				"id",
+																				"label",
+																				"legend",
+																				"source",
+																				"text"
+																			],
+																			"additionalProperties": false
+																		}
+																	},
 																	"orders": {
 																		"type": "array",
 																		"items": {
@@ -110562,6 +111113,30 @@
 																	},
 																	"phaseText": {
 																		"type": "string"
+																	},
+																	"sabotage": {
+																		"default": null,
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"endsAt": {
+																						"type": "string"
+																					},
+																					"label": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"endsAt",
+																					"label"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
 																	},
 																	"vote": {
 																		"type": "object",
@@ -110630,10 +111205,13 @@
 																	}
 																},
 																"required": [
+																	"escort",
+																	"heals",
 																	"orders",
 																	"phase",
 																	"phaseLabel",
 																	"phaseText",
+																	"sabotage",
 																	"vote"
 																],
 																"additionalProperties": false
@@ -111425,6 +112003,96 @@
 															{
 																"type": "object",
 																"properties": {
+																	"escort": {
+																		"default": null,
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"healPerHour": {
+																						"type": "integer",
+																						"minimum": -9007199254740991,
+																						"maximum": 9007199254740991
+																					},
+																					"hp": {
+																						"type": "integer",
+																						"minimum": -9007199254740991,
+																						"maximum": 9007199254740991
+																					},
+																					"maxHp": {
+																						"type": "integer",
+																						"minimum": -9007199254740991,
+																						"maximum": 9007199254740991
+																					},
+																					"name": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"healPerHour",
+																					"hp",
+																					"maxHp",
+																					"name"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"heals": {
+																		"default": [],
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"amount": {
+																					"type": "integer",
+																					"minimum": -9007199254740991,
+																					"maximum": 9007199254740991
+																				},
+																				"at": {
+																					"type": "string"
+																				},
+																				"id": {
+																					"type": "string"
+																				},
+																				"label": {
+																					"type": "string"
+																				},
+																				"legend": {
+																					"type": "integer",
+																					"minimum": -9007199254740991,
+																					"maximum": 9007199254740991
+																				},
+																				"source": {
+																					"type": "string",
+																					"enum": [
+																						"regen",
+																						"missed_order",
+																						"sabotage",
+																						"escort",
+																						"counterattack",
+																						"second_wind"
+																					]
+																				},
+																				"text": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"amount",
+																				"at",
+																				"id",
+																				"label",
+																				"legend",
+																				"source",
+																				"text"
+																			],
+																			"additionalProperties": false
+																		}
+																	},
 																	"orders": {
 																		"type": "array",
 																		"items": {
@@ -111491,6 +112159,30 @@
 																	},
 																	"phaseText": {
 																		"type": "string"
+																	},
+																	"sabotage": {
+																		"default": null,
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"endsAt": {
+																						"type": "string"
+																					},
+																					"label": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"endsAt",
+																					"label"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
 																	},
 																	"vote": {
 																		"type": "object",
@@ -111559,10 +112251,13 @@
 																	}
 																},
 																"required": [
+																	"escort",
+																	"heals",
 																	"orders",
 																	"phase",
 																	"phaseLabel",
 																	"phaseText",
+																	"sabotage",
 																	"vote"
 																],
 																"additionalProperties": false
@@ -129573,6 +130268,96 @@
 																{
 																	"type": "object",
 																	"properties": {
+																		"escort": {
+																			"default": null,
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {
+																						"healPerHour": {
+																							"type": "integer",
+																							"minimum": -9007199254740991,
+																							"maximum": 9007199254740991
+																						},
+																						"hp": {
+																							"type": "integer",
+																							"minimum": -9007199254740991,
+																							"maximum": 9007199254740991
+																						},
+																						"maxHp": {
+																							"type": "integer",
+																							"minimum": -9007199254740991,
+																							"maximum": 9007199254740991
+																						},
+																						"name": {
+																							"type": "string"
+																						}
+																					},
+																					"required": [
+																						"healPerHour",
+																						"hp",
+																						"maxHp",
+																						"name"
+																					],
+																					"additionalProperties": false
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		},
+																		"heals": {
+																			"default": [],
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"amount": {
+																						"type": "integer",
+																						"minimum": -9007199254740991,
+																						"maximum": 9007199254740991
+																					},
+																					"at": {
+																						"type": "string"
+																					},
+																					"id": {
+																						"type": "string"
+																					},
+																					"label": {
+																						"type": "string"
+																					},
+																					"legend": {
+																						"type": "integer",
+																						"minimum": -9007199254740991,
+																						"maximum": 9007199254740991
+																					},
+																					"source": {
+																						"type": "string",
+																						"enum": [
+																							"regen",
+																							"missed_order",
+																							"sabotage",
+																							"escort",
+																							"counterattack",
+																							"second_wind"
+																						]
+																					},
+																					"text": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"amount",
+																					"at",
+																					"id",
+																					"label",
+																					"legend",
+																					"source",
+																					"text"
+																				],
+																				"additionalProperties": false
+																			}
+																		},
 																		"orders": {
 																			"type": "array",
 																			"items": {
@@ -129639,6 +130424,30 @@
 																		},
 																		"phaseText": {
 																			"type": "string"
+																		},
+																		"sabotage": {
+																			"default": null,
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {
+																						"endsAt": {
+																							"type": "string"
+																						},
+																						"label": {
+																							"type": "string"
+																						}
+																					},
+																					"required": [
+																						"endsAt",
+																						"label"
+																					],
+																					"additionalProperties": false
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
 																		},
 																		"vote": {
 																			"type": "object",
@@ -129707,10 +130516,13 @@
 																		}
 																	},
 																	"required": [
+																		"escort",
+																		"heals",
 																		"orders",
 																		"phase",
 																		"phaseLabel",
 																		"phaseText",
+																		"sabotage",
 																		"vote"
 																	],
 																	"additionalProperties": false
