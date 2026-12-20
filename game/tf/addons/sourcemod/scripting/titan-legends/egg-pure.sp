@@ -67,11 +67,63 @@ int Legends_EggCooldownLeft(float now, float lastHatch, float cooldown)
 	return left > 0.0 ? RoundToCeil(left) : 0;
 }
 
+/** Map prefixes where an egg never hatches (titan_legends_egg_blocked_maps' default, #1125). */
+#define LEGENDS_EGG_BLOCKED_MAPS "gg_ dr_ deathrun_ vsh_ ff2_ tf2ware warioware mg_ minigame tfdb_ ph_ jb_ slender_ szf_ zf_ boss_ trade_ jump_ surf_ bhop_ mge_"
+
+/**
+ * The map starts with one of the space-separated `prefixes` (any case). `map` is
+ * the display name (GetMapDisplayName: a workshop map without its folder).
+ */
+bool Legends_EggMapBlocked(const char[] map, const char[] prefixes)
+{
+	char list[32][32];
+	int count = ExplodeString(prefixes, " ", list, sizeof(list), sizeof(list[]));
+	for (int i = 0; i < count; i++)
+	{
+		TrimString(list[i]);
+		int length = strlen(list[i]);
+		if (length > 0 && strncmp(map, list[i], length, false) == 0)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * A normal (not MvM or Attack on Teufort) server's game mode lets an egg hatch
+ * (#1125). Fails closed: titan-modes must run and have detected a mode
+ * (`modeId`, "gungame") that is in `allowed` (titan_legends_normal_modes,
+ * space separated, any case). Without titan-modes or before it detects the
+ * map's mode the egg is refused, so a Gun Game or minigame map can never slip
+ * through as "no mode".
+ */
+bool Legends_EggModeAllowed(bool modesRunning, const char[] modeId, const char[] allowed)
+{
+	if (!modesRunning || modeId[0] == '\0')
+	{
+		return false;
+	}
+	char ids[16][64];
+	int count = ExplodeString(allowed, " ", ids, sizeof(ids), sizeof(ids[]));
+	for (int i = 0; i < count; i++)
+	{
+		TrimString(ids[i]);
+		if (ids[i][0] != '\0' && StrEqual(ids[i], modeId, false))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 /** What the egg rules look at (egg.sp fills it from the server). */
 enum struct LegendEggGate
 {
-	/** titan_legends_eggs is on and the game mode has legends. */
+	/** titan_legends_eggs is on. */
 	bool enabled;
+	/** This map's game mode has no legends (#1125: Legends_EggModeAllowed, Legends_EggMapBlocked). */
+	bool wrongMode;
 	/** A fresh poll, tf2attributes, the player alive. */
 	bool ready;
 	/** The cap of legends out at once (titan_legends_max_active) is reached, bots coming included (#1080). */
@@ -90,14 +142,19 @@ enum struct LegendEggGate
 
 /**
  * The egg's result for this state, in the order players see the refusals:
- * eggs off, not ready, the cap of legends out, the cooldown, the legend, the
- * wave, the place. Every refusal leaves the egg unspent.
+ * eggs off, a game mode without legends (#1125), not ready, the cap of
+ * legends out, the cooldown, the legend, the wave, the place. Every refusal
+ * leaves the egg unspent.
  */
 TitanLegendsEgg Legends_EggRefusal(const LegendEggGate gate)
 {
 	if (!gate.enabled)
 	{
 		return TitanLegendsEgg_ModeOff;
+	}
+	if (gate.wrongMode)
+	{
+		return TitanLegendsEgg_WrongMode;
 	}
 	if (!gate.ready)
 	{
@@ -139,6 +196,7 @@ void Legends_EggResultName(TitanLegendsEgg result, char[] out, int maxlen)
 		case TitanLegendsEgg_UnknownLegend: strcopy(out, maxlen, "unknown_legend");
 		case TitanLegendsEgg_ModeOff: strcopy(out, maxlen, "mode_off");
 		case TitanLegendsEgg_NoWave: strcopy(out, maxlen, "no_wave");
+		case TitanLegendsEgg_WrongMode: strcopy(out, maxlen, "wrong_mode");
 		default: strcopy(out, maxlen, "unknown");
 	}
 }

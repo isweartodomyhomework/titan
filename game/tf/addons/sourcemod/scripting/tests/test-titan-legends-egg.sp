@@ -30,6 +30,8 @@ public void OnPluginStart()
 	Tests_Run("Legends_EggSlotValid", Test_EggSlotValid);
 	Tests_Run("Legends_EggCooldownLeft", Test_EggCooldownLeft);
 	Tests_Run("Legends_EggRefusal", Test_EggRefusal);
+	Tests_Run("Legends_EggMapBlocked", Test_EggMapBlocked);
+	Tests_Run("Legends_EggModeAllowed", Test_EggModeAllowed);
 	Tests_Run("Legends_EggResultName", Test_EggResultName);
 	Tests_End();
 }
@@ -86,6 +88,7 @@ void Test_EggCooldownLeft()
 static void Gate_Open(LegendEggGate gate)
 {
 	gate.enabled = true;
+	gate.wrongMode = false;
 	gate.ready = true;
 	gate.capReached = false;
 	gate.cooldownLeft = 0;
@@ -118,8 +121,14 @@ void Test_EggRefusal()
 	AssertEq("the cap before the cooldown", Legends_EggRefusal(gate), TitanLegendsEgg_AlreadyAlive);
 	gate.ready = false;
 	AssertEq("not loaded before the cap", Legends_EggRefusal(gate), TitanLegendsEgg_NotLoaded);
+	gate.wrongMode = true;
+	AssertEq("the mode before not loaded", Legends_EggRefusal(gate), TitanLegendsEgg_WrongMode);
 	gate.enabled = false;
 	AssertEq("eggs off first", Legends_EggRefusal(gate), TitanLegendsEgg_ModeOff);
+
+	Gate_Open(gate);
+	gate.wrongMode = true;
+	AssertEq("wrong mode alone (#1125)", Legends_EggRefusal(gate), TitanLegendsEgg_WrongMode);
 
 	Gate_Open(gate);
 	gate.capReached = true;
@@ -127,6 +136,40 @@ void Test_EggRefusal()
 	Gate_Open(gate);
 	gate.cooldownLeft = 1;
 	AssertEq("cooldown alone", Legends_EggRefusal(gate), TitanLegendsEgg_Cooldown);
+}
+
+void Test_EggMapBlocked()
+{
+	char list[] = LEGENDS_EGG_BLOCKED_MAPS;
+	AssertTrue("Gun Game", Legends_EggMapBlocked("gg_deadlock_v18", list));
+	AssertTrue("Gun Game, any case", Legends_EggMapBlocked("GG_Fortress", list));
+	AssertTrue("Deathrun", Legends_EggMapBlocked("dr_spongebob", list));
+	AssertTrue("Freak Fortress", Legends_EggMapBlocked("ff2_dustbowl", list));
+	AssertTrue("VSH", Legends_EggMapBlocked("vsh_maul", list));
+	AssertTrue("TF2Ware", Legends_EggMapBlocked("tf2ware_ultimate_fix", list));
+	AssertTrue("WarioWare", Legends_EggMapBlocked("warioware_redux_v6rc", list));
+	AssertTrue("minigames", Legends_EggMapBlocked("mg_minigames_v3", list));
+	AssertFalse("x1000 payload", Legends_EggMapBlocked("pl_upward", list));
+	AssertFalse("Class Wars arena", Legends_EggMapBlocked("arena_lumberyard", list));
+	AssertFalse("Randomizer koth", Legends_EggMapBlocked("koth_harvest_final", list));
+	AssertFalse("ctf_2fort", Legends_EggMapBlocked("ctf_2fort", list));
+	AssertFalse("empty list", Legends_EggMapBlocked("gg_deadlock", ""));
+	AssertFalse("prefix in the middle", Legends_EggMapBlocked("cp_gg_test", list));
+}
+
+void Test_EggModeAllowed()
+{
+	char allowed[] = "x1000 class-wars randomizer halloween winter";
+	AssertTrue("x1000", Legends_EggModeAllowed(true, "x1000", allowed));
+	AssertTrue("any case", Legends_EggModeAllowed(true, "Class-Wars", allowed));
+	AssertFalse("Gun Game", Legends_EggModeAllowed(true, "gungame", allowed));
+	AssertFalse("Deathrun", Legends_EggModeAllowed(true, "deathrun", allowed));
+	AssertFalse("Freak Fortress", Legends_EggModeAllowed(true, "freakfortress", allowed));
+	AssertFalse("TF2Ware", Legends_EggModeAllowed(true, "tf2ware", allowed));
+	AssertFalse("minigames", Legends_EggModeAllowed(true, "minigames", allowed));
+	AssertFalse("no mode detected yet: closed", Legends_EggModeAllowed(true, "", allowed));
+	AssertFalse("no titan-modes: closed", Legends_EggModeAllowed(false, "x1000", allowed));
+	AssertFalse("empty list", Legends_EggModeAllowed(true, "x1000", ""));
 }
 
 void Test_EggResultName()
@@ -148,4 +191,6 @@ void Test_EggResultName()
 	AssertStrEq("mode off", name, "mode_off");
 	Legends_EggResultName(TitanLegendsEgg_NoWave, name, sizeof(name));
 	AssertStrEq("no wave", name, "no_wave");
+	Legends_EggResultName(TitanLegendsEgg_WrongMode, name, sizeof(name));
+	AssertStrEq("wrong mode", name, "wrong_mode");
 }

@@ -13,6 +13,11 @@
 //   cooldown per player (by Steam account), titan_legends_egg_cooldown seconds
 //   from that player's last hatch (it survives map changes and rejoins).
 //   titan_legends_eggs 0 turns eggs off.
+// - Game modes (#1125): on a normal server an egg hatches only where
+//   titan-modes detected a mode in titan_legends_normal_modes (fails closed:
+//   no titan-modes, or no mode detected yet, is a refusal) and the map is not
+//   in titan_legends_egg_blocked_maps (Gun Game, Deathrun, FF2, VSH, TF2Ware,
+//   minigames and the like, a second net that needs no titan-modes).
 // - Every refusal leaves the egg unspent: titan-consumables asks
 //   TitanLegends_CanSpawnFromEgg before it spends. A neutral legend whose bot
 //   never comes calls TitanLegends_OnEggFailed so the egg is given back, and
@@ -21,6 +26,7 @@
 
 static ConVar s_cvEggs;
 static ConVar s_cvEggCooldown;
+static ConVar s_cvEggBlockedMaps;
 static GlobalForward s_hEggFailed;
 /**
  * Hatches of each player (key: Egg_Key): { GetEngineTime() of the last hatch,
@@ -68,6 +74,7 @@ void Egg_Init()
 {
 	s_cvEggs = CreateConVar("titan_legends_eggs", "1", "Legend Eggs (#1075) can hatch a legend on this server: 1 on, 0 off (refused, the egg is not spent)", _, true, 0.0, true, 1.0);
 	s_cvEggCooldown = CreateConVar("titan_legends_egg_cooldown", "600", "Seconds after a player's Legend Egg hatched before that player's next egg can hatch", _, true, 0.0);
+	s_cvEggBlockedMaps = CreateConVar("titan_legends_egg_blocked_maps", LEGENDS_EGG_BLOCKED_MAPS, "Map prefixes (space separated, any case) where a Legend Egg never hatches, whatever the game mode (#1125)");
 	s_hEggFailed = new GlobalForward("TitanLegends_OnEggFailed", ET_Ignore, Param_Cell, Param_Cell);
 	s_hEggHatches = new StringMap();
 }
@@ -87,6 +94,35 @@ static void Egg_ModeName(char[] out, int maxlen)
 	{
 		strcopy(out, maxlen, "normal");
 	}
+}
+
+/** A normal server's map and game mode let an egg hatch (#1125); else `reason` says why. */
+static bool Egg_ModeAllows(char[] reason, int maxlen)
+{
+	char path[PLATFORM_MAX_PATH], map[PLATFORM_MAX_PATH], blocked[512];
+	GetCurrentMap(path, sizeof(path));
+	GetMapDisplayName(path, map, sizeof(map)); // workshop maps: the name alone
+	s_cvEggBlockedMaps.GetString(blocked, sizeof(blocked));
+	if (Legends_EggMapBlocked(map, blocked))
+	{
+		FormatEx(reason, maxlen, "map %s is in titan_legends_egg_blocked_maps", map);
+		return false;
+	}
+	bool running = LibraryExists("titan-modes") && GetFeatureStatus(FeatureType_Native, "TitanMode_GetId") == FeatureStatus_Available;
+	char id[64], allowed[256];
+	id[0] = '\0';
+	if (running && !TitanMode_GetId(id, sizeof(id)))
+	{
+		id[0] = '\0';
+	}
+	g_cvNeutralModes.GetString(allowed, sizeof(allowed));
+	if (!Legends_EggModeAllowed(running, id, allowed))
+	{
+		FormatEx(reason, maxlen, "mode %s is not in titan_legends_normal_modes",
+			!running ? "(titan-modes not running)" : id[0] == '\0' ? "(none detected)" : id);
+		return false;
+	}
+	return true;
 }
 
 /** Index in the poll of the awake legend of `slot` that can fight; -1 when none. */
@@ -111,10 +147,7 @@ static TitanLegendsEgg Egg_Check(int client, int slot, bool dryRun, int &index, 
 
 	LegendEggGate gate;
 	gate.enabled = s_cvEggs.BoolValue;
-	if (gate.enabled && !g_bRobotServer)
-	{
-		gate.enabled = Neutral_ModeAllows(reason, maxlen);
-	}
+	gate.wrongMode = gate.enabled && !g_bRobotServer && !Egg_ModeAllows(reason, maxlen);
 	gate.ready = Poll_IsLive() && g_bAttrib && client > 0 && IsClientInGame(client) && IsPlayerAlive(client);
 	gate.capReached = Legends_ActiveCount() + Neutral_ComingCount() >= Legends_MaxActive();
 	gate.cooldownLeft = seconds;

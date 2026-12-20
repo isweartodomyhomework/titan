@@ -130,7 +130,7 @@ bool Slots_ModeAllows(const char[] fn)
 	}
 	if (LegendEgg_Slot(fn) != 0)
 	{
-		return (Gamemode_IsNormalMode() && !Gamemode_IsDodgeball()) || Gamemode_IsMvM(); // #1075
+		return true; // #1075, #1125: LegendEgg_CheckUsable refuses other modes with the mode's name in chat
 	}
 	if (StrEqual(fn, "Item_MapBallot") || StrEqual(fn, "Item_HorsemannEgg") || StrEqual(fn, "Item_PartyPopper")
 		|| StrEqual(fn, "Item_Deflator") || StrEqual(fn, "Item_DudNuke") || StrEqual(fn, "Item_WeatherMachine")

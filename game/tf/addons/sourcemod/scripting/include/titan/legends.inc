@@ -27,10 +27,16 @@ enum TitanLegendsEgg
 	TitanLegendsEgg_NotLoaded,
 	/** No awake legend of that slot can fight (asleep, beaten or not on the roster). */
 	TitanLegendsEgg_UnknownLegend,
-	/** Eggs are off on this server (titan_legends_eggs 0, or a mode without legends). */
+	/** Eggs are off on this server (titan_legends_eggs 0). */
 	TitanLegendsEgg_ModeOff,
 	/** MvM or Attack on Teufort outside a wave: no robot to become the legend. */
-	TitanLegendsEgg_NoWave
+	TitanLegendsEgg_NoWave,
+	/**
+	 * This map's game mode has no legends (#1125): Gun Game, minigames, Deathrun,
+	 * FF2, VSH, TF2Ware and every mode not in titan_legends_normal_modes, or a
+	 * map in titan_legends_egg_blocked_maps. Added last, so the values above stay.
+	 */
+	TitanLegendsEgg_WrongMode
 };
 
 /**

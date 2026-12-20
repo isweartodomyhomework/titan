@@ -9,8 +9,10 @@
 // when the consume is queued (TitanLegends_SpawnFromEgg; a refusal then gives
 // the unit back), and refunds the egg when titan-legends reports that the
 // neutral legend's bot never came (TitanLegends_OnEggFailed). Without
-// titan-legends the egg is refused, not spent. Normal modes and MvM only
-// (Slots_ModeAllows).
+// titan-legends the egg is refused, not spent. Normal modes and MvM only: a
+// boss, minigame or other special mode is refused here with its name in chat,
+// and titan-legends refuses every map whose mode has no legends (#1125: Gun
+// Game, Deathrun, TF2Ware...). Every refusal keeps the egg.
 
 #define LEGEND_EGG_PREFIX "Item_LegendEgg"
 #define LEGEND_EGG_EVENT_LEN 80
@@ -36,6 +38,30 @@ static bool LegendEgg_Available()
 		&& GetFeatureStatus(FeatureType_Native, "TitanLegends_SpawnFromEgg") == FeatureStatus_Available;
 }
 
+/** The game mode's name for a chat line: sm_servertype, else "this game mode". */
+static void LegendEgg_ModeName(char[] out, int maxlen)
+{
+	ConVar serverType = FindConVar("sm_servertype");
+	out[0] = '\0';
+	if (serverType != null)
+	{
+		serverType.GetString(out, maxlen);
+		TrimString(out);
+	}
+	if (out[0] == '\0' || StrEqual(out, "Unknown", false))
+	{
+		strcopy(out, maxlen, "this game mode");
+	}
+}
+
+/** The chat line of an egg refused by its game mode (#1125). */
+static void LegendEgg_PrintWrongMode(int client)
+{
+	char mode[64];
+	LegendEgg_ModeName(mode, sizeof(mode));
+	Titan_PrintPlain(client, "\x07FF4040Legend Eggs can't hatch in %s. The item was not consumed.", mode);
+}
+
 /** Tell the player why the egg cannot hatch (the egg is not spent). */
 static void LegendEgg_PrintRefusal(int client, TitanLegendsEgg result, int seconds)
 {
@@ -55,6 +81,8 @@ static void LegendEgg_PrintRefusal(int client, TitanLegendsEgg result, int secon
 			Titan_PrintPlain(client, "\x07FF4040Legend Eggs are off on this server. The item was not consumed.");
 		case TitanLegendsEgg_NoWave:
 			Titan_PrintPlain(client, "\x07FF4040A Legend Egg hatches during a wave: start the wave first. The item was not consumed.");
+		case TitanLegendsEgg_WrongMode:
+			LegendEgg_PrintWrongMode(client);
 		default:
 			Titan_PrintPlain(client, "\x07FF4040The legend cannot hatch right now. The item was not consumed.");
 	}
@@ -67,6 +95,12 @@ bool LegendEgg_CheckUsable(int client, const char[] fn)
 	if (!IsPlayerAlive(client))
 	{
 		Titan_PrintPlain(client, "\x07FF4040You must be alive to use this.");
+		return false;
+	}
+	if (!((Gamemode_IsNormalMode() && !Gamemode_IsDodgeball()) || Gamemode_IsMvM()))
+	{
+		LegendEgg_PrintWrongMode(client);
+		Cons_Log(client, fn, "refuse kind=rule reason=mode");
 		return false;
 	}
 	if (slot == 0 || !LegendEgg_Available())
@@ -152,6 +186,7 @@ static void LegendEgg_ResultName(TitanLegendsEgg result, char[] out, int maxlen)
 		case TitanLegendsEgg_UnknownLegend: strcopy(out, maxlen, "unknown_legend");
 		case TitanLegendsEgg_ModeOff: strcopy(out, maxlen, "mode_off");
 		case TitanLegendsEgg_NoWave: strcopy(out, maxlen, "no_wave");
+		case TitanLegendsEgg_WrongMode: strcopy(out, maxlen, "wrong_mode");
 		default: strcopy(out, maxlen, "unknown");
 	}
 }
