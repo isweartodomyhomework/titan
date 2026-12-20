@@ -114481,6 +114481,68 @@
 				"tags": ["auth"]
 			}
 		},
+		"/api/auth/launcher/web": {
+			"get": {
+				"description": "Titan Launcher's webview: uses up a code from `/launcher/web-code`, sets the launcher's own session cookie and redirects to `next` (a path on this site; anything else goes to `/`). A missing, used or expired code, or a request with `Sec-Fetch-Site` other than `none`, redirects signed out.",
+				"operationId": "auth_launcherWebSignIn",
+				"parameters": [
+					{"in":"query","name":"code","required":false,"schema":{"type":"string"}},
+					{"in":"query","name":"next","required":false,"schema":{"type":"string"}}
+				],
+				"responses": {
+					"302": {"description":"Redirect to `next`","headers":{"Location":{"schema":{"type":"string"}}}},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {"code":{"type":"string"},"message":{"type":"string"}},
+									"required": ["code","message"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Better Auth error (`{ code, message }`)"
+					}
+				},
+				"summary": "Sign the launcher's titan.tf pages in",
+				"tags": ["auth"]
+			}
+		},
+		"/api/auth/launcher/web-code": {
+			"post": {
+				"description": "Titan Launcher: a one-time code (60 s) for its own session, which its webview trades at `/launcher/web` for the session cookie. Only with `Origin: titan-desktop://auth` (else 403 `LAUNCHER_ONLY`); not for in-game (MOTD) sessions.",
+				"operationId": "auth_launcherWebCode",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {"code":{"type":"string"},"expiresAt":{"format":"date-time","type":"string"}},
+									"required": ["code","expiresAt"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "One-time code"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {"code":{"type":"string"},"message":{"type":"string"}},
+									"required": ["code","message"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Better Auth error (`{ code, message }`)"
+					}
+				},
+				"security": [{"session":[]}],
+				"summary": "Code for the launcher's titan.tf pages",
+				"tags": ["auth"]
+			}
+		},
 		"/api/auth/sign-out": {
 			"post": {
 				"operationId": "auth_signOut",
