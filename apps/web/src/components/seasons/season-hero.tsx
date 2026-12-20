@@ -4,6 +4,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon } from "lucide-react";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useState } from "react";
+import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { SloshGauge } from "@/components/core/micro/slosh-gauge";
 import { LevelNum, Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
@@ -224,7 +225,9 @@ function Standing({
 	const toGo = Math.max(0, standing.xpForNextLevel - standing.xpIntoLevel);
 	return (
 		<div className="flex items-center gap-4 sm:gap-6">
-			<LevelBadge level={standing.level} size="lg" />
+			<BadgeTrigger className="inline-flex" request={{ family: "season" }}>
+				<LevelBadge level={standing.level} size="lg" />
+			</BadgeTrigger>
 			<div className="min-w-0 flex-1 space-y-2.5">
 				<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 					<p className="font-bold text-lg">

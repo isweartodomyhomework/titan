@@ -8,6 +8,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { LevelNum, Num } from "@/components/core/num";
 import { RebirthBadgeArt } from "@/components/rebirth/rebirth-badge-art";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
@@ -112,10 +113,15 @@ export function RebirthBadges({
 						className="flex flex-col items-center gap-1.5 text-center"
 						key={b.rebirths}
 					>
-						<RebirthBadgeArt
-							earned={!badges || b.earnedAt !== null}
-							rebirths={b.rebirths}
-						/>
+						<BadgeTrigger
+							className="inline-flex"
+							request={{ family: "rebirth" }}
+						>
+							<RebirthBadgeArt
+								earned={!badges || b.earnedAt !== null}
+								rebirths={b.rebirths}
+							/>
+						</BadgeTrigger>
 						<span className="text-muted-foreground text-xs leading-tight">
 							{b.rebirths} {b.rebirths === 1 ? "rebirth" : "rebirths"}
 						</span>

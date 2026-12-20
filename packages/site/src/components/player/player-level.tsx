@@ -32,6 +32,7 @@ export function PlayerLevel({
 				className={className}
 				level={level}
 				rebirths={rebirths}
+				steamId={steamId}
 			/>
 		);
 	}
@@ -49,6 +50,7 @@ export function PlayerLevel({
 			className={className}
 			level={read.level}
 			rebirths={read.rebirths}
+			steamId={steamId}
 		/>
 	) : null;
 }

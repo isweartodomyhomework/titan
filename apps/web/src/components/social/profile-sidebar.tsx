@@ -169,7 +169,9 @@ export function ProfileSidebar({
 			<RebirthProfileCard
 				isOwner={profile.isOwner}
 				lifetimeLevel={profile.stats.lifetimeLevel}
+				name={user.name}
 				rebirths={profile.stats.rebirths}
+				steamId={user.steamId}
 			/>
 			<Card size="sm">
 				<CardHeader>

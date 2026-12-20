@@ -13,6 +13,7 @@ import { ArrowRightIcon, ClockIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useId } from "react";
+import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { SloshGauge } from "@/components/core/micro/slosh-gauge";
 import { LevelNum, Num } from "@/components/core/num";
 import { formatXp, seasonAt, tierFor } from "@/components/seasons/season-look";
@@ -67,7 +68,9 @@ function MyStanding({
 }) {
 	return (
 		<div className="flex items-center gap-3">
-			<LevelBadge level={standing.level} size="md" />
+			<BadgeTrigger className="inline-flex" request={{ family: "season" }}>
+				<LevelBadge level={standing.level} size="md" />
+			</BadgeTrigger>
 			<div className="min-w-0 flex-1 space-y-1.5">
 				<p className="font-bold text-sm">
 					Level <LevelNum value={standing.level} />
@@ -157,7 +160,17 @@ function Leaders({ rows }: { rows: SeasonLeaderboardRow[] }) {
 					<span className="min-w-0 flex-1 text-sm">
 						<PlayerCell player={row.player} showLevel={false} />
 					</span>
-					<LevelBadge level={row.level} size="xs" />
+					<BadgeTrigger
+						className="inline-flex"
+						request={{
+							family: "season",
+							name: row.player.name,
+							season: row.level,
+							steamId: row.player.steamId,
+						}}
+					>
+						<LevelBadge level={row.level} size="xs" />
+					</BadgeTrigger>
 					<span className="w-14 shrink-0 text-right font-semibold text-muted-foreground text-xs tabular-nums">
 						{formatXp(row.xp)}
 						<span className="sr-only"> season XP</span>

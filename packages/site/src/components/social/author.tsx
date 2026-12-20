@@ -91,7 +91,9 @@ export function AuthorLine({
 				<CareerLevelChip
 					className={levelClassName}
 					level={author.level}
+					name={author.name}
 					rebirths={author.rebirths}
+					steamId={author.steamId}
 				/>
 			) : null}
 		</span>

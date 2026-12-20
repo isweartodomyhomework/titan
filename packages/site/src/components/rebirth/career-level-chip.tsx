@@ -2,6 +2,7 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
+import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { LevelNum } from "@/components/core/num";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 
@@ -19,27 +20,44 @@ const Badge = dynamic(
 
 /**
  * A player's career level: the rebirth mark, the small level badge and the
- * number. The one level display for authors, members and list rows.
+ * number. The one level display for authors, members and list rows. A press
+ * on the badge opens the badge window on the career badges, on the mark on
+ * the rebirth badges (#773); `steamId` and `name` let it show whose they are.
  */
 export function CareerLevelChip({
 	className,
 	level,
+	name,
 	rebirths,
+	steamId,
 }: {
 	className?: string;
 	level: number;
+	name?: string | null;
 	rebirths?: number | null;
+	steamId?: string | null;
 }) {
 	const n = Math.max(1, Math.floor(level) || 1);
+	const request = { career: n, name, rebirths, steamId };
 	return (
 		<span className={cn("inline-flex shrink-0 items-center gap-1", className)}>
-			<RebirthMark count={rebirths} />
-			<span className="inline-flex items-center gap-1 font-semibold text-muted-foreground text-xs tabular-nums leading-none">
+			{rebirths && rebirths > 0 ? (
+				<BadgeTrigger
+					className="inline-flex"
+					request={{ ...request, family: "rebirth" }}
+				>
+					<RebirthMark count={rebirths} />
+				</BadgeTrigger>
+			) : null}
+			<BadgeTrigger
+				className="inline-flex items-center gap-1 font-semibold text-muted-foreground text-xs tabular-nums leading-none"
+				request={{ ...request, family: "career" }}
+			>
 				<Badge kind="career" level={n} showNumber={false} size={16} />
 				<span aria-hidden>
 					<LevelNum value={n} />
 				</span>
-			</span>
+			</BadgeTrigger>
 		</span>
 	);
 }

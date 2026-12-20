@@ -411,7 +411,9 @@ function PlainPostCard(props: PostCardProps) {
 								<p className="flex items-center gap-1 text-muted-foreground text-xs sm:hidden">
 									<CareerLevelChip
 										level={author.level}
+										name={author.name}
 										rebirths={author.rebirths}
+										steamId={author.steamId}
 									/>
 									<span aria-hidden>·</span>
 									<PostWhen post={post} />

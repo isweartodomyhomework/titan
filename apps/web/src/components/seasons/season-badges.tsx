@@ -1,5 +1,6 @@
 import type { SeasonBadgeKind } from "@hype/contracts/progression";
 import { CheckIcon } from "lucide-react";
+import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { LEVEL_TIERS, type SeasonLook } from "@/components/seasons/season-look";
 import { formatNumberFull } from "@/lib/format";
 import { LevelBadge } from "./level-badge";
@@ -82,7 +83,12 @@ export function LevelMetals() {
 			<ul className="flex flex-wrap gap-x-6 gap-y-4">
 				{LEVEL_TIERS.map((tier) => (
 					<li className="flex items-center gap-3" key={tier.id}>
-						<LevelBadge level={tier.from} size="md" />
+						<BadgeTrigger
+							className="inline-flex"
+							request={{ family: "season" }}
+						>
+							<LevelBadge level={tier.from} size="md" />
+						</BadgeTrigger>
 						<span className="text-sm leading-tight">
 							<span className="block font-semibold">{tier.name}</span>
 							<span className="text-muted-foreground">

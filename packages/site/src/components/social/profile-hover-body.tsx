@@ -209,6 +209,7 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 			<PlayerLevels
 				career={user.level}
 				className="mt-3"
+				name={user.name}
 				rebirths={user.rebirths}
 				steamId={view ? steamId : null}
 			/>

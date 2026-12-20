@@ -60,6 +60,14 @@ const ProfileHoverCard = dynamic(
 		import("@/components/social/profile-hover").then((m) => m.ProfileHoverCard),
 	{ ssr: false }
 );
+/** The badge window (#773): its listener is tiny, the window a later chunk. */
+const BadgeWindowHost = dynamic(
+	() =>
+		import("@/components/badges/badge-window-host").then(
+			(m) => m.BadgeWindowHost
+		),
+	{ ssr: false }
+);
 /** Counts post views, profile visits and follows from posts (#790). */
 const PostViewTracker = dynamic(
 	() =>
@@ -207,6 +215,7 @@ export default function Providers({
 					</LiveProvider>
 					<ItemPreviewHost />
 					<ProfileHoverCard />
+					<BadgeWindowHost />
 					<PostViewTracker />
 					<PlayerMenu />
 					<Toaster />

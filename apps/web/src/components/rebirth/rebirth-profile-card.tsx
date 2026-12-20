@@ -9,6 +9,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 
+import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { LevelNum } from "@/components/core/num";
 import { RebirthBadgeArt } from "@/components/rebirth/rebirth-badge-art";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
@@ -21,15 +22,21 @@ import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 export function RebirthProfileCard({
 	isOwner,
 	lifetimeLevel,
+	name,
 	rebirths = 0,
+	steamId,
 }: {
 	isOwner: boolean;
 	lifetimeLevel: number;
+	/** Whose card, for the badge window (#773) its badges open. */
+	name?: string;
 	rebirths?: number;
+	steamId?: string;
 }) {
 	if (rebirths === 0 && !isOwner) {
 		return null;
 	}
+	const request = { family: "rebirth" as const, name, rebirths, steamId };
 	return (
 		<Card size="sm">
 			<CardHeader>
@@ -51,7 +58,9 @@ export function RebirthProfileCard({
 				) : (
 					<>
 						<div className="flex items-center gap-3">
-							<RebirthMark count={rebirths} size="lg" />
+							<BadgeTrigger className="inline-flex" request={request}>
+								<RebirthMark count={rebirths} size="lg" />
+							</BadgeTrigger>
 							<p className="min-w-0 text-sm">
 								<span className="block font-semibold">
 									{rebirthBoost(rebirths)}x career XP
@@ -64,7 +73,9 @@ export function RebirthProfileCard({
 						<ul aria-label="Rebirth badges" className="flex flex-wrap gap-1.5">
 							{REBIRTH_BADGES.filter((at) => at <= rebirths).map((at) => (
 								<li key={at}>
-									<RebirthBadgeArt rebirths={at} size={40} />
+									<BadgeTrigger className="inline-flex" request={request}>
+										<RebirthBadgeArt rebirths={at} size={40} />
+									</BadgeTrigger>
 								</li>
 							))}
 						</ul>

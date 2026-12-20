@@ -3,6 +3,8 @@
 import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { LevelNum } from "@/components/core/num";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { api } from "@/lib/api-client";
@@ -87,64 +89,118 @@ export function usePlayerLevels({
 		: [{ kind: "career", level: career, rebirths }];
 }
 
+/** The chip's parts: the badge, its name and rank, the R mark, the level. */
+function ChipParts({
+	l,
+	rebirthTrigger,
+}: {
+	l: PlayerLevel;
+	/** Wraps the R mark, so a press on it opens the rebirth badges. */
+	rebirthTrigger?: (mark: ReactNode) => ReactNode;
+}) {
+	const rank = chipRank(l);
+	const plain = <RebirthMark count={l.rebirths} />;
+	const mark =
+		rebirthTrigger && (l.rebirths ?? 0) > 0 ? rebirthTrigger(plain) : plain;
+	return (
+		<>
+			<LevelBadge
+				complete={l.complete}
+				kind={l.kind}
+				level={l.level}
+				showNumber={false}
+				size={16}
+			/>
+			<span className="whitespace-nowrap text-muted-foreground">
+				{chipName(l)}
+			</span>
+			{rank ? (
+				<span className="whitespace-nowrap font-medium text-foreground tabular-nums">
+					{rank}
+				</span>
+			) : null}
+			{mark}
+			<span className="whitespace-nowrap text-foreground tabular-nums">
+				<span className="text-muted-foreground">Lv </span>
+				<span className="font-semibold">
+					<LevelNum value={chipLevel(l)} />
+				</span>
+			</span>
+			{l.lifetime ? (
+				<span className="whitespace-nowrap text-muted-foreground tabular-nums">
+					<LevelNum value={l.lifetime} /> lifetime
+				</span>
+			) : null}
+		</>
+	);
+}
+
 /**
  * A player's levels as small chips: the badge, what the level is of, then
  * "Lv" and the number. Hover shows the full name (rank included).
  * Fills, not rules: `onMuted` for chips that sit on a muted panel.
+ * The career and season chips open the badge window (#773) on their badges,
+ * the R mark on the rebirth badges; `steamId` and `name` say whose they are.
  */
 export function PlayerLevelChips({
 	className,
 	levels,
+	name,
 	onMuted = false,
+	steamId,
 }: {
 	className?: string;
 	levels: readonly PlayerLevel[];
+	name?: string | null;
 	onMuted?: boolean;
+	steamId?: string | null;
 }) {
+	const career = levels.find((l) => l.kind === "career");
+	const season = levels.find((l) => l.kind === "season");
+	const request = {
+		career: career?.level,
+		name,
+		rebirths: career?.rebirths,
+		season: season?.level,
+		steamId,
+	};
 	return (
 		<ul aria-label="Levels" className={cn("flex flex-wrap gap-1.5", className)}>
 			{levels.map((l) => {
-				const rank = chipRank(l);
+				// One line while it fits; in a narrow box (the account menu, a
+				// hover card) the chip wraps between its parts, never inside one,
+				// so a long career row ("Mercenary III", rebirth, Lv, lifetime)
+				// takes a second line instead of running past the edge (#1111).
+				const chip = cn(
+					"inline-flex min-h-6 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl py-1 pr-2.5 pl-1.5 text-xs leading-4",
+					onMuted ? "bg-background/70 dark:bg-background/45" : "bg-muted"
+				);
+				if (l.kind === "career" || l.kind === "season") {
+					return (
+						<li className="inline-flex max-w-full" key={l.kind}>
+							<BadgeTrigger
+								className={chip}
+								request={{ ...request, family: l.kind }}
+								title={chipTitle(l)}
+							>
+								<ChipParts
+									l={l}
+									rebirthTrigger={(mark) => (
+										<BadgeTrigger
+											className="inline-flex"
+											request={{ ...request, family: "rebirth" }}
+										>
+											{mark}
+										</BadgeTrigger>
+									)}
+								/>
+							</BadgeTrigger>
+						</li>
+					);
+				}
 				return (
-					// One line while it fits; in a narrow box (the account menu, a
-					// hover card) the chip wraps between its parts, never inside one,
-					// so a long career row ("Mercenary III", rebirth, Lv, lifetime)
-					// takes a second line instead of running past the edge (#1111).
-					<li
-						className={cn(
-							"inline-flex min-h-6 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl py-1 pr-2.5 pl-1.5 text-xs leading-4",
-							onMuted ? "bg-background/70 dark:bg-background/45" : "bg-muted"
-						)}
-						key={l.kind}
-						title={chipTitle(l)}
-					>
-						<LevelBadge
-							complete={l.complete}
-							kind={l.kind}
-							level={l.level}
-							showNumber={false}
-							size={16}
-						/>
-						<span className="whitespace-nowrap text-muted-foreground">
-							{chipName(l)}
-						</span>
-						{rank ? (
-							<span className="whitespace-nowrap font-medium text-foreground tabular-nums">
-								{rank}
-							</span>
-						) : null}
-						<RebirthMark count={l.rebirths} />
-						<span className="whitespace-nowrap text-foreground tabular-nums">
-							<span className="text-muted-foreground">Lv </span>
-							<span className="font-semibold">
-								<LevelNum value={chipLevel(l)} />
-							</span>
-						</span>
-						{l.lifetime ? (
-							<span className="whitespace-nowrap text-muted-foreground tabular-nums">
-								<LevelNum value={l.lifetime} /> lifetime
-							</span>
-						) : null}
+					<li className={chip} key={l.kind} title={chipTitle(l)}>
+						<ChipParts l={l} />
 					</li>
 				);
 			})}
@@ -156,18 +212,27 @@ export function PlayerLevelChips({
 export function PlayerLevels({
 	career,
 	className,
+	name,
 	onMuted,
 	rebirths,
 	steamId,
 }: {
 	career: number;
 	className?: string;
+	/** The player's name, for the badge window ("Kettle is here"). */
+	name?: string | null;
 	onMuted?: boolean;
 	rebirths?: number;
 	steamId: string | null;
 }) {
 	const levels = usePlayerLevels({ career, rebirths, steamId });
 	return (
-		<PlayerLevelChips className={className} levels={levels} onMuted={onMuted} />
+		<PlayerLevelChips
+			className={className}
+			levels={levels}
+			name={name}
+			onMuted={onMuted}
+			steamId={steamId}
+		/>
 	);
 }

@@ -17,6 +17,7 @@ import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { SimpleSelect } from "@/components/admin/simple-select";
+import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { Num } from "@/components/core/num";
 import { LevelBadge } from "@/components/seasons/level-badge";
 import { SeasonRankBadge } from "@/components/seasons/season-rank-badge";
@@ -213,7 +214,19 @@ export function SeasonTable({
 			sort: (r) => r.rank,
 		},
 		{
-			cell: (r) => <LevelBadge level={r.level} size="sm" />,
+			cell: (r) => (
+				<BadgeTrigger
+					className="inline-flex"
+					request={{
+						family: "season",
+						name: r.player.name,
+						season: r.level,
+						steamId: r.player.steamId,
+					}}
+				>
+					<LevelBadge level={r.level} size="sm" />
+				</BadgeTrigger>
+			),
 			className: `w-12 ${WIDE_ONLY}`,
 			header: "Level",
 			id: "level",

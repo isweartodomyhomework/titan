@@ -152,7 +152,9 @@ const levelColumn: Column<OverallRow> = {
 		<CareerLevelChip
 			className="justify-end"
 			level={r.level}
+			name={r.player.name}
 			rebirths={r.rebirths}
+			steamId={r.player.steamId}
 		/>
 	),
 	header: "Level",

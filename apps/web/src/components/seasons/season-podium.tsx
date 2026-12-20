@@ -1,3 +1,4 @@
+import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { profileHref } from "@/components/core/user-chip";
 import {
 	LeaderboardPodium,
@@ -43,7 +44,19 @@ export function SeasonPodium<Row extends PodiumRow>({
 			className={className}
 			entries={toPodiumEntries(rows, (row, rank) => ({
 				avatarUrl: row.player.avatar,
-				badge: <LevelBadge level={row.level} size="xs" />,
+				badge: (
+					<BadgeTrigger
+						className="inline-flex"
+						request={{
+							family: "season",
+							name: row.player.name,
+							season: row.level,
+							steamId: row.player.steamId,
+						}}
+					>
+						<LevelBadge level={row.level} size="xs" />
+					</BadgeTrigger>
+				),
 				figure: (
 					<PodiumMerc
 						avatarUrl={row.player.avatar}

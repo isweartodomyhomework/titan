@@ -13,6 +13,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 
+import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { LevelNum, Num } from "@/components/core/num";
 import { LevelBadge } from "@/components/progression/level-badge";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
@@ -29,10 +30,19 @@ const QUERY_KEY = ["me", "rebirth"] as const;
 function YourLevel({ status }: { status: RebirthStatus }) {
 	return (
 		<div className="flex items-center gap-4">
-			<LevelBadge kind="career" level={status.level} size={72} />
+			<BadgeTrigger className="inline-flex" request={{ family: "career" }}>
+				<LevelBadge kind="career" level={status.level} size={72} />
+			</BadgeTrigger>
 			<div className="min-w-0 space-y-1.5">
 				<p className="flex flex-wrap items-center gap-2 font-display font-extrabold text-3xl uppercase leading-none">
-					<RebirthMark count={status.count} size="lg" />
+					{status.count > 0 ? (
+						<BadgeTrigger
+							className="inline-flex"
+							request={{ family: "rebirth" }}
+						>
+							<RebirthMark count={status.count} size="lg" />
+						</BadgeTrigger>
+					) : null}
 					<span>
 						Level <LevelNum value={status.level} />
 					</span>
