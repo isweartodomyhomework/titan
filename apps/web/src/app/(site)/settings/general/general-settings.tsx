@@ -219,13 +219,14 @@ function PreferencesCard({ data }: { data: SettingsResponse }) {
 					aria-label="Timezone"
 					className="min-w-56"
 					disabled={save.isPending}
-					onChange={(timezone) =>
+					onChange={(value) => {
+						const timezone = typeof value === "string" ? value : "";
 						save.mutate(
 							{ timezone },
 							// The site's clock follows at once, before /viewer refetches.
 							{ onSuccess: () => setViewerZone(timezone || null) }
-						)
-					}
+						);
+					}}
 					options={options}
 					value={data.general.timezone}
 				/>
