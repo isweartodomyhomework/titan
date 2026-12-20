@@ -210,7 +210,7 @@ describe("weekly rewards", () => {
 		expect(weekly.length).toBeGreaterThanOrEqual(3);
 		// The plugin announces the notice items (#1105), so they match the tier.
 		const top = weekly.find((n) => (n.data as { hours?: number }).hours === 50);
-		expect((top?.data as { items?: unknown })?.items).toEqual(
+		expect((top?.data as { items?: unknown } | undefined)?.items).toEqual(
 			WEEKLY_REWARD_TIERS[2].items.map(({ name, quality, qty }) => ({
 				name,
 				quality,
