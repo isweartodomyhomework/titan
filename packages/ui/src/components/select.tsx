@@ -84,6 +84,10 @@ function SelectContent({
 				<SelectPrimitive.Popup
 					className={cn(
 						"motion-pop relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-y-auto overflow-x-hidden rounded-lg bg-popover text-popover-foreground shadow-md",
+						// The list fades at an edge with more to see (scroll-fade.css),
+						// except where a scroll arrow sits: the arrow marks that edge
+						// and must not fade out itself.
+						"has-data-[slot=select-scroll-down-button]:scroll-fade-t has-data-[slot=select-scroll-up-button]:scroll-fade-b",
 						className
 					)}
 					data-align-trigger={alignItemWithTrigger}

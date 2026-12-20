@@ -35,7 +35,9 @@ export const SidebarFooter = sidebarSlot(
 export const SidebarContent = sidebarSlot(
 	"div",
 	"content",
-	"no-scrollbar flex min-h-0 flex-1 flex-col gap-0 overflow-auto group-data-[collapsible=icon]:overflow-hidden"
+	// Fades at an edge with more to see (scroll-fade.css); not in the icon
+	// rail, which clips instead of scrolling.
+	"no-scrollbar flex min-h-0 flex-1 flex-col gap-0 overflow-auto group-data-[collapsible=icon]:overflow-hidden group-data-[collapsible=icon]:scroll-fade-none"
 );
 
 export const SidebarInput = sidebarSlot(

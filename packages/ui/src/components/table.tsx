@@ -5,11 +5,12 @@ import type * as React from "react";
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
 	// The container scrolls horizontally on narrow screens, so keyboard users
-	// must be able to focus it (axe scrollable-region-focusable).
+	// must be able to focus it (axe scrollable-region-focusable). Its sides
+	// fade where more columns are past the edge (scroll-fade.css).
 	return (
 		<div
 			aria-label={props["aria-label"] ?? "Scrollable table"}
-			className="relative w-full overflow-x-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			className="scroll-fade-x relative w-full overflow-x-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			data-slot="table-container"
 			role="region"
 			tabIndex={0}
