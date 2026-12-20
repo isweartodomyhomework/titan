@@ -4,6 +4,7 @@
 #define CHAT_MAX_MESSAGE 256
 #define CHAT_MAX_FORMATTED 512
 #define CHAT_MAX_NAME 192
+#define NAME_TAG_MAX 160 // a name tag with its colour codes (nametags.sp, #1139)
 
 /** Chat prefix choices (legacy settings `leveltiers` / `iChatPrefix`): -1 off, 0 random, 1..25. */
 #define CHAT_PREFIX_OFF -1
@@ -72,9 +73,12 @@ enum struct ChatCache
 	char nameDyeRed[16];
 	char nameDyeBlu[16];
 	// Name tags (nametags.sp): `nametag` before the name, `nametagpost` after it.
-	char frontTag[64];
+	// The tag with its colour switches, and its words alone (#1139).
+	char frontTag[NAME_TAG_MAX];
+	char frontTagPlain[64];
 	char frontTagColor[16];
-	char backTag[64];
+	char backTag[NAME_TAG_MAX];
+	char backTagPlain[64];
 	char backTagColor[16];
 	char customTag[64];
 	char customTagColor[16];

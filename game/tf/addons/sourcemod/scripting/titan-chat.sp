@@ -41,6 +41,7 @@
 #include "titan-chat/lenny_data.sp"
 #include "titan-chat/lenny.sp"
 #include "titan-chat/cache.sp"
+#include "titan-chat/nametags-pure.sp"
 #include "titan-chat/nametags.sp"
 #include "titan-chat/format.sp"
 #include "titan-chat/capture.sp"

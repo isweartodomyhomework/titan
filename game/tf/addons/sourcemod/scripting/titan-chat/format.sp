@@ -76,7 +76,7 @@ static void Format_Symbols(int client, char[] out, int maxlen)
  */
 void Format_Name(int client, char[] out, int maxlen)
 {
-	char name[CHAT_MAX_NAME], symbols[128], front[96], back[112];
+	char name[CHAT_MAX_NAME], symbols[128], front[NAME_TAG_MAX], back[NAME_TAG_MAX];
 	Format_NameDye(client, name, sizeof(name));
 	if (g_Cache[client].birthday)
 	{
