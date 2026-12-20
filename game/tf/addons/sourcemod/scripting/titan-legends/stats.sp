@@ -56,6 +56,8 @@ static float s_fEnrageAt[MAXPLAYERS + 1];
 static char s_sStrongColor[MAXPLAYERS + 1][8];
 static int s_iStrongClass[MAXPLAYERS + 1];
 static char s_sStrongId[MAXPLAYERS + 1][32];
+/** "Legend IV · Name" of the legend (its chat line). */
+static char s_sStrongTitle[MAXPLAYERS + 1][128];
 static KeyValues s_kvX1000;
 static bool s_bX1000Loaded;
 
@@ -333,6 +335,7 @@ void Stats_Apply(int client, const Legend legend)
 	s_bEnraged[client] = false;
 	s_fEnrageAt[client] = STATS_ENRAGE;
 	Legends_TeamColor(legend, s_sStrongColor[client], sizeof(s_sStrongColor[]));
+	Legends_Title(legend, s_sStrongTitle[client], sizeof(s_sStrongTitle[]));
 	TF2_RemoveCondition(client, TFCond_Dazed);
 	RequestFrame(Stats_FrameBody, userid);
 	for (int slot = 0; slot < 3; slot++)
@@ -424,9 +427,7 @@ public void Stats_OnTakeDamagePost(int victim, int attacker, int inflictor, floa
 	}
 	s_bEnraged[victim] = true;
 	TF2_AddCondition(victim, TFCond_CritCanteen, TFCondDuration_Infinite);
-	char name[MAX_NAME_LENGTH];
-	GetClientName(victim, name, sizeof(name));
-	PrintToChatAll("\x07%s%s\x01 is enraged: crits until it falls!", s_sStrongColor[victim], name);
+	PrintToChatAll("\x07%s%s\x01 is enraged: crits until it falls!", s_sStrongColor[victim], s_sStrongTitle[victim]);
 }
 
 /** No stun or scare on a legend. */
