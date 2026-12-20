@@ -47,6 +47,7 @@ public void OnPluginStart()
 	Tests_Run("Legends_NeutralStartTeam and Legends_NormalDue", Test_NormalCadence);
 	Tests_Run("Legends_BotClassName", Test_BotClassName);
 	Tests_Run("MvM unchanged by the neutral legend", Test_MvmUnchanged);
+	Tests_Run("Legends_DetailParts and keys (#1118)", Test_DetailParts);
 	Tests_End();
 }
 
@@ -352,6 +353,33 @@ void Test_BotClassName()
 	AssertStrEq("soldier", text, "soldier");
 	Legends_BotClassName(0, text, sizeof(text));
 	AssertStrEq("unknown", text, "");
+}
+
+void Test_DetailParts()
+{
+	char text[48];
+	Legends_DetailParts(3, 18, 2, text, sizeof(text));
+	AssertStrEq("soldier, rocket launcher, red", text, "soldier:18:red");
+	Legends_DetailParts(1, 13, 3, text, sizeof(text));
+	AssertStrEq("scout, scattergun, blu", text, "scout:13:blu");
+	Legends_DetailParts(9, 0, 3, text, sizeof(text));
+	AssertStrEq("defindex 0 is an item (the Bat)", text, "engineer:0:blu");
+	Legends_DetailParts(0, -1, 1, text, sizeof(text));
+	AssertStrEq("nothing known", text, "x:x:x");
+	Legends_DetailParts(6, 1000000, 0, text, sizeof(text));
+	AssertStrEq("defindex past the max, no team", text, "heavy:x:x");
+	Legends_DetailParts(10, 15, 2, text, sizeof(text));
+	AssertStrEq("class past the table", text, "x:15:red");
+	Legends_ClassKey(8, text, sizeof(text));
+	AssertStrEq("spy key", text, "spy");
+	Legends_TeamKey(3, text, sizeof(text));
+	AssertStrEq("blu key", text, "blu");
+	Legends_TeamKey(1, text, sizeof(text));
+	AssertStrEq("spectator has no key", text, "");
+	AssertTrue("kill names a weapon", Legends_CodeHasWeapon("kill"));
+	AssertTrue("heal names a weapon", Legends_CodeHasWeapon("heal"));
+	AssertFalse("capture_point names none", Legends_CodeHasWeapon("capture_point"));
+	AssertFalse("revive_player names none", Legends_CodeHasWeapon("revive_player"));
 }
 
 void Test_MvmUnchanged()

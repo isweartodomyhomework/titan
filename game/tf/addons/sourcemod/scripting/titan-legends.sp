@@ -135,6 +135,7 @@ public void OnPluginStart()
 		"Most legends out at once on this server (#1080): wave, neutral, admin and Legend Egg legends together, bots coming included",
 		_, true, 1.0, true, float(MAX_LEGENDS_ACTIVE));
 	Larper_Init();
+	Fight_Init();
 
 	HookEvent("player_spawn", Spawn_OnPlayerSpawn);
 	HookEvent("player_death", Fight_OnPlayerDeath);

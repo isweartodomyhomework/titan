@@ -15,6 +15,11 @@
 // the Law codes of hitting or killing it do not hit the front legend.
 // Several legends can be out at once (#1080): each hit, kill, credit and HUD
 // line is the slot's of the legend that was hit (globals.sp Legends_SlotOf).
+// Each hit, Law code and kill carries the attacker's class, weapon and team
+// for the contribution ledger (#1118): the last three parts of the counter
+// key, and `killerClass`, `killerWeapon`, `killerTeam` of `legend.killed`,
+// while titan_legends_ledger_detail is 1 (off by default: an API older than
+// dbf0fff5 refuses the longer keys, and with them the player's whole batch).
 
 /** Userid of the last legend robot killed that was not the pool's, and when (its kill's Law code comes after). */
 static int s_iUnreportedVictim;
@@ -22,6 +27,41 @@ static float s_fUnreportedAt;
 
 /** The legend each player hit last (its slot, -1 none): the one their HUD shows. */
 static int s_iHudSlot[MAXPLAYERS + 1] = { -1, ... };
+
+/** titan_legends_ledger_detail: hits, Law codes and kills carry the attacker's detail (#1118). */
+static ConVar s_cvLedgerDetail;
+
+void Fight_Init()
+{
+	s_cvLedgerDetail = CreateConVar("titan_legends_ledger_detail", "0",
+		"Legend hits, Law codes and kills send the attacker's class, weapon and team for the contribution ledger (#1118): 1 on (needs the API from dbf0fff5), 0 off",
+		_, true, 0.0, true, 1.0);
+}
+
+/** Item definition index of a weapon entity, -1 when it has none (a sentry, the world). */
+static int Fight_Defindex(int weapon)
+{
+	if (weapon > MaxClients && IsValidEntity(weapon) && HasEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex"))
+	{
+		return GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
+	}
+	return -1;
+}
+
+/**
+ * `client`'s ledger detail with the item `defindex` (-1 not known) as the
+ * counter key's tail `:<class>:<defindex>:<team>` (#1118); "" while off.
+ */
+static void Fight_Detail(int client, int defindex, char[] out, int maxlen)
+{
+	out[0] = '\0';
+	if (s_cvLedgerDetail != null && s_cvLedgerDetail.BoolValue)
+	{
+		char parts[40];
+		Legends_DetailParts(view_as<int>(TF2_GetPlayerClass(client)), defindex, GetClientTeam(client), parts, sizeof(parts));
+		FormatEx(out, maxlen, ":%s", parts);
+	}
+}
 
 /** The scored damage of `client` on the robot of `slot`. */
 static void Fight_AddYours(int slot, int client, int credited)
@@ -81,8 +121,9 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 	// Only humans score: another legend's hits never touch the pool or anyone's share (#1080).
 	if (credited > 0 && g_bApi && !IsFakeClient(attacker) && Legends_ReportsPool(slot))
 	{
-		char key[48];
-		Format(key, sizeof(key), "%s:%s", TITAN_COUNTER_LEGEND, g_Boss[slot].id);
+		char key[96], detail[40];
+		Fight_Detail(attacker, Fight_Defindex(weapon), detail, sizeof(detail));
+		Format(key, sizeof(key), "%s:%s%s", TITAN_COUNTER_LEGEND, g_Boss[slot].id, detail);
 		TitanAPI_AddCounter(attacker, key, SpawnOpts_PoolCredit(victim, health, credited)); // in configured units (#1081)
 	}
 	if (credited > 0 && !IsFakeClient(attacker))
@@ -135,10 +176,11 @@ public void Fight_OnPlayerDeath(Event event, const char[] name, bool dontBroadca
 	{
 		return; // feign death
 	}
-	Fight_Killed(slot, GetClientOfUserId(event.GetInt("attacker")));
+	Fight_Killed(slot, GetClientOfUserId(event.GetInt("attacker")), event.GetInt("weapon_def_index", -1));
 }
 
-static void Fight_Killed(int slot, int attacker)
+/** The legend of `slot` died, killed by `attacker` with the item `defindex` (-1 not known). */
+static void Fight_Killed(int slot, int attacker, int defindex)
 {
 	int victim = g_iBoss[slot];
 	bool report = Legends_ReportsPool(slot);
@@ -166,6 +208,25 @@ static void Fight_Killed(int slot, int attacker)
 		else
 		{
 			payload.SetNull("killer");
+		}
+		if (byPlayer && s_cvLedgerDetail.BoolValue)
+		{
+			// The killer's detail for the ledger (#1118); a part not known is left out.
+			char cls[16], team[8];
+			Legends_ClassKey(view_as<int>(TF2_GetPlayerClass(attacker)), cls, sizeof(cls));
+			Legends_TeamKey(GetClientTeam(attacker), team, sizeof(team));
+			if (cls[0] != '\0')
+			{
+				payload.SetString("killerClass", cls);
+			}
+			if (Legends_IsDefindex(defindex))
+			{
+				payload.SetInt("killerWeapon", defindex);
+			}
+			if (team[0] != '\0')
+			{
+				payload.SetString("killerTeam", team);
+			}
 		}
 		payload.SetString("legendId", legendId);
 		payload.SetInt("remaining", remaining);
@@ -402,8 +463,9 @@ void Fight_ShowHud(int ticking)
 
 /**
  * Titan_OnLaw: while a legend is awake, a human's Law code of the damage table
- * becomes counter `legend:do:<code>` (the count, or the amount for heal and
- * headshot damage); the API turns it into damage on the front legend. Not
+ * becomes counter `legend:do:<code>:<class>:<defindex>:<team>` (the count, or
+ * the amount for heal and headshot damage; the weapon in hand for a code that
+ * has one, #1118); the API turns it into damage on the front legend. Not
  * when `victim` is a legend robot that is not the pool's (test, egg).
  */
 void Fight_OnLaw(int client, const char[] code, int amount, int victim)
@@ -419,7 +481,9 @@ void Fight_OnLaw(int client, const char[] code, int amount, int victim)
 	{
 		return;
 	}
-	char key[64];
-	FormatEx(key, sizeof(key), "legend:do:%s", code);
+	char key[112], detail[40];
+	int weapon = Legends_CodeHasWeapon(code) ? GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") : -1;
+	Fight_Detail(client, Fight_Defindex(weapon), detail, sizeof(detail));
+	FormatEx(key, sizeof(key), "legend:do:%s%s", code, detail);
 	TitanAPI_AddCounter(client, key, amount);
 }

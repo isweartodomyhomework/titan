@@ -145,6 +145,55 @@ int Legends_ClassFromKey(const char[] key)
 	return 0;
 }
 
+/** Largest item definition index the ledger takes (contract LEGEND_DEFINDEX_MAX). */
+#define LEGENDS_DEFINDEX_MAX 999999
+
+/** Ledger team key of a team index (2 red, 3 blu), "" for any other. */
+void Legends_TeamKey(int team, char[] key, int maxlen)
+{
+	strcopy(key, maxlen, team == 2 ? "red" : (team == 3 ? "blu" : ""));
+}
+
+/** Ledger class key of a TFClassType (as int), "" when unknown. */
+void Legends_ClassKey(int classType, char[] key, int maxlen)
+{
+	strcopy(key, maxlen, classType > 0 && classType < sizeof(g_sLegendClassKeys) ? g_sLegendClassKeys[classType] : "");
+}
+
+/** True for an item definition index the ledger takes (0 to LEGENDS_DEFINDEX_MAX). */
+bool Legends_IsDefindex(int defindex)
+{
+	return defindex >= 0 && defindex <= LEGENDS_DEFINDEX_MAX;
+}
+
+/**
+ * The attacker's detail for the contribution ledger (#1118), the last three
+ * parts of a counter key: `<class>:<defindex>:<team>`. A part not known is
+ * "x", which the API stores as not known (the amount still counts).
+ */
+void Legends_DetailParts(int classType, int defindex, int team, char[] out, int maxlen)
+{
+	char cls[16], idx[12], side[8];
+	Legends_ClassKey(classType, cls, sizeof(cls));
+	Legends_TeamKey(team, side, sizeof(side));
+	if (Legends_IsDefindex(defindex))
+	{
+		IntToString(defindex, idx, sizeof(idx));
+	}
+	FormatEx(out, maxlen, "%s:%s:%s", cls[0] != '\0' ? cls : "x", idx[0] != '\0' ? idx : "x", side[0] != '\0' ? side : "x");
+}
+
+/**
+ * True for a Law code whose weapon the ledger can name (the weapon in hand):
+ * kills, damage and heals; not captures, blocks, the bomb reset or a revive.
+ */
+bool Legends_CodeHasWeapon(const char[] code)
+{
+	return !StrEqual(code, "capture_point") && !StrEqual(code, "capture_flag")
+		&& !StrEqual(code, "capture_block") && !StrEqual(code, "reset_bomb")
+		&& !StrEqual(code, "revive_player");
+}
+
 /** Giant robot model of a class; false (empty) for an unknown class. */
 bool Legends_RobotModel(int classType, char[] model, int maxlen)
 {
