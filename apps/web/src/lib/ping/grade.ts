@@ -10,6 +10,16 @@ export type PingGrade = "great" | "good" | "fair" | "high";
 /** Timed round trips per reading (after the warm-up one). */
 export const PING_TRIES = 5;
 
+/**
+ * Readings in a row with no answer before a ping point counts as not
+ * answering. Until then the page retries sooner and shows skeleton bars, not
+ * an error: one lost reading is usually a blip (#942).
+ */
+export const PING_MISSES_BEFORE_DOWN = 3;
+
+/** A good reading stays on screen this long while its ping point is silent. */
+export const PING_LAST_GOOD_MS = 10 * 60_000;
+
 export interface PingSummary {
 	/** Mean difference between one try and the next, in ms. */
 	jitter: number;

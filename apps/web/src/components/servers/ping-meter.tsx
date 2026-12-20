@@ -6,10 +6,15 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
+import { InfoIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
-import { gradeInfo, PING_TRIES } from "@/lib/ping/grade";
+import {
+	gradeInfo,
+	PING_MISSES_BEFORE_DOWN,
+	PING_TRIES,
+} from "@/lib/ping/grade";
 
 import type { RowPing } from "./browser-model";
 
@@ -64,7 +69,9 @@ export function pingSentence(ping: RowPing): string {
 		return "Timing your connection";
 	}
 	if (ping.state === "failed") {
-		return "Could not time your connection to this server";
+		return region
+			? `No answer from the ping point in ${region}, so no ping for this server yet`
+			: "No answer from this server's ping point, so no ping yet";
 	}
 	if (ping.state === "blocked") {
 		return "Your browser or an extension blocked the ping test for this server";
@@ -74,7 +81,7 @@ export function pingSentence(ping: RowPing): string {
 
 const NO_NUMBER_WORDS = {
 	blocked: "Blocked by your browser or an extension",
-	failed: "Ping failed",
+	failed: "No answer",
 	none: "No ping point",
 } as const;
 
@@ -124,8 +131,10 @@ function NoReadingNote({
 	}
 	return (
 		<p>
-			Could not time your connection. A blocker or a strict network can stop the
-			test.
+			{region ? `The ping point in ${region}` : "This server's ping point"} did
+			not answer {PING_MISSES_BEFORE_DOWN} times in a row. It may be down, or
+			your network may drop it. The game server is not affected, and the page
+			tries again every 30 seconds.
 		</p>
 	);
 }
@@ -162,7 +171,28 @@ function OkNote({ ping }: { ping: Extract<RowPing, { state: "ok" }> }) {
 				Middle of {PING_TRIES} tries, <RelativeTime date={ping.at} />
 				{ping.jitter > 0 ? `. Jitter ${ping.jitter} ms` : ""}.
 			</p>
+			{ping.missed ? (
+				<p className="opacity-80">
+					The latest tries got no answer, so this is the last good reading. The
+					page keeps trying.
+				</p>
+			) : null}
 		</>
+	);
+}
+
+/**
+ * One line above a list in which no server got a number (`pingOutage`), so
+ * the reason shows once instead of on every row (#942).
+ */
+export function PingOutageNote({ kind }: { kind: "blocked" | "failed" }) {
+	return (
+		<p className="flex items-start gap-2 px-4 pt-3 text-muted-foreground text-xs leading-snug">
+			<InfoIcon aria-hidden="true" className="mt-px size-3.5 shrink-0" />
+			{kind === "blocked"
+				? "Your browser or an extension blocks the small test file this page times, so no ping shows. Allow titan.tf in the blocker to see it. Joining is not affected."
+				: "Our ping points are not answering your browser right now, so no ping shows. The page keeps trying every 30 seconds. Joining is not affected."}
+		</p>
 	);
 }
 
@@ -174,9 +204,12 @@ function OkNote({ ping }: { ping: Extract<RowPing, { state: "ok" }> }) {
 export function PingMeter({
 	ping,
 	className,
+	quiet = false,
 }: {
 	ping: RowPing;
 	className?: string;
+	/** The list explains a missing number once (`PingOutageNote`): bars only. */
+	quiet?: boolean;
 }) {
 	if (ping.state === "none") {
 		return (
@@ -232,7 +265,7 @@ export function PingMeter({
 						…
 					</span>
 				) : null}
-				{ping.state === "failed" || ping.state === "blocked" ? (
+				{!quiet && (ping.state === "failed" || ping.state === "blocked") ? (
 					<NoNumber ping={ping} />
 				) : null}
 				<span className="sr-only">{pingSentence(ping)}</span>

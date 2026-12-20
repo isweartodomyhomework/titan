@@ -2,14 +2,28 @@
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
-import { type PingSummary, summarisePing } from "./grade";
+import {
+	PING_LAST_GOOD_MS,
+	PING_MISSES_BEFORE_DOWN,
+	type PingSummary,
+	summarisePing,
+} from "./grade";
 import { PingBlockedError, probe } from "./probe";
 
+type GoodReading = PingSummary & { at: number };
+
 export type PingReading =
-	| (PingSummary & { at: number; status: "ok" })
-	/** `last` is the reading before this one, shown until the new one lands. */
-	| { last?: PingSummary & { at: number }; status: "measuring" }
-	| { at: number; status: "failed" }
+	| (GoodReading & { status: "ok" })
+	/**
+	 * `last` is the good reading before this one, shown until the new one
+	 * lands; `fails` the readings in a row before it that got no answer.
+	 */
+	| { fails?: number; last?: GoodReading; status: "measuring" }
+	/**
+	 * No answer. `fails` counts misses in a row (missing: as many as it takes
+	 * to count as down); `last` is the good reading before them (#942).
+	 */
+	| { at: number; fails?: number; last?: GoodReading; status: "failed" }
 	/** The browser or an extension refused the request (#942). */
 	| { at: number; status: "blocked" };
 
@@ -85,25 +99,60 @@ function saveCache() {
 	}
 }
 
+/** The good reading worth keeping on screen, if a recent one exists. */
+function lastGood(r: PingReading | undefined): GoodReading | undefined {
+	let last: GoodReading | undefined;
+	if (r?.status === "ok") {
+		last = r;
+	} else if (r?.status === "failed" || r?.status === "measuring") {
+		last = r.last;
+	}
+	if (!last || Date.now() - last.at > PING_LAST_GOOD_MS) {
+		return undefined;
+	}
+	return {
+		at: last.at,
+		jitter: last.jitter,
+		ms: last.ms,
+		samples: last.samples,
+	};
+}
+
+/** Misses in a row so far; an old reading without a count counts as down. */
+const missesOf = (r: PingReading | undefined): number =>
+	r?.status === "failed" ? (r.fails ?? PING_MISSES_BEFORE_DOWN) : 0;
+
+/**
+ * Until a ping point counts as down, a miss is retried sooner (5 s, then
+ * 10 s); after that every 30 s like a good reading (#942).
+ */
+const retryAfterMs = (fails: number): number =>
+	fails < PING_MISSES_BEFORE_DOWN ? RECHECK_MS * fails : FRESH_MS;
+
 async function measure(target: string) {
 	const before = snapshot.get(target);
-	set(target, {
-		last: before?.status === "ok" ? before : undefined,
-		status: "measuring",
+	const last = lastGood(before);
+	const fails = missesOf(before);
+	set(target, { fails, last, status: "measuring" });
+	const missed = (): PingReading => ({
+		at: Date.now(),
+		fails: fails + 1,
+		last,
+		status: "failed",
 	});
 	try {
 		const summary = summarisePing(await probe(target));
 		set(
 			target,
-			summary
-				? { ...summary, at: Date.now(), status: "ok" }
-				: { at: Date.now(), status: "failed" }
+			summary ? { ...summary, at: Date.now(), status: "ok" } : missed()
 		);
 	} catch (error) {
-		set(target, {
-			at: Date.now(),
-			status: error instanceof PingBlockedError ? "blocked" : "failed",
-		});
+		set(
+			target,
+			error instanceof PingBlockedError
+				? { at: Date.now(), status: "blocked" }
+				: missed()
+		);
 	}
 	saveCache();
 }
@@ -128,7 +177,8 @@ function request(target: string, force = false) {
 		return;
 	}
 	const age = r ? Date.now() - r.at : Number.POSITIVE_INFINITY;
-	if (!force && age < FRESH_MS) {
+	const wait = r?.status === "failed" ? retryAfterMs(missesOf(r)) : FRESH_MS;
+	if (!force && age < wait) {
 		return;
 	}
 	queue.push(target);

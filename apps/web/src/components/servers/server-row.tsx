@@ -224,8 +224,11 @@ export function ServerRow({
 	onPick,
 	thumbnails,
 	favorites,
+	quietPing = false,
 }: {
 	row: Row;
+	/** The list explains a missing ping once above the rows (#942). */
+	quietPing?: boolean;
 	/** The lobby: the name puts this server on the stage instead of opening its page. */
 	onPick?: (row: Row) => void;
 	/** Staff map thumbnails by map (use-map-thumbnails.ts), for the cover. */
@@ -333,7 +336,11 @@ export function ServerRow({
 
 			<div className="md:order-4">
 				{dead ? null : (
-					<PingMeter className="justify-end md:justify-start" ping={row.ping} />
+					<PingMeter
+						className="justify-end md:justify-start"
+						ping={row.ping}
+						quiet={quietPing}
+					/>
 				)}
 			</div>
 

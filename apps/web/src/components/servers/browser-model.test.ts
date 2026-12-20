@@ -8,6 +8,7 @@ import {
 	favoritesFirst,
 	kindsPresent,
 	NO_FILTERS,
+	pingOutage,
 	pingPointOf,
 	pingTargets,
 	places,
@@ -45,6 +46,66 @@ describe("readPing", () => {
 			})
 		);
 		expect(r).toMatchObject({ ms: 12, refreshing: true, state: "ok" });
+	});
+
+	test("a miss or two is retried behind skeleton bars, not an error (#942)", () => {
+		const at = (fails: number) =>
+			readPing(
+				point("SG"),
+				readings({ SG: { at: 1, fails, status: "failed" } })
+			);
+		expect(at(1)).toEqual({ state: "measuring" });
+		expect(at(2)).toEqual({ state: "measuring" });
+		expect(at(3)).toEqual({ state: "failed" });
+		// a ping point that counts as down stays down while it is retried
+		expect(
+			readPing(point("SG"), readings({ SG: { fails: 3, status: "measuring" } }))
+		).toEqual({ state: "failed" });
+	});
+
+	test("a silent ping point keeps its last good reading (#942)", () => {
+		const last = { at: 1, jitter: 2, ms: 31, samples: 5 };
+		expect(
+			readPing(
+				point("SG"),
+				readings({ SG: { at: 9, fails: 4, last, status: "failed" } })
+			)
+		).toMatchObject({ missed: true, ms: 31, refreshing: false, state: "ok" });
+		expect(
+			readPing(
+				point("SG"),
+				readings({ SG: { fails: 1, last, status: "measuring" } })
+			)
+		).toMatchObject({ missed: true, ms: 31, refreshing: true, state: "ok" });
+		expect(readPing(point("SG"), readings({ SG: ok(31) }))).not.toHaveProperty(
+			"missed"
+		);
+	});
+});
+
+describe("pingOutage (#942)", () => {
+	const two = [server(1), server(2, { code: "DE", region: "EU" })];
+
+	test("no server with a number: the list says why once", () => {
+		const blocked = { at: 1, status: "blocked" } as const;
+		const failed = { at: 1, status: "failed" } as const;
+		expect(
+			pingOutage(toRows(two, readings({ DE: blocked, SG: blocked })))
+		).toBe("blocked");
+		expect(pingOutage(toRows(two, readings({ DE: failed, SG: failed })))).toBe(
+			"failed"
+		);
+	});
+
+	test("one number, one server still timing, or a single server: rows speak", () => {
+		const failed = { at: 1, status: "failed" } as const;
+		expect(pingOutage(toRows(two, readings({ DE: failed, SG: ok(9) })))).toBe(
+			null
+		);
+		expect(pingOutage(toRows(two, readings({ DE: failed })))).toBe(null);
+		expect(pingOutage(toRows([server(1)], readings({ SG: failed })))).toBe(
+			null
+		);
 	});
 });
 

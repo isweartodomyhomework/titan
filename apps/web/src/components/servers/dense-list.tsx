@@ -20,6 +20,7 @@ import {
 	favoriteRows,
 	kindsPresent,
 	NO_FILTERS,
+	pingOutage,
 	pingTargets,
 	type Row,
 	SORTS,
@@ -32,6 +33,7 @@ import { BrowserToolbar } from "./browser-toolbar";
 import { favoritesInSearch, withFavoritesParam } from "./favorites-model";
 import { emptyCopy } from "./list-empty";
 import type { NoServer } from "./lobby/lobby-model";
+import { PingOutageNote } from "./ping-meter";
 import { ServerListHeader, ServerRow } from "./server-row";
 import { isOnline, seated } from "./server-status";
 import type { ServerView } from "./types";
@@ -108,8 +110,10 @@ function ServerList({
 	thumbnails?: ReadonlyMap<string, string>;
 	favorites?: ListFavorites;
 }) {
+	const outage = pingOutage(rows);
 	return (
 		<div className="overflow-hidden rounded-2xl bg-card">
+			{outage ? <PingOutageNote kind={outage} /> : null}
 			<ServerListHeader />
 			<ul className="space-y-0.5 p-1">
 				{rows.map((row) => (
@@ -117,6 +121,7 @@ function ServerList({
 						favorites={favorites}
 						key={row.server.serverId}
 						onPick={onPick}
+						quietPing={outage !== null}
 						row={row}
 						thumbnails={thumbnails}
 					/>

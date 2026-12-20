@@ -6,7 +6,11 @@
 import { pingTarget } from "@hype/contracts/servers-limits";
 
 import type { LauncherPings } from "@/lib/launcher-pings";
-import { gradePing, type PingGrade } from "@/lib/ping/grade";
+import {
+	gradePing,
+	PING_MISSES_BEFORE_DOWN,
+	type PingGrade,
+} from "@/lib/ping/grade";
 import { regionPingPoint } from "@/lib/ping/regions";
 import type { PingReading, PingReadings } from "@/lib/ping/use-pings";
 
@@ -70,6 +74,11 @@ export type RowPing =
 			grade: PingGrade;
 			jitter: number;
 			ms: number;
+			/**
+			 * The latest tries got no answer; this is the last good reading,
+			 * kept a while instead of an error (#942).
+			 */
+			missed?: true;
 			/** A newer reading is on its way; this is the one before it. */
 			refreshing: boolean;
 			state: "ok";
@@ -183,22 +192,59 @@ export function readPing(
 	if (!r) {
 		return { state: "measuring", ...via };
 	}
-	if (r.status === "failed" || r.status === "blocked") {
-		return { state: r.status, ...via };
+	if (r.status === "blocked") {
+		return { state: "blocked", ...via };
 	}
 	const value = r.status === "ok" ? r : r.last;
 	if (!value) {
-		return { state: "measuring", ...via };
+		// a miss or two is retried behind skeleton bars; only a ping point that
+		// keeps missing says so (#942)
+		const misses =
+			r.status === "failed"
+				? (r.fails ?? PING_MISSES_BEFORE_DOWN)
+				: (r.fails ?? 0);
+		return {
+			state: misses >= PING_MISSES_BEFORE_DOWN ? "failed" : "measuring",
+			...via,
+		};
 	}
+	const missed =
+		r.status === "failed" || (r.status === "measuring" && (r.fails ?? 0) > 0);
 	return {
 		...via,
 		at: value.at,
 		grade: gradePing(value.ms),
 		jitter: value.jitter,
 		ms: value.ms,
+		...(missed ? { missed: true as const } : {}),
 		refreshing: r.status === "measuring",
 		state: "ok",
 	};
+}
+
+/**
+ * Every timed server came back with no number: the browser blocks the test
+ * or the network drops it. The list then says so once, above the rows,
+ * instead of the same words on every row (#942). Null while any server has a
+ * number or is still being timed, or when fewer than two servers are timed.
+ */
+export function pingOutage(rows: readonly Row[]): "blocked" | "failed" | null {
+	let blocked = 0;
+	let failed = 0;
+	for (const row of rows) {
+		const { state } = row.ping;
+		if (state === "blocked") {
+			blocked += 1;
+		} else if (state === "failed") {
+			failed += 1;
+		} else if (state !== "none") {
+			return null;
+		}
+	}
+	if (blocked + failed < 2) {
+		return null;
+	}
+	return blocked >= failed ? "blocked" : "failed";
 }
 
 /** Region slug of the URL (/servers/asia) to the region id servers carry. */
