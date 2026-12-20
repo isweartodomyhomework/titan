@@ -69,6 +69,7 @@ int amputatorHealing[MAXPLAYERS + 1];
 bool aprilFools;
 bool aprilFoolsOverride;
 bool ff2Running;
+bool ff2Loaded; // FF2's library is there; ff2Running only once FF2 says it is on (IsFF2Running)
 bool hiddenRunning;
 bool vshRunning;
 
@@ -271,7 +272,8 @@ public void OnConVarChanged(Handle convar, const char[] oldValue, const char[] n
 			}
 
 			#if defined _FF2_included
-			ff2Running = LibraryExists("freak_fortress_2") ? FF2_IsFF2Enabled() : false;
+			ff2Loaded = LibraryExists("freak_fortress_2");
+			ff2Running = ff2Loaded ? FF2_IsFF2Enabled() : false;
 			#else
 			ff2Running = false;
 			#endif
@@ -578,7 +580,8 @@ public void OnAllPluginsLoaded()
 	}
 
 	#if defined _FF2_included
-	ff2Running = LibraryExists("freak_fortress_2") ? FF2_IsFF2Enabled() : false;
+	ff2Loaded = LibraryExists("freak_fortress_2");
+	ff2Running = ff2Loaded ? FF2_IsFF2Enabled() : false;
 	#else
 	ff2Running = false;
 	#endif
@@ -606,6 +609,7 @@ public void OnLibraryAdded(const char[] name)
 {
 	if (StrEqual(name, "freak_fortress_2"))
 	{
+		ff2Loaded = true;
 		#if defined _FF2_included
 		ff2Running = FF2_IsFF2Enabled();
 		#endif
@@ -622,6 +626,7 @@ public void OnLibraryRemoved(const char[] name)
 {
 	if (StrEqual(name, "freak_fortress_2"))
 	{
+		ff2Loaded = false;
 		ff2Running = false;
 	}
 	else if (StrEqual(name, "saxtonhale"))
@@ -716,7 +721,7 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 		CreateTimer(0.0, Timer_BazaarCharge, GetClientUserId(client), TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	}
 
-	if (condition == TFCond_Taunting && (index == 159 || index == 433) && !vshRunning && !ff2Running && !hiddenRunning) //Dalokohs Bar, Fishcake
+	if (condition == TFCond_Taunting && (index == 159 || index == 433) && !vshRunning && !IsFF2Running() && !hiddenRunning) //Dalokohs Bar, Fishcake
 	{
 		CreateTimer(1.0, Timer_DalokohX10, GetClientUserId(client), TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	}
@@ -1097,7 +1102,7 @@ public Action OnPlayerHealed(Handle event, const char[] name, bool dontBroadcast
 public Action OnObjectDeflected(Handle event, const char[] name, bool dontBroadcast)
 {
 	#if defined _FF2_included
-	if (cvarEnabled.BoolValue && ff2Running && !GetEventInt(event, "weaponid")) //We only want a weaponid of 0 (a client)
+	if (cvarEnabled.BoolValue && IsFF2Running() && !GetEventInt(event, "weaponid")) //We only want a weaponid of 0 (a client)
 	{
 		int client = GetClientOfUserId(GetEventInt(event, "ownerid"));
 		int boss = FF2_GetBossIndex(client);
@@ -1818,7 +1823,7 @@ bool ShouldDisableWeapons(int client)
 	//this list may get extended as I check out more game mods
 
 	#if defined _FF2_included
-	if (ff2Running && FF2_GetBossTeam() == GetClientTeam(client))
+	if (IsFF2Running() && (FF2_GetBossTeam() == GetClientTeam(client) || FF2_GetBossIndex(client) != -1))
 	{
 		return true;
 	}
@@ -1832,6 +1837,21 @@ bool ShouldDisableWeapons(int client)
 	#endif
 
 	return (hiddenRunning && TF2_GetClientTeam(client) == TFTeam_Blue);
+}
+
+// FF2 Rewrite answers FF2_IsFF2Enabled() with false while the server waits for players, and that is when this
+// plugin and FF2 load on an FF2 map. ff2Running stayed false for the whole map, so the boss and its team got
+// x10 weapons and the player health cap (2100) on their first hit (titantf/titan#1110). Ask FF2 again until it
+// says yes; it stays on until FF2 unloads at the map change.
+bool IsFF2Running()
+{
+	#if defined _FF2_included
+	if (!ff2Running && ff2Loaded)
+	{
+		ff2Running = FF2_IsFF2Enabled();
+	}
+	#endif
+	return ff2Running;
 }
 
 void CheckHealthCaps(int client)
