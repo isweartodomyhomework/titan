@@ -21,6 +21,7 @@ import {
 import { api } from "@/lib/api-client";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 import { livePoll } from "@/lib/query-policy";
+import { zonedFormat } from "@/lib/zone";
 
 import { WidgetCard, WidgetLoading, WidgetStatus } from "../widget-card";
 import { useWidgetSeed } from "../widget-seed";
@@ -29,7 +30,7 @@ import { useWidgetSeed } from "../widget-seed";
 const REFRESH_MS = 30_000;
 
 /** "Sat 20 Dec, 8:00 PM", in the player's own zone. */
-const START = new Intl.DateTimeFormat(undefined, {
+const START = zonedFormat(undefined, {
 	day: "numeric",
 	hour: "numeric",
 	minute: "2-digit",

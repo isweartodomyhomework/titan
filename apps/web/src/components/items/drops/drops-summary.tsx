@@ -5,6 +5,7 @@ import type { DropRow, DropsSummary } from "@hype/contracts/item-history";
 import { cn } from "@hype/ui/lib/utils";
 import { ServerIcon } from "lucide-react";
 import { Num } from "@/components/core/num";
+import { ResetClock } from "@/components/core/reset-clock";
 import { ItemImg, itemFrame, QualityDot } from "@/components/items/item-image";
 import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -160,7 +161,7 @@ export function DropsSummaryPanel({ summary }: { summary: DropsSummary }) {
 						<Num value={summary.today} />
 					</p>
 					<p className="pt-1 text-muted-foreground text-sm">
-						{summary.today === 1 ? "item" : "items"} found since 00:00 UTC
+						{summary.today === 1 ? "item" : "items"} found since <ResetClock />
 					</p>
 				</div>
 				<QualityBreakdown rows={summary.byQuality} />

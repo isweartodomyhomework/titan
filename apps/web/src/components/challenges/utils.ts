@@ -1,5 +1,6 @@
 import { ApiError } from "@/lib/api-client";
 import { safeDateFormat } from "@/lib/utc";
+import { zonedFormat } from "@/lib/zone";
 
 /** Legacy ItemImage() (shared resolver). */
 export { itemImageUrl } from "@/lib/items";
@@ -14,7 +15,7 @@ export function formatDuration(totalSeconds: number): string {
 }
 
 const dateTime = safeDateFormat(
-	new Intl.DateTimeFormat("en-US", {
+	zonedFormat("en-US", {
 		dateStyle: "medium",
 		timeStyle: "short",
 	})

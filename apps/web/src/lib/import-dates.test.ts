@@ -21,7 +21,8 @@ import { safeDateFormat, UNKNOWN_DATE, validDate } from "@/lib/utc";
 
 const MISSING = ["", null, undefined, "0000-00-00 00:00:00", "not a date"];
 const REAL = "2018-06-30T00:00:00.000Z";
-const CASINO_REAL = /2018.*UTC$/;
+// In the viewer's zone with its label (#960): "… UTC", "… SGT", "… UTC+5:30".
+const CASINO_REAL = /2018.* (?:[A-Z]{2,5}|UTC[+-][\d:]+)$/;
 
 describe("validDate / safeDateFormat", () => {
 	test("empty and invalid values give null, real ones a Date", () => {

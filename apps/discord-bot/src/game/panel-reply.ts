@@ -15,6 +15,11 @@ export interface PanelReply {
 	blocks: PanelBlock[];
 	/** Link buttons, at most five. The first one is the title's link too. */
 	buttons: [label: string, path: string][];
+	/**
+	 * Message text sent with the card or the embed. Discord timestamps here
+	 * (`discordTime`) show in each reader's own zone; a card image cannot.
+	 */
+	content?: string;
 	/** File name of the card without its ending. */
 	name: string;
 	/** Only the asker sees the reply. */
@@ -82,6 +87,7 @@ export function panelReply(
 	return {
 		...reply(
 			{
+				...(p.content ? { content: p.content } : {}),
 				...(p.buttons.length
 					? {
 							components: [

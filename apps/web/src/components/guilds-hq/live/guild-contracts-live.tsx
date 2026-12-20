@@ -16,6 +16,7 @@ import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
+import { ResetClock } from "@/components/core/reset-clock";
 import { useGuildAction } from "@/components/guilds/use-guild-action";
 import { api, errorMessage } from "@/lib/api-client";
 
@@ -91,7 +92,7 @@ function PickContractDialog({
 					<DialogTitle>Pick a guild contract</DialogTitle>
 					<DialogDescription>
 						{left} {left === 1 ? "pick" : "picks"} left this week. Picks stay
-						until the week ends on Monday 00:00 UTC.
+						until the week ends on <ResetClock weekday={1} />.
 					</DialogDescription>
 				</DialogHeader>
 				<PoolBody

@@ -1,25 +1,27 @@
 import { timeAgo } from "@/lib/format";
 import { safeDateFormat } from "@/lib/utc";
+import { zonedFormat } from "@/lib/zone";
 
 import type { EventItem, RsvpResponse } from "./types";
 
 const DAY_MS = 86_400_000;
 
+// Every event time shows in the viewer's zone (lib/zone.ts, #960).
 const dateFmt = safeDateFormat(
-	new Intl.DateTimeFormat("en-GB", {
+	zonedFormat("en-GB", {
 		day: "numeric",
 		month: "short",
 		year: "numeric",
 	})
 );
 const timeFmt = safeDateFormat(
-	new Intl.DateTimeFormat("en-US", {
+	zonedFormat("en-US", {
 		hour: "numeric",
 		minute: "2-digit",
 	})
 );
 const dateTimeFmt = safeDateFormat(
-	new Intl.DateTimeFormat("en-GB", {
+	zonedFormat("en-GB", {
 		day: "2-digit",
 		hour: "numeric",
 		hour12: true,
@@ -34,9 +36,28 @@ export const formatTime = (d: Date | string) => timeFmt.format(new Date(d));
 export const formatDateTime = (d: Date | string) =>
 	dateTimeFmt.format(new Date(d));
 
-const isMidnight = (d: Date) =>
-	d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0;
-const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+// The wall clock in the viewer's zone, so "same day" and "midnight" agree
+// with the dates and times printed.
+const WALL = zonedFormat("en-CA", {
+	day: "2-digit",
+	hour: "2-digit",
+	hourCycle: "h23",
+	minute: "2-digit",
+	month: "2-digit",
+	second: "2-digit",
+	year: "numeric",
+});
+const wall = (d: Date) => {
+	const parts = WALL.formatToParts(d);
+	const part = (type: Intl.DateTimeFormatPartTypes) =>
+		parts.find((p) => p.type === type)?.value ?? "";
+	return {
+		day: `${part("year")}-${part("month")}-${part("day")}`,
+		time: `${part("hour")}:${part("minute")}:${part("second")}`,
+	};
+};
+const isMidnight = (d: Date) => wall(d).time === "00:00:00";
+const sameDay = (a: Date, b: Date) => wall(a).day === wall(b).day;
 
 /** Legacy date display rules (all-day / same-day / whole days / other). */
 export function formatEventRange(e: {

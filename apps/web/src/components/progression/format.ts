@@ -1,4 +1,5 @@
 import { safeDateFormat, validDate } from "@/lib/utc";
+import { zonedFormat } from "@/lib/zone";
 
 const dateFmt = safeDateFormat(
 	new Intl.DateTimeFormat("en-US", {
@@ -33,7 +34,7 @@ export function formatDateRange(start: string, end: string): string {
 }
 
 const dateTimeFmt = safeDateFormat(
-	new Intl.DateTimeFormat("en-US", {
+	zonedFormat("en-US", {
 		dateStyle: "medium",
 		timeStyle: "short",
 	})

@@ -5,6 +5,8 @@
  * own time goes in the tooltip.
  */
 
+import { zonedFormat } from "./zone";
+
 export type DateInput = string | number | Date | null | undefined;
 
 const UTC_DATE = new Intl.DateTimeFormat("en-GB", {
@@ -23,7 +25,7 @@ const UTC_WEEKDAY = new Intl.DateTimeFormat("en-GB", {
 	timeZone: "UTC",
 	weekday: "short",
 });
-const LOCAL = new Intl.DateTimeFormat("en-GB", {
+const LOCAL = zonedFormat("en-GB", {
 	day: "numeric",
 	hour: "2-digit",
 	hourCycle: "h23",
@@ -57,7 +59,7 @@ export const UNKNOWN_DATE = "Unknown";
  * ("Unknown") for an empty or invalid one instead of throwing.
  */
 export function safeDateFormat(
-	fmt: Intl.DateTimeFormat,
+	fmt: Pick<Intl.DateTimeFormat, "format">,
 	fallback = UNKNOWN_DATE
 ): { format: (value: DateInput) => string } {
 	return {
@@ -86,7 +88,10 @@ export function formatUtcLong(value: DateInput): string {
 	return date ? `${UTC_WEEKDAY.format(date)} ${formatUtcDateTime(date)}` : "";
 }
 
-/** The same instant on the viewer's clock, for tooltips: "1 Dec 2026, 11:41 GMT+8". */
+/**
+ * The same instant on the viewer's clock (their account's zone, else the
+ * browser's), for tooltips: "1 Dec 2026, 11:41 GMT+8".
+ */
 export function formatViewerDateTime(value: DateInput): string {
 	const date = validDate(value);
 	return date ? LOCAL.format(date) : "";

@@ -3,6 +3,7 @@
 import { CheckIcon, LockIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import { ResetClock } from "@/components/core/reset-clock";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { countLabel } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
@@ -32,7 +33,11 @@ const COUNT =
 
 function StatusLine({ status }: { status: BlueprintStatus }) {
 	if (status.limit === 0) {
-		return <span>Daily limit reached. It resets at 00:00 UTC.</span>;
+		return (
+			<span>
+				Daily limit reached. It resets at <ResetClock />.
+			</span>
+		);
 	}
 	if (status.times > 0) {
 		return (

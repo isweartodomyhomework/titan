@@ -1,4 +1,5 @@
 import { UNKNOWN_DATE, validDate } from "@/lib/utc";
+import { zonedFormat, zoneLabel } from "@/lib/zone";
 
 /** 1 → "1 code", 1200 → "1,200 codes" (shared helper). */
 export { countLabel } from "@/lib/format";
@@ -75,13 +76,13 @@ export function formatLength(seconds: number): string {
 	return `${seconds} seconds`;
 }
 
-const dateTime = new Intl.DateTimeFormat("en-US", {
+const dateTime = zonedFormat("en-US", {
 	dateStyle: "medium",
 	timeStyle: "short",
-	timeZone: "UTC",
 });
 
+/** "Dec 4, 2026, 3:07 PM SGT", in the viewer's zone (#960). */
 export const formatDateTime = (value: string | Date | null): string => {
 	const date = validDate(value);
-	return date ? `${dateTime.format(date)} UTC` : UNKNOWN_DATE;
+	return date ? `${dateTime.format(date)} ${zoneLabel(date)}` : UNKNOWN_DATE;
 };

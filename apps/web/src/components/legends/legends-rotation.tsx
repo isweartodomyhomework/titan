@@ -16,6 +16,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
+import { zonedFormat } from "@/lib/zone";
+
 import { timeLeftText } from "./legends-fight-text";
 
 type RotationLegend = Pick<Legend, "name" | "numeral" | "slot" | "status">;
@@ -34,8 +36,8 @@ function useClock(): number | null {
 	return useSyncExternalStore(tick, clientNow, serverNow);
 }
 
-/** "10:17", in the viewer's own zone. */
-const CLOCK = new Intl.DateTimeFormat(undefined, {
+/** "10:17", in the viewer's own zone (lib/zone.ts). */
+const CLOCK = zonedFormat(undefined, {
 	hour: "numeric",
 	minute: "2-digit",
 });

@@ -56,7 +56,8 @@ export function createCardDelivery(deps: CardDeliveryDeps): CardDelivery {
 					{ description: card.description, filename: card.filename, id: 0 },
 				],
 				components: data?.components ?? [],
-				content: "",
+				// Discord timestamps of the reply, which a picture cannot hold.
+				content: data?.content ?? "",
 				embeds: [],
 			};
 			await editReply(

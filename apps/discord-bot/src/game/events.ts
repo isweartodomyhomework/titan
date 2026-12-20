@@ -3,7 +3,8 @@
 import type { EventsView } from "../backend-world";
 import type { PanelRow } from "../cards/panel";
 import type { Command, CommandContext } from "../context";
-import { cleanText, num, utcTime } from "../text";
+import { escapeName } from "../interaction";
+import { cleanText, discordTime, num, utcTime } from "../text";
 import { panelReply } from "./panel-reply";
 
 type Event = EventsView["events"][number];
@@ -13,6 +14,28 @@ function when(e: Event): string {
 		return e.endAt ? `Live until ${utcTime(e.endAt, e.allDay)}` : "Live now";
 	}
 	return `Starts ${utcTime(e.startAt, e.allDay)}`;
+}
+
+/**
+ * The same times as Discord timestamps, in each reader's own zone (#960):
+ * "**Winter LAN** · live until <t:…:f>", at most three events.
+ */
+function localTimes(events: Event[]): string {
+	return events
+		.slice(0, 3)
+		.map((e) => {
+			// A whole-day event is a UTC day: its date, not a moment.
+			const at = (iso: string) =>
+				e.allDay ? utcTime(iso, true) : discordTime(iso);
+			const name = `**${escapeName(cleanText(e.title, 60))}**`;
+			if (e.live) {
+				return e.endAt
+					? `${name} · live until ${at(e.endAt)}`
+					: `${name} · live now`;
+			}
+			return `${name} · starts ${at(e.startAt)} (${discordTime(e.startAt, "R")})`;
+		})
+		.join("\n");
 }
 
 const row = (e: Event): PanelRow => ({
@@ -44,6 +67,7 @@ export const eventsCommand =
 						`/events/${encodeURIComponent(e.id)}`,
 					]),
 			],
+			content: localTimes(events),
 			name: "events",
 			right: live ? `${num(live)} live` : null,
 			title: "Events",

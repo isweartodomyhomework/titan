@@ -1,6 +1,7 @@
 import { Button } from "@hype/ui/components/button";
 import { HammerIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { ResetClock } from "@/components/core/reset-clock";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
@@ -64,7 +65,7 @@ export function WorkbenchNotes({
 		return (
 			<Note title="Daily limit reached">
 				You have crafted this {blueprint.dailyLimit} times today. The limit
-				resets at 00:00 UTC.
+				resets at <ResetClock />.
 			</Note>
 		);
 	}

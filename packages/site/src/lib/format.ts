@@ -6,6 +6,7 @@ import {
 } from "@hype/contracts/number-format";
 
 import { type DateInput, safeDateFormat, validDate } from "./utc";
+import { zonedFormat, zoneLabel } from "./zone";
 
 /**
  * Credits are integer cents. Below $10K the full amount with cents ("$435.65"),
@@ -129,14 +130,14 @@ export function percentShares(counts: readonly number[]): number[] {
 }
 
 const DATE = safeDateFormat(
-	new Intl.DateTimeFormat("en-US", {
+	zonedFormat("en-US", {
 		day: "numeric",
 		month: "short",
 		year: "numeric",
 	})
 );
 const DATE_TIME = safeDateFormat(
-	new Intl.DateTimeFormat("en-US", {
+	zonedFormat("en-US", {
 		day: "numeric",
 		hour: "numeric",
 		minute: "2-digit",
@@ -155,8 +156,9 @@ const DATE_UTC = safeDateFormat(
 );
 
 /**
- * "Mar 4, 2026" in the viewer's time zone — one locale for every page (never
- * a bare `toLocaleDateString()`, which follows the browser). Empty → "—".
+ * "Mar 4, 2026" in the viewer's time zone (their account's, else the
+ * browser's: lib/zone.ts) — one locale for every page (never a bare
+ * `toLocaleDateString()`, which follows the browser). Empty → "—".
  */
 export const formatDate = (value: DateInput): string =>
 	value ? DATE.format(value) : "—";
@@ -164,6 +166,23 @@ export const formatDate = (value: DateInput): string =>
 /** "Mar 4, 2026, 3:07 PM" (see `formatDate`). Empty → "—". */
 export const formatDateTime = (value: DateInput): string =>
 	value ? DATE_TIME.format(value) : "—";
+
+const CLOCK = zonedFormat("en-US", { hour: "numeric", minute: "2-digit" });
+
+/**
+ * A clock time with the zone, for resets and starts shown without a date:
+ * "8:00 AM SGT", "3:00 PM UTC+5:30". Empty or invalid → "".
+ */
+export function formatClockTime(value: DateInput): string {
+	const date = validDate(value);
+	return date ? `${CLOCK.format(date)} ${zoneLabel(date)}` : "";
+}
+
+/** "Mar 4, 2026, 3:07 PM SGT": `formatDateTime` with the zone. Empty → "—". */
+export function formatDateTimeZoned(value: DateInput): string {
+	const date = validDate(value);
+	return date ? `${DATE_TIME.format(date)} ${zoneLabel(date)}` : "—";
+}
 
 /**
  * "Mar 4, 2026" on Titan's clock (UTC), for dates the server renders: the

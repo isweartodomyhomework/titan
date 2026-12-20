@@ -91,8 +91,24 @@ const dateOnly = new Intl.DateTimeFormat("en-GB", {
 	weekday: "short",
 });
 
-/** "Sat 20 Dec, 18:00 UTC", or "Sat 20 Dec" for a whole day. */
+/**
+ * "Sat 20 Dec, 18:00 UTC", or "Sat 20 Dec" for a whole day: for card images,
+ * which one picture shows every reader. Message text uses `discordTime`.
+ */
 export const utcTime = (iso: string, wholeDay = false) =>
 	wholeDay
 		? dateOnly.format(new Date(iso))
 		: `${dateTime.format(new Date(iso))} UTC`;
+
+/**
+ * A Discord timestamp (`<t:1766253600:f>`): Discord shows it in each reader's
+ * own zone and language (#960). Styles: f "20 December 2026 18:00", R "in 2
+ * hours", D "20 December 2026". Empty for no time.
+ */
+export function discordTime(
+	iso: string,
+	style: "D" | "f" | "F" | "R" | "t" = "f"
+): string {
+	const ms = Date.parse(iso);
+	return Number.isFinite(ms) ? `<t:${Math.floor(ms / 1000)}:${style}>` : "";
+}

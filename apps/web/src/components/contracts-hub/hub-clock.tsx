@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { zonedFormat } from "@/lib/zone";
+
 /**
  * The hub's one clock: it starts at the server's `now` and moves with the
  * time since the page mounted, so a wrong device clock cannot shift a
@@ -32,14 +34,15 @@ const UTC_YEAR = new Intl.DateTimeFormat("en-US", {
 	timeZone: "UTC",
 	year: "numeric",
 });
-const LOCAL = new Intl.DateTimeFormat("en-US", PARTS);
-const LOCAL_YEAR = new Intl.DateTimeFormat("en-US", {
+const LOCAL = zonedFormat("en-US", PARTS);
+const LOCAL_YEAR = zonedFormat("en-US", {
 	...PARTS,
 	year: "numeric",
 });
 
 /**
- * A point in time in the viewer's own time zone: "Wed, Dec 2, 2:00 PM", with
+ * A point in time in the viewer's own time zone (their account's, else the
+ * browser's): "Wed, Dec 2, 2:00 PM", with
  * the year when it is far off. The server cannot know the zone, so the first
  * paint is in UTC and says so; the hover title always carries the UTC time.
  */

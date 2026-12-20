@@ -3,6 +3,7 @@
 import { compactNumber } from "@hype/contracts/number-format";
 
 import { safeDateFormat } from "@/lib/utc";
+import { zonedFormat } from "@/lib/zone";
 
 const dec2 = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 2,
@@ -65,7 +66,7 @@ export function flagEmoji(code: string | null | undefined): string {
 }
 
 const dateTime = safeDateFormat(
-	new Intl.DateTimeFormat("en-GB", {
+	zonedFormat("en-GB", {
 		dateStyle: "medium",
 		timeStyle: "short",
 	})

@@ -25,11 +25,13 @@ import {
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
 import type { Me } from "@/lib/types";
+import { setViewerZone } from "@/lib/zone";
 
 import { AgeGate } from "./age/age-gate";
 import { FlairViewerStyle } from "./flair/viewer-style";
 import { LiveProvider } from "./live/live-provider";
 import { ThemeProvider } from "./theme-provider";
+import { ViewerZoneSync } from "./viewer-zone-sync";
 
 /*
  * Sonner is a chunk of its own, mounted after hydration: an empty, fixed
@@ -155,6 +157,9 @@ export function createQueryClient(
 	const client = makeQueryClient(hooks);
 	if (seed.me !== undefined) {
 		client.setQueryData(ME_QUERY_KEY, seed.me);
+		// Times in the first client render use the account's zone (#960); on
+		// the server this does nothing.
+		setViewerZone(seed.me?.timezone);
 	}
 	if (seed.switches !== undefined) {
 		client.setQueryData(FEATURE_SWITCHES_QUERY_KEY, seed.switches);
@@ -194,6 +199,7 @@ export default function Providers({
 				{/* Skullet's settings are in the site and admin shells (SkulletShell). */}
 				<QueryClientProvider client={queryClient}>
 					<FlairViewerStyle />
+					<ViewerZoneSync />
 					<LiveProvider>
 						<TooltipProvider delay={300}>
 							<AgeGate>{children}</AgeGate>

@@ -1,6 +1,8 @@
 // The guild week: Monday 00:00 UTC to the next Monday, the same clock as
 // weekly contracts, community goals and seasons.
 
+import { zonedFormat } from "@/lib/zone";
+
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 24 * HOUR_MS;
 export const WEEK_MS = 7 * DAY_MS;
@@ -49,11 +51,11 @@ export function formatLeft(ms: number): string {
 	return `${rest} min`;
 }
 
-const WHEN = new Intl.DateTimeFormat("en-US", {
+const WHEN = zonedFormat("en-US", {
 	hour: "numeric",
 	minute: "2-digit",
 	weekday: "short",
 });
 
-/** "Mon, 8:00 AM" in the viewer's time zone (browser only: see LocalWhen). */
+/** "Mon, 8:00 AM" in the viewer's time zone (lib/zone.ts; browser only: see LocalWhen). */
 export const formatWhen = (ms: number): string => WHEN.format(new Date(ms));

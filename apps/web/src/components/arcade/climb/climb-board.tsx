@@ -6,6 +6,8 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { useState } from "react";
 
+import { ResetClock } from "@/components/core/reset-clock";
+
 import { BoardTable } from "./board-table";
 import { useClimbBoard } from "./use-climb-board";
 
@@ -42,7 +44,7 @@ export function ClimbBoardSection({
 					</Heading>
 					<p className="text-muted-foreground text-sm">
 						Top {CLIMB_BOARD_SIZE} by best floor, each run checked by the
-						server's replay. A new daily tower every day at 00:00 UTC.
+						server's replay. A new daily tower every day at <ResetClock />.
 					</p>
 				</div>
 				<Tabs

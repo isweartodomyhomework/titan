@@ -25,11 +25,12 @@ import { Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
+import { zonedFormat } from "@/lib/zone";
 
 import { TagList, VoteStatusBadge } from "./shared";
 import type { MyVote, MyVotesPage } from "./types";
 
-const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
+const DATE_FORMAT = zonedFormat("en-US", {
 	dateStyle: "medium",
 	timeStyle: "short",
 });

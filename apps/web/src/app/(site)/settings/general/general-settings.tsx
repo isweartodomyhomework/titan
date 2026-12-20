@@ -25,6 +25,12 @@ import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+import {
+	deviceZone,
+	setViewerZone,
+	zoneName,
+	zoneOffsetName,
+} from "@/lib/zone";
 
 import { BirthdayCard } from "./birthday-card";
 import { EmailCard } from "./email-card";
@@ -185,20 +191,27 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 
 function PreferencesCard({ data }: { data: SettingsResponse }) {
 	const save = useSaveSettings("general");
+	const saved = data.general.timezone;
 	const options = useMemo(() => {
 		const zones =
 			typeof Intl.supportedValuesOf === "function"
 				? Intl.supportedValuesOf("timeZone")
 				: ["UTC"];
+		// A zone saved from another device that this browser does not list
+		// stays choosable.
+		const all = saved && !zones.includes(saved) ? [saved, ...zones] : zones;
 		return [
-			{ label: "Automatic (browser)", value: "" },
-			...zones.map((z) => ({ label: z.replace(/_/g, " "), value: z })),
+			// Only until the site saves this browser's zone (ViewerZoneSync).
+			...(saved
+				? []
+				: [{ label: `This browser (${zoneName(deviceZone())})`, value: "" }]),
+			...all.map((z) => ({ label: zoneOffsetName(z), value: z })),
 		];
-	}, []);
+	}, [saved]);
 	return (
 		<SettingsCard id="preferences" title="Preferences">
 			<SettingRow
-				description="Used for your birthday and the quiet hours of app notifications. Automatic counts as UTC for your birthday."
+				description="Every time on titan.tf, in the launcher and on our game servers shows in this zone. Your birthday and the quiet hours of app notifications use it too. Set from your browser on your first visit."
 				id="setting-timezone"
 				label="Timezone"
 			>
@@ -206,7 +219,13 @@ function PreferencesCard({ data }: { data: SettingsResponse }) {
 					aria-label="Timezone"
 					className="min-w-56"
 					disabled={save.isPending}
-					onChange={(timezone) => save.mutate({ timezone })}
+					onChange={(timezone) =>
+						save.mutate(
+							{ timezone },
+							// The site's clock follows at once, before /viewer refetches.
+							{ onSuccess: () => setViewerZone(timezone || null) }
+						)
+					}
 					options={options}
 					value={data.general.timezone}
 				/>
