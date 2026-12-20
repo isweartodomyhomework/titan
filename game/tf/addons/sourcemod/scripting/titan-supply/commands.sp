@@ -42,8 +42,9 @@ public Action Command_SupplyDrop(int client, int args)
 {
 	if (Commands_InGame(client) && Commands_NotFarm(client))
 	{
-		GetClientAbsOrigin(client, g_flPosSupplyDrop);
-		CreateTimer(0.1, Timer_SpawnSupplyDrop, true);
+		float pos[3];
+		GetClientAbsOrigin(client, pos);
+		SupplyDrop_Launch(pos, "admin");
 	}
 	return Plugin_Handled;
 }

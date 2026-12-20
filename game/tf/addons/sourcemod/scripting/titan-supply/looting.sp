@@ -16,11 +16,20 @@
 int g_iLootKind[MAXPLAYERS + 1];
 /** Engine time (keeps counting across map changes) until which the loot panel leaves the "cancelled" notice on screen. */
 float g_flLootCancelNotice[MAXPLAYERS + 1];
+/** Third person for looting / the drop camera (#1043), and whether the player had it on before either started. */
+bool g_bLootCamera[MAXPLAYERS + 1];
+bool g_bCameraWasOn[MAXPLAYERS + 1];
+/** The one live Timer_Looting of each player; an older timer stops itself. */
+Handle g_hLootTimer[MAXPLAYERS + 1];
 
 void Looting_Init()
 {
 	CreateTimer(0.3, Timer_LootPanel, _, TIMER_REPEAT);
 	HookEvent("player_hurt", Event_LootingHurt);
+	HookEvent("player_death", Event_LootingStop);
+	HookEvent("player_spawn", Event_LootingStop);
+	HookEvent("player_team", Event_LootingStop);
+	HookEvent("teamplay_round_win", Event_LootingRoundEnd, EventHookMode_PostNoCopy);
 }
 
 void Looting_Reset(int client)
@@ -31,6 +40,115 @@ void Looting_Reset(int client)
 	g_iLastButtons[client] = 0;
 	g_bViewingDrop[client] = false;
 	g_flLootCancelNotice[client] = 0.0;
+	g_bLootCamera[client] = false;
+	g_bCameraWasOn[client] = false;
+	g_hLootTimer[client] = null;
+}
+
+/** Called before looting or the drop camera turns third person on: remember the player's own camera. */
+static void Looting_CameraCapture(int client)
+{
+	if (!g_bLootCamera[client] && !g_bViewingDrop[client])
+	{
+		g_bCameraWasOn[client] = g_bThirdPerson[client] || GetEntProp(client, Prop_Send, "m_nForceTauntCam") != 0;
+	}
+}
+
+/** Once neither looting nor the drop camera needs it, back to first person unless the player chose third person. */
+static void Looting_CameraRestore(int client)
+{
+	if (!g_bLootCamera[client] && !g_bViewingDrop[client] && !g_bCameraWasOn[client] && !g_bThirdPerson[client]
+		&& IsClientInGame(client))
+	{
+		Util_SetThirdPerson(client, false);
+	}
+}
+
+static void Looting_CameraOn(int client)
+{
+	Looting_CameraCapture(client);
+	g_bLootCamera[client] = true;
+	Util_SetThirdPerson(client, true);
+}
+
+static void Looting_CameraOff(int client)
+{
+	if (g_bLootCamera[client])
+	{
+		g_bLootCamera[client] = false;
+		Looting_CameraRestore(client);
+	}
+}
+
+/** Hold M2 + M3: watch the supply drop from its own position. */
+static void Looting_DropViewOn(int client, int drop)
+{
+	Looting_CameraCapture(client);
+	g_bViewingDrop[client] = true;
+	SetClientViewEntity(client, drop);
+	SetEntityMoveType(client, MOVETYPE_NONE);
+	Util_SetThirdPerson(client, true);
+}
+
+static void Looting_DropViewOff(int client)
+{
+	if (!g_bViewingDrop[client])
+	{
+		return;
+	}
+	g_bViewingDrop[client] = false;
+	if (!IsClientInGame(client))
+	{
+		return;
+	}
+	SetClientViewEntity(client, client);
+	if (IsPlayerAlive(client) && GetEntityMoveType(client) == MOVETYPE_NONE)
+	{
+		SetEntityMoveType(client, MOVETYPE_WALK);
+	}
+	Looting_CameraRestore(client);
+}
+
+/** Stop a loot in progress and the drop camera, and give the player their own view back. */
+void Looting_Stop(int client)
+{
+	if (g_iLootKind[client] != LOOT_NONE)
+	{
+		Looting_StopSounds(client, g_iLootKind[client]);
+	}
+	g_flPickupTime[client] = 0.0;
+	g_iPickupItem[client] = INVALID_ENT_REFERENCE;
+	g_iLootKind[client] = LOOT_NONE;
+	g_hLootTimer[client] = null;
+	Looting_DropViewOff(client);
+	Looting_CameraOff(client);
+}
+
+/** Death, respawn (class change) and team change end any loot and the drop camera. */
+public void Event_LootingStop(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (client > 0 && IsClientInGame(client) && !IsFakeClient(client))
+	{
+		Looting_Stop(client);
+	}
+}
+
+public void Event_LootingRoundEnd(Event event, const char[] name, bool dontBroadcast)
+{
+	Looting_StopAll();
+}
+
+/** Round end and plugin unload (a plugin update loads at map change): nobody stays in the loot camera. */
+void Looting_StopAll()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && !IsFakeClient(client))
+		{
+			Looting_Stop(client);
+		}
+	}
 }
 
 static void Looting_TargetName(int entity, char[] name, int maxlen)
@@ -129,14 +247,7 @@ static void Looting_StopSounds(int client, int kind)
 
 static void Looting_Release(int client)
 {
-	Looting_StopSounds(client, g_iLootKind[client]);
-	g_flPickupTime[client] = 0.0;
-	g_iPickupItem[client] = INVALID_ENT_REFERENCE;
-	g_iLootKind[client] = LOOT_NONE;
-	if (!g_bThirdPerson[client])
-	{
-		Util_SetThirdPerson(client, false);
-	}
+	Looting_Stop(client);
 	if (IsPlayerAlive(client))
 	{
 		Util_PlayAnimation(client, "stand_MELEE");
@@ -196,7 +307,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 			g_flPickupTime[client] = seconds;
 			g_iLootKind[client] = kind;
 			Titan_SwitchToSlot(client, TFWeaponSlot_Melee);
-			Util_SetThirdPerson(client, true);
+			Looting_CameraOn(client);
 			Looting_Begin(client, kind);
 			CreateTimer(0.1, Timer_Looting, GetClientUserId(client), TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 		}
@@ -206,26 +317,14 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		Looting_Release(client);
 	}
 	bool camera = (buttons & IN_ATTACK2) && (buttons & IN_ATTACK3);
-	if (camera)
+	int drop = camera && IsPlayerAlive(client) ? SupplyDrop_Current() : -1;
+	if (drop != -1 && !g_bViewingDrop[client])
 	{
-		int drop = SupplyDrop_Current();
-		if (drop != -1)
-		{
-			SetClientViewEntity(client, drop);
-			SetEntityMoveType(client, MOVETYPE_NONE);
-			Util_SetThirdPerson(client, true);
-			g_bViewingDrop[client] = true;
-		}
+		Looting_DropViewOn(client, drop);
 	}
-	else if (g_bViewingDrop[client])
+	else if (drop == -1 && g_bViewingDrop[client])
 	{
-		g_bViewingDrop[client] = false;
-		SetClientViewEntity(client, client);
-		SetEntityMoveType(client, MOVETYPE_WALK);
-		if (!g_bThirdPerson[client])
-		{
-			Util_SetThirdPerson(client, false);
-		}
+		Looting_DropViewOff(client);
 	}
 	g_iLastButtons[client] = buttons;
 	return Plugin_Continue;
@@ -234,23 +333,20 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 public Action Timer_Looting(Handle timer, int userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client == 0 || !IsPlayerAlive(client) || g_iLootKind[client] == LOOT_NONE)
+	if (client == 0 || timer != g_hLootTimer[client])
 	{
-		if (client != 0)
-		{
-			Looting_StopSounds(client, g_iLootKind[client]);
-			g_iLootKind[client] = LOOT_NONE;
-			g_iPickupItem[client] = INVALID_ENT_REFERENCE;
-		}
+		return Plugin_Stop;
+	}
+	if (!IsPlayerAlive(client) || g_iLootKind[client] == LOOT_NONE)
+	{
+		Looting_Stop(client);
 		return Plugin_Stop;
 	}
 	int pickup = EntRefToEntIndex(g_iPickupItem[client]);
 	int target = Util_GetAimTarget(client, LOOTING_DISTANCE);
 	if (pickup <= 0 || target != pickup)
 	{
-		Looting_StopSounds(client, g_iLootKind[client]);
-		g_iLootKind[client] = LOOT_NONE;
-		g_iPickupItem[client] = INVALID_ENT_REFERENCE;
+		Looting_Stop(client);
 		return Plugin_Stop;
 	}
 	if (g_flPickupTime[client] >= 0.1)
@@ -262,6 +358,8 @@ public Action Timer_Looting(Handle timer, int userid)
 	int kind = g_iLootKind[client];
 	g_iLootKind[client] = LOOT_NONE;
 	g_iPickupItem[client] = INVALID_ENT_REFERENCE;
+	g_hLootTimer[client] = null;
+	Looting_CameraOff(client);
 	switch (kind)
 	{
 		case LOOT_FRAGMENT:

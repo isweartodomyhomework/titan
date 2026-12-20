@@ -239,8 +239,44 @@ int Util_CreateOutline(int owner, const char[] model, const char[] scale, const 
 	SetEntProp(outline, Prop_Send, "m_fEffects", effects | (1 << 0) | 16 | 8);
 	Titan_SetParent(owner, outline);
 	g_iOutline[outline] = EntIndexToEntRef(owner);
+	if (Titan_EntSlot(owner))
+	{
+		g_iOwnOutline[owner] = EntIndexToEntRef(outline);
+	}
 	SDKHook(outline, SDKHook_SetTransmit, transmit);
 	return outline;
+}
+
+/**
+ * A prop with an outline is gone: remove the outline too. Removing or breaking
+ * a prop only unparents its children, and an outline left alone stayed in the
+ * world for good, shown to anyone who looked at nothing (#1042).
+ */
+void Util_RemoveOutlineOf(int owner)
+{
+	int outline = EntRefToEntIndex(g_iOwnOutline[owner]);
+	g_iOwnOutline[owner] = INVALID_ENT_REFERENCE;
+	if (outline > 0)
+	{
+		g_iOutline[outline] = 0;
+		AcceptEntityInput(outline, "Kill");
+	}
+}
+
+/** Remove every outline whose prop is gone (round end, map end, unload). */
+void Util_RemoveOrphanOutlines()
+{
+	for (int outline = MaxClients + 1; outline < TITAN_ENTITY_SLOTS; outline++)
+	{
+		if (g_iOutline[outline] != 0 && EntRefToEntIndex(g_iOutline[outline]) <= 0)
+		{
+			g_iOutline[outline] = 0;
+			if (IsValidEntity(outline))
+			{
+				AcceptEntityInput(outline, "Kill");
+			}
+		}
+	}
 }
 
 /** Outline visible only when the player looks at its owner (loot distance). */
@@ -250,7 +286,8 @@ public Action Hook_OutlineTransmit(int outline, int client)
 	{
 		return Plugin_Handled;
 	}
-	return Util_GetAimTarget(client, LOOTING_DISTANCE) == EntRefToEntIndex(g_iOutline[outline]) ? Plugin_Continue : Plugin_Handled;
+	int owner = EntRefToEntIndex(g_iOutline[outline]);
+	return owner > 0 && Util_GetAimTarget(client, LOOTING_DISTANCE) == owner ? Plugin_Continue : Plugin_Handled;
 }
 
 /** Legacy `sm_servertype` cvar (Idle/Sandbox = farm, Dodgeball). */
@@ -286,19 +323,89 @@ bool Util_IsRoundActive()
 	return state == RoundState_RoundRunning || state == RoundState_Stalemate;
 }
 
-/** Holiday theme by date (legacy g_bIsEventActive) or forced by titan_supply_force_holiday. */
+/** Season of a forced `titan_force_holiday` value (legacy TitanEvent, see titan-seasonal/pure.sp). */
+static int Util_HolidayForced(int forced)
+{
+	switch (forced)
+	{
+		case 3, 4:
+		{
+			return HOLIDAY_APRILFOOLS;
+		}
+		case 6:
+		{
+			return HOLIDAY_BIRTHDAY;
+		}
+		case 7, 8:
+		{
+			return HOLIDAY_HALLOWEEN;
+		}
+		case 9, 10, 11:
+		{
+			return HOLIDAY_CHRISTMAS;
+		}
+	}
+	return HOLIDAY_NONE; // lunar, Valentine's and Rick May have no supply models
+}
+
+/** True when the server bootstrap has the season calendar; `on` is whether `key` is active. */
+static bool Util_HolidayServer(const char[] key, bool &on)
+{
+	char path[64];
+	Format(path, sizeof(path), "seasonal.active.%s", key);
+	int value = 0;
+	if (!g_bApi || !TitanAPI_GetServerInt(path, value))
+	{
+		return false;
+	}
+	on = value != 0;
+	return true;
+}
+
+/**
+ * Season of the supply models, from the shared season calendar (#1042): a
+ * forced `titan_force_holiday` (titan-seasonal, sm_fh), else the server's
+ * bootstrap `seasonal.active.*`, else the same UTC dates the calendar uses
+ * (packages/game-contract seasonal.ts) while the bootstrap is not loaded.
+ */
 int Util_Holiday()
 {
-	int forced = g_cvForceHoliday.IntValue;
-	if (forced > 0)
+	ConVar force = FindConVar("titan_force_holiday");
+	if (force != null && force.IntValue >= 1)
 	{
-		return forced - 1;
+		return Util_HolidayForced(force.IntValue);
 	}
-	char buffer[4];
-	FormatTime(buffer, sizeof(buffer), "%m");
-	int month = StringToInt(buffer);
-	FormatTime(buffer, sizeof(buffer), "%d");
-	int day = StringToInt(buffer);
+	bool on;
+	if (Util_HolidayServer("christmas", on))
+	{
+		if (on)
+		{
+			return HOLIDAY_CHRISTMAS;
+		}
+		if (Util_HolidayServer("halloween", on) && on)
+		{
+			return HOLIDAY_HALLOWEEN;
+		}
+		if (Util_HolidayServer("aprilFools", on) && on)
+		{
+			return HOLIDAY_APRILFOOLS;
+		}
+		if (Util_HolidayServer("birthday", on) && on)
+		{
+			return HOLIDAY_BIRTHDAY;
+		}
+		return HOLIDAY_NONE;
+	}
+	int year, month, day, hour, minute, weekday;
+	Titan_UtcParts(GetTime(), year, month, day, hour, minute, weekday);
+	if ((month == 11 && day >= 25) || month == 12 || (month == 1 && day <= 5))
+	{
+		return HOLIDAY_CHRISTMAS;
+	}
+	if (month == 10 || (month == 11 && day <= 7))
+	{
+		return HOLIDAY_HALLOWEEN;
+	}
 	if (month == 4 && day <= 8)
 	{
 		return HOLIDAY_APRILFOOLS;
@@ -307,15 +414,13 @@ int Util_Holiday()
 	{
 		return HOLIDAY_BIRTHDAY;
 	}
-	if (month == 10 || (month == 11 && day <= 7))
-	{
-		return HOLIDAY_HALLOWEEN;
-	}
-	if ((month == 11 && day >= 25) || month == 12 || (month == 1 && day <= 5))
-	{
-		return HOLIDAY_CHRISTMAS;
-	}
 	return HOLIDAY_NONE;
+}
+
+void Util_HolidayName(int holiday, char[] out, int maxlen)
+{
+	static const char names[HOLIDAY_COUNT][] = { "none", "aprilFools", "birthday", "halloween", "christmas" };
+	strcopy(out, maxlen, names[holiday >= 0 && holiday < HOLIDAY_COUNT ? holiday : HOLIDAY_NONE]);
 }
 
 /** Health multiplier of the x10/x100/x1000 modes (legacy tf2x*_enabled cvars, spawn values). */

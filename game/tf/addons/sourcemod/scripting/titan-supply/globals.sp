@@ -14,6 +14,13 @@
 #define DESPAWNTIME_SUPPLYCHEST 180.0
 #define DESPAWNTIME_SUPPLYDROPLOOT 60.0
 
+// Supply drop spots (#1042): each drop picks a fresh spot this far from the last few.
+#define SUPPLYDROP_RECENT 4
+#define SUPPLYDROP_APART 1024.0
+#define SUPPLYDROP_CANDIDATES 8    // fresh spots asked from the finder per try
+#define SUPPLYDROP_PATIENT_TRIES 4 // 15 s tries before the farthest spot is good enough
+#define SPOTS_FAR 999999.0
+
 #define HEALTH_SUPPLY_DROP 7000
 #define HEALTH_VAULT 50000
 
@@ -239,7 +246,6 @@ bool g_bLaw;
 bool g_bEconomy;
 bool g_bHud;
 
-ConVar g_cvForceHoliday;
 ConVar g_cvServerType;
 
 // ---- looting state (per client) ----
@@ -253,7 +259,8 @@ ArrayList g_hOddityPicked[MAXPLAYERS + 1];
 Handle g_hPickupHud;
 
 // ---- per-entity state (index → value; parents as entity references) ----
-int g_iOutline[TITAN_ENTITY_SLOTS];
+int g_iOutline[TITAN_ENTITY_SLOTS];      // outline → its owner prop (0 when not an outline)
+int g_iOwnOutline[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... }; // prop → its outline, removed with it (#1042)
 int g_iLootSource[TITAN_ENTITY_SLOTS];
 int g_iSupplyDropParent[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };
 int g_iVaultParent[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };
@@ -273,10 +280,6 @@ float g_flPosOddity[7][3];
 
 void Globals_Init()
 {
-	g_cvForceHoliday = CreateConVar("titan_supply_force_holiday", "0",
-		"Force the loot holiday theme: 0 = by date, 1 = none, 2 = April Fools, 3 = birthday, 4 = Halloween, 5 = Christmas.",
-		_, true, 0.0, true, 5.0);
-	AutoExecConfig(true, "titan-supply");
 	Supply_Tables();
 	g_hPickupHud = CreateHudSynchronizer();
 	for (int i = 1; i <= MaxClients; i++)

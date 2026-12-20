@@ -4,11 +4,15 @@
 // pack, each checked for ground, room, spawn rooms, hurt triggers, objectives,
 // players, spacing and team fairness. Positions are picked every 30-40 s and
 // used when the event fires; a slot keeps its last point when no spot passes.
-// Staff see fresh picks with sm_spots.
+// A supply drop picks a fresh spot when it fires instead, away from the last
+// few drops (#1042). Staff see fresh picks with sm_spots.
 
 #define SPOTS_SUPPLY 9 // drop, vault, faucet, 3 chests, 3 item drops
 
 static bool s_bSpotsLogged;
+static float s_flDropRecent[SUPPLYDROP_RECENT][3];
+static int s_iDropRecentCount;
+static int s_iDropRecentNext;
 
 void Spots_Register()
 {
@@ -72,6 +76,87 @@ public Action Timer_SavePositions(Handle timer)
 		Spots_Take(spots, found, next, g_flPosOddity[i]);
 	}
 	return Plugin_Continue;
+}
+
+/** A new map or schedule: no last drops to keep away from. */
+void Spots_ForgetDrops()
+{
+	s_iDropRecentCount = 0;
+	s_iDropRecentNext = 0;
+}
+
+void Spots_RememberDrop(const float spot[3])
+{
+	s_flDropRecent[s_iDropRecentNext] = spot;
+	s_iDropRecentNext = (s_iDropRecentNext + 1) % SUPPLYDROP_RECENT;
+	if (s_iDropRecentCount < SUPPLYDROP_RECENT)
+	{
+		s_iDropRecentCount++;
+	}
+}
+
+/** Distance from `pos` to the nearest of the last drops, SPOTS_FAR when there were none. */
+float Spots_DropApart(const float pos[3])
+{
+	float nearest = SPOTS_FAR;
+	for (int i = 0; i < s_iDropRecentCount; i++)
+	{
+		float d = GetVectorDistance(pos, s_flDropRecent[i]);
+		nearest = d < nearest ? d : nearest;
+	}
+	return nearest;
+}
+
+/**
+ * A fresh spot for a supply drop (#1042): new candidates from the spot finder
+ * plus the last saved pick, and a random one of them at least SUPPLYDROP_APART
+ * from the last few drops. With `anyFar` the one farthest from them will do.
+ */
+bool Spots_PickDrop(float out[3], bool anyFar)
+{
+	TitanSpotOptions opt;
+	opt.Init();
+	opt.count = SUPPLYDROP_CANDIDATES;
+	opt.minSpacing = 256.0;
+	opt.remember = false;
+	float spots[TITAN_SPOTS_MAX + 1][3];
+	TitanSpotSource sources[TITAN_SPOTS_MAX + 1];
+	int found = TitanSpots_Find(spots, sources, opt);
+	if (Util_IsSpot(g_flPosSupplyDrop))
+	{
+		spots[found++] = g_flPosSupplyDrop;
+	}
+	if (found == 0)
+	{
+		return false;
+	}
+	int start = GetRandomInt(0, found - 1), best = -1;
+	float bestApart = -1.0;
+	for (int n = 0; n < found; n++)
+	{
+		int i = (start + n) % found;
+		if (!Util_IsSpot(spots[i]))
+		{
+			continue;
+		}
+		float apart = Spots_DropApart(spots[i]);
+		if (apart >= SUPPLYDROP_APART)
+		{
+			out = spots[i];
+			return true;
+		}
+		if (apart > bestApart)
+		{
+			bestApart = apart;
+			best = i;
+		}
+	}
+	if (anyFar && best != -1)
+	{
+		out = spots[best];
+		return true;
+	}
+	return false;
 }
 
 static void Spots_Take(const float spots[][3], int found, int &next, float slot[3])

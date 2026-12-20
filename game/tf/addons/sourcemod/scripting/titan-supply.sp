@@ -36,6 +36,7 @@
 #include <titan/common/particle>
 #include <titan/common/number>
 #include <titan/common/chat>
+#include <titan/common/utc>
 #include <titan/events/economy>
 #include <titan/supply>
 
@@ -116,6 +117,8 @@ public void OnPluginStart()
 
 public void OnPluginEnd()
 {
+	Looting_StopAll();
+	SupplyDrop_RemoveAll();
 	Supply_RemoveAll();
 	TitanSpots_Cleanup();
 }
@@ -177,6 +180,7 @@ public void OnMapStart()
 
 public void OnMapEnd()
 {
+	SupplyDrop_RemoveAll();
 	Supply_RemoveAll();
 }
 
@@ -215,6 +219,8 @@ public void Event_SupplyRoundStart(Event event, const char[] name, bool dontBroa
 public void Event_SupplyRoundEnd(Event event, const char[] name, bool dontBroadcast)
 {
 	Event_FloorRoundEnd(event, name, dontBroadcast);
+	// The round restart removes them anyway; gone now, they leave nothing behind (#1042).
+	SupplyDrop_RemoveAll();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Oddity_ClearPicked(client);
@@ -291,6 +297,10 @@ public void OnEntityDestroyed(int entity)
 	}
 	g_iSupplyChestParent[entity] = INVALID_ENT_REFERENCE;
 	g_iOutline[entity] = 0;
+	if (g_iOwnOutline[entity] != INVALID_ENT_REFERENCE)
+	{
+		Util_RemoveOutlineOf(entity);
+	}
 	Supply_ShotBoxDestroyed(entity);
 }
 

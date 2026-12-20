@@ -4,6 +4,8 @@
 // runes) whose pickups are reported as economy.loot (source supplyDrop).
 
 ArrayList g_hSupplyDrops;
+/** 15 s tries of the current drop that found no spot away from the last drops. */
+static int s_iDropTries;
 
 void SupplyDrop_Init()
 {
@@ -40,6 +42,8 @@ void SupplyDrop_Precache()
 void SupplyDrop_Schedule()
 {
 	g_hSupplyDrops.Clear();
+	Spots_ForgetDrops();
+	s_iDropTries = 0;
 	ConVar timelimit = FindConVar("mp_timelimit");
 	int minutes = timelimit != null ? timelimit.IntValue : 0;
 	if (minutes != 0 && minutes < 60)
@@ -68,22 +72,32 @@ int SupplyDrop_Current()
 	return -1;
 }
 
-public Action Timer_SpawnSupplyDrop(Handle timer, any ignorePlayers)
+/** `retry`: an earlier call already rolled for this drop (15 s retries skip the roll and the player count). */
+public Action Timer_SpawnSupplyDrop(Handle timer, any retry)
 {
 	if (Util_IsFarmMode())
 	{
 		return Plugin_Stop;
 	}
-	bool force = view_as<bool>(ignorePlayers);
-	if (!force && (Titan_CountPlayers() < MINPLAYERS_SPECIALSPAWN || Util_IsDodgeball() || GetRandomInt(1, 2) != 1))
+	if (!retry && (Titan_CountPlayers() < MINPLAYERS_SPECIALSPAWN || Util_IsDodgeball() || GetRandomInt(1, 2) != 1))
 	{
 		return Plugin_Continue;
 	}
-	if (!Util_IsRoundActive() || !Util_IsSpot(g_flPosSupplyDrop))
+	float spot[3];
+	if (!Util_IsRoundActive() || !Spots_PickDrop(spot, s_iDropTries >= SUPPLYDROP_PATIENT_TRIES))
 	{
-		CreateTimer(15.0, Timer_SpawnSupplyDrop, ignorePlayers, TIMER_FLAG_NO_MAPCHANGE);
+		s_iDropTries++;
+		CreateTimer(15.0, Timer_SpawnSupplyDrop, true, TIMER_FLAG_NO_MAPCHANGE);
 		return Plugin_Continue;
 	}
+	s_iDropTries = 0;
+	SupplyDrop_Launch(spot, "scheduled");
+	return Plugin_Continue;
+}
+
+/** Announce and drop a supply drop at `spot`; logged with its season model for server log proof. */
+void SupplyDrop_Launch(const float spot[3], const char[] why)
+{
 	if (Util_Holiday() == HOLIDAY_APRILFOOLS)
 	{
 		PrintCenterTextAll("A bomb has landed on the map. Destroy it!\nHold M2 + M3 to look at the bomb.");
@@ -99,15 +113,30 @@ public Action Timer_SpawnSupplyDrop(Handle timer, any ignorePlayers)
 	Util_LootSound(sound);
 	float ang[3];
 	ang[1] = Supply_RandomYaw();
-	SupplyDrop_Create(g_flPosSupplyDrop, ang);
-	return Plugin_Continue;
+	int holiday = Util_Holiday();
+	float apart = Spots_DropApart(spot);
+	if (!SupplyDrop_Create(spot, ang))
+	{
+		return;
+	}
+	char season[16];
+	Util_HolidayName(holiday, season, sizeof(season));
+	if (apart >= SPOTS_FAR)
+	{
+		LogMessage("Supply drop (%s) at %.0f %.0f %.0f, season %s, model %s, first drop this map", why, spot[0], spot[1], spot[2], season, g_SupplyDrop[holiday].model);
+	}
+	else
+	{
+		LogMessage("Supply drop (%s) at %.0f %.0f %.0f, season %s, model %s, %.0f units from the nearest of the last drops", why, spot[0], spot[1], spot[2], season, g_SupplyDrop[holiday].model, apart);
+	}
+	Spots_RememberDrop(spot);
 }
 
-void SupplyDrop_Create(const float origin[3], const float ang[3])
+bool SupplyDrop_Create(const float origin[3], const float ang[3])
 {
 	if (!Titan_CanSpawnEntity())
 	{
-		return;
+		return false;
 	}
 	int holiday = Util_Holiday();
 	int skin = holiday == HOLIDAY_NONE ? 1 : -1;
@@ -121,7 +150,7 @@ void SupplyDrop_Create(const float origin[3], const float ang[3])
 	int parent = Supply_CreateCarrier("prop_physics_multiplayer", "RareSpawn_SupplyDrop", origin, ang, name, sizeof(name));
 	if (parent == -1)
 	{
-		return;
+		return false;
 	}
 	SDKHook(parent, SDKHook_VPhysicsUpdatePost, Hook_SupplyDropLanded);
 
@@ -129,7 +158,7 @@ void SupplyDrop_Create(const float origin[3], const float ang[3])
 	if (drop == -1)
 	{
 		AcceptEntityInput(parent, "Kill");
-		return;
+		return false;
 	}
 	g_iSupplyDropParent[drop] = EntIndexToEntRef(parent);
 	SetEntProp(drop, Prop_Data, "m_takedamage", 2);
@@ -166,6 +195,7 @@ void SupplyDrop_Create(const float origin[3], const float ang[3])
 		g_iSupplyDropTimeleft[drop] = DESPAWNTIME_SUPPLYDROP;
 		CreateTimer(1.0, Timer_SupplyDropBomb, EntIndexToEntRef(drop), TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	}
+	return true;
 }
 
 public Action Hook_SupplyDropOutline(int outline, int client)
@@ -174,7 +204,8 @@ public Action Hook_SupplyDropOutline(int outline, int client)
 	{
 		return Plugin_Handled;
 	}
-	return Util_GetAimTarget(client, LOOTING_DISTANCE_SUPPLY_DROP) == EntRefToEntIndex(g_iOutline[outline]) ? Plugin_Continue : Plugin_Handled;
+	int owner = EntRefToEntIndex(g_iOutline[outline]);
+	return owner > 0 && Util_GetAimTarget(client, LOOTING_DISTANCE_SUPPLY_DROP) == owner ? Plugin_Continue : Plugin_Handled;
 }
 
 /** April Fools bomb: beeps for 5 minutes, then detonates (legacy Timer_SupplyDropDespawn). */
@@ -198,8 +229,10 @@ public Action Timer_SupplyDropBomb(Handle timer, int ref)
 	pos[2] += 6.0;
 	flash[2] += 236.0;
 	column[2] += 1652.0;
+	// The whole drop goes: carrier, smoke, upright helper, shot box and outline too (#1042).
+	int parent = EntRefToEntIndex(g_iSupplyDropParent[drop]);
 	g_iSupplyDropParent[drop] = INVALID_ENT_REFERENCE;
-	AcceptEntityInput(drop, "KillHierarchy");
+	AcceptEntityInput(parent > 0 ? parent : drop, "KillHierarchy");
 	PrintCenterTextAll("A bomb has detonated!");
 	EmitSoundToAll(SOUND_EXPLODE);
 	Util_ShowParticle(pos, "base_destroyed_smoke_doomsday", 30.0);
@@ -317,7 +350,12 @@ public Action Timer_SupplyDropRumble(Handle timer, int ref)
 	return Plugin_Continue;
 }
 
-/** Destroyed by players (legacy OnEntityDestroyed): loot explosion around it. */
+/**
+ * The visible drop is gone (legacy OnEntityDestroyed). Destroyed by players in
+ * a running round: loot explosion around it. Removed any other way (round
+ * restart clean-up, admin): no loot, so nothing spills into the next round.
+ * Either way the carrier and everything on it go too (#1042).
+ */
 void SupplyDrop_OnDestroyed(int drop)
 {
 	int parent = EntRefToEntIndex(g_iSupplyDropParent[drop]);
@@ -325,6 +363,11 @@ void SupplyDrop_OnDestroyed(int drop)
 	g_iSupplyDropTimeleft[drop] = 0;
 	if (parent <= 0)
 	{
+		return;
+	}
+	if (!Util_IsRoundActive() || GetEntProp(drop, Prop_Data, "m_iHealth") > 0)
+	{
+		AcceptEntityInput(parent, "KillHierarchy");
 		return;
 	}
 	float pos[3];
@@ -339,6 +382,38 @@ void SupplyDrop_OnDestroyed(int drop)
 	Titan_CreateParticleAt("asplode_hoodoo", pos, 7.0);
 	Runes_Scatter(pos);
 	AcceptEntityInput(parent, "KillHierarchy");
+}
+
+/**
+ * Round end, map end and unload: remove every supply drop quietly, with
+ * anything left of one (a helper prop, an outline whose prop is gone).
+ */
+void SupplyDrop_RemoveAll()
+{
+	for (int i = g_hSupplyDrops.Length - 1; i >= 0; i--)
+	{
+		int parent = EntRefToEntIndex(g_hSupplyDrops.Get(i));
+		if (parent > 0)
+		{
+			Supply_Remove(parent);
+		}
+	}
+	g_hSupplyDrops.Clear();
+	char name[64];
+	for (int entity = MaxClients + 1; entity < TITAN_ENTITY_SLOTS && entity < GetMaxEntities(); entity++)
+	{
+		if (!IsValidEntity(entity) || !HasEntProp(entity, Prop_Data, "m_iName"))
+		{
+			continue;
+		}
+		GetEntPropString(entity, Prop_Data, "m_iName", name, sizeof(name));
+		if (StrContains(name, "RareSpawn_SupplyDrop") == 0)
+		{
+			g_iSupplyDropParent[entity] = INVALID_ENT_REFERENCE;
+			AcceptEntityInput(entity, "KillHierarchy");
+		}
+	}
+	Util_RemoveOrphanOutlines();
 }
 
 /** Speed boost for players near a destroyed supply (legacy: distance / 20 ≤ 30). */
