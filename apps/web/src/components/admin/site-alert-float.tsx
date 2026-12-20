@@ -103,11 +103,15 @@ export function SiteAlertFloat({ initial }: { initial?: SiteAlerts | null }) {
 			data-announcement-float
 		>
 			{open ? (
+				// The open animation stays on the card and the scrolling moves to
+				// the box inside it, so the shared scroll fade (#1120) still shows.
 				<div
-					className="fade-in slide-in-from-bottom-2 pointer-events-auto max-h-[min(70svh,34rem)] w-80 max-w-full animate-in overflow-y-auto overscroll-contain rounded-2xl shadow-[0_18px_50px_-12px_rgb(0_0_0/0.45)] duration-200"
+					className="fade-in slide-in-from-bottom-2 pointer-events-auto w-80 max-w-full animate-in rounded-2xl shadow-[0_18px_50px_-12px_rgb(0_0_0/0.45)] duration-200"
 					id={cardId}
 				>
-					<AnnouncementDeck alerts={alerts} deck={deck} onDismiss={dismiss} />
+					<div className="max-h-[min(70svh,34rem)] overflow-y-auto overscroll-contain rounded-2xl">
+						<AnnouncementDeck alerts={alerts} deck={deck} onDismiss={dismiss} />
+					</div>
 				</div>
 			) : null}
 			<div className="pointer-events-auto flex h-10 max-w-full items-center rounded-full bg-foreground px-1 text-background shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)]">

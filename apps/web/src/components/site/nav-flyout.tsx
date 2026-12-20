@@ -329,7 +329,7 @@ export function NavFlyout({
 						// biome-ignore lint/a11y/noNoninteractiveElementInteractions: the keys come from the links inside; the pointer only keeps it open
 						<div
 							aria-label={`${title} pages`}
-							className="rail-flyout fixed z-50 flex max-h-[calc(100dvh-1rem)] w-60 flex-col overflow-y-auto overscroll-contain rounded-lg bg-popover p-1 text-popover-foreground shadow-md"
+							className="rail-flyout fixed z-50 flex max-h-[calc(100dvh-1rem)] w-60 flex-col rounded-lg bg-popover text-popover-foreground shadow-md"
 							id={panelId}
 							onBlur={onBlur}
 							onKeyDown={onPanelKeyDown}
@@ -338,38 +338,43 @@ export function NavFlyout({
 							ref={panel}
 							role="group"
 						>
-							<IntentLink
-								aria-current={pathname === href ? "page" : undefined}
-								className={cn(ITEM, "font-bold")}
-								href={href}
-								onClick={go}
-							>
-								{title}
-							</IntentLink>
-							<ul className="mt-0.5 border-border border-t pt-0.5">
-								{items.map((child) => {
-									const here = isActivePath(pathname, child.href);
-									return (
-										<li key={child.href}>
-											<IntentLink
-												aria-current={
-													pathname === child.href ? "page" : undefined
-												}
-												className={cn(
-													ITEM,
-													here
-														? "font-semibold text-foreground"
-														: "text-muted-foreground"
-												)}
-												href={child.href}
-												onClick={go}
-											>
-												{child.title}
-											</IntentLink>
-										</li>
-									);
-								})}
-							</ul>
+							{/* The list scrolls inside the panel: `.rail-flyout` runs its
+							    open animation on the panel, which would drop the shared
+							    scroll fade (#1120) if the panel scrolled itself. */}
+							<div className="flex min-h-0 flex-col overflow-y-auto overscroll-contain p-1">
+								<IntentLink
+									aria-current={pathname === href ? "page" : undefined}
+									className={cn(ITEM, "font-bold")}
+									href={href}
+									onClick={go}
+								>
+									{title}
+								</IntentLink>
+								<ul className="mt-0.5 border-border border-t pt-0.5">
+									{items.map((child) => {
+										const here = isActivePath(pathname, child.href);
+										return (
+											<li key={child.href}>
+												<IntentLink
+													aria-current={
+														pathname === child.href ? "page" : undefined
+													}
+													className={cn(
+														ITEM,
+														here
+															? "font-semibold text-foreground"
+															: "text-muted-foreground"
+													)}
+													href={child.href}
+													onClick={go}
+												>
+													{child.title}
+												</IntentLink>
+											</li>
+										);
+									})}
+								</ul>
+							</div>
 						</div>,
 						document.body
 					)

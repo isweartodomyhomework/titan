@@ -325,34 +325,39 @@ export function HubFilters({
 				</div>
 			</div>
 
-			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset will not shrink below its content, the chip row has to scroll */}
-			<div
-				aria-label="Type"
-				className="sticky top-0 z-10 -mx-4 -my-2 flex gap-1.5 overflow-x-auto bg-background px-4 py-2 md:static md:m-0 md:flex-wrap md:overflow-visible md:bg-transparent md:p-0"
-				role="group"
-			>
-				<Chip
-					count={allKinds}
-					onPress={() => onChange({ ...view, kind: [] })}
-					pressed={view.kind.length === 0}
+			{/* The pinned bar holds the background and the chip row scrolls
+			    inside it, so the row's scroll fade (#1120) never shows the
+			    page sliding under the bar. */}
+			<div className="sticky top-0 z-10 -mx-4 -my-2 bg-background md:static md:m-0 md:bg-transparent">
+				{/* biome-ignore lint/a11y/useSemanticElements: a fieldset will not shrink below its content, the chip row has to scroll */}
+				<div
+					aria-label="Type"
+					className="flex gap-1.5 overflow-x-auto px-4 py-2 md:flex-wrap md:overflow-visible md:p-0"
+					role="group"
 				>
-					All
-				</Chip>
-				{kinds.map((f) => (
 					<Chip
-						count={f.count}
-						key={f.value}
-						onPress={() => onChange(toggled(view, "kind", f.value))}
-						pressed={(view.kind as readonly string[]).includes(f.value)}
+						count={allKinds}
+						onPress={() => onChange({ ...view, kind: [] })}
+						pressed={view.kind.length === 0}
 					>
-						<span
-							aria-hidden="true"
-							className="size-2.5 rounded-[3px] bg-(--kind)"
-							style={kindVars(f.value as ContractKind)}
-						/>
-						{facetLabel("kind", f.value)}
+						All
 					</Chip>
-				))}
+					{kinds.map((f) => (
+						<Chip
+							count={f.count}
+							key={f.value}
+							onPress={() => onChange(toggled(view, "kind", f.value))}
+							pressed={(view.kind as readonly string[]).includes(f.value)}
+						>
+							<span
+								aria-hidden="true"
+								className="size-2.5 rounded-[3px] bg-(--kind)"
+								style={kindVars(f.value as ContractKind)}
+							/>
+							{facetLabel("kind", f.value)}
+						</Chip>
+					))}
+				</div>
 			</div>
 
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
