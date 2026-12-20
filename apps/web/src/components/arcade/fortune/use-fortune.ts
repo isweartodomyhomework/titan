@@ -9,6 +9,7 @@
 //
 // In a development build, `?fixture=1` answers everything from a local
 // fixture instead of the server (see ./fortune-api).
+import type { ArcadePlayReward } from "@hype/contracts/arcade-play";
 import type {
 	FortuneAttackResult,
 	FortuneBuildResult,
