@@ -21,6 +21,7 @@ import { beginDrain, resetDrain } from "../../../lib/drain";
 import { setMotdSignIn } from "../core/motd-flag";
 import { createSimServer } from "../testing/sim";
 import { clearCreator, setCreator } from "./creator";
+import { upcomingEvents } from "./reads";
 import {
 	A,
 	addressOf,
@@ -196,6 +197,65 @@ describe("read endpoints", () => {
 			"/stats/online"
 		);
 		expect(online.body).toEqual({ players: 3, servers: 1 });
+	});
+
+	test("upcoming events include recurring series, one occurrence each", async () => {
+		// A fixed clock far from the real one keeps the per-minute cache apart.
+		const now = new Date("2031-03-10T12:00:00Z");
+		const at = (h: number) => new Date(now.getTime() + h * 3_600_000);
+		const week = 7 * 24;
+		const [weekly] = await EventModel.create([
+			{
+				endAt: at(-2 * week + 1),
+				repeatEnd: at(8 * week),
+				repeatInterval: "week",
+				startAt: at(-2 * week - 1),
+				title: "Weekly",
+			},
+		]);
+		await EventModel.create(
+			[-week, 0, week, 2 * week].map((h) => ({
+				endAt: at(h + 1),
+				parentId: weekly?._id,
+				repeatEnd: at(8 * week),
+				repeatInterval: "week",
+				startAt: at(h - 1),
+				title: "Weekly",
+			}))
+		);
+		const [daily] = await EventModel.create([
+			{
+				endAt: at(4),
+				repeatEnd: at(10 * 24),
+				repeatInterval: "day",
+				startAt: at(3),
+				title: "Daily",
+			},
+		]);
+		await EventModel.create(
+			[1, 2, 3].map((d) => ({
+				endAt: at(d * 24 + 4),
+				parentId: daily?._id,
+				repeatEnd: at(10 * 24),
+				repeatInterval: "day",
+				startAt: at(d * 24 + 3),
+				title: "Daily",
+			}))
+		);
+		await EventModel.create({
+			endAt: at(6),
+			startAt: at(5),
+			title: "One-off",
+		});
+
+		const items = await upcomingEvents(now);
+		expect(items.map((e) => [e.title, e.live])).toEqual([
+			["Weekly", true],
+			["Daily", false],
+			["One-off", false],
+		]);
+		expect(items[0]?.startAt).toBe(Math.floor(at(-1).getTime() / 1000));
+		expect(items[1]?.id).toBe(String(daily?._id));
 	});
 });
 

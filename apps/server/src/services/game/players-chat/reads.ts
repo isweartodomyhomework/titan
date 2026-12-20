@@ -34,8 +34,10 @@ export interface UpcomingEvent {
 const unix = (d: Date) => Math.floor(d.getTime() / 1000);
 
 /**
- * One-off website events that have not ended (legacy `event WHERE end > now
- * AND repeat_interval = '0' AND tags NOT LIKE '%Seasonal%'`, rows 207/209).
+ * Website events that have not ended (legacy `event WHERE end > now AND
+ * tags NOT LIKE '%Seasonal%'`, rows 207/209). Recurring series are stored as a
+ * root plus one child per occurrence; each series shows only its current or
+ * next occurrence, so a daily series can't fill the list.
  */
 export function upcomingEvents(now = new Date()): Promise<UpcomingEvent[]> {
 	return cached(
@@ -48,17 +50,31 @@ export function upcomingEvents(now = new Date()): Promise<UpcomingEvent[]> {
 					{ endAt: { $gte: new Date(now.getTime() - 86_400_000) } },
 					{ endAt: null },
 				],
-				repeatInterval: "none",
 				tags: { $ne: "Seasonal" },
 			})
 				.sort({ startAt: 1 })
-				.limit(100)
-				.select("title startAt endAt")
+				.limit(300)
+				.select("title startAt endAt parentId")
 				.lean<
-					{ _id: unknown; endAt?: Date | null; startAt: Date; title: string }[]
+					{
+						_id: unknown;
+						endAt?: Date | null;
+						parentId?: unknown;
+						startAt: Date;
+						title: string;
+					}[]
 				>();
+			const seenSeries = new Set<string>();
 			return rows
 				.filter((e) => effectiveEnd(e).getTime() > now.getTime())
+				.filter((e) => {
+					const series = String(e.parentId ?? e._id);
+					if (seenSeries.has(series)) {
+						return false;
+					}
+					seenSeries.add(series);
+					return true;
+				})
 				.slice(0, 25)
 				.map((e) => ({
 					endAt: unix(effectiveEnd(e)),
