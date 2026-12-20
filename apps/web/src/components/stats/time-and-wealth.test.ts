@@ -9,7 +9,7 @@ import {
 } from "@/components/leaderboards/podium/board-podiums";
 
 import { formatHours } from "./format";
-import { playtimeHref, playtimePeriodOf } from "./period-switch";
+import { playtimeHref, playtimePeriodOf } from "./period";
 
 const player = (i: number) => ({
 	avatar: `https://avatars.steamstatic.com/${i}_full.jpg`,

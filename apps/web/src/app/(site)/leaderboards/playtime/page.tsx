@@ -3,10 +3,8 @@ import type { Metadata } from "next";
 import { PlaytimePodium } from "@/components/leaderboards/podium/board-podiums";
 import { PageHeader } from "@/components/site/page-header";
 import { PlaytimeAroundYou } from "@/components/stats/around-you";
-import {
-	PeriodSwitch,
-	playtimePeriodOf,
-} from "@/components/stats/period-switch";
+import { playtimePeriodOf } from "@/components/stats/period";
+import { PeriodSwitch } from "@/components/stats/period-switch";
 import { PlaytimeTable } from "@/components/stats/time-and-wealth-tables";
 import { apiGetPublic } from "@/lib/api";
 import { orNotFound } from "@/lib/page-read";
