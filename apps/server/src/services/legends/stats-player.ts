@@ -199,6 +199,7 @@ async function playerLegendOf(
 	return {
 		...refOf(boss),
 		assists: int(row.assists),
+		beatenAt: boss.beatenAt ? boss.beatenAt.toISOString() : null,
 		bestMinute: best
 			? { at: best.at.toISOString(), damage: int(best.damage) }
 			: null,

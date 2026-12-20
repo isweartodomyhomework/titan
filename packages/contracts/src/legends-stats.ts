@@ -323,6 +323,8 @@ export const legendPlayerLegendSchema = legendRefSchema
 	.extend(legendTallySchema.shape)
 	.extend(rankSchema.shape)
 	.extend({
+		/** When the legend fell (null while it stands). */
+		beatenAt: z.string().nullable(),
 		/** Their best UTC minute on it. */
 		bestMinute: z
 			.object({ at: z.string(), damage: z.number().int() })

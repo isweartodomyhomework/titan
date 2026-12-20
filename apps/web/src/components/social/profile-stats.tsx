@@ -14,9 +14,9 @@ import type { ProfileView } from "@/components/social/types";
 import { boardHref } from "@/components/stats/board-scope";
 import { formatNumberFull } from "@/lib/format";
 
-const TILE = "rounded-md bg-tint px-3 py-2";
+export const TILE = "rounded-md bg-tint px-3 py-2";
 
-function Stat({ label, value }: { label: string; value: ReactNode }) {
+export function Stat({ label, value }: { label: string; value: ReactNode }) {
 	return (
 		<div className={TILE}>
 			<p className="text-muted-foreground text-xs">{label}</p>
@@ -67,7 +67,13 @@ function RankStat({
 	);
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({
+	children,
+	title,
+}: {
+	title: string;
+	children: ReactNode;
+}) {
 	return (
 		<Card size="sm">
 			<CardHeader>
@@ -115,7 +121,14 @@ function RecordSection({ rows, title }: { rows: RecordRow[]; title: string }) {
 }
 
 /** profiles.php Statistics tab. */
-export function ProfileStats({ profile }: { profile: ProfileView }) {
+export function ProfileStats({
+	legends,
+	profile,
+}: {
+	/** The Legends section (profile-legends.tsx), after the past events. */
+	legends?: ReactNode;
+	profile: ProfileView;
+}) {
 	const { stats, activity, casino, ranking } = profile;
 	return (
 		<div className="space-y-3">
@@ -237,6 +250,7 @@ export function ProfileStats({ profile }: { profile: ProfileView }) {
 				]}
 				title="Events"
 			/>
+			{legends}
 			<RecordSection
 				rows={[
 					{

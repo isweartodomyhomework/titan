@@ -1,5 +1,6 @@
 import type { BirthdayGiftList } from "@hype/contracts/birthday-gifts";
 import type { FollowCounts } from "@hype/contracts/follows";
+import type { LegendPlayerStats } from "@hype/contracts/legends-stats";
 import type { MemberCardResponse } from "@hype/contracts/member-card";
 import type { WornLooks } from "@hype/contracts/worn-look";
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
@@ -15,6 +16,7 @@ import { PageContainer } from "@/components/site/page-header";
 import { ActivityGraph } from "@/components/social/activity-graph/activity-graph";
 import { buildGraph } from "@/components/social/activity-graph/graph-model";
 import { ProfileHeader } from "@/components/social/profile-header";
+import { ProfileLegends } from "@/components/social/profile-legends";
 import { ProfileSidebar } from "@/components/social/profile-sidebar";
 import { ProfileStats } from "@/components/social/profile-stats";
 import { parseProfileTab } from "@/components/social/profile-tab";
@@ -93,44 +95,58 @@ export default async function UserProfilePage({
 	const tab = parseProfileTab(query.tab);
 	// The activity tab's first page renders with the profile, so the sidebar
 	// below it (phones) does not jump when the feed arrives.
-	const [data, follows, feed, activity, switches, received, worn, card] =
-		await Promise.all([
-			load(steamId),
-			STEAMID64_RE.test(steamId)
-				? apiGet<FollowCounts>(`/api/social/follows/${steamId}/counts`).catch(
-						() => null
-					)
-				: null,
-			tab === "activity" && STEAMID64_RE.test(steamId)
-				? apiGet<FeedPage>("/api/social/feed", {
-						author: steamId,
-						limit: FEED_FIRST_PAGE,
-						scope: "all",
-					}).catch(() => undefined)
-				: undefined,
-			// The year of play under the header. A private profile answers 403
-			// here, and the page shows its own notice instead.
-			STEAMID64_RE.test(steamId)
-				? apiGet<ProfileActivity>(
-						`/api/social/profiles/${steamId}/activity`
-					).catch(() => null)
-				: null,
-			getFeatureSwitches(),
-			// The owner's presents from friends (birthday banner), first page.
-			ownPresents(steamId),
-			// What they last wore on our servers; no look, no card.
-			STEAMID64_RE.test(steamId)
-				? apiGet<WornLooks>(`/api/worn-look/players/${steamId}`).catch(
-						() => null
-					)
-				: null,
-			// The Titan 3 player card behind the hero's "#042" chip.
-			STEAMID64_RE.test(steamId)
-				? apiGetPublicOrNull<MemberCardResponse>(
-						`/api/social/profiles/${steamId}/card`
-					).catch(() => null)
-				: null,
-		]);
+	const [
+		data,
+		follows,
+		feed,
+		activity,
+		switches,
+		received,
+		worn,
+		card,
+		legends,
+	] = await Promise.all([
+		load(steamId),
+		STEAMID64_RE.test(steamId)
+			? apiGet<FollowCounts>(`/api/social/follows/${steamId}/counts`).catch(
+					() => null
+				)
+			: null,
+		tab === "activity" && STEAMID64_RE.test(steamId)
+			? apiGet<FeedPage>("/api/social/feed", {
+					author: steamId,
+					limit: FEED_FIRST_PAGE,
+					scope: "all",
+				}).catch(() => undefined)
+			: undefined,
+		// The year of play under the header. A private profile answers 403
+		// here, and the page shows its own notice instead.
+		STEAMID64_RE.test(steamId)
+			? apiGet<ProfileActivity>(
+					`/api/social/profiles/${steamId}/activity`
+				).catch(() => null)
+			: null,
+		getFeatureSwitches(),
+		// The owner's presents from friends (birthday banner), first page.
+		ownPresents(steamId),
+		// What they last wore on our servers; no look, no card.
+		STEAMID64_RE.test(steamId)
+			? apiGet<WornLooks>(`/api/worn-look/players/${steamId}`).catch(() => null)
+			: null,
+		// The Titan 3 player card behind the hero's "#042" chip.
+		STEAMID64_RE.test(steamId)
+			? apiGetPublicOrNull<MemberCardResponse>(
+					`/api/social/profiles/${steamId}/card`
+				).catch(() => null)
+			: null,
+		// The Legends section of the Statistics tab (#870); null when the
+		// hunt is off or the profile is private to the viewer.
+		STEAMID64_RE.test(steamId)
+			? apiGet<LegendPlayerStats>(`/api/legends/stats/players/${steamId}`, {
+					unit: "hour",
+				}).catch(() => null)
+			: null,
+	]);
 	if (!data) {
 		notFound();
 	}
@@ -215,7 +231,12 @@ export default async function UserProfilePage({
 						achievements={<AchievementsBoardLazy profile={data} />}
 						initialFeed={feed}
 						initialTab={tab}
-						statistics={<ProfileStats profile={data} />}
+						statistics={
+							<ProfileStats
+								legends={<ProfileLegends data={legends} />}
+								profile={data}
+							/>
+						}
 						steamId={steamId}
 					/>
 				</div>
