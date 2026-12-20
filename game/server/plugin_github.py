@@ -165,9 +165,13 @@ def load(source, sources, plugins_dir, timeout):
                 if repo == "titan":  # a new server plugin that is not in REPOS here yet: it waits for setup.sh
                     continue
                 raise ValueError(f"manifest: {name} is not a plugin of {repo}")
-            # Never adds a plugin: what is not in plugins/ (or sits in plugins/disabled) is not on this server.
-            if name[:-4] not in taken and os.path.isfile(os.path.join(plugins_dir, name)):
-                files.append({"name": name, "size": size, "sha256": digest, "url": f"{base}/{tag}/{name}"})
+            # Never adds a plugin: what is in neither plugins/ nor plugins/disabled/ is not on this server. The copy in
+            # plugins/disabled/ is kept current too: map configs load it by hand (tf2x10 on FF2 maps, #1144). It stays
+            # disabled; only its file is replaced.
+            if name[:-4] not in taken:
+                for rel in (name, f"disabled/{name}"):
+                    if os.path.isfile(os.path.join(plugins_dir, rel)):
+                        files.append({"name": rel, "size": size, "sha256": digest, "url": f"{base}/{tag}/{name}"})
         elif re.match(r"^addons/sourcemod/(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._/-]*$", path) and ".." not in path:
             rel = path[len("addons/sourcemod/"):]
             local = os.path.join(plugins_dir, "..", rel)

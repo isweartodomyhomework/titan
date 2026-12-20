@@ -144,9 +144,23 @@ class GithubTest(unittest.TestCase):
         self.write("disabled/titan-hop.smx", b"off")
         self.release("titan", "plugins-v3.1.0.2", {"titan-api.smx": b"new api", "titan-hop.smx": b"hop", "titan-new.smx": b"n"})
         code, out = self.run_pull("updates on\ntitan stable\n")
-        self.assertEqual((code, self.read("titan-api.smx"), self.read("disabled/titan-hop.smx")), (0, b"new api", b"off"), out)
+        # the copy in plugins/disabled/ (map configs load it by hand, #1144) is updated and stays disabled
+        self.assertEqual((code, self.read("titan-api.smx"), self.read("disabled/titan-hop.smx")), (0, b"new api", b"hop"), out)
+        self.assertIn("staged disabled/titan-hop.smx", out)
         self.assertEqual(sorted(os.listdir(self.plugins)), ["disabled", NAME, "titan-api.smx"])
-        self.assertIn("0 changed, 1 unchanged", self.run_pull("updates on\ntitan stable\n")[1])
+        self.assertEqual(os.listdir(os.path.join(self.plugins, "disabled")), ["titan-hop.smx"])
+        self.assertIn("0 changed, 2 unchanged", self.run_pull("updates on\ntitan stable\n")[1])
+
+    def test_disabled_copy_rolls_back_in_place(self):
+        os.makedirs(os.path.join(self.plugins, "disabled"))
+        self.write("disabled/tf2x10.smx", b"old x10")
+        self.release("titan", "plugins-v3.1.0.2", {"tf2x10.smx": b"new x10"})
+        self.assertEqual(self.run_pull("updates on\ntitan stable\n")[0], 0)
+        self.assertEqual(self.read("disabled/tf2x10.smx"), b"new x10")
+        self.assertFalse(os.path.exists(os.path.join(self.plugins, "tf2x10.smx")))
+        self.assertEqual(self.run_pull("updates on\ntitan stable\n", "--rollback")[0], 0)
+        self.assertEqual(self.read("disabled/tf2x10.smx"), b"old x10")
+        self.assertEqual(os.listdir(os.path.join(self.plugins, "disabled")), ["tf2x10.smx"])
 
     def test_off_is_the_default(self):
         self.release(REPO, "v1.0.2", {NAME: b"new"})

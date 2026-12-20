@@ -24,6 +24,8 @@ BASE = "https://plugins.titan.tf"
 UA = "titan-plugin-pull/1"
 TARGET_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 NAME_RE = re.compile(r"^[A-Za-z0-9._+-]{1,96}\.smx$")
+# Where a plugin may go: plugins/<name>.smx, or the copy in plugins/disabled/ that map configs load by hand (#1144)
+DEST_RE = re.compile(r"^(disabled/)?[A-Za-z0-9._+-]{1,96}\.smx$")
 EXTRA_RE = re.compile(r"^(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt$")  # next to plugins/ (github)
 WARNING = "Plugin update {version} is ready: it installs at the next map change."
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -97,10 +99,10 @@ def prune(backup_dir, keep):
 
 
 def dest_of(a, name):
-    """plugins/<name>.smx, or gamedata/... and translations/... next to plugins/."""
+    """plugins/<name>.smx, plugins/disabled/<name>.smx, or gamedata/... and translations/... next to plugins/."""
     if EXTRA_RE.match(name):
         return os.path.join(os.path.dirname(a.plugins_dir), name)
-    if not NAME_RE.match(name):
+    if not DEST_RE.match(name):
         raise ValueError(f"bad file name {name[:100]!r}")
     return os.path.join(a.plugins_dir, name)
 
@@ -202,7 +204,8 @@ def stage(a, sources, fetch, delay=0):
 
 def pull(a):
     sm = os.path.dirname(a.plugins_dir)
-    for d in (a.plugins_dir, os.path.join(sm, "gamedata"), os.path.join(sm, "translations")):  # left by a killed run
+    for d in (a.plugins_dir, os.path.join(a.plugins_dir, "disabled"), os.path.join(sm, "gamedata"),
+              os.path.join(sm, "translations")):  # left by a killed run
         for name in os.listdir(d) if os.path.isdir(d) else []:
             if name.startswith(".plugin-pull.") and name.endswith(".part"):
                 os.unlink(os.path.join(d, name))
@@ -237,7 +240,7 @@ def rollback(a):
         held[key] = [s for s in held.get(key, []) if s != sha][-19:] + [sha]
     write_json(held_path, held)  # first, or the timer would pull the same version again
     for name in info.get("staged", []):
-        if not (NAME_RE.match(name) or EXTRA_RE.match(name)):
+        if not (DEST_RE.match(name) or EXTRA_RE.match(name)):
             continue
         dest, old = dest_of(a, name), os.path.join(run, name)
         if os.path.isfile(old):
@@ -248,7 +251,7 @@ def rollback(a):
             log(f"  put back {name} (takes effect at the next map change)")
         elif EXTRA_RE.match(name):
             log(f"  {name} was new in that pull: left in place (no plugin of the old version reads it)")
-        elif os.path.isfile(dest):
+        elif os.path.isfile(dest) and NAME_RE.match(name):
             os.makedirs(os.path.join(a.plugins_dir, "disabled"), exist_ok=True)
             os.replace(dest, os.path.join(a.plugins_dir, "disabled", name))
             log(f"  {name} was new in that pull: moved to plugins/disabled")
