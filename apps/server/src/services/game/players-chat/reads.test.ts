@@ -208,7 +208,7 @@ describe("read endpoints", () => {
 			{
 				endAt: at(-2 * week + 1),
 				repeatEnd: at(8 * week),
-				repeatInterval: "week",
+				repeatInterval: "week" as const,
 				startAt: at(-2 * week - 1),
 				title: "Weekly",
 			},
@@ -218,7 +218,7 @@ describe("read endpoints", () => {
 				endAt: at(h + 1),
 				parentId: weekly?._id,
 				repeatEnd: at(8 * week),
-				repeatInterval: "week",
+				repeatInterval: "week" as const,
 				startAt: at(h - 1),
 				title: "Weekly",
 			}))
@@ -227,7 +227,7 @@ describe("read endpoints", () => {
 			{
 				endAt: at(4),
 				repeatEnd: at(10 * 24),
-				repeatInterval: "day",
+				repeatInterval: "day" as const,
 				startAt: at(3),
 				title: "Daily",
 			},
@@ -237,7 +237,7 @@ describe("read endpoints", () => {
 				endAt: at(d * 24 + 4),
 				parentId: daily?._id,
 				repeatEnd: at(10 * 24),
-				repeatInterval: "day",
+				repeatInterval: "day" as const,
 				startAt: at(d * 24 + 3),
 				title: "Daily",
 			}))
