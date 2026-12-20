@@ -39,7 +39,7 @@ const ALLOWED_SOURCES: Readonly<Record<LootKind, readonly LootSource[]>> = {
 	gems: ["death", "supplyDrop", "supplyChest", "vault", "drop"],
 	item: ["drop", "timer"],
 	xpBadge: ["death", "supplyDrop", "supplyChest", "faucet", "vault", "drop"],
-	xpVial: ["death", "drop"],
+	xpVial: ["death", "drop", "supplyDrop"],
 };
 
 /**

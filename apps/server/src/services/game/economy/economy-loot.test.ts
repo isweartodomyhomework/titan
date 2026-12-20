@@ -196,8 +196,12 @@ describe("economy.loot", () => {
 	test("hourly caps (LOOT_CAP) and source validation (INVALID_SOURCE)", async () => {
 		const sim = await simServer();
 		await joined(sim, A);
-		const rows = Array.from({ length: 7 }, () =>
-			loot(sim, A, { kind: "xpVial", source: "drop" })
+		// A supply drop vial (#352) is valid and shares the hourly vial cap.
+		const rows = Array.from({ length: 7 }, (_, i) =>
+			loot(sim, A, {
+				kind: "xpVial",
+				source: i === 0 ? "supplyDrop" : "drop",
+			})
 		);
 		const bad = loot(sim, A, { kind: "item", source: "death" });
 		const { results } = await sim.flush();

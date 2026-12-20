@@ -378,6 +378,16 @@ void SupplyDrop_OnDestroyed(int drop)
 	Floor_SpawnGold(pos, GetRandomInt(10, 30));
 	Floor_SpawnBadges(pos, GetRandomInt(5, 15), SOURCE_SUPPLYDROP);
 	Fragments_Spawn(pos, GetRandomInt(1, 3));
+	// Loot pool (#352): one XP vial, a second 1 time in 4, and an item drop box 1 time in 2.
+	Floor_SpawnXpVial(pos, SOURCE_SUPPLYDROP);
+	if (GetRandomInt(1, 4) == 1)
+	{
+		Floor_SpawnXpVial(pos, SOURCE_SUPPLYDROP);
+	}
+	if (GetRandomInt(1, 2) == 1)
+	{
+		ItemDrop_Spawn(pos);
+	}
 	Util_LootSound("ui/itemcrate_smash_ultrarare_short.wav", drop);
 	Titan_CreateParticleAt("asplode_hoodoo", pos, 7.0);
 	Runes_Scatter(pos);
