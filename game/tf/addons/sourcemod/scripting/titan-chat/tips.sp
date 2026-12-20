@@ -7,6 +7,8 @@
 //               invite code from `titan_discord_invite_code`)
 //   %ARCADE%    the next bounty or casino tip (tips_arcade.sp, #185)
 // Tips tagged {{MVM}}, {{MA}}, {{SF2}}, {{AOT}} or {{x10}} only show on that mode.
+// A tip tagged {{cmd:<name>}} only shows where that command exists (the plugin
+// behind it is loaded), e.g. {{cmd:sm_smug}} on the servers with the Smug dance.
 // The dead %LATENCY% (empty body), %LOTTERY% and %DONORS% entries are dropped.
 
 static const char g_sTips[][] =
@@ -44,6 +46,8 @@ static const char g_sTips[][] =
 	"Tip | \x07FFFFFFComplete \x074BDEFF/challenges\x07FFFFFF to earn more rewards.",
 	"Tip | \x07FFFFFFComplete \x074BDEFF/contracts\x07FFFFFF to earn rewards while you play.",
 	"Tip | \x07FFFFFFTune into \x074BDEFF/radio\x07FFFFFF and listen to the game classics.",
+	"{{cmd:sm_bhop_enabled}}Tip | \x07FFFFFFBunny hopping is your own choice: type \x074BDEFF/bhop\x07FFFFFF to turn it off or on for you, or set it in \x074BDEFF/settings\x07FFFFFF.",
+	"{{cmd:sm_smug}}Tip | \x07FFFFFFType \x074BDEFF/smug\x07FFFFFF to do the Smug Dance. You can walk around while it plays; attacking ends it.",
 	"%ARCADE%",
 	"{{MA}}Tip | \x07FFFFFFWarning: Due to their poor map optimizations, Episodes 13 and up are known to crash the server and/or players. Play on our Machine Attacks Remastered servers for a better experience.",
 	"%PROGRESS%",
@@ -164,7 +168,41 @@ static bool Tips_ModeMatches(const char[] tip)
 			return true;
 		}
 	}
+	int cmdTag = StrContains(tip, "{{cmd:");
+	if (cmdTag != -1)
+	{
+		tagged = true;
+		char command[64];
+		strcopy(command, sizeof(command), tip[cmdTag + 6]);
+		int end = StrContains(command, "}}");
+		if (end != -1)
+		{
+			command[end] = '\0';
+			if (CommandExists(command))
+			{
+				return true;
+			}
+		}
+	}
 	return !tagged;
+}
+
+/** Drops a {{cmd:<name>}} tag from a tip before it is printed. */
+static void Tips_StripCommandTag(char[] tip, int maxlength)
+{
+	int start = StrContains(tip, "{{cmd:");
+	if (start == -1)
+	{
+		return;
+	}
+	int end = StrContains(tip[start], "}}");
+	if (end == -1)
+	{
+		return;
+	}
+	char tag[96];
+	strcopy(tag, (end + 3 < sizeof(tag)) ? end + 3 : sizeof(tag), tip[start]);
+	ReplaceString(tip, maxlength, tag, "");
 }
 
 static void Tips_ShowNext()
@@ -187,6 +225,7 @@ static void Tips_ShowNext()
 		ReplaceString(tip, sizeof(tip), "{{SF2}}", "");
 		ReplaceString(tip, sizeof(tip), "{{AOT}}", "");
 		ReplaceString(tip, sizeof(tip), "{{x10}}", "");
+		Tips_StripCommandTag(tip, sizeof(tip));
 		for (int client = 1; client <= MaxClients; client++)
 		{
 			if (Chat_IsHuman(client) && g_Cache[client].tips)
