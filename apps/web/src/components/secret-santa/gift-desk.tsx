@@ -17,8 +17,9 @@ import { utcStamp } from "./format";
 import { GiftBuilder } from "./gift-builder";
 import { GiftItem } from "./gift-item";
 import { Note, Panel } from "./panel";
-import { ParcelArt } from "./parcel-art";
-import { IncomingShelf, PersonLine } from "./shelf";
+import { Parcel3D } from "./parcel-3d";
+import { PersonLine } from "./person-line";
+import { IncomingShelf } from "./shelf";
 import type { SantaActions } from "./use-santa";
 
 /** One line on where the viewer's gift is. */
@@ -55,11 +56,11 @@ function OutgoingParcel({
 }) {
 	return (
 		<div className="grid gap-5 sm:grid-cols-[11rem_1fr]">
-			<div className="sd-desk flex items-end justify-center rounded-2xl px-3 pt-4">
-				<ParcelArt
-					className="w-full max-w-44"
+			<div className="sd-desk flex items-end justify-center rounded-2xl px-3 pt-4 pb-2">
+				<Parcel3D
 					paper={outgoing.paper}
-					wrapping={justWrapped}
+					phase={justWrapped ? "landed" : "still"}
+					size={9}
 				/>
 			</div>
 			<div className="min-w-0 space-y-4">

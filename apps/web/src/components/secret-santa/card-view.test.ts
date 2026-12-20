@@ -114,6 +114,70 @@ describe("santaCardView", () => {
 		expect(label(ready)).toBe("Open your gift");
 	});
 
+	test("the track and the shake follow the viewer's gift", () => {
+		expect(santaCardView(stateAt("join", {}))?.steps).toEqual([]);
+		const waiting = santaCardView(
+			stateAt("join", {
+				entry: { matchedAt: null, state: "waiting" },
+				outgoing: outgoing(),
+			})
+		);
+		expect(waiting?.steps.map((step) => step.state)).toEqual([
+			"done",
+			"now",
+			"next",
+		]);
+		expect(waiting?.steps[2]?.label).toBe("Opens 25 Dec");
+		expect(waiting?.shake).toBe(false);
+		const ready = santaCardView(
+			stateAt("open", {
+				entry: { matchedAt: "2026-12-11T00:00:00.000Z", state: "matched" },
+				incoming: {
+					autoDelivered: false,
+					canOpen: true,
+					card: null,
+					id: "i",
+					items: null,
+					openedAt: null,
+					paper: "candy",
+					santa: null,
+					state: "wrapped",
+				},
+				outgoing: outgoing({ canChange: false, canUnwrap: false }),
+			})
+		);
+		expect(ready?.shake).toBe(true);
+		expect(ready?.steps[2]).toEqual({ label: "Open now", state: "now" });
+	});
+
+	test("both gifts opened: the card says so", () => {
+		const view = santaCardView(
+			stateAt("open", {
+				entry: { matchedAt: "2026-12-11T00:00:00.000Z", state: "matched" },
+				incoming: {
+					autoDelivered: false,
+					canOpen: false,
+					card: "",
+					id: "i",
+					items: [],
+					openedAt: "2026-12-25T01:00:00.000Z",
+					paper: "candy",
+					santa: { avatar: "", name: "Medic", profileHref: null },
+					state: "opened",
+				},
+				outgoing: outgoing({
+					canChange: false,
+					canUnwrap: false,
+					openedAt: "2026-12-25T02:00:00.000Z",
+					state: "opened",
+				}),
+				recipient: { avatar: "", name: "Scout", profileHref: null },
+			})
+		);
+		expect(view?.line).toBe("You opened your gift, and Scout opened yours.");
+		expect(view?.steps[2]).toEqual({ label: "Opened", state: "done" });
+	});
+
 	test("a gift that came back, and joining closed without a gift", () => {
 		const back = stateAt("waiting", {
 			entry: { matchedAt: null, state: "returned" },

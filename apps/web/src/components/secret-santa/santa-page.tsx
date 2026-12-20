@@ -7,7 +7,7 @@ import type {
 	SantaState,
 	SantaViewer,
 } from "@hype/contracts/secret-santa";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { PageContainer } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { SignInRequired } from "@/components/site/sign-in-required";
@@ -18,9 +18,10 @@ import { GiftDesk } from "./gift-desk";
 import { HowItWorks } from "./how-it-works";
 import { SANTA_PALETTE } from "./palette";
 import { Note, Panel } from "./panel";
-import { ParcelArt } from "./parcel-art";
+import { Parcel3D } from "./parcel-3d";
 import { SAMPLE_SANTA_STATE } from "./santa-sample";
 import { StaffPanel } from "./staff-panel";
+import { StaffOpeningPreview } from "./staff-preview";
 import {
 	type SantaActions,
 	useSantaActions,
@@ -67,12 +68,14 @@ function Desk({
 	viewer: SantaViewer | null;
 	now: number;
 }) {
-	const paper = viewer?.outgoing?.paper ?? viewer?.incoming?.paper ?? "kraft";
+	const paper = viewer?.incoming?.paper ?? viewer?.outgoing?.paper ?? "candy";
 	const sealed =
-		viewer?.outgoing?.state === "wrapped" || Boolean(viewer?.incoming);
+		viewer?.incoming?.state === "wrapped" ||
+		viewer?.outgoing?.state === "wrapped" ||
+		!viewer?.outgoing;
 	return (
 		<header className="overflow-hidden rounded-3xl">
-			<div className="sd-desk grid items-end gap-6 px-5 pt-7 sm:px-8 sm:pt-9 md:grid-cols-[minmax(0,1fr)_15rem]">
+			<div className="sd-desk grid items-end gap-6 px-5 pt-7 pb-3 sm:px-8 sm:pt-9 md:grid-cols-[minmax(0,1fr)_15rem]">
 				<div className="min-w-0 pb-2 md:pb-20">
 					<p className="sd-desk-soft font-semibold text-sm">
 						titan.tf, December {event.year}
@@ -85,9 +88,10 @@ function Desk({
 						<DeskCountdown event={event} now={now} />
 					</div>
 				</div>
-				<ParcelArt
-					className="mx-auto w-44 md:w-full"
+				<Parcel3D
+					className="mx-auto [--p3-size:10rem] md:[--p3-size:14rem]"
 					paper={paper}
+					phase={viewer?.incoming?.canOpen ? "waiting" : "still"}
 					sealed={sealed}
 				/>
 			</div>
@@ -198,6 +202,11 @@ export function SantaPage({ initial }: { initial: SantaState | null }) {
 							now={isSample ? Date.parse(serverNow) : now}
 							viewer={viewer}
 						/>
+						{event && viewer?.staff && !isSample ? (
+							<Suspense fallback={null}>
+								<StaffOpeningPreview event={event} viewer={viewer} />
+							</Suspense>
+						) : null}
 						{viewer?.staff ? <StaffPanel event={event} /> : null}
 					</div>
 				)}

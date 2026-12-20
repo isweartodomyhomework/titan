@@ -20,7 +20,8 @@ import { toast } from "@/lib/toast";
 
 import { utcStamp } from "./format";
 import { GiftPicker } from "./gift-picker";
-import { PaperSwatch, ParcelArt } from "./parcel-art";
+import { Parcel3D } from "./parcel-3d";
+import { PaperSwatch } from "./parcel-art";
 import type { SantaActions } from "./use-santa";
 
 function PaperPicker({
@@ -150,12 +151,8 @@ export function GiftBuilder({
 						/>
 					</div>
 				</div>
-				<div className="sd-desk flex items-end justify-center rounded-2xl px-3 pt-4">
-					<ParcelArt
-						className="w-full max-w-40"
-						paper={paper}
-						sealed={picked.length > 0}
-					/>
+				<div className="sd-desk flex items-end justify-center rounded-2xl px-3 pt-4 pb-2">
+					<Parcel3D paper={paper} sealed={picked.length > 0} size={9} />
 				</div>
 			</div>
 			<div className="flex flex-wrap items-center gap-3">

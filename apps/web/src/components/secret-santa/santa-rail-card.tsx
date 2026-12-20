@@ -4,15 +4,64 @@ import "./secret-santa.css";
 
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowRightIcon, ClockIcon } from "lucide-react";
+import { ArrowRightIcon, CheckIcon, ClockIcon } from "lucide-react";
 import Link from "next/link";
 import { useId } from "react";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 
-import { SANTA_HREF, santaCardView, santaCardWhen } from "./card-view";
+import {
+	SANTA_HREF,
+	type SantaStep,
+	santaCardView,
+	santaCardWhen,
+} from "./card-view";
 import { SANTA_PALETTE } from "./palette";
-import { ParcelArt } from "./parcel-art";
+import { Parcel3D } from "./parcel-3d";
 import { useSantaState, useServerNow } from "./use-santa";
+
+const STEP_DOT: Record<SantaStep["state"], string> = {
+	done: "bg-[var(--sd-pine)] text-white",
+	next: "border border-current/30 text-muted-foreground",
+	now: "bg-[var(--sd-wax)] text-white ring-2 ring-[var(--sd-wax)]/30",
+};
+
+/** The viewer's way through the event: gift in, matched, opening day. */
+function StepTrack({ steps }: { steps: SantaStep[] }) {
+	return (
+		<ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+			{steps.map((step, index) => (
+				<li
+					aria-current={step.state === "now" ? "step" : undefined}
+					className={cn(
+						"inline-flex items-center gap-1.5",
+						step.state === "next" ? "text-muted-foreground" : "font-semibold"
+					)}
+					key={step.label}
+				>
+					<span
+						aria-hidden="true"
+						className={cn(
+							"grid size-4 place-items-center rounded-full font-bold text-[10px]",
+							STEP_DOT[step.state]
+						)}
+					>
+						{step.state === "done" ? (
+							<CheckIcon className="size-3" strokeWidth={3} />
+						) : (
+							index + 1
+						)}
+					</span>
+					<span>
+						{step.label}
+						<span className="sr-only">
+							{step.state === "done" ? ", done" : ""}
+						</span>
+					</span>
+				</li>
+			))}
+		</ol>
+	);
+}
 
 /**
  * Home page card: this year's Secret Santa while it runs, with the viewer's
@@ -72,13 +121,18 @@ export function SantaRailCard({
 						{santaCardWhen(state, now)}
 					</p>
 				</div>
-				<ParcelArt
-					className={cn("shrink-0", compact ? "w-16" : "w-24")}
+				<Parcel3D
+					className={cn(
+						"shrink-0 self-center",
+						compact ? "[--p3-size:4.5rem]" : "[--p3-size:6.5rem]"
+					)}
 					paper={paper}
+					phase={view.shake ? "waiting" : "still"}
 					sealed={view.sealed}
 				/>
 			</div>
 			<div className={cn("space-y-3", compact ? "p-3" : "p-4")}>
+				{view.steps.length > 0 ? <StepTrack steps={view.steps} /> : null}
 				<p className="text-sm">{view.line}</p>
 				{view.action === "signin" ? (
 					<SteamSignInButton

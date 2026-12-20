@@ -1,0 +1,408 @@
+/*
+ * The 3D Secret Santa parcel (parcel-3d.tsx). Everything is sized in em of
+ * the parcel's width (`--p3-size`), so one rule set draws the small card
+ * parcel and the big opening one. Colours are the page tokens of
+ * secret-santa.css: the parcel looks the same in light and dark.
+ */
+.p3 {
+	position: relative;
+	display: inline-block;
+	flex-shrink: 0;
+	width: 1em;
+	height: 1em;
+	font-size: var(--p3-size, 10rem);
+	line-height: 0;
+}
+
+.p3-wob {
+	position: absolute;
+	inset: 0;
+	transform-origin: 50% 85%;
+	perspective: 3em;
+	perspective-origin: 50% 25%;
+}
+
+.p3-rig {
+	position: absolute;
+	top: 56%;
+	left: 50%;
+	width: 0;
+	height: 0;
+	transform: rotateX(-22deg) rotateY(-38deg);
+	transform-style: preserve-3d;
+}
+
+.p3-cub {
+	position: absolute;
+	top: 0;
+	left: 0;
+	transform-style: preserve-3d;
+}
+
+.p3-box {
+	--w: 0.6em;
+	--d: 0.6em;
+	--h: 0.4em;
+	transform: translateY(0.16em);
+}
+
+.p3-lid {
+	--w: 0.66em;
+	--d: 0.66em;
+	--h: 0.12em;
+	transform: translateY(-0.085em);
+	transition:
+		transform 0.65s cubic-bezier(0.2, 0.8, 0.3, 1),
+		opacity 0.3s 0.4s ease-out;
+}
+
+/* A face: centred on the box, turned out to its side. */
+.p3-f {
+	position: absolute;
+	top: 0;
+	left: 0;
+	overflow: hidden;
+	background-color: var(--sd-paper);
+	backface-visibility: hidden;
+}
+
+.p3-f::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background: var(--p3-shade, transparent);
+}
+
+.p3-front,
+.p3-back {
+	width: var(--w);
+	height: var(--h);
+}
+
+.p3-left,
+.p3-right {
+	width: var(--d);
+	height: var(--h);
+}
+
+.p3-top {
+	width: var(--w);
+	height: var(--d);
+}
+
+.p3-front {
+	transform: translate(-50%, -50%) translateZ(calc(var(--d) / 2));
+}
+
+.p3-back {
+	--p3-shade: rgb(0 0 0 / 0.3);
+	transform: translate(-50%, -50%) rotateY(180deg)
+		translateZ(calc(var(--d) / 2));
+}
+
+.p3-right {
+	--p3-shade: rgb(0 0 0 / 0.24);
+	transform: translate(-50%, -50%) rotateY(90deg) translateZ(calc(var(--w) / 2));
+}
+
+.p3-left {
+	--p3-shade: rgb(0 0 0 / 0.3);
+	transform: translate(-50%, -50%) rotateY(-90deg)
+		translateZ(calc(var(--w) / 2));
+}
+
+.p3-top {
+	--p3-shade: rgb(255 255 255 / 0.1);
+	transform: translate(-50%, -50%) rotateX(90deg) translateZ(calc(var(--h) / 2));
+}
+
+/* The papers (the same five as the flat swatches). */
+.p3[data-paper="kraft"] .p3-f {
+	background-image: repeating-linear-gradient(
+		115deg,
+		transparent 0 0.05em,
+		var(--sd-paper-shade) 0.05em 0.056em
+	);
+}
+
+.p3[data-paper="candy"] .p3-f {
+	background-color: var(--sd-cream);
+	background-image: repeating-linear-gradient(
+		35deg,
+		var(--sd-wax) 0 0.04em,
+		var(--sd-cream) 0.04em 0.065em,
+		var(--sd-pine) 0.065em 0.074em,
+		var(--sd-cream) 0.074em 0.1em
+	);
+}
+
+.p3[data-paper="pine"] .p3-f {
+	background-color: var(--sd-pine);
+	background-image:
+		radial-gradient(circle, var(--sd-cream) 0 0.008em, transparent 0.012em),
+		radial-gradient(circle, var(--sd-wax) 0 0.012em, transparent 0.016em);
+	background-position:
+		0 0,
+		0.045em 0.045em;
+	background-size: 0.09em 0.09em;
+}
+
+.p3[data-paper="frost"] .p3-f {
+	background-color: var(--sd-frost);
+	background-image:
+		radial-gradient(circle, var(--sd-cream) 0 0.011em, transparent 0.015em),
+		radial-gradient(circle, var(--sd-cream) 0 0.006em, transparent 0.01em);
+	background-position:
+		0 0,
+		0.04em 0.05em;
+	background-size: 0.08em 0.08em;
+}
+
+.p3[data-paper="tartan"] .p3-f {
+	background-color: var(--sd-wax);
+	background-image:
+		linear-gradient(
+			90deg,
+			transparent 0 35%,
+			var(--sd-wax-shade) 35% 65%,
+			transparent 65%
+		),
+		linear-gradient(
+			0deg,
+			transparent 0 35%,
+			var(--sd-wax-shade) 35% 65%,
+			transparent 65%
+		),
+		linear-gradient(
+			90deg,
+			transparent 0 12%,
+			var(--sd-pine) 12% 17%,
+			transparent 17%
+		);
+	background-size: 0.13em 0.13em;
+}
+
+/* Inside the box: dark, lit gold from below once the lid is off. */
+.p3 .p3-f.p3-inside {
+	background: radial-gradient(
+		closest-side,
+		var(--sd-ribbon-pale) 0,
+		var(--sd-ribbon) 35%,
+		var(--sd-night-deep) 100%
+	);
+	box-shadow: inset 0 0 0.04em 0.02em rgb(0 0 0 / 0.6);
+}
+
+/* The ribbon: a band down every side, a cross on the lid. */
+.p3-rb {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 50%;
+	width: 0.07em;
+	margin-left: -0.035em;
+	background: linear-gradient(
+		90deg,
+		var(--sd-ribbon-shade),
+		var(--sd-ribbon) 35% 65%,
+		var(--sd-ribbon-shade)
+	);
+	transform-origin: 50% 0;
+	transition:
+		transform 0.45s cubic-bezier(0.6, 0, 0.8, 0.4),
+		opacity 0.3s 0.2s;
+}
+
+.p3-rb.p3-rb-x {
+	top: 50%;
+	right: 0;
+	bottom: auto;
+	left: 0;
+	width: auto;
+	height: 0.07em;
+	margin: -0.035em 0 0;
+	background: linear-gradient(
+		0deg,
+		var(--sd-ribbon-shade),
+		var(--sd-ribbon) 35% 65%,
+		var(--sd-ribbon-shade)
+	);
+	transform-origin: 100% 50%;
+}
+
+.p3-bow {
+	position: absolute;
+	top: 0;
+	left: 0;
+	transform: translate(-50%, -100%) translateY(-0.06em);
+	transform-style: preserve-3d;
+	transition:
+		transform 0.5s cubic-bezier(0.5, 0, 0.7, 0.4),
+		opacity 0.35s 0.15s ease-in;
+}
+
+.p3-bow-plane {
+	display: block;
+	width: 0.34em;
+	height: 0.2em;
+}
+
+.p3-bow-plane svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.p3-bow-side {
+	position: absolute;
+	top: 0;
+	left: 0;
+	transform: rotateY(90deg);
+}
+
+.p3-shadow {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 0.95em;
+	height: 0.95em;
+	background: radial-gradient(closest-side, rgb(0 0 0 / 0.45), transparent);
+	transform: translate(-50%, -50%) translateY(0.36em) rotateX(90deg);
+}
+
+/* Untied: the bands slide off, the bow lifts away. */
+.p3[data-ribbon="off"] .p3-rb {
+	opacity: 0;
+	transform: scaleY(0);
+}
+
+.p3[data-ribbon="off"] .p3-rb-x {
+	transform: scaleX(0);
+}
+
+.p3[data-ribbon="off"] .p3-bow {
+	opacity: 0;
+	transform: translate(-50%, -100%) translateY(-0.55em) rotateZ(28deg)
+		scale(0.6);
+}
+
+/* Open: the lid pops up and away, light comes out of the box. */
+.p3[data-lid="off"] .p3-lid {
+	opacity: 0;
+	transform: translateY(-0.7em) translateX(0.4em) rotateZ(30deg) rotateX(-30deg);
+}
+
+.p3-glow {
+	position: absolute;
+	top: 38%;
+	left: 50%;
+	width: 1.2em;
+	height: 1em;
+	background: radial-gradient(
+		closest-side,
+		var(--sd-ribbon-pale),
+		color-mix(in oklab, var(--sd-ribbon) 45%, transparent) 45%,
+		transparent
+	);
+	opacity: 0;
+	transform: translate(-50%, -60%) scale(0.4);
+	transition:
+		opacity 0.5s 0.15s ease-out,
+		transform 0.7s 0.15s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.p3[data-lid="off"] .p3-glow {
+	opacity: 0.9;
+	transform: translate(-50%, -60%) scale(1);
+}
+
+.p3[data-phase="waiting"] .p3-wob {
+	animation: p3-nudge 3.2s ease-in-out infinite;
+}
+
+.p3[data-phase="shake"] .p3-wob {
+	animation: p3-shake 0.42s ease-in-out infinite;
+}
+
+.p3[data-phase="landed"] .p3-wob,
+.p3[data-phase="untie"] .p3-wob {
+	animation: p3-hop 0.5s ease-out both;
+}
+
+.p3[data-phase="open"] .p3-wob {
+	animation: p3-pop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes p3-nudge {
+	0%,
+	76%,
+	100% {
+		transform: none;
+	}
+	80% {
+		transform: rotate(-5deg);
+	}
+	85% {
+		transform: rotate(5deg);
+	}
+	90% {
+		transform: rotate(-3deg);
+	}
+	95% {
+		transform: rotate(2deg);
+	}
+}
+
+@keyframes p3-shake {
+	0%,
+	100% {
+		transform: translateX(0) rotate(0);
+	}
+	25% {
+		transform: translateX(-0.025em) rotate(-6deg);
+	}
+	50% {
+		transform: translateX(0.02em) translateY(-0.015em) rotate(4deg);
+	}
+	75% {
+		transform: translateX(0.025em) rotate(6deg);
+	}
+}
+
+@keyframes p3-hop {
+	0% {
+		transform: none;
+	}
+	40% {
+		transform: translateY(-0.05em) scale(1.03, 0.97);
+	}
+	100% {
+		transform: none;
+	}
+}
+
+@keyframes p3-pop {
+	0% {
+		transform: scale(1, 0.9);
+	}
+	100% {
+		transform: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.p3[data-phase] .p3-wob {
+		animation: none;
+	}
+
+	.p3 .p3-lid,
+	.p3 .p3-rb,
+	.p3 .p3-bow,
+	.p3 .p3-glow {
+		transition: none;
+	}
+}
+
+[data-quiet] .p3[data-phase] .p3-wob {
+	animation: none;
+}

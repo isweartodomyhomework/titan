@@ -2,12 +2,19 @@
 // (no React), so the states are tested without rendering.
 
 import { fullNumber } from "@hype/contracts/number-format";
-import type { SantaState } from "@hype/contracts/secret-santa";
+import type { SantaState, SantaViewer } from "@hype/contracts/secret-santa";
 import type { Route } from "next";
 
-import { countdownText, countdownTo, utcStamp } from "./format";
+import { countdownText, countdownTo, utcDay, utcStamp } from "./format";
 
 export const SANTA_HREF = "/secret-santa" as Route;
+
+/** One step of the viewer's way through the event, for the card's track. */
+export interface SantaStep {
+	label: string;
+	/** `done` passed, `now` the one the viewer is on, `next` still ahead. */
+	state: "done" | "now" | "next";
+}
 
 /** What the card says and the one thing it offers. */
 export interface SantaCardView {
@@ -16,38 +23,55 @@ export interface SantaCardView {
 	line: string;
 	/** Draw the parcel tied up (the viewer has a gift in or one waiting). */
 	sealed: boolean;
+	/** A gift is waiting to be opened: the parcel gives a small shake. */
+	shake: boolean;
+	/** Gift in, matched, opened: empty when the viewer has no gift in. */
+	steps: SantaStep[];
 }
 
 const players = (n: number) =>
 	`${fullNumber(n)} ${n === 1 ? "player has" : "players have"}`;
 
-/**
- * The card's text for the viewer, or null when there is nothing to show (no
- * event, or it is not running: not open yet, over or cancelled).
- */
-export function santaCardView(state: SantaState): SantaCardView | null {
-	const { event, viewer } = state;
-	if (!(event && ["join", "waiting", "open"].includes(event.stage))) {
-		return null;
+/** The viewer's track: gift in, matched, then open (or the day it opens). */
+export function santaSteps(viewer: SantaViewer, opensAt: string): SantaStep[] {
+	const { incoming, outgoing: out, entry } = viewer;
+	const giftIn =
+		Boolean(incoming) || (out !== null && out.state !== "returned");
+	if (!giftIn) {
+		return [];
 	}
+	const matched = Boolean(incoming) || entry?.state === "matched";
+	let last: SantaStep = { label: `Opens ${utcDay(opensAt)}`, state: "next" };
+	if (incoming?.state === "opened") {
+		last = { label: "Opened", state: "done" };
+	} else if (incoming?.canOpen) {
+		last = { label: "Open now", state: "now" };
+	}
+	return [
+		{ label: "Gift in", state: "done" },
+		{ label: "Matched", state: matched ? "done" : "now" },
+		last,
+	];
+}
+
+/** "You opened your gift." plus, once it happened, that the viewer's own gift was opened. */
+function openedLine(viewer: SantaViewer): string {
+	if (viewer.outgoing?.state !== "opened") {
+		return "You opened your gift.";
+	}
+	const name = viewer.recipient?.name;
+	return name
+		? `You opened your gift, and ${name} opened yours.`
+		: "You opened your gift, and yours was opened too.";
+}
+
+type ViewerCard = Omit<SantaCardView, "shake" | "steps">;
+
+/** The card for a signed-in viewer (no shake or steps yet). */
+function viewerCard(state: SantaState, viewer: SantaViewer): ViewerCard {
+	const event = state.event as NonNullable<SantaState["event"]>;
 	const opens = utcStamp(event.schedule.opensAt);
 	const see = { href: SANTA_HREF, label: "See Secret Santa" };
-	if (!viewer) {
-		return event.stage === "join"
-			? {
-					action: "signin",
-					line: `${players(event.joinedCount)} joined. Put in a gift from your inventory and open one on ${opens}.`,
-					sealed: false,
-				}
-			: {
-					action: see,
-					line:
-						event.stage === "open"
-							? "Gifts are being opened."
-							: `Gifts open on ${opens}.`,
-					sealed: true,
-				};
-	}
 	const { incoming, outgoing: out } = viewer;
 	if (incoming?.canOpen) {
 		return {
@@ -59,17 +83,23 @@ export function santaCardView(state: SantaState): SantaCardView | null {
 	if (incoming?.state === "opened") {
 		return {
 			action: { href: SANTA_HREF, label: "See what you got" },
-			line: "You opened your gift.",
+			line: openedLine(viewer),
 			sealed: false,
 		};
 	}
 	if (out && out.state !== "returned") {
 		const matched = viewer.entry?.state === "matched";
+		let line = matched
+			? `You are matched. Gifts open on ${opens}.`
+			: "Your gift is in. Waiting for a match.";
+		if (out.state === "opened") {
+			line = viewer.recipient
+				? `${viewer.recipient.name} opened your gift.`
+				: "Your gift was opened.";
+		}
 		return {
 			action: { href: SANTA_HREF, label: "See your gift" },
-			line: matched
-				? `You are matched. Gifts open on ${opens}.`
-				: "Your gift is in. Waiting for a match.",
+			line,
 			sealed: true,
 		};
 	}
@@ -91,6 +121,46 @@ export function santaCardView(state: SantaState): SantaCardView | null {
 		action: see,
 		line: `Joining is closed. ${players(event.joinedCount)} joined this year.`,
 		sealed: false,
+	};
+}
+
+/** The card for a signed-out visitor. */
+function visitorCard(state: SantaState): ViewerCard {
+	const event = state.event as NonNullable<SantaState["event"]>;
+	const opens = utcStamp(event.schedule.opensAt);
+	if (event.stage === "join") {
+		return {
+			action: "signin",
+			line: `${players(event.joinedCount)} joined. Put in a gift from your inventory and open one on ${opens}.`,
+			sealed: false,
+		};
+	}
+	return {
+		action: { href: SANTA_HREF, label: "See Secret Santa" },
+		line:
+			event.stage === "open"
+				? "Gifts are being opened."
+				: `Gifts open on ${opens}.`,
+		sealed: true,
+	};
+}
+
+/**
+ * The card's text for the viewer, or null when there is nothing to show (no
+ * event, or it is not running: not open yet, over or cancelled).
+ */
+export function santaCardView(state: SantaState): SantaCardView | null {
+	const { event, viewer } = state;
+	if (!(event && ["join", "waiting", "open"].includes(event.stage))) {
+		return null;
+	}
+	if (!viewer) {
+		return { ...visitorCard(state), shake: false, steps: [] };
+	}
+	return {
+		...viewerCard(state, viewer),
+		shake: Boolean(viewer.incoming?.canOpen),
+		steps: santaSteps(viewer, event.schedule.opensAt),
 	};
 }
 

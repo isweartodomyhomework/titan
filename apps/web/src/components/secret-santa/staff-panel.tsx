@@ -6,13 +6,16 @@ import type {
 	SantaNumbers,
 	SantaStaffOverview,
 } from "@hype/contracts/secret-santa-staff";
+import { buttonVariants } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 
 import { SAMPLE_OVERVIEW } from "./santa-sample";
+import { PREVIEW_HREF } from "./staff-preview";
 import { CancelEvent, MinimumEditor, ScheduleEditor } from "./staff-schedule";
 import { SANTA_KEY } from "./use-santa";
 
@@ -99,6 +102,23 @@ export function StaffPanel({ event }: { event: SantaEventView | null }) {
 					</div>
 				)}
 			</QueryView>
+			{event ? (
+				<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tint p-3">
+					<div className="space-y-0.5">
+						<h3 className="font-semibold">Opening day preview</h3>
+						<p className="text-muted-foreground text-sm">
+							Play the full opening with real items before 25 December. Nothing
+							is opened or moved.
+						</p>
+					</div>
+					<Link
+						className={buttonVariants({ variant: "outline" })}
+						href={PREVIEW_HREF}
+					>
+						Preview the opening
+					</Link>
+				</div>
+			) : null}
 			{isRoot && event && event.stage !== "cancelled" ? (
 				<CancelEvent event={event} />
 			) : null}
