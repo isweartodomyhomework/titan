@@ -1798,7 +1798,7 @@ WaveSchedule
 		WaveSpawn
 		{
 			Name  ehicon
-			Where spawnbot
+			Where spawnbot_center
 			TotalCount 0
 			MaxActive 0
 			SpawnCount 0

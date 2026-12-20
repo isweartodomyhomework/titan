@@ -533,7 +533,7 @@ population
 			TotalCount	10
 			MaxActive	5
 			SpawnCount	2
-			Where	spawnbot_mission_spy
+			Where	spawnbot
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	10
 			Support	1

@@ -77,7 +77,7 @@ TFBot
 		Objective Sniper  
 
 		InitialCooldown 10
-		Where rb_6_1
+		Where rb_6
 		
                                             BeginAtWave 1
 		CooldownTime 10
@@ -138,7 +138,7 @@ Mission // Engineer
 		Objective Engineer  
 
 		InitialCooldown 15
-		Where rb_6_2
+		Where rb_6
 		BeginAtWave 1
 		RunForThisManyWaves 23
 		CooldownTime 20

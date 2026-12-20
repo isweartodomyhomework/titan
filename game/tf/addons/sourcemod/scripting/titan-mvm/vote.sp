@@ -58,6 +58,57 @@ void Vote_Init()
 		"Share of yes votes, of those who voted, a mission vote needs to pass", _, true, 0.0, true, 1.0);
 	g_cvVoteCooldown = CreateConVar("titan_mvm_mission_vote_cooldown", "60",
 		"Seconds without a new mission vote after one that failed", _, true, 0.0);
+	AddCommandListener(Vote_OnCallVote, "callvote");
+}
+
+/**
+ * TF2's own Change Mission vote sends a mission's short name, its popfile
+ * without the map name ("exp_nuclear_winter" for
+ * mvm_doppler_b12_exp_nuclear_winter), and TF2 loads scripts/population/<short>.pop
+ * before the map's own file. Attack on Teufort installs its normal-map missions
+ * there under such names, so the vote loaded AOT's mission on the MvM map and
+ * its plain `Where spawnbot` flooded the console (#959). A short name of this
+ * map's mission that another popfile also uses becomes this plugin's vote for
+ * the map's mission; a name that is not this map's at all is refused.
+ */
+Action Vote_OnCallVote(int client, const char[] command, int argc)
+{
+	char issue[32], details[PLATFORM_MAX_PATH];
+	if (client == 0 || argc < 2)
+	{
+		return Plugin_Continue;
+	}
+	GetCmdArg(1, issue, sizeof(issue));
+	if (!StrEqual(issue, "ChangeMission", false))
+	{
+		return Plugin_Continue;
+	}
+	GetCmdArg(2, details, sizeof(details));
+	ArrayList list = Mission_CurrentPopfiles();
+	if (list == null || details[0] == '\0' || Mission_FindName(list, details) != -1)
+	{
+		return Plugin_Continue;
+	}
+	char path[PLATFORM_MAX_PATH];
+	Format(path, sizeof(path), "%s%s.pop", POPULATION_PATH, details);
+	if (!FileExists(path, true))
+	{
+		// TF2 finds the map's own popfile, or refuses a name it does not know.
+		return Plugin_Continue;
+	}
+	char map[PLATFORM_MAX_PATH], full[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	Format(full, sizeof(full), "%s_%s", map, details);
+	MissionEntry entry;
+	if (Catalog_Find(full, entry))
+	{
+		LogMessage("A vote for '%s' would load %s; voting for '%s' instead (#959).", details, path, entry.name);
+		Vote_Start(client, entry);
+		return Plugin_Handled;
+	}
+	LogMessage("Refused a vote for '%s' on %s: not a mission of this map (#959).", details, map);
+	Titan_PrintToChat(client, "That mission is not for this map. Type !mission to pick one.");
+	return Plugin_Handled;
 }
 
 void Vote_OnMapEnd()

@@ -80,7 +80,7 @@ population
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	45
 			Support	1
-			Where	spawnbot_mission_sniper
+			Where	spawnbot
 			Squad
 			{
 				TFBot
@@ -390,7 +390,7 @@ population
 			WaitBeforeStarting	15
 			WaitBetweenSpawns	60
 			Support	1
-			Where	spawnbot_mission_spy
+			Where	spawnbot
 			Squad
 			{
 				TFBot
@@ -490,7 +490,7 @@ population
 			WaitBeforeStarting	15
 			WaitBetweenSpawns	60
 			Support	1
-			Where	spawnbot_mission_spy
+			Where	spawnbot
 			Squad
 			{
 				TFBot
@@ -508,7 +508,7 @@ population
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	45
 			Support	1
-			Where	spawnbot_mission_sniper
+			Where	spawnbot
 			Squad
 			{
 				TFBot

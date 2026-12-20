@@ -56,7 +56,7 @@ population
 	Mission
 	{
 		Objective	Sniper
-		Where	spawnbot_mission_sniper
+		Where	spawnbot
 		BeginAtWave	1
 		RunForThisManyWaves	1
 		InitialCooldown	30
@@ -70,7 +70,7 @@ population
 	Mission
 	{
 		Objective	Spy
-		Where	spawnbot_mission_spy
+		Where	spawnbot
 		BeginAtWave	1
 		RunForThisManyWaves	1
 		InitialCooldown	30
@@ -84,7 +84,7 @@ population
 	Mission
 	{
 		Objective	Sniper
-		Where	spawnbot_mission_sniper
+		Where	spawnbot
 		BeginAtWave	2
 		RunForThisManyWaves	1
 		InitialCooldown	30
@@ -126,7 +126,7 @@ population
 	Mission
 	{
 		Objective	Sniper
-		Where	spawnbot_mission_sniper
+		Where	spawnbot
 		BeginAtWave	3
 		RunForThisManyWaves	1
 		InitialCooldown	30
@@ -168,7 +168,7 @@ population
 	Mission
 	{
 		Objective	Spy
-		Where	spawnbot_mission_spy
+		Where	spawnbot
 		BeginAtWave	5
 		RunForThisManyWaves	1
 		InitialCooldown	30
@@ -196,7 +196,7 @@ population
 	Mission
 	{
 		Objective	Sniper
-		Where	spawnbot_mission_sniper
+		Where	spawnbot
 		BeginAtWave	6
 		RunForThisManyWaves	1
 		InitialCooldown	30
@@ -238,7 +238,7 @@ population
 	Mission
 	{
 		Objective	Sniper
-		Where	spawnbot_mission_sniper
+		Where	spawnbot
 		BeginAtWave	7
 		RunForThisManyWaves	1
 		InitialCooldown	30

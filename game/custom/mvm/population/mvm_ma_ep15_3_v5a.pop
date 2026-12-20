@@ -17,7 +17,7 @@ WaveSchedule
 	Mission
 	{
 		Objective DestroySentries
-		Where rb_1
+		Where rb_1_lv1
 		CooldownTime 30
                                             RandomChoice
                                           {

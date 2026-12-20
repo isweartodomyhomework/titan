@@ -27,7 +27,7 @@ WaveSchedule
 		Objective DestroySentries
 
 		InitialCooldown 15
-		Where spawnbot_mission_sentry_buster
+		Where spawnbot_mission_sentrybuster
 		BeginAtWave 1
 		RunForThisManyWaves 7
 		CooldownTime 30

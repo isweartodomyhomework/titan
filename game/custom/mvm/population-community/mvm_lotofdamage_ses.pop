@@ -82,7 +82,7 @@ population
 	Mission
 	{
 		Objective	Engineer
-		Where	spawnbot
+		Where	spawnbot_ab
 		BeginAtWave	1
 		RunForThisManyWaves	1
 		InitialCooldown	0

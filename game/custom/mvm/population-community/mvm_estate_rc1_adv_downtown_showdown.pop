@@ -3015,7 +3015,7 @@ WaveSpawn
                   WaveSpawn
 		{
 			Name "wavefinala"
-			Where spawnbot_left
+			Where spawnbot_side
 			TotalCount 1
 			SpawnCount 1
 			MaxActive 1

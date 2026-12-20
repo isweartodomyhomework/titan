@@ -85,7 +85,7 @@ population
 			SpawnCount	5
 			WaitBeforeStarting	10
 			WaitBetweenSpawns	1
-			Where	spawnbot_invasion
+			Where	spawnbot
 			Where	spawnbot
 			RandomChoice
 			{
@@ -207,7 +207,7 @@ population
 			WaitBeforeStarting	25
 			WaitBetweenSpawns	1
 			RandomSpawn	1
-			Where	spawnbot_invasion
+			Where	spawnbot
 			Where	spawnbot
 			RandomChoice
 			{
@@ -396,7 +396,7 @@ population
 			SpawnCount	5
 			WaitBeforeStarting	68
 			WaitBetweenSpawns	8
-			Where	spawnbot_invasion
+			Where	spawnbot
 			Where	spawnbot
 			Squad
 			{
@@ -430,7 +430,7 @@ population
 			SpawnCount	4
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	1
-			Where	spawnbot_invasion
+			Where	spawnbot
 			Where	spawnbot
 			Squad
 			{
@@ -494,7 +494,7 @@ population
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	1
 			RandomSpawn	1
-			Where	spawnbot_invasion
+			Where	spawnbot
 			Where	spawnbot
 			RandomChoice
 			{
@@ -689,7 +689,7 @@ population
 			SpawnCount	4
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	1
-			Where	spawnbot_invasion
+			Where	spawnbot
 			Where	spawnbot
 			Squad
 			{
@@ -713,7 +713,7 @@ population
 			SpawnCount	4
 			WaitBeforeStarting	15
 			WaitBetweenSpawns	1
-			Where	spawnbot_invasion
+			Where	spawnbot
 			Where	spawnbot
 			Squad
 			{
@@ -789,7 +789,7 @@ population
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	0
 			RandomSpawn	1
-			Where	spawnbot_invasion
+			Where	spawnbot
 			Where	spawnbot
 			RandomChoice
 			{

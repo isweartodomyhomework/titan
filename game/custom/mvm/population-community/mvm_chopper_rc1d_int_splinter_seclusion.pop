@@ -463,7 +463,7 @@ WaveSchedule
 	
 	Mission
 	{
-		Where spawnbot_mission_sentrybuster
+		Where spawnbot_mission_sentry_buster
 		Objective DestroySentries
 		BeginAtWave 1
 		RunForThisManyWaves 3

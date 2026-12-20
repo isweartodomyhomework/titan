@@ -114,7 +114,7 @@ population
 	Mission
 	{
 		Objective	Engineer
-		Where	spawnbot
+		Where	spawnbot_ab
 		BeginAtWave	2
 		RunForThisManyWaves	1
 		InitialCooldown	50
@@ -160,7 +160,7 @@ population
 	Mission
 	{
 		Objective	Engineer
-		Where	spawnbot
+		Where	spawnbot_ab
 		BeginAtWave	5
 		RunForThisManyWaves	1
 		InitialCooldown	20
@@ -489,7 +489,7 @@ population
 			SpawnCount	2
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	11
-			Where	spawnbot
+			Where	spawnbot_ab
 			Where	spawnbot_ab
 			Where	spawnbot_c
 			TFBot
@@ -799,7 +799,7 @@ population
 			SpawnCount	2
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	10
-			Where	spawnbot
+			Where	spawnbot_ab
 			Where	spawnbot_ab
 			Where	spawnbot_c
 			Squad
@@ -1167,7 +1167,7 @@ population
 			SpawnCount	1
 			WaitBeforeStarting	7
 			WaitBetweenSpawns	6
-			Where	spawnbot
+			Where	spawnbot_ab
 			Where	spawnbot_ab
 			Where	spawnbot_c
 			TFBot
@@ -1184,7 +1184,7 @@ population
 			SpawnCount	2
 			WaitBeforeStarting	7
 			WaitBetweenSpawns	8
-			Where	spawnbot
+			Where	spawnbot_ab
 			Where	spawnbot_a
 			Where	spawnbot_b_gatefloor
 			TFBot
@@ -1251,7 +1251,7 @@ population
 			SpawnCount	2
 			WaitBeforeStarting	6
 			WaitBetweenSpawns	4
-			Where	spawnbot
+			Where	spawnbot_ab
 			Where	spawnbot_a
 			Where	spawnbot_b
 			TFBot

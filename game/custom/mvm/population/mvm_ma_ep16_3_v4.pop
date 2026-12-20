@@ -37,7 +37,6 @@ Wave
 	WaveSpawn // Puzzle Obstruction
 	{
 			 Where rb_1
-                                                 Where rb_2
                                                  Where rb_3
                                                  Where rb_4
 			TotalCount 5000

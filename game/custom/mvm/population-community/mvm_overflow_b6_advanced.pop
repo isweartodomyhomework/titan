@@ -24,7 +24,7 @@ WaveSchedule
 	Mission
 	{
 		Objective	Spy
-		Where	spawnbot_mission_spy0
+		Where	spawnbot_mission_spy1
 		Where	spawnbot_mission_spy1
 		Where	spawnbot_mission_spy2
 		BeginAtWave	1
@@ -56,7 +56,7 @@ WaveSchedule
 	Mission
 	{
 		Objective	Spy
-		Where	spawnbot_mission_spy0
+		Where	spawnbot_mission_spy1
 		Where	spawnbot_mission_spy1
 		Where	spawnbot_mission_spy2
 		BeginAtWave	5

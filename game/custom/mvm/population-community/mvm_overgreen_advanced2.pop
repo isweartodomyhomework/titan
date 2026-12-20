@@ -150,7 +150,7 @@ population
 	Mission
 	{
 		Objective	Spy
-		Where	spawnbot_mission_spy
+		Where	spawnbot
 		BeginAtWave	1
 		RunForThisManyWaves	6
 		InitialCooldown	2

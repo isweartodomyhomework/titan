@@ -196,7 +196,7 @@ population
 	Mission
 	{
 		Objective	Spy
-		Where	spawnbot_mission_spy
+		Where	spawnbot
 		BeginAtWave	4
 		RunForThisManyWaves	1
 		InitialCooldown	7
@@ -210,7 +210,7 @@ population
 	Mission
 	{
 		Objective	Engineer
-		Where	spawnbot_mission_spy
+		Where	spawnbot
 		BeginAtWave	4
 		RunForThisManyWaves	1
 		InitialCooldown	7
@@ -224,7 +224,7 @@ population
 	Mission
 	{
 		Objective	Spy
-		Where	spawnbot_mission_spy
+		Where	spawnbot
 		BeginAtWave	7
 		RunForThisManyWaves	1
 		InitialCooldown	10
