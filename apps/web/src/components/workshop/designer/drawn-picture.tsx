@@ -1,0 +1,181 @@
+"use client";
+
+import type { DesignerKind } from "@hype/contracts/workshop-designer";
+import { Button } from "@hype/ui/components/button";
+import { RefreshCwIcon } from "lucide-react";
+import {
+	type RefObject,
+	useEffect,
+	useImperativeHandle,
+	useRef,
+	useState,
+} from "react";
+import { uploadPicture } from "@/lib/media-upload";
+
+import { type DesignState, designText, kindColor } from "./designer-state";
+import type { SoundHandle } from "./sound-editor";
+import {
+	canvasPng,
+	drawThumbnail,
+	EDGE,
+	type ThumbnailSpec,
+} from "./thumbnail-draw";
+
+export interface DrawnPictureHandle {
+	/**
+	 * Draws the picture once more (with the sound's final cut, when there is
+	 * one), uploads it and gives back its address. Throws a sentence the
+	 * player can read.
+	 */
+	upload: (samples?: Float32Array | null) => Promise<string>;
+}
+
+/**
+ * The card picture a player gets without choosing one: drawn from the item
+ * itself and kept in step with it while they design. It is uploaded when the
+ * item is submitted (`handle.upload`).
+ */
+export function DrawnPicture({
+	handle,
+	hasSound,
+	itemName,
+	kind,
+	sound,
+	state,
+}: {
+	handle: RefObject<DrawnPictureHandle | null>;
+	hasSound: boolean;
+	itemName: string;
+	kind: DesignerKind;
+	sound: RefObject<SoundHandle | null>;
+	state: DesignState;
+}) {
+	const canvas = useRef<HTMLCanvasElement | null>(null);
+	const [samples, setSamples] = useState<Float32Array | null>(null);
+	const [redraw, setRedraw] = useState(0);
+	const isSound = kind.needs === "sound";
+
+	const spec: ThumbnailSpec = {
+		color:
+			kind.needs === "team-colors"
+				? `${state.dyeRed},${state.dyeBlu}`
+				: kindColor(state, kind),
+		kind,
+		name: kind.needs === "tag" ? state.tagText : itemName,
+		quality: state.quality,
+		samples,
+		text: designText(state, kind),
+	};
+	// One key of what the picture shows: it is redrawn when this changes.
+	const drawKey = JSON.stringify([
+		spec.color,
+		kind.id,
+		spec.name,
+		spec.quality,
+		spec.text,
+		samples?.length ?? 0,
+		redraw,
+	]);
+	const specRef = useRef(spec);
+	specRef.current = spec;
+
+	// The sound's own waveform: read once the file is loaded, again on request.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `redraw` is the request to read again
+	useEffect(() => {
+		if (!(isSound && hasSound)) {
+			setSamples(null);
+			return;
+		}
+		let live = true;
+		const timer = window.setTimeout(() => {
+			sound.current
+				?.render()
+				.then((cut) => {
+					if (live) {
+						setSamples(cut.samples);
+					}
+				})
+				.catch(() => undefined);
+		}, 400);
+		return () => {
+			live = false;
+			window.clearTimeout(timer);
+		};
+	}, [hasSound, isSound, redraw, sound]);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `drawKey` stands for the fields of the spec
+	useEffect(() => {
+		let live = true;
+		document.fonts.ready.then(() => {
+			const el = canvas.current;
+			if (live && el) {
+				drawThumbnail(el, specRef.current, getComputedStyle(el).fontFamily);
+			}
+		});
+		return () => {
+			live = false;
+		};
+	}, [drawKey]);
+
+	useImperativeHandle(
+		handle,
+		() => ({
+			upload: async (cutSamples) => {
+				const el = canvas.current;
+				if (!el) {
+					throw new Error("The card picture could not be drawn.");
+				}
+				await document.fonts.ready;
+				drawThumbnail(
+					el,
+					{
+						...specRef.current,
+						samples: cutSamples ?? specRef.current.samples,
+					},
+					getComputedStyle(el).fontFamily
+				);
+				const png = await canvasPng(el);
+				if (!png) {
+					throw new Error("The card picture could not be drawn.");
+				}
+				const file = new File([png], "card-picture.png", {
+					type: "image/png",
+				});
+				return (await uploadPicture(file)).url;
+			},
+		}),
+		[]
+	);
+
+	return (
+		<div className="flex items-center gap-3">
+			<canvas
+				aria-label={`Card picture drawn from your ${kind.label}`}
+				className="aspect-square w-24 shrink-0 rounded-xl bg-card font-display"
+				height={EDGE}
+				ref={canvas}
+				role="img"
+				width={EDGE}
+			/>
+			<div className="grid gap-1.5">
+				<p className="text-muted-foreground text-xs">
+					Without a picture of your own, the card gets this one, drawn from your
+					item and kept in step with it.
+				</p>
+				{isSound && hasSound ? (
+					<div>
+						<Button
+							onClick={() => setRedraw((n) => n + 1)}
+							size="sm"
+							type="button"
+							variant="ghost"
+						>
+							<RefreshCwIcon aria-hidden />
+							Redraw from the current cut
+						</Button>
+					</div>
+				) : null}
+			</div>
+		</div>
+	);
+}

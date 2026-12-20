@@ -253,7 +253,13 @@ export function ItemDesigner() {
 						game by hand. Nothing here costs credits, gems or items.
 					</p>
 				</div>
-				<SubmitStep kind={kind} problem={problem} sound={sound} state={state} />
+				<SubmitStep
+					hasSound={hasSound}
+					kind={kind}
+					problem={problem}
+					sound={sound}
+					state={state}
+				/>
 			</section>
 		</div>
 	);

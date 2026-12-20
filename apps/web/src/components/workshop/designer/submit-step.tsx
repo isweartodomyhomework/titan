@@ -13,10 +13,10 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { GemIcon, TriangleAlertIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type RefObject, useId, useState } from "react";
+import { type RefObject, useId, useRef, useState } from "react";
 import { Num } from "@/components/core/num";
 import { PictureField } from "@/components/core/picture-field";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
@@ -26,6 +26,7 @@ import { useMe } from "@/hooks/use-me";
 import { moveFocus } from "@/lib/a11y";
 import { ApiError, api, parseApiResponse } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
+import { mediaUploadStatusQuery } from "@/lib/media-upload";
 import { toast } from "@/lib/toast";
 import { errorMessage, TagsInput } from "../client";
 import {
@@ -34,16 +35,18 @@ import {
 	EDITOR_ID,
 	itemNameOf,
 } from "./designer-state";
+import { DrawnPicture, type DrawnPictureHandle } from "./drawn-picture";
 import type { SoundHandle } from "./sound-editor";
 
 /** Gems a player must hold to submit (checked by the server, never spent). */
 const GEMS_REQUIRED = 10;
 /** A 1.3 MB sound on a slow connection needs longer than a normal request. */
 const UPLOAD_TIMEOUT_MS = 120_000;
-type Stage = "cut" | "idle" | "submit" | "upload";
+type Stage = "cut" | "idle" | "picture" | "submit" | "upload";
 
 const STAGE_LABEL: Record<Exclude<Stage, "idle">, string> = {
 	cut: "Cutting the sound",
+	picture: "Making the card picture",
 	submit: "Submitting",
 	upload: "Uploading the sound",
 };
@@ -87,11 +90,14 @@ async function uploadSound(
  * a sound, the cut is uploaded as part of submitting.
  */
 export function SubmitStep({
+	hasSound,
 	kind,
 	problem,
 	sound,
 	state,
 }: {
+	/** A sound file is loaded (sound kinds). */
+	hasSound: boolean;
 	kind: DesignerKind;
 	/** What is still missing in the design, or null. */
 	problem: string | null;
@@ -105,6 +111,9 @@ export function SubmitStep({
 	const [description, setDescription] = useState("");
 	const [tags, setTags] = useState<string[]>([]);
 	const [thumbnail, setThumbnail] = useState("");
+	const drawn = useRef<DrawnPictureHandle | null>(null);
+	// The drawn picture is uploaded like any other, so only where uploads work.
+	const canDraw = useQuery(mediaUploadStatusQuery).data?.enabled === true;
 	const [stage, setStage] = useState<Stage>("idle");
 	const [tried, setTried] = useState(false);
 	const errors = useFormErrors();
@@ -113,14 +122,20 @@ export function SubmitStep({
 	const submit = useMutation({
 		mutationFn: async () => {
 			let uploadId: string | null = null;
+			let cut: Awaited<ReturnType<SoundHandle["render"]>> | undefined;
 			if (kind.needs === "sound") {
 				setStage("cut");
-				const cut = await sound.current?.render();
+				cut = await sound.current?.render();
 				if (!cut) {
 					throw new Error("Choose a sound file first.");
 				}
 				setStage("upload");
 				uploadId = (await uploadSound(kind, cut.wav)).id;
+			}
+			let picture = thumbnail.trim();
+			if (!picture && drawn.current) {
+				setStage("picture");
+				picture = await drawn.current.upload(cut?.samples);
 			}
 			setStage("submit");
 			return api.post<{ id: string }>("/api/workshop/submissions", {
@@ -131,7 +146,7 @@ export function SubmitStep({
 				itemRarity: state.quality,
 				itemType: kind.itemType,
 				tags,
-				thumbnail: thumbnail.trim(),
+				thumbnail: picture,
 				title: title.trim() || itemName,
 				type: "Item",
 			});
@@ -223,6 +238,16 @@ export function SubmitStep({
 						<p className="text-muted-foreground text-xs">
 							Optional. A square picture, ideally 200×200.
 						</p>
+						{canDraw && !thumbnail.trim() ? (
+							<DrawnPicture
+								handle={drawn}
+								hasSound={hasSound}
+								itemName={itemName}
+								kind={kind}
+								sound={sound}
+								state={state}
+							/>
+						) : null}
 					</div>
 					<div className="grid gap-2">
 						<span className="font-medium text-sm">Tags</span>
