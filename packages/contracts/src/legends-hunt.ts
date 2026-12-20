@@ -110,13 +110,11 @@ export type LegendPower = (typeof LEGEND_POWERS)[number];
 
 /**
  * A legend's signature skill (#867), cast by the game plugin
- * (titan-legends/signature.sp) on top of its power, keyed by the power the
- * roster gives the legend. `barrage` has none here: its skill is The Larper
- * (#973). Each cast is warned in chat and on screen (`warning`, after the
- * legend's title "Legend I · Name"), lands `windupSeconds` later, then waits
- * `cooldownSeconds`; at most `perFight` casts each time the legend joins a
- * server. Targets: the other team; where the legend is neutral (not a robot
- * server), both teams.
+ * (titan-legends/signature.sp) on top of its power, keyed by the roster's
+ * power (old key `barrage` as `larper`). Warned in chat and on screen
+ * (`warning`, after the title "Legend I · Name"), lands `windupSeconds`
+ * later, then waits `cooldownSeconds`; at most `perFight` casts each time the
+ * legend joins a server. Targets: the other team; both where it is neutral.
  */
 export interface LegendSignature {
 	cooldownSeconds: number;
@@ -162,6 +160,14 @@ export const LEGEND_SIGNATURES: Partial<Record<LegendPower, LegendSignature>> =
 			text: "Calls in Titan's nuke on the spots where most players stand: 1 nuke, 2 with 8 or more players on the server, 3 with 16 or more. A countdown runs on screen, then the blast kills everyone within 1200 units of the marked spot.",
 			warning: "is calling in a NUKE! Get away from the marked spot!",
 			windupSeconds: 3,
+		},
+		larper: {
+			cooldownSeconds: 30,
+			name: "Banner Barrage",
+			perFight: 5,
+			text: "Plants his banner and marks the spot under the nearest players within 1500 units (1, plus 1 per 6 players on the server, up to 4). 2.5 s later rockets rain on each marked spot: everyone still within 200 units of one takes 30% of their max health.",
+			warning: "plants his banner and calls in rockets! Get off the marked spots!",
+			windupSeconds: 2.5,
 		},
 		mimic: {
 			cooldownSeconds: 25,

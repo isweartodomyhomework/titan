@@ -3,6 +3,12 @@
 
 static int s_iNukeCountdown;
 
+/** Banner Barrage: rockets land within this of a marked spot. */
+#define SIG_BARRAGE_RADIUS 200.0
+/** Banner Barrage: the marked spots, fixed at the warning so a target can step off. */
+static float s_fBarrageSpots[SIG_TARGETS_MAX][3];
+static int s_iBarrageSpots;
+
 /** Nuclear Option: a nuke at each of the spots where most targets stand (spots 1200 apart). */
 void Sig_FireNukes(int client)
 {
@@ -265,4 +271,56 @@ bool Sig_BehindSpot(int client, int victim, float spot[3])
 		}
 	}
 	return false;
+}
+
+/** Banner Barrage, the wind-up: a marker under each of the nearest targets in range (1, +1 per 6 humans, up to 4). */
+void Sig_MarkBarrage(int client)
+{
+	char title[128];
+	Legends_Title(g_Boss, title, sizeof(title));
+	s_iBarrageSpots = 0;
+	int count = Sig_Scaled(1, 6, SIG_TARGETS_MAX);
+	for (int i = 0; i < count; i++)
+	{
+		int victim = Sig_Nearest(client, SIG_BARRAGE_RANGE);
+		if (victim == 0)
+		{
+			break;
+		}
+		Sig_Pick(victim);
+		GetClientAbsOrigin(victim, s_fBarrageSpots[s_iBarrageSpots]);
+		Titan_CreateParticleAt("ping_circle", s_fBarrageSpots[s_iBarrageSpots], g_fSigWindups[Sig_Barrage]);
+		s_iBarrageSpots++;
+		PrintCenterText(victim, "%s called rockets on your spot! Move!", title);
+		EmitSoundToClient(victim, SIG_SOUND_BEEP);
+	}
+}
+
+/** Banner Barrage, the strike: each target within SIG_BARRAGE_RADIUS of a marked spot takes 30% max health, once. */
+void Sig_DoBarrage(int client)
+{
+	float target[3];
+	for (int s = 0; s < s_iBarrageSpots; s++)
+	{
+		Titan_CreateParticleAt("ExplosionCore_MidAir", s_fBarrageSpots[s], 2.0);
+		EmitAmbientSound(SIG_SOUND_BLAST, s_fBarrageSpots[s]);
+	}
+	for (int victim = 1; victim <= MaxClients; victim++)
+	{
+		if (!Sig_IsTarget(client, victim))
+		{
+			continue;
+		}
+		GetClientAbsOrigin(victim, target);
+		for (int s = 0; s < s_iBarrageSpots; s++)
+		{
+			if (GetVectorDistance(target, s_fBarrageSpots[s]) <= SIG_BARRAGE_RADIUS)
+			{
+				Sig_Hurt(client, victim, 0.30, DMG_BLAST);
+				break;
+			}
+		}
+	}
+	s_iBarrageSpots = 0;
+	g_iSigTargetCount = 0;
 }

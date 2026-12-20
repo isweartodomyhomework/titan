@@ -15,22 +15,22 @@ describe("signatureOf", () => {
 	test("a power key gives its skill", () => {
 		expect(signatureOf("kritzkrieg")?.name).toBe("Nuclear Option");
 		expect(signatureOf("cloak")?.name).toBe("Backstab Tour");
+		expect(signatureOf("larper")?.name).toBe("Banner Barrage");
 	});
 
-	test("The Larper, its old key, no power and nothing give none", () => {
-		expect(signatureOf("larper")).toBeNull();
+	test("The Larper's old key, no power and nothing give none", () => {
 		expect(signatureOf("barrage")).toBeNull();
 		expect(signatureOf("none")).toBeNull();
 		expect(signatureOf(null)).toBeNull();
 		expect(signatureOf(undefined)).toBeNull();
 	});
 
-	test("every legend but III (The Larper) has one, and a mimic keeps Purple Inferno", () => {
+	test("every legend has one, and a mimic keeps Purple Inferno", () => {
 		const names = SEVEN.map((l) => signatureOf(l.powerKey)?.name ?? null);
 		expect(names).toEqual([
 			"Nuclear Option",
 			"Wall of Text",
-			null,
+			"Banner Barrage",
 			"Purple Inferno",
 			"Hunter's Mark",
 			"Thread Lock",

@@ -8,7 +8,7 @@ import {
 	type LegendSignature,
 } from "@hype/contracts/legends-hunt";
 
-/** The skill of a power key, or null (The Larper, #973, is a power with none on top). */
+/** The skill of a power key, or null (none, or the old key `barrage`). */
 export function signatureOf(
 	powerKey: LegendPower | null | undefined
 ): LegendSignature | null {

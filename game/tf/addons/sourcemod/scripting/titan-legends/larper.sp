@@ -15,7 +15,9 @@
 //   leave (a 0.25 s check).
 // A Soldier with The Larper also gets, at each spawn, a random rocket launcher
 // that deals damage (never the Rocket Jumper), a random banner (rage builds as
-// normal) and the Ham Shank; the hat comes from the roster. `mimic` may borrow
+// normal) and the Ham Shank. A legend whose own power is The Larper also wears
+// the Crone's Dome in Aged Moustache Grey, added here when the roster's
+// cosmetics do not already have it. `mimic` may borrow
 // The Larper: on another class the modes work the same without the Soldier
 // weapons, so Tryhard only switches to melee and back.
 // titan_legends_larper_mode forces a mode for a test (0 normal, 1 mad,
@@ -35,6 +37,9 @@
 #define LARPER_MELEE_RANGE   150.0
 #define LARPER_MELEE_CHECK   0.25
 #define LARPER_HAM_SHANK     1013
+/** The Crone's Dome (all-class hat) and Aged Moustache Grey as 0xRRGGBB. */
+#define LARPER_CRONES_DOME   920
+#define LARPER_DOME_PAINT    0x7E7E7E
 
 #define LARPER_SOUND_NORMAL  "ui/quest_alert.wav"
 #define LARPER_SOUND_MAD     "misc/halloween/spell_spawn_boss.wav"
@@ -107,6 +112,45 @@ static bool Larper_IsSoldier(int client)
 	return TF2_GetPlayerClass(client) == TFClass_Soldier;
 }
 
+/**
+ * The Crone's Dome in Aged Moustache Grey (#973) on a legend whose own power is
+ * The Larper, unless the roster already gives it (then spawn.sp put it on with
+ * the roster's paint). Set up like spawn.sp's cosmetics (Spawn_InitItem).
+ */
+static void Larper_GiveDome(int client)
+{
+	if (Legends_PowerFromKey(g_Boss.power) != LegendPower_Larper || g_hSDKEquipWearable == null
+		|| !Titan_CanSpawnEntity())
+	{
+		return;
+	}
+	for (int i = 0; i < g_Boss.cosmeticCount; i++)
+	{
+		if (g_Boss.cosmetics[i] == LARPER_CRONES_DOME)
+		{
+			return;
+		}
+	}
+	int hat = CreateEntityByName("tf_wearable");
+	if (hat <= MaxClients || !IsValidEntity(hat))
+	{
+		return;
+	}
+	SetEntData(hat, FindSendPropInfo("CTFWearable", "m_iItemDefinitionIndex"), LARPER_CRONES_DOME);
+	SetEntData(hat, FindSendPropInfo("CTFWearable", "m_bInitialized"), 1);
+	SetEntData(hat, FindSendPropInfo("CTFWearable", "m_iEntityLevel"), 1);
+	SetEntData(hat, FindSendPropInfo("CTFWearable", "m_iEntityQuality"), 6);
+	SetEntProp(hat, Prop_Send, "m_bValidatedAttachedEntity", 1);
+	DispatchSpawn(hat);
+	if (g_bAttrib)
+	{
+		// 142 set item tint RGB, 261 the same for BLU.
+		TF2Attrib_SetByDefIndex(hat, 142, float(LARPER_DOME_PAINT));
+		TF2Attrib_SetByDefIndex(hat, 261, float(LARPER_DOME_PAINT));
+	}
+	SDKCall(g_hSDKEquipWearable, client, hat);
+}
+
 void Larper_Start(int client)
 {
 	Larper_Stop();
@@ -120,6 +164,7 @@ void Larper_Start(int client)
 		Spawn_GiveWeapon(client, view_as<int>(TFClass_Soldier), LARPER_HAM_SHANK);
 		Spawn_RefillAmmo(client);
 		Titan_SwitchToSlot(client, 0);
+		Larper_GiveDome(client);
 	}
 	if (s_iLarperMode == LARPER_MODE_TRYHARD)
 	{
@@ -298,6 +343,8 @@ static void Larper_SwapPrimary(int client)
 	int current = Titan_GetWeaponIndex(GetPlayerWeaponSlot(client, 0));
 	Spawn_GiveWeapon(client, view_as<int>(TFClass_Soldier), Larper_Pick(g_iLarperPrimaries, sizeof(g_iLarperPrimaries), current));
 	Spawn_RefillAmmo(client);
+	// The giant's weapon attributes (#1083, stats.sp) on the new launcher, a frame later like at the spawn.
+	RequestFrame(Stats_FrameWeapon, GetClientUserId(client) * 4);
 	if (!s_bLarperMelee)
 	{
 		Titan_SwitchToSlot(client, 0);

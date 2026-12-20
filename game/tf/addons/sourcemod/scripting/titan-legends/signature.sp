@@ -9,7 +9,9 @@
 //   shot through walls.
 // - revengeCrits (engineer): Thread Lock. Everyone near him is stunned.
 // - cloak (spy): Backstab Tour. Vanishes, then stabs from behind.
-// - barrage: none here (its skill is The Larper, #973).
+// - larper (soldier; old key barrage): Banner Barrage. Plants his banner and
+//   calls rockets onto the spots where targets stand (not one of The Larper's
+//   modes, #973).
 // Every skill is told first (chat, center text, a stock voice line or sound,
 // a stock particle), lands after a wind-up, runs on a cooldown with a cap per
 // fight (one spawn) and scales with the humans on the server. Targets: every
@@ -31,6 +33,7 @@ native bool TitanConsumables_LaunchNuke(int client, const float pos[3], bool eve
 #define SIG_MARK_RANGE   2500.0
 #define SIG_FIRE_RADIUS  650.0
 #define SIG_TARGETS_MAX  4
+#define SIG_BARRAGE_RANGE 1500.0
 #define SIG_SOUND_ALARM  "vo/announcer_security_warning.mp3"
 #define SIG_SOUND_BEEP   "misc/rd_finale_beep01.wav"
 #define SIG_SOUND_BELL   "misc/halloween/strongman_bell_01.wav"
@@ -48,13 +51,15 @@ enum
 	Sig_Inferno,
 	Sig_Mark,
 	Sig_Lock,
-	Sig_Stab
+	Sig_Stab,
+	Sig_Barrage
 };
 
-static const char s_sSigKeys[][] = { "", "kritzkrieg", "brawl", "mimic", "arrowVolley", "revengeCrits", "cloak" };
+static const char s_sSigKeys[][] = { "", "kritzkrieg", "brawl", "mimic", "arrowVolley", "revengeCrits", "cloak", "larper" };
 static const char s_sSigNames[][] =
 {
-	"", "Nuclear Option", "Wall of Text", "Purple Inferno", "Hunter's Mark", "Thread Lock", "Backstab Tour"
+	"", "Nuclear Option", "Wall of Text", "Purple Inferno", "Hunter's Mark", "Thread Lock", "Backstab Tour",
+	"Banner Barrage"
 };
 static const char s_sSigWarnings[][] =
 {
@@ -64,16 +69,17 @@ static const char s_sSigWarnings[][] =
 	"takes a deep breath! Get away from the fire!",
 	"is marking targets! Get out of his range!",
 	"is locking the thread! Get away from him!",
-	"has vanished! Watch your back!"
+	"has vanished! Watch your back!",
+	"plants his banner and calls in rockets! Get off the marked spots!"
 };
 static const char s_sSigSounds[][] =
 {
 	"", SIG_SOUND_ALARM, "vo/heavy_battlecry01.mp3", "vo/pyro_battlecry01.mp3", "vo/sniper_battlecry01.mp3",
-	"vo/engineer_battlecry01.mp3", "misc/halloween/spell_stealth.wav"
+	"vo/engineer_battlecry01.mp3", "misc/halloween/spell_stealth.wav", "vo/soldier_battlecry01.mp3"
 };
-static const int s_iSigCooldowns[] = { 0, 50, 25, 25, 30, 30, 30 };
-static const int s_iSigCaps[] = { 0, 3, 6, 6, 5, 5, 5 };
-float g_fSigWindups[] = { 0.0, 3.0, 2.0, 2.0, 3.0, 2.5, 2.0 };
+static const int s_iSigCooldowns[] = { 0, 50, 25, 25, 30, 30, 30, 30 };
+static const int s_iSigCaps[] = { 0, 3, 6, 6, 5, 5, 5, 5 };
+float g_fSigWindups[] = { 0.0, 3.0, 2.0, 2.0, 3.0, 2.5, 2.0, 2.5 };
 
 static ConVar s_cvSignatures;
 static int s_iSig;
@@ -137,6 +143,10 @@ void Signature_Start()
 			break;
 		}
 	}
+	if (s_iSig == Sig_None && Legends_PowerFromKey(g_Boss.power) == LegendPower_Larper)
+	{
+		s_iSig = Sig_Barrage; // the old key `barrage`
+	}
 	s_iSigCasts = 0;
 	s_iSigNextTick = SIG_FIRST_TICK;
 	g_iSigTargetCount = 0;
@@ -174,6 +184,10 @@ void Signature_Tick(int client)
 	{
 		Sig_MarkTargets(client);
 	}
+	else if (s_iSig == Sig_Barrage)
+	{
+		Sig_MarkBarrage(client);
+	}
 	else if (s_iSig == Sig_Stab)
 	{
 		TF2_AddCondition(client, TFCond_Stealthed, g_fSigWindups[Sig_Stab] + float(SIG_STEPS_MAX) + 1.0);
@@ -207,6 +221,7 @@ public Action Timer_SigFire(Handle timer, int serial)
 		case Sig_Shockwave: Sig_DoShockwave(client);
 		case Sig_Mark: Sig_DoMarkShots(client);
 		case Sig_Lock: Sig_DoLock(client);
+		case Sig_Barrage: Sig_DoBarrage(client);
 		case Sig_Inferno, Sig_Stab:
 		{
 			s_iSigSteps = Sig_Scaled(1, 8, SIG_STEPS_MAX);
@@ -271,6 +286,7 @@ static float Sig_CastRange()
 		case Sig_Shockwave, Sig_Lock: return Sig_Radius();
 		case Sig_Inferno: return SIG_FIRE_RADIUS;
 		case Sig_Mark: return SIG_MARK_RANGE;
+		case Sig_Barrage: return SIG_BARRAGE_RANGE;
 	}
 	return 0.0;
 }

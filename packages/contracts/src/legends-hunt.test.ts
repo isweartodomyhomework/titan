@@ -137,7 +137,7 @@ function spArray(source: string, name: string): string[] {
 }
 
 describe("LEGEND_SIGNATURES", () => {
-	test("every legend but barrage (The Larper, #973) has one, keyed by a power", () => {
+	test("every legend has one, keyed by a power (never the old key barrage)", () => {
 		const keys = Object.keys(LEGEND_SIGNATURES);
 		expect(keys).not.toContain("barrage");
 		for (const key of keys) {

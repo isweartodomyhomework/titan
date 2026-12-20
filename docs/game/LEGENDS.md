@@ -350,16 +350,18 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
     spawn a Soldier gets a random rocket launcher that deals damage (Rocket Launcher, Original,
     Direct Hit, Black Box, Liberty Launcher, Cow Mangler 5000, Air Strike, Beggar's Bazooka;
     never the Rocket Jumper), a random banner (Buff Banner, Concheror, Battalion's Backup; rage
-    builds as normal) and the Ham Shank; the hat (Crone's Dome, Aged Moustache Grey) is in the
-    roster. Then it rolls one of four modes, told in chat, centre text and a stock sound:
+    builds as normal) and the Ham Shank; a legend whose own power is `larper` also wears the
+    Crone's Dome in Aged Moustache Grey (added when the roster's cosmetics lack it). Then it
+    rolls one of four modes, told in chat, centre text and a stock sound:
     - Normal: nothing extra ("only larping today").
     - Mad: while below half health, crits plus all three banner effects (mini-crits, speed
       and heal on hit, resistance and crit immunity); the banner effects, not the crits, also
       go to its robots within 450 units.
     - Death: a beam ring of 128 units around it; every 3 s each enemy player inside loses 20%
       of their own max health (players only, never buildings or allies).
-    - Tryhard: every 15 s another launcher from the list, with a sound; the Ham Shank while an
-      enemy player is within 150 units, the launcher again when they leave.
+    - Tryhard: every 15 s another launcher from the list, with a sound and the giant's weapon
+      attributes (#1083); the Ham Shank while an enemy player is within 150 units, the
+      launcher again when they leave.
     The old key `barrage` is read as `larper`. `titan_legends_larper_mode` (-1 random, 0 to 3)
     forces a mode for a test.
   - `arrowVolley`: fires twice as fast; every 10 s, 4 s of mini-crits.
@@ -391,7 +393,7 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   | `arrowVolley` | Hunter's Mark | 3 s | 30 s | 5 | Marks for death the nearest 1 (+1 per 6 humans, up to 4) within 2500 units, then shoots each one still in range through walls (a beam): 40%. |
   | `revengeCrits` | Thread Lock | 2.5 s | 30 s | 5 | A bell, then within 500 units (+15 per human, up to 800): stunned in place 2 s, 10%. |
   | `cloak` | Backstab Tour | 2 s | 30 s | 5 | Invisible, then behind 1 target (+1 per 8 humans, up to 3) a second, whoever hurt it most first (else the nearest), only where there is room and no wall: 60%. |
-  | `larper` (old key `barrage`) | none | | | | The Larper's four modes are its skill (#973, `titan-legends/larper.sp`). |
+  | `larper` (old key `barrage`) | Banner Barrage | 2.5 s | 30 s | 5 | A marker under the nearest 1 (+1 per 6 humans, up to 4) within 1500 units, fixed where they stood; then rockets (explosions) on each marked spot: 30% to every target still within 200 units of one. Not one of The Larper's modes. |
 - Kill feed (#864, `titan-legends/killfeed.sp`, the table in `killfeed-pure.sp`): each legend
   has its own kill feed text and a stock TF2 kill icon (the game's own HUD icons, nothing to
   download), keyed by the roster power like the signature skills. A kill by the legend shows
