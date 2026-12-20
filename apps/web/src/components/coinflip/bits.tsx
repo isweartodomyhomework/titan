@@ -4,7 +4,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { Avatar, AvatarFallback } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import { Credits } from "@/components/core/num";
-import { ItemImg } from "@/components/items/item-image";
+import { ItemThumb } from "@/components/items/item-thumb";
 import { ItemHover } from "@/components/items/preview/item-hover";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
@@ -125,15 +125,12 @@ export function ItemTile({ item }: { item: ItemView }) {
 			label={`${item.quality} ${plainText(item.name)}`}
 			render={
 				<span>
-					<span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted/40">
-						<ItemImg
-							alt={plainText(item.name)}
-							className="p-0.5"
-							image={item.image}
-							quality={item.quality}
-							size={64}
-						/>
-					</span>
+					<ItemThumb
+						alt={plainText(item.name)}
+						image={item.image}
+						quality={item.quality}
+						size={36}
+					/>
 				</span>
 			}
 		/>

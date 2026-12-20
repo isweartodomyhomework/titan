@@ -11,7 +11,7 @@ import {
 import type { CSSProperties, ReactNode } from "react";
 
 import { LevelNum, Num } from "@/components/core/num";
-import { ItemImg } from "@/components/items/item-image";
+import { ItemThumb } from "@/components/items/item-thumb";
 import { ItemHover } from "@/components/items/preview/item-hover";
 import { fromBasic } from "@/components/items/preview/preview-from";
 import { PlayerLevel } from "@/components/player/player-level";
@@ -90,11 +90,13 @@ function dropParts(entry: Extract<ActivityEntry, { kind: "drop" }>): LineParts {
 	const preview = fromBasic(item);
 	return {
 		icon: item.image ? (
-			<span
-				aria-hidden="true"
-				className="grid size-6 shrink-0 place-items-center overflow-hidden rounded bg-tint-strong"
-			>
-				<ItemImg alt="" image={item.image} preview={preview} />
+			<span aria-hidden="true" className="contents">
+				<ItemThumb
+					image={item.image}
+					preview={preview}
+					quality={item.quality}
+					size={24}
+				/>
 			</span>
 		) : (
 			<PlayerFace player={player} />

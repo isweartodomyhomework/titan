@@ -15,7 +15,7 @@ import {
 	isOpen,
 } from "@/components/contracts-hub/hub-model";
 import { describeRule } from "@/components/contracts-hub/law-words";
-import { ItemImg } from "@/components/items/item-image";
+import { ItemThumb } from "@/components/items/item-thumb";
 import { fromBasic } from "@/components/items/preview/preview-from";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
@@ -73,7 +73,7 @@ function clockLine(c: HubContract, nowMs: number): string | null {
 
 /**
  * The contract's picture: its pack art, else its item reward (which opens
- * the reward's preview card), else a mark.
+ * the reward's preview card) in its item tile, else a mark.
  */
 function TrackedThumb({ c }: { c: HubContract }) {
 	const item = c.rewards.find((r) => r.item)?.item ?? null;
@@ -82,15 +82,14 @@ function TrackedThumb({ c }: { c: HubContract }) {
 	}
 	if (item) {
 		return (
-			<WidgetThumb>
-				<ItemImg
-					alt=""
+			<span aria-hidden="true" className="contents">
+				<ItemThumb
 					image={item.image}
 					preview={fromBasic(item)}
 					quality={item.quality}
-					size={32}
+					size={40}
 				/>
-			</WidgetThumb>
+			</span>
 		);
 	}
 	return <WidgetThumb icon={TargetIcon} />;

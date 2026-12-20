@@ -3,7 +3,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { Num } from "@/components/core/num";
 
-import { ItemImg, QualityDot } from "@/components/items/item-image";
+import { ItemThumb } from "@/components/items/item-thumb";
 import { ItemHover } from "@/components/items/preview/item-hover";
 
 import type { RewardView } from "./types";
@@ -24,17 +24,12 @@ export function RewardTile({ reward }: { reward: RewardView }) {
 			}}
 			label={plainText(reward.label)}
 			render={
-				<span className="relative inline-flex size-12 shrink-0 items-center justify-center rounded-md border bg-muted/40">
-					<ItemImg
+				<span className="relative inline-flex shrink-0">
+					<ItemThumb
 						alt={plainText(reward.name)}
-						className="size-10"
 						image={reward.image}
 						quality={reward.quality}
-						size={40}
-					/>
-					<QualityDot
-						className="absolute top-1 left-1 size-1.5"
-						quality={reward.quality}
+						size={48}
 					/>
 					{many ? (
 						<span className="absolute -right-1.5 -bottom-1.5 rounded-full border bg-background px-1 text-[10px] tabular-nums">

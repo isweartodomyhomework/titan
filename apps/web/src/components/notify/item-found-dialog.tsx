@@ -32,7 +32,8 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
-import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { QualityTag } from "@/components/items/item-image";
+import { ItemThumb } from "@/components/items/item-thumb";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { normalizeQuality } from "@/lib/items";
 import { ItemReveal, RevealLine, revealTier } from "./item-reveal";
@@ -103,42 +104,32 @@ const tileLabel = (group: FoundGroup) => {
 };
 
 /**
- * The item in Titan's item frame (as in the backpack), with the count in the
- * corner. `item.itemId` is the inventory row, not the catalog item, so the
- * preview card is built from the name, picture and quality alone.
+ * The item in titan's item tile (item-thumb.tsx). The grid shows the count
+ * in the corner; one at a time, the name under the tile carries it.
+ * `item.itemId` is the inventory row, not the catalog item, so the preview
+ * card is built from the name, picture and quality alone.
  */
 function FoundTile({
 	group,
-	preview = true,
 	size,
+	step = false,
 }: {
 	group: FoundGroup;
-	preview?: boolean;
 	size: number;
+	/** One at a time, in the reveal: no count, no preview card. */
+	step?: boolean;
 }) {
 	const { item } = group;
-	const frame = itemFrame(item.quality);
-	const count = group.ids.length;
 	return (
-		<span
-			className="item-frame relative flex shrink-0 items-center justify-center p-[10%]"
-			data-quality={frame["data-quality"]}
-			style={{ ...frame.style, height: size, width: size }}
-		>
-			<ItemImg
-				alt={plainText(item.name)}
-				color={item.color}
-				image={item.image}
-				preview={preview ? { name: item.name } : false}
-				quality={item.quality}
-				size={size}
-			/>
-			{count > 1 ? (
-				<span className="absolute top-1 right-1 rounded bg-background/90 px-1 font-mono text-[11px] text-foreground tabular-nums">
-					x{count}
-				</span>
-			) : null}
-		</span>
+		<ItemThumb
+			alt={plainText(item.name)}
+			color={item.color}
+			count={step ? undefined : group.ids.length}
+			image={item.image}
+			preview={step ? false : { name: item.name }}
+			quality={item.quality}
+			size={size}
+		/>
 	);
 }
 
@@ -170,7 +161,7 @@ function StepView({
 				{/* key: each tile gets its own reveal when Next is pressed. */}
 				<div className="-my-6" key={group.key}>
 					<ItemReveal quality={item.quality} rays={false} size={112}>
-						<FoundTile group={group} preview={false} size={112} />
+						<FoundTile group={group} size={112} step />
 					</ItemReveal>
 				</div>
 				<RevealLine

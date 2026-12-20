@@ -55,6 +55,7 @@ export function ItemCard({
 				<ItemImage
 					className="bg-transparent"
 					effect={item.effect}
+					framed={false}
 					image={item.image}
 					name={plainText(item.name)}
 					preview={fromMarketItem(item)}

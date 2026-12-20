@@ -9,7 +9,7 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
 import { DROPS_PATH } from "@/components/items/drops/drop-text";
-import { ItemImg } from "@/components/items/item-image";
+import { ItemThumb } from "@/components/items/item-thumb";
 import { ItemHover } from "@/components/items/preview/item-hover";
 import { fromBasic } from "@/components/items/preview/preview-from";
 import { ITEMS_KEY } from "@/components/items/query-keys";
@@ -70,14 +70,11 @@ function DropLine({ row }: { row: DropRow }) {
 					item={fromBasic(item)}
 					render={
 						<span className="flex min-w-0 flex-1 items-center gap-3">
-							<span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-lg bg-foreground/[0.06]">
-								<ItemImg
-									alt=""
-									image={item.image}
-									quality={item.quality}
-									size={32}
-								/>
-							</span>
+							<ItemThumb
+								image={item.image}
+								quality={item.quality}
+								size={36}
+							/>
 							<span className="min-w-0 flex-1">
 								<span
 									className="block truncate font-semibold text-sm"

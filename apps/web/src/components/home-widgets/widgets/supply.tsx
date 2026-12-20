@@ -4,7 +4,7 @@ import type { SupplyOffer, SupplyPage } from "@hype/contracts/supply";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { ItemImg } from "@/components/items/item-image";
+import { ItemThumb } from "@/components/items/item-thumb";
 import { ItemHover } from "@/components/items/preview/item-hover";
 import { fromBasic } from "@/components/items/preview/preview-from";
 import { chargeLabel } from "@/components/supply/format";
@@ -59,15 +59,12 @@ function DealRow({
 	const preview = main ? fromBasic(main) : null;
 	const content = (
 		<span className="flex min-w-0 flex-1 items-center gap-3">
-			<span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-background/60">
-				<ItemImg
-					alt=""
-					image={main?.image}
-					preview={false}
-					quality={main?.quality}
-					size={40}
-				/>
-			</span>
+			<ItemThumb
+				image={main?.image}
+				preview={false}
+				quality={main?.quality}
+				size={40}
+			/>
 			<DealText offer={offer} onExpire={onExpire} serverNow={serverNow} />
 		</span>
 	);
