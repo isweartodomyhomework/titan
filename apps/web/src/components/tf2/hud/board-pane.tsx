@@ -30,7 +30,7 @@ export function BoardPane({
 }: {
 	elements: readonly BoardElement[];
 	state: BuilderState;
-	/** The game HUD drawn still under the screen, as on the win panel. */
+	/** The game HUD drawn still under the screen (win panel, MvM). */
 	underlay?: readonly BoardElement[];
 }) {
 	const { history, layout, preview, select, selected } = state;

@@ -163,7 +163,7 @@ export function HudBoard({
 	selected?: Target;
 	/**
 	 * The game screen's HUD, drawn still under this screen's own panels, as
-	 * TF2 keeps it up under the round's win panel.
+	 * TF2 keeps it up under the round's win panel and in MvM.
 	 */
 	underlay?: readonly BoardElement[];
 }) {

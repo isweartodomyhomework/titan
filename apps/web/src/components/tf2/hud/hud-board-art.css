@@ -185,7 +185,16 @@
 	width: 51%;
 	height: 108%;
 	background: #050505;
-	clip-path: polygon(45% 0, 55% 0, 55% 20%, 64% 24%, 100% 100%, 0 100%, 36% 24%, 45% 20%);
+	clip-path: polygon(
+		45% 0,
+		55% 0,
+		55% 20%,
+		64% 24%,
+		100% 100%,
+		0 100%,
+		36% 24%,
+		45% 20%
+	);
 }
 
 /* The television's stand and antennas, drawn past the button's box. */

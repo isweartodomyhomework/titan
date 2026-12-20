@@ -58,10 +58,10 @@ function Builder({ defaults }: { defaults: HudDefaults }) {
 			),
 		[defaults, layout, screen]
 	);
-	// TF2 keeps the game HUD up under the round's win panel.
+	// TF2 keeps the game HUD up under the round's win panel and in MvM.
 	const underlay = useMemo(
 		() =>
-			screen === "winpanel"
+			screen === "winpanel" || screen === "mvm"
 				? screenPanels(
 						findScreen("game"),
 						defaults,
