@@ -203,7 +203,9 @@ describe("store.consume", () => {
 		// What B got is A's gift (#1106); what A got is A's own drop.
 		const pa = await profileOf(A);
 		const giver = String(pa?.userId);
-		const origins = async (userId: mongoose.Types.ObjectId | null | undefined) => {
+		const origins = async (
+			userId: mongoose.Types.ObjectId | null | undefined
+		) => {
 			const rows = await InventoryItemModel.find({ userId }).lean<
 				OriginRow[]
 			>();
