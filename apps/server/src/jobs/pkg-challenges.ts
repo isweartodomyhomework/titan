@@ -6,6 +6,7 @@ import {
 	refreshCommunityChallenge,
 } from "../services/challenges/community";
 import { ensureModeModules } from "../services/challenges/mode-modules";
+import { ensureSeasonContracts } from "../services/challenges/season-contracts";
 import { ensureSeasonPack } from "../services/challenges/season-pack";
 import { defineJob, type Job } from "./types";
 
@@ -59,6 +60,32 @@ const ensureSeasonPackJob = defineJob({
 	schedule: "*/10 * * * *",
 });
 
+/**
+ * Tags the daily contracts as the season's festive contracts (Christmas:
+ * five turned in earn Santa Hat 2026) while no contract carries the season.
+ * A no-op after that, so staff edits in the contract editor stay. Alerts
+ * when there is no daily contract to tag: then nobody can earn the reward.
+ */
+const ensureSeasonContractsJob = defineJob({
+	name: "contracts-ensure-season-tag",
+	async run(ctx) {
+		const result = await ensureSeasonContracts();
+		if (result.tagged > 0) {
+			ctx.log("season contracts tagged", { ...result });
+		}
+		if (result.reason === "none") {
+			await ctx.alert(
+				"no-season-contracts",
+				`No enabled daily contract to tag for ${result.season}: nobody can earn its reward.`,
+				{ ...result }
+			);
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "*/10 * * * *",
+});
+
 /** Rows in law_modules for the objectives of one game mode. A no-op once they exist. */
 const ensureModeModulesJob = defineJob({
 	name: "law-ensure-mode-modules",
@@ -94,6 +121,7 @@ export const challengesJobs: Job[] = [
 	communityChallengeRefresh,
 	communityChallengeComplete,
 	ensureSeasonPackJob,
+	ensureSeasonContractsJob,
 	ensureModeModulesJob,
 	autoStartJob,
 ];
