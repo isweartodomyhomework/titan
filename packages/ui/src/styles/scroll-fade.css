@@ -14,6 +14,11 @@
  * (`mask-clip: no-clip`), so a menu's or card's own shadow and focus ring are
  * never cut off.
  *
+ * Same look as Update Night and Renown (shared spec, #1120): a transparency
+ * ramp, so it works on any background in light and dark. The edge eases in
+ * over the first few pixels of scrolling instead of on a timer, so there is
+ * nothing to turn off under reduced motion.
+ *
  * It applies on its own to anything with a Tailwind overflow auto/scroll
  * class (any breakpoint), the ScrollArea viewport and code blocks. For a box
  * whose overflow is set in a CSS file, add `scroll-fade`. To turn it off add
@@ -62,8 +67,8 @@
 				to bottom,
 				#000 var(--sf-out),
 				rgb(0 0 0 / var(--sf-a-t)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-size)),
-				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				#000 calc(var(--sf-out) + var(--sf-fy)),
+				#000 calc(100% - var(--sf-out) - var(--sf-fy)),
 				rgb(0 0 0 / var(--sf-a-b)) calc(100% - var(--sf-out)),
 				#000 calc(100% - var(--sf-out))
 			),
@@ -71,8 +76,8 @@
 				to right,
 				#000 var(--sf-out),
 				rgb(0 0 0 / var(--sf-a-l)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-size)),
-				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				#000 calc(var(--sf-out) + var(--sf-fx)),
+				#000 calc(100% - var(--sf-out) - var(--sf-fx)),
 				rgb(0 0 0 / var(--sf-a-r)) calc(100% - var(--sf-out)),
 				#000 calc(100% - var(--sf-out))
 			);
@@ -84,8 +89,8 @@
 				to bottom,
 				#000 var(--sf-out),
 				rgb(0 0 0 / var(--sf-a-t)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-size)),
-				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				#000 calc(var(--sf-out) + var(--sf-fy)),
+				#000 calc(100% - var(--sf-out) - var(--sf-fy)),
 				rgb(0 0 0 / var(--sf-a-b)) calc(100% - var(--sf-out)),
 				#000 calc(100% - var(--sf-out))
 			),
@@ -93,8 +98,8 @@
 				to right,
 				#000 var(--sf-out),
 				rgb(0 0 0 / var(--sf-a-l)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-size)),
-				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				#000 calc(var(--sf-out) + var(--sf-fx)),
+				#000 calc(100% - var(--sf-out) - var(--sf-fx)),
 				rgb(0 0 0 / var(--sf-a-r)) calc(100% - var(--sf-out)),
 				#000 calc(100% - var(--sf-out))
 			);
@@ -116,8 +121,8 @@
 				to bottom,
 				#000 var(--sf-out),
 				rgb(0 0 0 / var(--sf-a-t)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-size)),
-				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				#000 calc(var(--sf-out) + var(--sf-fy)),
+				#000 calc(100% - var(--sf-out) - var(--sf-fy)),
 				rgb(0 0 0 / var(--sf-a-b)) calc(100% - var(--sf-out)),
 				#000 calc(100% - var(--sf-out))
 			),
@@ -125,8 +130,8 @@
 				to right,
 				#000 var(--sf-out),
 				rgb(0 0 0 / var(--sf-a-l)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-size)),
-				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				#000 calc(var(--sf-out) + var(--sf-fx)),
+				#000 calc(100% - var(--sf-out) - var(--sf-fx)),
 				rgb(0 0 0 / var(--sf-a-r)) calc(100% - var(--sf-out)),
 				#000 calc(100% - var(--sf-out))
 			);
@@ -138,8 +143,8 @@
 				to bottom,
 				#000 var(--sf-out),
 				rgb(0 0 0 / var(--sf-a-t)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-size)),
-				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				#000 calc(var(--sf-out) + var(--sf-fy)),
+				#000 calc(100% - var(--sf-out) - var(--sf-fy)),
 				rgb(0 0 0 / var(--sf-a-b)) calc(100% - var(--sf-out)),
 				#000 calc(100% - var(--sf-out))
 			),
@@ -147,8 +152,8 @@
 				to right,
 				#000 var(--sf-out),
 				rgb(0 0 0 / var(--sf-a-l)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-size)),
-				#000 calc(100% - var(--sf-out) - var(--sf-size)),
+				#000 calc(var(--sf-out) + var(--sf-fx)),
+				#000 calc(100% - var(--sf-out) - var(--sf-fx)),
 				rgb(0 0 0 / var(--sf-a-r)) calc(100% - var(--sf-out)),
 				#000 calc(100% - var(--sf-out))
 			);
@@ -180,8 +185,14 @@
 				.scroll-fade-b,
 				pre
 			) {
-			/* Fade length and the solid margin drawn around the box. */
-			--sf-size: 2rem;
+			/* Fade length (24px top and bottom, 32px left and right, at most a
+			 * fifth of the box) and the solid margin drawn around the box. The
+			 * mask is the box plus that margin on each side, so 100% minus two
+			 * margins is the box itself. */
+			--sf-size-y: 1.5rem;
+			--sf-size-x: 2rem;
+			--sf-fy: min(var(--sf-size-y), calc((100% - 2 * var(--sf-out)) * 0.2));
+			--sf-fx: min(var(--sf-size-x), calc((100% - 2 * var(--sf-out)) * 0.2));
 			--sf-out: 4rem;
 			/* Which edges may fade: 1 on, 0 off. */
 			--sf-on-t: 1;
@@ -206,10 +217,10 @@
 			animation-timeline:
 				scroll(self y), scroll(self y), scroll(self x), scroll(self x);
 			animation-range:
-				0 var(--sf-size),
-				calc(100% - var(--sf-size)) 100%,
-				0 var(--sf-size),
-				calc(100% - var(--sf-size)) 100%;
+				0 var(--sf-size-y),
+				calc(100% - var(--sf-size-y)) 100%,
+				0 var(--sf-size-x),
+				calc(100% - var(--sf-size-x)) 100%;
 		}
 	}
 }
