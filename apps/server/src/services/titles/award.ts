@@ -25,8 +25,10 @@ import { DailyTitleModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { logEvent } from "../../lib/request-log";
 import { notify } from "../core/notifications";
 
+import { runBoardTitleSync } from "./board-items";
 import { refreshGameTitles } from "./game-tag";
 import { clearTitleHolders } from "./holders";
 import {
@@ -274,9 +276,24 @@ export async function awardWeek(
 }
 
 /**
+ * Move the board title items to the new holders (board-items.ts). Never
+ * throws: the titles are given out already, and the 15-minute role title
+ * job runs the same sync again.
+ */
+async function moveTitleItems(now: Date) {
+	try {
+		return await runBoardTitleSync({ now });
+	} catch (error) {
+		logEvent("warn", { action: "titles.board_sync_failed" }, error);
+		return null;
+	}
+}
+
+/**
  * The scheduled run: today's daily titles and this week's region owners, and
  * any of the last few days (and last week) a missed run left out. Oldest
  * first, because a week's ranking reads who owned the region the week before.
+ * Then the title items move to the new holders.
  */
 export async function runTitleAwards(now: Date = new Date()) {
 	const today = utcDayKey(now);
@@ -291,5 +308,5 @@ export async function runTitleAwards(now: Date = new Date()) {
 		// biome-ignore lint/performance/noAwaitInLoops: oldest first on purpose
 		days.push(await awardDay(addDays(today, -back), now));
 	}
-	return { days, weeks };
+	return { days, items: await moveTitleItems(now), weeks };
 }

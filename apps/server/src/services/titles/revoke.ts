@@ -4,6 +4,9 @@
 // and any XP boost end at once, and the title RESTS until it moves: it does
 // not pass to second place (one simple rule, and no second player is
 // rewarded for a period that may have been spoiled for everybody).
+//
+// The title item (#945, board-items.ts) leaves the holder in the same
+// transaction (history event "revoked"); it moves on with the next award.
 import { DomainError } from "@hype/contracts/errors";
 import { titleDef } from "@hype/contracts/titles-catalog";
 import { DailyTitleModel } from "@hype/db";
@@ -13,7 +16,9 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { notify } from "../core/notifications";
 
+import { boardTitleKey } from "./board-items";
 import { refreshGameTitles } from "./game-tag";
+import { revokeGrant } from "./grants";
 import { clearTitleHolders } from "./holders";
 import { clearTitleRaces } from "./race";
 
@@ -70,6 +75,10 @@ export async function revokeTitle(
 				"TITLE_ALREADY_REVOKED",
 				"This title was already taken away"
 			);
+		}
+		const key = boardTitleKey(row.titleId);
+		if (key) {
+			await revokeGrant({ key, session, userId: row.userId });
 		}
 		const name = titleDef(row.titleId)?.name ?? row.titleId;
 		await logStaffAction(
