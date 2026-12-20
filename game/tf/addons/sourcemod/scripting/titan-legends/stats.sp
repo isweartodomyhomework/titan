@@ -58,6 +58,8 @@ static int s_iStrongClass[MAXPLAYERS + 1];
 static char s_sStrongId[MAXPLAYERS + 1][32];
 /** "Legend IV · Name" of the legend (its chat line). */
 static char s_sStrongTitle[MAXPLAYERS + 1][128];
+/** The weapon (entity reference) each slot last got its values on: a weapon gets them once, never compounded. */
+static int s_iDoneWeapon[MAXPLAYERS + 1][3];
 static KeyValues s_kvX1000;
 static bool s_bX1000Loaded;
 
@@ -273,6 +275,12 @@ static void Stats_ApplyWeapon(int client, int slot, KeyValues kv)
 	{
 		return;
 	}
+	int ref = EntIndexToEntRef(weapon);
+	if (s_iDoneWeapon[client][slot] == ref)
+	{
+		return;
+	}
+	s_iDoneWeapon[client][slot] = ref;
 	if (Stats_X1000On())
 	{
 		Stats_ApplyX1000(weapon);
@@ -331,6 +339,10 @@ void Stats_Apply(int client, const Legend legend)
 	int userid = GetClientUserId(client);
 	s_iStrongUserId[client] = userid;
 	s_iStrongClass[client] = classType;
+	for (int slot = 0; slot < 3; slot++)
+	{
+		s_iDoneWeapon[client][slot] = INVALID_ENT_REFERENCE;
+	}
 	strcopy(s_sStrongId[client], sizeof(s_sStrongId[]), legend.id);
 	s_bEnraged[client] = false;
 	s_fEnrageAt[client] = STATS_ENRAGE;
