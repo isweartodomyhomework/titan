@@ -21,6 +21,7 @@ import {
 } from "./registry";
 import { registerSessions } from "./session";
 import { registerSettings } from "./settings";
+import { gameZone } from "./zone";
 
 /**
  * Unix seconds; null for "never": past the contract's `UnixSeconds` range,
@@ -96,6 +97,7 @@ export function registerFoundation(): void {
 				title: await gameTitleOf(profile.userId),
 				userId: String(profile.userId),
 				username: profile.username ?? "",
+				zone: gameZone(profile.settings?.timezone),
 			});
 		},
 	});

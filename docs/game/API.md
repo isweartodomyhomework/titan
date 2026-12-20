@@ -1110,7 +1110,7 @@ _None declared yet._
 
 #### Section `profile` (public)
 
-Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday and the title they hold right now.
+Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday, the title they hold right now and their own time zone.
 
 Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.rebirth.*`
 
@@ -1254,6 +1254,31 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
     },
     "username": {
       "type": "string"
+    },
+    "zone": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "offsetSeconds": {
+          "type": "integer",
+          "minimum": -43200,
+          "maximum": 50400
+        },
+        "set": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "label",
+        "name",
+        "offsetSeconds",
+        "set"
+      ]
     }
   },
   "required": [
@@ -1271,7 +1296,8 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
     "steamId",
     "title",
     "userId",
-    "username"
+    "username",
+    "zone"
   ]
 }
 ```

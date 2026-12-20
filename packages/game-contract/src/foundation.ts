@@ -276,12 +276,27 @@ export const ProfileSectionSchema = z.object({
 	userId: ObjectIdString,
 	/** The titan.tf handle ("" when the player has none): in-game @mentions find a player by it. */
 	username: z.string(),
+	/**
+	 * The player's own time zone (#960), from their titan.tf settings. Times
+	 * stay unix seconds; a plugin shows one to this player as
+	 * `time + offsetSeconds` labelled `label` (`!today`, `!inbox`, jobs,
+	 * events). `name` is the IANA zone ("Asia/Singapore"), `label` its short
+	 * name now ("SGT", "EDT", else "UTC+5:45"), `offsetSeconds` its offset
+	 * from UTC when the section loaded (a clock change shows on the next
+	 * load), `set` false when the player never picked one: then it is UTC.
+	 */
+	zone: z.object({
+		label: z.string(),
+		name: z.string(),
+		offsetSeconds: z.number().int().min(-43_200).max(50_400),
+		set: z.boolean(),
+	}),
 });
 export type ProfileSection = z.infer<typeof ProfileSectionSchema>;
 
 export const profileSection = defineSection({
 	description:
-		"Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday and the title they hold right now.",
+		"Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday, the title they hold right now and their own time zone.",
 	domain: "foundation",
 	name: "profile",
 	schema: ProfileSectionSchema,
