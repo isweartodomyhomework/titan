@@ -77,6 +77,14 @@ CRON
 cat > /etc/cron.d/titan-map-guard <<'CRON'
 17 */6 * * * tf2 nice -n 19 ionice -c3 /usr/bin/python3 /srv/titan/bin/mapguard.py --apply 2>&1 >/dev/null | logger -t titan-map-guard
 CRON
+# Crash capture (#1093): after a crash, keep the dumps and console tail in /srv/titan/crashes and upload them.
+# Replaces the hand-made drop-in of 13 Dec on the HK x1000 (same script, so it must not run twice).
+mkdir -p /etc/systemd/system/titan-tf2.service.d
+unit titan-tf2.service.d/crash-capture.conf <<UNIT
+[Service]
+ExecStopPost=+$R/bin/crash-capture.sh
+UNIT
+[[ -f /etc/systemd/system/titan-tf2.service.d/infra3-crashcapture.conf ]] && rm -f /etc/systemd/system/titan-tf2.service.d/infra3-crashcapture.conf && CHANGED=1
 systemctl daemon-reload
 systemctl enable -q titan-mapfetch.service titan-tf2.service titan-tf2-update.timer
 systemctl restart titan-mapfetch.service

@@ -1,0 +1,54 @@
+#!/bin/bash
+# titan-tf2 ExecStopPost (installed by game/server/setup.sh, drop-in written by setup-systemd.sh).
+# On any non-clean exit (crash, kill, error): keep every Accelerator minidump plus the last 500 console
+# lines in /srv/titan/crashes/<UTC time>/ (newest 30 kept), then upload the dumps to the Accelerator
+# crash site with crash-upload.py and log the crash link (titantf/titan#1093). Clean stops are skipped.
+#
+# The dumps are moved, not copied, out of sourcemod/data/dumps: on 13 Dec 2026 Accelerator 2.6.0 crashed
+# the server on every boot while a dump was pending there. So Accelerator itself never sees a dump and
+# always says "0 uploaded"; crash-upload.py does its upload instead, outside the game process.
+#
+#   crash-capture.sh                  ExecStopPost mode (reads SERVICE_RESULT, EXIT_CODE, EXIT_STATUS)
+#   crash-capture.sh --upload <dir>   upload the dumps of an earlier capture folder by hand
+set -u
+R=/srv/titan
+S=/srv/tf2/server/tf/addons/sourcemod
+LOGTAG=titan-crash-capture
+
+upload_dir() { # $1 = capture folder; each dump is sent once (upload.txt lists the ones done)
+  local D=$1 n=0 f r ver
+  [ -x $R/bin/minidump-stackwalk ] && [ -f $R/bin/crash-upload.py ] || { logger -t $LOGTAG "no uploader installed, $D kept local only"; return 0; }
+  ver=$(strings "$S/extensions/accelerator.ext.so" 2>/dev/null | grep -m1 -xE '[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+)?')
+  for f in "$D"/*.dmp; do
+    [ -f "$f" ] || continue
+    grep -qF "$(basename "$f")" "$D/upload.txt" 2>/dev/null && continue
+    n=$((n+1)); [ $n -gt 3 ] && break   # keep the restart quick after a crash loop
+    r=$(nice -n 10 timeout 180 python3 -I $R/bin/crash-upload.py "$f" ${ver:+--version "$ver"} 2>&1 | tail -n 1)
+    case "$r" in
+      uploaded:*|skipped:*) echo "$(basename "$f") $r" >> "$D/upload.txt" ;;
+      *) echo "$(basename "$f") $r" >> "$D/upload-failed.txt" ;;
+    esac
+    logger -t $LOGTAG "$D/$(basename "$f") $r"
+  done
+}
+
+if [ "${1:-}" = --upload ]; then
+  [ -d "${2:-}" ] || { echo "usage: $0 --upload $R/crashes/<time>" >&2; exit 2; }
+  upload_dir "$2"; cat "$2/upload.txt" "$2/upload-failed.txt" 2>/dev/null; exit 0
+fi
+
+if [ "${SERVICE_RESULT:-success}" = success ] && [ "${EXIT_CODE:-exited}" = exited ]; then exit 0; fi
+sleep 2   # let journald catch the last console lines
+ts=$(date -u +%Y%m%dT%H%M%SZ); D=$R/crashes/$ts; mkdir -p "$D"
+echo "result=${SERVICE_RESULT:-} code=${EXIT_CODE:-} status=${EXIT_STATUS:-} at=$ts" > "$D/info.txt"
+journalctl -u titan-tf2 -n 500 --no-pager -o short-iso > "$D/console-last500.log" 2>&1
+mv "$S"/data/dumps/*.dmp "$S"/data/dumps/*.dmp.txt "$D/" 2>/dev/null
+ls -la "$S"/data/dumps/ >> "$D/info.txt" 2>&1
+for f in "$S"/logs/errors_$(date -u +%Y%m%d).log "$S"/logs/errors_$(date -u -d yesterday +%Y%m%d).log; do
+  [ -f "$f" ] && tail -n 200 "$f" > "$D/$(basename "$f" .log)-tail.log"
+done
+cp -p "$S"/logs/accelerator.log "$D/" 2>/dev/null
+logger -t $LOGTAG "saved $D ($(ls "$D"/*.dmp 2>/dev/null | wc -l) dumps) result=${SERVICE_RESULT:-} code=${EXIT_CODE:-} status=${EXIT_STATUS:-}"
+upload_dir "$D"
+ls -1dt $R/crashes/*/ 2>/dev/null | tail -n +31 | xargs -r rm -rf
+exit 0
