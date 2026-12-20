@@ -1,5 +1,6 @@
 // Mobile push: device routes, preferences, the Expo sender (mocked client),
-// the notification → push dispatcher, seeding alerts and event reminders.
+// the notification → push dispatcher and seeding alerts. Event reminders:
+// event-reminders.test.ts.
 import {
 	afterAll,
 	beforeAll,
@@ -28,8 +29,6 @@ const { IDEMPOTENCY_HEADER } = await import("@hype/contracts");
 const { MAX_FAVORITE_SERVERS, MAX_PUSH_TOKENS_PER_USER, PUSH_CATEGORIES } =
 	await import("@hype/contracts/push");
 const {
-	EventModel,
-	EventRegistrationModel,
 	FavoriteServerModel,
 	GameServerModel,
 	IdempotencyRecordModel,
@@ -56,8 +55,9 @@ const { checkReceipts, RECEIPT_GIVE_UP_MS, sendPushes, splitByExperience } =
 const { pushTextFor } = await import("./content");
 const { dispatchPendingPushes, SUMMARY_THRESHOLD, USER_PUSH_LIMIT } =
 	await import("./dispatch");
-const { runEventReminders, runSeedingAlerts, SEEDING_ALERT_DEBOUNCE_MS } =
-	await import("./alerts");
+const { runSeedingAlerts, SEEDING_ALERT_DEBOUNCE_MS } = await import(
+	"./alerts"
+);
 const { seedLive } = await import("../servers/live-state/testing");
 
 type PushClient = import("./sender").PushClient;
@@ -228,8 +228,6 @@ beforeAll(async () => {
 		FavoriteServerModel.init(),
 		IdempotencyRecordModel.init(),
 		RateLimitModel.init(),
-		EventModel.init(),
-		EventRegistrationModel.init(),
 		GameServerModel.init(),
 		ServerLiveModel.init(),
 	]);
@@ -432,6 +430,7 @@ describe("notification preferences", () => {
 		expect(res.status).toBe(200);
 		const prefs = (await res.json()) as ReturnType<typeof resolvePrefs>;
 		expect(prefs.push).toBe(true);
+		expect(prefs.eventReminders).toBe(true);
 		expect(Object.values(prefs.categories).every(Boolean)).toBe(true);
 		expect(Object.keys(prefs.categories).sort()).toEqual(
 			[...PUSH_CATEGORIES].sort()
@@ -443,12 +442,15 @@ describe("notification preferences", () => {
 		const user = await makeUser();
 		const res = await call("PATCH", "/api/core/settings/notifications", user, {
 			categories: { forum: false },
+			eventReminders: false,
 			quietHours: { enabled: true, timezone: "Europe/Berlin" },
 		});
 		expect(res.status).toBe(200);
 		const prefs = (await res.json()) as ReturnType<typeof resolvePrefs>;
 		expect(prefs.categories.forum).toBe(false);
 		expect(prefs.categories.trading).toBe(true);
+		expect(prefs.eventReminders).toBe(false);
+		expect(prefs.push).toBe(true);
 		expect(prefs.quietHours).toEqual({
 			enabled: true,
 			end: 480,
@@ -1168,41 +1170,5 @@ describe("seeding alerts for favourite servers", () => {
 		);
 		const stats = await runSeedingAlerts();
 		expect(stats).toEqual({ notified: 0, servers: 0 });
-	});
-});
-
-/* ------------------------------ event reminders --------------------------- */
-
-describe("event starting soon", () => {
-	test("notifies yes/maybe RSVPs exactly once", async () => {
-		const [yes, maybe, no] = [
-			await makeUser(),
-			await makeUser(),
-			await makeUser(),
-		];
-		const event = await EventModel.create({
-			startAt: new Date(Date.now() + 20 * 60_000),
-			title: "Saxton Hale night",
-		});
-		await EventRegistrationModel.insertMany([
-			{ eventId: event._id, response: "yes", userId: yes.id },
-			{ eventId: event._id, response: "maybe", userId: maybe.id },
-			{ eventId: event._id, response: "no", userId: no.id },
-		]);
-		const [a, b] = await Promise.all([
-			runEventReminders(),
-			runEventReminders(),
-		]);
-		expect(a.notified + b.notified).toBe(2);
-		expect(await runEventReminders()).toEqual({ events: 0, notified: 0 });
-		const notes = await NotificationModel.find({
-			type: "event.starting_soon",
-		}).lean();
-		expect(notes.map((n) => String(n.recipientId)).sort()).toEqual(
-			[yes.id, maybe.id].sort()
-		);
-		expect((notes[0]?.payload as { href?: string } | undefined)?.href).toBe(
-			`/events/${String(event._id)}`
-		);
 	});
 });

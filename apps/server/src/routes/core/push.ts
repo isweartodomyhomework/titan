@@ -38,6 +38,7 @@ const deviceSchema = z.object({
 
 const prefsSchema = z.object({
 	categories: z.record(z.string(), z.boolean()),
+	eventReminders: z.boolean(),
 	push: z.boolean(),
 	quietHours: z.object({
 		enabled: z.boolean(),

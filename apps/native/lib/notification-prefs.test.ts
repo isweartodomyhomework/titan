@@ -16,6 +16,7 @@ const prefs: NotificationPreferences = {
 	categories: Object.fromEntries(
 		PUSH_CATEGORIES.map((c) => [c, true])
 	) as NotificationPreferences["categories"],
+	eventReminders: true,
 	push: true,
 	quietHours: { enabled: false, end: 420, start: 1320, timezone: "" },
 };
@@ -40,6 +41,12 @@ describe("mergePreferences", () => {
 
 	test("master switch", () => {
 		expect(mergePreferences(prefs, { push: false }).push).toBe(false);
+	});
+
+	test("event reminders switch", () => {
+		const next = mergePreferences(prefs, { eventReminders: false });
+		expect(next.eventReminders).toBe(false);
+		expect(next.push).toBe(true);
 	});
 });
 

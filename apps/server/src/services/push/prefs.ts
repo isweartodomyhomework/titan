@@ -13,6 +13,7 @@ const DEFAULT_QUIET_END = 8 * 60;
 /** Shape stored on the Profile (every field optional: old profiles lack it). */
 export interface StoredNotificationPrefs {
 	categories?: Partial<Record<PushCategory, boolean | null>> | null;
+	eventReminders?: boolean | null;
 	push?: boolean | null;
 	quietHours?: {
 		enabled?: boolean | null;
@@ -40,6 +41,7 @@ export function resolvePrefs(
 	const q = stored?.quietHours;
 	return {
 		categories,
+		eventReminders: stored?.eventReminders ?? true,
 		push: stored?.push ?? true,
 		quietHours: {
 			enabled: q?.enabled ?? false,
@@ -57,6 +59,9 @@ export function prefsUpdate(
 	const $set: Record<string, unknown> = {};
 	if (body.push !== undefined) {
 		$set["notificationPrefs.push"] = body.push;
+	}
+	if (body.eventReminders !== undefined) {
+		$set["notificationPrefs.eventReminders"] = body.eventReminders;
 	}
 	for (const [category, value] of Object.entries(body.categories ?? {})) {
 		if (isPushCategory(category) && typeof value === "boolean") {

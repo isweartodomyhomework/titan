@@ -28,10 +28,35 @@ export interface EventReminderStats {
 	notified: number;
 }
 
+/** Drop RSVPs whose owner switched event reminders off in notification settings. */
+async function withoutReminderOptOuts<T extends { userId: ObjectId }>(
+	rsvps: T[],
+	session: mongoose.ClientSession
+): Promise<T[]> {
+	if (rsvps.length === 0) {
+		return rsvps;
+	}
+	const off = await ProfileModel.find(
+		{
+			"notificationPrefs.eventReminders": false,
+			userId: { $in: rsvps.map((r) => r.userId) },
+		},
+		{ userId: 1 },
+		{ session }
+	).lean();
+	if (off.length === 0) {
+		return rsvps;
+	}
+	const skip = new Set(off.map((p) => String(p.userId)));
+	return rsvps.filter((r) => !skip.has(String(r.userId)));
+}
+
 /**
  * Notify RSVPs of events starting within EVENT_REMINDER_LEAD_MS. Exactly once
  * per (event, start time): the PushOnce claim and the notifications commit
- * together, so reruns and concurrent runners skip it.
+ * together, so reruns and concurrent runners skip it. Each occurrence of a
+ * recurring series is its own event (own startAt and RSVPs). Players who
+ * switched off `notificationPrefs.eventReminders` get nothing.
  */
 export async function runEventReminders({
 	now = new Date(),
@@ -73,11 +98,12 @@ export async function runEventReminders({
 					],
 					{ session }
 				);
-				const regs = await EventRegistrationModel.find(
+				const rsvps = await EventRegistrationModel.find(
 					{ eventId: event._id, response: { $in: ["yes", "maybe"] } },
 					{ userId: 1 },
 					{ session }
 				).lean();
+				const regs = await withoutReminderOptOuts(rsvps, session);
 				if (regs.length === 0) {
 					return 0;
 				}

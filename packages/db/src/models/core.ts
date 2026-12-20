@@ -53,6 +53,8 @@ const pushCategoriesSchema = new Schema(
 const notificationPrefsSchema = new Schema(
 	{
 		categories: { default: () => ({}), type: pushCategoriesSchema },
+		/** "Event starting soon" for events you RSVP'd to (in-app and push). */
+		eventReminders: { default: true, type: Boolean },
 		push: { default: true, type: Boolean },
 		quietHours: {
 			default: () => ({}),

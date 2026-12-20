@@ -29,6 +29,7 @@ import { toast } from "@/lib/toast";
 import { BirthdayCard } from "./birthday-card";
 import { EmailCard } from "./email-card";
 import { SAMPLE_SETTINGS } from "./general-sample";
+import { NotificationsCard } from "./notifications-card";
 
 export function GeneralSettings() {
 	const { data, error, isPending, refetch } = useSettings();
@@ -46,6 +47,7 @@ export function GeneralSettings() {
 				<div className="space-y-4">
 					<ProfileCard data={settings} />
 					<EmailCard />
+					<NotificationsCard />
 					<BirthdayCard data={settings} />
 					<PreferencesCard data={settings} />
 					<SteamCard data={settings} />

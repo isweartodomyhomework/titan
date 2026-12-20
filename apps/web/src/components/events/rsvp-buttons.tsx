@@ -18,9 +18,10 @@ const OPTIONS: { icon: typeof CheckIcon; value: RsvpResponse }[] = [
 ];
 
 const MESSAGES: Record<RsvpResponse, string> = {
-	maybe: "You are interested in this event.",
+	maybe:
+		"You are interested in this event. We will remind you 30 minutes before it starts.",
 	no: "You indicated you can't attend.",
-	yes: "You are registered. You will receive notifications before the event starts.",
+	yes: "You are registered. We will remind you 30 minutes before it starts.",
 };
 
 export function RsvpButtons({

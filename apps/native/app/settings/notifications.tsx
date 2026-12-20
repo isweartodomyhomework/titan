@@ -392,6 +392,16 @@ export default function NotificationSettingsScreen() {
 						/>
 					</View>
 
+					<SectionTitle>Reminders</SectionTitle>
+					<View className="border-border border-t">
+						<ToggleRow
+							description="30 minutes before an event you answered Going or Maybe. Off: no reminder in your inbox either."
+							label="Event reminders"
+							onChange={(value) => update.mutate({ eventReminders: value })}
+							value={data.eventReminders}
+						/>
+					</View>
+
 					<SectionTitle>Categories</SectionTitle>
 					<View className="border-border border-t">
 						{PUSH_CATEGORIES.map((category) => (

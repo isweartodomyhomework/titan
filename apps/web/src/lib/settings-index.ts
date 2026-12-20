@@ -141,6 +141,14 @@ function build(): SettingsEntry[] {
 				label: "News",
 			},
 		]),
+		...card("general", "Notifications", "notifications", [
+			{
+				anchor: "setting-event-reminders",
+				description:
+					"A notification 30 minutes before an event you answered Going or Maybe.",
+				label: "Event reminders",
+			},
+		]),
 		...card("general", "Birthday", "birthday", [
 			{
 				anchor: "setting-birthday",

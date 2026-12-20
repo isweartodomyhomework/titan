@@ -153,6 +153,11 @@ export interface QuietHours {
 export interface NotificationPreferences {
 	/** Per-category push switch (in-app notifications are always kept). */
 	categories: Record<PushCategory, boolean>;
+	/**
+	 * "Event starting soon" (30 minutes before) for events you answered
+	 * Going or Maybe. Off = no reminder at all, in-app or push.
+	 */
+	eventReminders: boolean;
 	/** Master switch for push on every device. */
 	push: boolean;
 	/** No pushes are sent in this window (they still appear in-app). */
@@ -163,6 +168,7 @@ export interface NotificationPreferences {
 export const updateNotificationPreferencesSchema = z
 	.object({
 		categories: z.partialRecord(z.enum(PUSH_CATEGORIES), z.boolean()),
+		eventReminders: z.boolean(),
 		push: z.boolean(),
 		quietHours: z
 			.object({

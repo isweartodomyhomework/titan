@@ -43,6 +43,7 @@ export function mergePreferences(
 	}
 	return {
 		categories,
+		eventReminders: patch.eventReminders ?? prefs.eventReminders,
 		push: patch.push ?? prefs.push,
 		quietHours: { ...prefs.quietHours, ...patch.quietHours },
 	};
