@@ -54,6 +54,8 @@ static int s_iStrongUserId[MAXPLAYERS + 1];
 static bool s_bEnraged[MAXPLAYERS + 1];
 static float s_fEnrageAt[MAXPLAYERS + 1];
 static char s_sStrongColor[MAXPLAYERS + 1][8];
+static int s_iStrongClass[MAXPLAYERS + 1];
+static char s_sStrongId[MAXPLAYERS + 1][32];
 static KeyValues s_kvX1000;
 static bool s_bX1000Loaded;
 
@@ -255,36 +257,34 @@ static void Stats_ApplyWeaponList(int weapon, const StatsList list)
 	}
 }
 
-static void Stats_ApplyWeapons(int client, int classType, const char[] legendId, KeyValues kv)
+/** One weapon slot of the legend: the x1000 stats, then the class's values (multiplied onto them). */
+static void Stats_ApplyWeapon(int client, int slot, KeyValues kv)
 {
-	bool x1000 = Stats_X1000On();
-	for (int slot = 0; slot < 3; slot++)
+	int weapon = GetPlayerWeaponSlot(client, slot);
+	if (weapon <= MaxClients || !IsValidEntity(weapon))
 	{
-		int weapon = GetPlayerWeaponSlot(client, slot);
-		if (weapon <= MaxClients || !IsValidEntity(weapon))
-		{
-			continue;
-		}
-		char classname[64];
-		GetEntityClassname(weapon, classname, sizeof(classname));
-		if (StrContains(classname, "tf_weapon_builder") == 0 || StrContains(classname, "tf_weapon_sapper") == 0)
-		{
-			continue;
-		}
-		if (x1000)
-		{
-			Stats_ApplyX1000(weapon);
-		}
-		StatsList list;
-		Stats_ParseDefaults(s_sStatsAll[classType], list);
-		if (slot == 1)
-		{
-			Stats_ParseDefaults(s_sStatsSecondary[classType], list);
-		}
-		Stats_ReadOverrides(kv, classType, legendId, "all", list, weapon);
-		Stats_ReadOverrides(kv, classType, legendId, s_sStatsSlotKeys[slot], list, weapon);
-		Stats_ApplyWeaponList(weapon, list);
+		return;
 	}
+	char classname[64];
+	GetEntityClassname(weapon, classname, sizeof(classname));
+	if (StrContains(classname, "tf_weapon_builder") == 0 || StrContains(classname, "tf_weapon_sapper") == 0)
+	{
+		return;
+	}
+	if (Stats_X1000On())
+	{
+		Stats_ApplyX1000(weapon);
+	}
+	int classType = s_iStrongClass[client];
+	StatsList list;
+	Stats_ParseDefaults(s_sStatsAll[classType], list);
+	if (slot == 1)
+	{
+		Stats_ParseDefaults(s_sStatsSecondary[classType], list);
+	}
+	Stats_ReadOverrides(kv, classType, s_sStrongId[client], "all", list, weapon);
+	Stats_ReadOverrides(kv, classType, s_sStrongId[client], s_sStatsSlotKeys[slot], list, weapon);
+	Stats_ApplyWeaponList(weapon, list);
 }
 
 static float Stats_EnrageShare(KeyValues kv, const char[] legendId)
@@ -305,9 +305,11 @@ static float Stats_EnrageShare(KeyValues kv, const char[] legendId)
 }
 
 /**
- * Make the legend on `client` a giant robot boss: body attributes, no stun,
- * the enrage and its class's weapon attributes. Call after its weapons and
- * health are set (it changes neither health nor size).
+ * Make the legend on `client` a giant robot boss: no stun and the enrage at
+ * once; body and weapon attributes on the next frames, one frame for the body
+ * and one per weapon slot, so a bad attribute name in a config (tf2attributes
+ * throws) stops only that part and never the caller's spawn. Call after its
+ * weapons and health are set (it changes neither health nor size).
  */
 void Stats_Apply(int client, const Legend legend)
 {
@@ -320,27 +322,54 @@ void Stats_Apply(int client, const Legend legend)
 	{
 		return;
 	}
-	KeyValues kv = Stats_LoadConfig();
-
-	StatsList body;
-	Stats_ParseDefaults(s_sStatsBody, body);
-	Stats_ReadOverrides(kv, classType, legend.id, "body", body, client);
-	for (int i = 0; i < body.count; i++)
-	{
-		TF2Attrib_SetByDefIndex(client, body.index[i], body.value[i]);
-	}
-	Stats_ApplyWeapons(client, classType, legend.id, kv);
-
 	if (!Stats_IsStrong(client))
 	{
 		SDKHook(client, SDKHook_OnTakeDamageAlivePost, Stats_OnTakeDamagePost);
 	}
-	s_iStrongUserId[client] = GetClientUserId(client);
+	int userid = GetClientUserId(client);
+	s_iStrongUserId[client] = userid;
+	s_iStrongClass[client] = classType;
+	strcopy(s_sStrongId[client], sizeof(s_sStrongId[]), legend.id);
 	s_bEnraged[client] = false;
-	s_fEnrageAt[client] = Stats_EnrageShare(kv, legend.id);
+	s_fEnrageAt[client] = STATS_ENRAGE;
 	Legends_TeamColor(legend, s_sStrongColor[client], sizeof(s_sStrongColor[]));
-	delete kv;
 	TF2_RemoveCondition(client, TFCond_Dazed);
+	RequestFrame(Stats_FrameBody, userid);
+	for (int slot = 0; slot < 3; slot++)
+	{
+		RequestFrame(Stats_FrameWeapon, userid * 4 + slot);
+	}
+}
+
+public void Stats_FrameBody(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (!g_bAttrib || !Stats_IsStrong(client))
+	{
+		return;
+	}
+	KeyValues kv = Stats_LoadConfig();
+	s_fEnrageAt[client] = Stats_EnrageShare(kv, s_sStrongId[client]);
+	StatsList body;
+	Stats_ParseDefaults(s_sStatsBody, body);
+	Stats_ReadOverrides(kv, s_iStrongClass[client], s_sStrongId[client], "body", body, client);
+	delete kv;
+	for (int i = 0; i < body.count; i++)
+	{
+		TF2Attrib_SetByDefIndex(client, body.index[i], body.value[i]);
+	}
+}
+
+public void Stats_FrameWeapon(int data)
+{
+	int client = GetClientOfUserId(data / 4);
+	if (!g_bAttrib || !Stats_IsStrong(client) || !IsPlayerAlive(client))
+	{
+		return;
+	}
+	KeyValues kv = Stats_LoadConfig();
+	Stats_ApplyWeapon(client, data % 4, kv);
+	delete kv;
 }
 
 /** The legend on `client` is gone (killed, despawned, leaving): its crits and hook go too. */
