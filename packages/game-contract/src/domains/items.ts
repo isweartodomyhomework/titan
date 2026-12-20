@@ -137,6 +137,10 @@ export const LOADOUT_SLOTS: Readonly<Record<string, LoadoutSlotSpec>> =
 		// `function` of these slots is the effective `#RRGGBB|text`: the item's
 		// own text or its owner's checked text, "" when nothing may show.
 		...ITEM_EFFECT_SLOTS,
+		// The title (#945, @hype/contracts/player-titles TITLE_SLOT_*): only
+		// "Player Title" items fit, never random. Empty = no title anywhere;
+		// `profile.title` carries what the chat tag and the HUD show.
+		["title", { category: "Player Title", id: 77, label: "Title" }],
 	]);
 
 export const LOADOUT_SLOT_KEYS = Object.keys(LOADOUT_SLOTS);

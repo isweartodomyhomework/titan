@@ -32,6 +32,19 @@ const multi = (
 		slot,
 	}));
 
+/**
+ * The title slot (#945): the one title a player shows (chat tag, level HUD,
+ * the chip next to their name on the site). Only "Player Title" items fit
+ * it (`fitsSlot`); it is never random, and an empty slot shows no title.
+ */
+export const TITLE_SLOT_DEF: LoadoutSlotDef & { key: string } = {
+	category: TITLE_ITEM_TYPE,
+	group: "Name",
+	key: TITLE_SLOT_KEY,
+	label: "Title",
+	slot: TITLE_SLOT_ID,
+};
+
 /** Every loadout slot (loadout.php), in display order. */
 export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 	...multi(
@@ -78,6 +91,12 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		slot: 60,
 	},
 	{ category: "Name Dye", group: "Name", label: "Name Paint", slot: 4 },
+	{
+		category: TITLE_SLOT_DEF.category,
+		group: TITLE_SLOT_DEF.group,
+		label: TITLE_SLOT_DEF.label,
+		slot: TITLE_SLOT_DEF.slot,
+	},
 	{ category: "Chat Dye", group: "Name", label: "Chat Paint", slot: 5 },
 	...multi(
 		"Passive Name Tags",
@@ -103,18 +122,9 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 	})),
 ];
 
-/**
- * The title slot (#945). Not in LOADOUT_SLOTS yet: the game contract's slot
- * list must match this file (game/items/random-slots.test.ts), and the game
- * side of slot 77 comes with the plugin work. Until then a title fits no slot.
- */
-export const TITLE_SLOT_DEF: LoadoutSlotDef & { key: string } = {
-	category: TITLE_ITEM_TYPE,
-	group: "Name",
-	key: TITLE_SLOT_KEY,
-	label: "Title",
-	slot: TITLE_SLOT_ID,
-};
+/** Whether a slot may be set to "Random Item": every slot but the title. */
+export const canRandomizeSlot = (slot: number): boolean =>
+	slot !== TITLE_SLOT_ID;
 
 export const LOADOUT_SLOT_BY_ID = new Map(
 	LOADOUT_SLOTS.map((s) => [s.slot, s])

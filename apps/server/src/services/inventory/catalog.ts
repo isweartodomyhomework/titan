@@ -77,6 +77,7 @@ export type InventoryMode = (typeof INVENTORY_MODES)[number];
 /* -------------------------------- loadout --------------------------------- */
 
 export {
+	canRandomizeSlot,
 	fitsSlot,
 	isEquippableType,
 	isPreviewableType,

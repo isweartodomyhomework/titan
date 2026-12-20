@@ -38,6 +38,7 @@ const {
 const { makePlayer } = await import("./testing");
 
 const ADMIN = { color: "#e7b53b", key: "role.admin", text: "Admin" };
+const MOD = { color: "#3b9be7", key: "role.mod", text: "Mod" };
 
 beforeAll(async () => {
 	await resetTestDatabase();
@@ -154,6 +155,36 @@ describe("ensureGrant", () => {
 		expect(
 			await NotificationModel.countDocuments({ recipientId: player.userId })
 		).toBe(0);
+	});
+
+	test("never equips: a new title waits in the inventory (#945)", async () => {
+		const admin = await ensureTitleDefinition(ADMIN);
+		await ensureTitleDefinition(MOD);
+		const fresh = await makePlayer();
+		await ensureGrant({ key: ADMIN.key, source: "test", userId: fresh.id });
+		expect(await LoadoutSlotModel.countDocuments({})).toBe(0);
+		const copy = await InventoryItemModel.findOne({
+			userId: fresh.userId,
+		}).lean();
+		expect(copy?.loadoutSlot ?? null).toBeNull();
+
+		// A player who wears one title keeps it when given another.
+		const wearer = await makePlayer();
+		await ensureGrant({ key: ADMIN.key, source: "test", userId: wearer.id });
+		await LoadoutSlotModel.create({
+			itemId: admin._id,
+			preset: 0,
+			slot: 77,
+			steamId: wearer.steamId,
+			userId: wearer.userId,
+		});
+		await ensureGrant({ key: MOD.key, source: "test", userId: wearer.id });
+		const slots = await LoadoutSlotModel.find({
+			userId: wearer.userId,
+		}).lean();
+		expect(slots.map((s) => [s.slot, String(s.itemId)])).toEqual([
+			[77, String(admin._id)],
+		]);
 	});
 
 	test("a key without a store item is missing; a bad key throws", async () => {

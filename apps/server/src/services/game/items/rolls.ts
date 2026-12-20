@@ -7,6 +7,7 @@
 // the roll up without a reconnect. The two name tag slots never show the same
 // tag.
 import { NAME_TAG_SLOT_KEY } from "@hype/contracts/name-tags";
+import { TITLE_SLOT_KEY } from "@hype/contracts/player-titles";
 import {
 	GameLoadoutRollModel,
 	InventoryItemModel,
@@ -81,7 +82,11 @@ async function favouriteCandidates(
 	return rows.map((r) => ({ inventoryId: r._id, item: r.item }));
 }
 
-/** Slot keys of a preset that are set to "random" (legacy item_id 0). */
+/**
+ * Slot keys of a preset that are set to "random" (legacy item_id 0). Never
+ * the title: a title is only worn when picked (#945), so a stray random title
+ * row is skipped rather than rolled.
+ */
 async function randomSlotKeys(
 	userId: ObjectId,
 	preset: number,
@@ -94,7 +99,7 @@ async function randomSlotKeys(
 	).lean();
 	return rows
 		.map((r) => slotKeyOfId(r.slot))
-		.filter((k): k is string => k !== null)
+		.filter((k): k is string => k !== null && k !== TITLE_SLOT_KEY)
 		.sort(bySlotOrder);
 }
 

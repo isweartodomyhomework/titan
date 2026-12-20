@@ -1,6 +1,10 @@
 // Loadout (loadout.php, load_inventory_items_for_loadout.php, equip_item.php,
 // random_item.php, unequip_item.php, unequip_all.php). Every mutation sets
 // state (PUT/PATCH/DELETE), so retries are naturally idempotent.
+//
+// The Title slot (77) is the title the player wears (#945): a change of it,
+// a cleared preset or another active preset re-sends the game tag at once.
+import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -18,10 +22,15 @@ import {
 	getLoadout,
 	getLoadoutSlot,
 	loadoutOptions,
+	type Owner,
 	setActivePreset,
 	unequipSlot,
 } from "../../services/inventory";
+import { refreshGameTitles } from "../../services/titles/game-tag";
 import { loadoutLimit, me, presetSchema, slotParams } from "./shared";
+
+/** Re-send the player's game tag after a possible change of the worn title. */
+const titleChanged = (owner: Owner) => refreshGameTitles([owner.steamId]);
 
 export const loadoutRoutes = new Hono<AppEnv>()
 	/** loadout.php */
@@ -55,8 +64,12 @@ export const loadoutRoutes = new Hono<AppEnv>()
 		requireUser,
 		loadoutLimit,
 		validate("json", z.object({ preset: presetSchema })),
-		async (c) =>
-			c.json(await setActivePreset(me(c), c.req.valid("json").preset))
+		async (c) => {
+			const owner = me(c);
+			const res = await setActivePreset(owner, c.req.valid("json").preset);
+			await titleChanged(owner);
+			return c.json(res);
+		}
 	)
 
 	/** equip_item.php ({ inventoryId }) / random_item.php ({ random: true }) */
@@ -77,9 +90,11 @@ export const loadoutRoutes = new Hono<AppEnv>()
 			const { preset, slot } = c.req.valid("param");
 			const body = c.req.valid("json");
 			if ("inventoryId" in body) {
-				return c.json({
-					slot: await equipItem(owner, body.inventoryId, preset, slot),
-				});
+				const equipped = await equipItem(owner, body.inventoryId, preset, slot);
+				if (slot === TITLE_SLOT_ID) {
+					await titleChanged(owner);
+				}
+				return c.json({ slot: equipped });
 			}
 			// Rolled at once (and the game told), not only on the next connect.
 			await randomizeAndRoll(owner, preset, slot);
@@ -94,8 +109,13 @@ export const loadoutRoutes = new Hono<AppEnv>()
 		loadoutLimit,
 		validate("param", slotParams),
 		async (c) => {
+			const owner = me(c);
 			const { preset, slot } = c.req.valid("param");
-			return c.json({ slot: await unequipSlot(me(c), preset, slot) });
+			const res = await unequipSlot(owner, preset, slot);
+			if (slot === TITLE_SLOT_ID) {
+				await titleChanged(owner);
+			}
+			return c.json({ slot: res });
 		}
 	)
 
@@ -105,5 +125,10 @@ export const loadoutRoutes = new Hono<AppEnv>()
 		requireUser,
 		loadoutLimit,
 		validate("param", z.object({ preset: presetSchema })),
-		async (c) => c.json(await clearPreset(me(c), c.req.valid("param").preset))
+		async (c) => {
+			const owner = me(c);
+			const res = await clearPreset(owner, c.req.valid("param").preset);
+			await titleChanged(owner);
+			return c.json(res);
+		}
 	);

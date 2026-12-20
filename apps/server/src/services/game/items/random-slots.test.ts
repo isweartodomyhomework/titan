@@ -4,6 +4,7 @@
 // without a reconnect, the connect roll works whenever the session starts,
 // the website shows the rolled item and warns about an empty pool, and every
 // slot's category matches the same item types for equip and for the roll.
+// The Title slot is never random and takes "Player Title" items only (#945).
 //
 // Run: bun test src/services/game/items/random-slots.test.ts
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
@@ -13,6 +14,11 @@ import type {
 	LoadoutSlotResponse,
 } from "@hype/contracts/inventory";
 import { NAME_TAG_SLOT_KEY } from "@hype/contracts/name-tags";
+import {
+	TITLE_ITEM_TYPE,
+	TITLE_SLOT_ID,
+	TITLE_SLOT_KEY,
+} from "@hype/contracts/player-titles";
 import {
 	GameLoadoutRollModel,
 	GamePlayerRevModel,
@@ -67,7 +73,12 @@ async function webUser(steamId: string) {
 		cookie: `hype.session_token=${encodeURIComponent(`${session.token}.${sig}`)}`,
 		origin: new URL(ENV.BETTER_AUTH_URL).origin,
 	};
-	return async <T>(method: string, path: string, body?: unknown) => {
+	return async <T>(
+		method: string,
+		path: string,
+		body?: unknown,
+		status = 200
+	) => {
 		const res = await app.request(`/api/inventory${path}`, {
 			body: body === undefined ? undefined : JSON.stringify(body),
 			headers:
@@ -76,7 +87,7 @@ async function webUser(steamId: string) {
 					: { ...headers, "content-type": "application/json" },
 			method,
 		});
-		expect(res.status).toBe(200);
+		expect(res.status).toBe(status);
 		return (await res.json()) as T;
 	};
 }
@@ -320,8 +331,11 @@ describe("slot categories", () => {
 		}
 		const secondTag = (await own(A, tagCategory)).ref;
 		// items.equip allows 60 per player and minute, fewer than the slots:
-		// each chunk of 60 starts a fresh minute window.
-		const slots = Object.entries(LOADOUT_SLOTS);
+		// each chunk of 60 starts a fresh minute window. The title is never
+		// random (#945; tested below).
+		const slots = Object.entries(LOADOUT_SLOTS).filter(
+			([key]) => key !== TITLE_SLOT_KEY
+		);
 		for (let at = 0; at < slots.length; at += EQUIP_PER_MINUTE) {
 			for (const [key, spec] of slots.slice(at, at + EQUIP_PER_MINUTE)) {
 				sim.emit("items.equip", A, { random: true, slot: key });
@@ -336,7 +350,8 @@ describe("slot categories", () => {
 		}
 		const roll = await run(sim);
 		const tagRefs = [refs.get(tagCategory), secondTag];
-		for (const [key, spec] of Object.entries(LOADOUT_SLOTS)) {
+		expect(roll[TITLE_SLOT_KEY]).toBeUndefined();
+		for (const [key, spec] of slots) {
 			if (spec.category === tagCategory) {
 				expect(tagRefs).toContain(roll[key]);
 				continue;
@@ -346,6 +361,59 @@ describe("slot categories", () => {
 		expect(roll[NAME_TAG_SLOT_KEY.front]).not.toBe(
 			roll[NAME_TAG_SLOT_KEY.back]
 		);
+	});
+});
+
+/* ---------------------------------- title ---------------------------------- */
+
+describe("title slot (#945)", () => {
+	test("is never random, on the website or in game", async () => {
+		const sim = await createSimServer(app);
+		await joined(sim, A);
+		await own(A, TITLE_ITEM_TYPE);
+		const call = await webUser(A);
+		await call("PUT", `/loadout/0/${TITLE_SLOT_ID}`, { random: true }, 400);
+		const row = sim.emit("items.equip", A, {
+			random: true,
+			slot: TITLE_SLOT_KEY,
+		});
+		const { results } = await sim.flush();
+		expect(results.get(sim.eventId(row.seq))).toMatchObject({
+			code: "INVALID_SLOT",
+			status: "rejected",
+		});
+		const loadout = await call<LoadoutResponse>("GET", "/loadout");
+		expect(webSlot(loadout, 0, TITLE_SLOT_ID)?.random).toBe(false);
+		expect(await run(sim)).not.toHaveProperty(TITLE_SLOT_KEY);
+	});
+
+	test("takes Player Title items only", async () => {
+		const sim = await createSimServer(app);
+		await joined(sim, A);
+		const title = await own(A, TITLE_ITEM_TYPE);
+		const hud = await own(A, "Hud Title");
+		const call = await webUser(A);
+		const options = await call<{ items: { itemId: string }[] }>(
+			"GET",
+			`/loadout/options?category=${encodeURIComponent(TITLE_ITEM_TYPE)}`
+		);
+		expect(options.items.map((i) => i.itemId)).toEqual([title.itemId]);
+		await call(
+			"PUT",
+			`/loadout/0/${TITLE_SLOT_ID}`,
+			{ inventoryId: hud.inventoryId },
+			400
+		);
+		const put = await call<LoadoutSlotResponse>(
+			"PUT",
+			`/loadout/0/${TITLE_SLOT_ID}`,
+			{ inventoryId: title.inventoryId }
+		);
+		expect(put.slot.item?.itemId).toBe(title.itemId);
+		expect(await gameSlot(sim, TITLE_SLOT_KEY)).toMatchObject({
+			itemRef: title.ref,
+			random: false,
+		});
 	});
 });
 

@@ -80,7 +80,11 @@ export function register(): void {
 		beforeImage: true,
 		collection: "store_loadout",
 		keyOf: userIdKey,
-		sections: ["loadout"],
+		// "profile" too: the Title slot (77) is the player's game tag (#945),
+		// and a title copy that is sold, traded or revoked leaves the slot
+		// from paths that never touch the game. The lookup has no slot field,
+		// so every loadout write re-sends the (small) profile section.
+		sections: ["loadout", "profile"],
 	});
 	registerRevWatch({
 		collection: "game_loadout_rolls",

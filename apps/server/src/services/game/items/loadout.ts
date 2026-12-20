@@ -6,6 +6,7 @@
 // (`equipItem`, `randomizeSlot`, `unequipSlot`, `clearPreset`,
 // `setActivePreset`); they join the event transaction through the ambient
 // session. Only the roll bookkeeping is game-specific (./rolls).
+import { TITLE_SLOT_KEY } from "@hype/contracts/player-titles";
 import {
 	GameLoadoutRollModel,
 	InventoryItemModel,
@@ -30,6 +31,7 @@ import {
 	unequipSlot,
 	withEffectFunctions,
 } from "../../inventory";
+import { forgetEquippedTitle } from "../../titles/equipped";
 import { type EventCtx, registerEvent } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
 import {
@@ -108,6 +110,44 @@ function presetOf(ctx: EventCtx, preset: number | undefined): number {
 	return preset ?? activePreset(ctx.profile);
 }
 
+/**
+ * The worn title may have changed (#945): the game tag and the site chip read
+ * it, so the profile section is re-sent and the site's memory dropped once
+ * the write is in.
+ */
+function titleChanged(
+	ctx: EventCtx,
+	owner: { steamId: string; userId: ObjectId }
+): void {
+	ctx.touch(owner.steamId, "profile");
+	ctx.afterCommit(() => forgetEquippedTitle(owner.userId));
+}
+
+/** "Random Item" in a slot, rolled at once. Never the title (#945). */
+async function equipRandom(
+	ctx: EventCtx,
+	owner: { steamId: string; userId: ObjectId },
+	preset: number,
+	key: string
+) {
+	const spec = slotSpec(key);
+	if (!spec) {
+		return ctx.reject("INVALID_SLOT");
+	}
+	if (key === TITLE_SLOT_KEY) {
+		return ctx.reject("INVALID_SLOT", "A title is never random.");
+	}
+	await randomizeSlot(owner, preset, spec.id, ctx.session);
+	await rollRandomSlots(ctx, owner, preset, { only: [key] });
+	ctx.touch(owner.steamId, "loadout");
+	return {
+		preset,
+		random: true as const,
+		slot: key,
+		...(await rolledFields(ctx, owner.userId, preset, key)),
+	};
+}
+
 /* -------------------------------- handlers --------------------------------- */
 
 export function registerLoadoutEvents(): void {
@@ -115,20 +155,7 @@ export function registerLoadoutEvents(): void {
 		const owner = ownerOf(ctx);
 		const preset = presetOf(ctx, p.preset);
 		if (p.random) {
-			const key = p.slot as string;
-			const spec = slotSpec(key);
-			if (!spec) {
-				return ctx.reject("INVALID_SLOT");
-			}
-			await randomizeSlot(owner, preset, spec.id, session);
-			await rollRandomSlots(ctx, owner, preset, { only: [key] });
-			ctx.touch(owner.steamId, "loadout");
-			return {
-				preset,
-				random: true,
-				slot: key,
-				...(await rolledFields(ctx, owner.userId, preset, key)),
-			};
+			return await equipRandom(ctx, owner, preset, p.slot as string);
 		}
 		const row = await InventoryItemModel.findOne(
 			{ _id: p.inventoryId, userId: owner.userId },
@@ -151,6 +178,9 @@ export function registerLoadoutEvents(): void {
 		await dropRoll(owner.userId, preset, key, session);
 		await rerollPartnerOnClash(ctx, owner, preset, key, String(item._id));
 		ctx.touch(owner.steamId, "loadout");
+		if (key === TITLE_SLOT_KEY) {
+			titleChanged(ctx, owner);
+		}
 		const [shown] = await withEffectFunctions(owner.userId, [item], session);
 		return { preset, random: false, slot: key, ...itemFields(shown ?? item) };
 	});
@@ -165,6 +195,9 @@ export function registerLoadoutEvents(): void {
 		await unequipSlot(owner, preset, spec.id);
 		await dropRoll(owner.userId, preset, p.slot, session);
 		ctx.touch(owner.steamId, "loadout");
+		if (p.slot === TITLE_SLOT_KEY) {
+			titleChanged(ctx, owner);
+		}
 		return { preset, slot: p.slot };
 	});
 
@@ -177,6 +210,7 @@ export function registerLoadoutEvents(): void {
 			{ session }
 		);
 		ctx.touch(owner.steamId, "loadout");
+		titleChanged(ctx, owner);
 		return { cleared, preset };
 	});
 
@@ -207,6 +241,7 @@ export function registerLoadoutEvents(): void {
 		);
 		await rollRandomSlots(ctx, owner, p.preset, { missingOnly: true });
 		ctx.touch(owner.steamId, "loadout", "settings");
+		titleChanged(ctx, owner);
 		return { applied: true, preset: p.preset };
 	});
 

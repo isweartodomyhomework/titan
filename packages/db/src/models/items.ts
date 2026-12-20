@@ -289,13 +289,20 @@ const loadoutSlotSchema = new Schema(
 		/** null = "random from favourites" (legacy item_id 0). */
 		itemId: { default: null, ref: "StoreItem", type: ObjectId }, // item_id
 		preset: { default: 0, max: 7, min: 0, type: Number }, // preset (A-H)
-		slot: { required: true, type: Number }, // loadoutid (1-60; 60 = name tag after the name)
+		slot: { required: true, type: Number }, // loadoutid (1-77; 60 = name tag after the name, 77 = title)
 		steamId: { type: String }, // steamid
 		userId: { ref: "User", required: true, type: ObjectId },
 	},
 	{ collection: "store_loadout", timestamps: true }
 );
 loadoutSlotSchema.index({ userId: 1, preset: 1, slot: 1 }, { unique: true });
+// Every worn title at once (the title chip cache, apps/server
+// services/titles/equipped.ts): only rows of the title slot, 77
+// (@hype/contracts/player-titles TITLE_SLOT_ID).
+loadoutSlotSchema.index(
+	{ slot: 1, userId: 1 },
+	{ partialFilterExpression: { slot: 77 } }
+);
 loadoutSlotSchema.plugin(legacyPlugin);
 export const LoadoutSlotModel = defineModel("LoadoutSlot", loadoutSlotSchema);
 export type LoadoutSlot = InferSchemaType<typeof loadoutSlotSchema>;

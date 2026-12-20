@@ -3,6 +3,7 @@
 // unequip_all.php and the active preset (loadout.php POST loadout_preset).
 
 import { otherNameTagSlot } from "@hype/contracts/name-tags";
+import { TITLE_ITEM_TYPE, TITLE_SLOT_ID } from "@hype/contracts/player-titles";
 import {
 	InventoryItemModel,
 	LoadoutSlotModel,
@@ -12,7 +13,9 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { forgetEquippedTitle } from "../titles/equipped";
 import {
+	canRandomizeSlot,
 	escapeRegex,
 	fitsSlot,
 	type ItemDefView,
@@ -70,10 +73,18 @@ export async function pruneLoadout(
 	if (gone.length === 0) {
 		return 0;
 	}
+	const wornTitle = await LoadoutSlotModel.exists({
+		itemId: { $in: gone },
+		slot: TITLE_SLOT_ID,
+		userId,
+	}).session(session ?? null);
 	const res = await LoadoutSlotModel.deleteMany(
 		{ itemId: { $in: gone }, userId },
 		{ session }
 	);
+	if (wornTitle) {
+		forgetEquippedTitle(userId);
+	}
 	return res.deletedCount;
 }
 
@@ -169,6 +180,9 @@ export function equipItem(
 			session
 		);
 		await upsertSlot(owner, preset, slot, item._id, session);
+		if (slot === TITLE_SLOT_ID) {
+			forgetEquippedTitle(owner.userId);
+		}
 		const favourite = await InventoryItemModel.exists({
 			favourite: true,
 			itemId: item._id,
@@ -213,6 +227,7 @@ async function moveFromPartnerSlot(
 /**
  * "Random Item" (item_id 0): a favourite of the slot category, rolled by the
  * game items domain (services/game/items/rolls.ts) right away and on every connect.
+ * Never the title slot: a title is only shown when the player picks it (#945).
  */
 export async function randomizeSlot(
 	owner: Owner,
@@ -221,6 +236,13 @@ export async function randomizeSlot(
 	session?: ClientSession
 ) {
 	const def = assertSlot(preset, slot);
+	if (!canRandomizeSlot(slot)) {
+		throw new InventoryError(
+			400,
+			"NOT_RANDOM",
+			`The ${def.label} slot cannot be random.`
+		);
+	}
 	await upsertSlot(owner, preset, slot, null, session);
 	return { ...def, favourite: false, item: null, random: true };
 }
@@ -228,6 +250,9 @@ export async function randomizeSlot(
 export async function unequipSlot(owner: Owner, preset: number, slot: number) {
 	const def = assertSlot(preset, slot);
 	await LoadoutSlotModel.deleteOne({ preset, slot, userId: owner.userId });
+	if (slot === TITLE_SLOT_ID) {
+		forgetEquippedTitle(owner.userId);
+	}
 	return {
 		...def,
 		favourite: false,
@@ -246,6 +271,7 @@ export async function clearPreset(owner: Owner, preset: number) {
 		preset,
 		userId: owner.userId,
 	});
+	forgetEquippedTitle(owner.userId);
 	return { cleared: res.deletedCount };
 }
 
@@ -257,6 +283,8 @@ export async function setActivePreset(owner: Owner, preset: number) {
 		{ userId: owner.userId },
 		{ $set: { "gameSettings.loadoutPreset": preset } }
 	);
+	// Another preset may hold another title (or none).
+	forgetEquippedTitle(owner.userId);
 	return { preset };
 }
 
@@ -350,7 +378,12 @@ export async function getLoadoutSlot(
 
 /** load_inventory_items_for_loadout.php: owned items of a category, grouped per item. */
 export async function loadoutOptions(userId: Id, category: string) {
-	const re = escapeRegex(category);
+	// The title slot takes "Player Title" only (`fitsSlot`), nothing that
+	// merely contains the words.
+	const type =
+		category === TITLE_ITEM_TYPE
+			? TITLE_ITEM_TYPE
+			: { $regex: escapeRegex(category) };
 	const rows = await InventoryItemModel.aggregate<{
 		_id: ObjectId;
 		count: number;
@@ -377,7 +410,7 @@ export async function loadoutOptions(userId: Id, category: string) {
 			},
 		},
 		{ $unwind: "$item" },
-		{ $match: { "item.type": { $regex: re } } },
+		{ $match: { "item.type": type } },
 		{
 			$set: {
 				rarity: { $indexOfArray: [RARITY_HIGH_FIRST, "$item.quality"] },
