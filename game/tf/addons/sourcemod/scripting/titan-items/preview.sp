@@ -8,6 +8,8 @@
 #define PREVIEW_LINE "The quick brown fox jumps over the lazy dog."
 #define TEAM_RED_HEX "B8383B"
 #define TEAM_BLU_HEX "5885A2"
+#define PREVIEW_DESC_LEN 512  // SelectedItem.description
+#define PREVIEW_DESC_CHAT 160 // description bytes shown in the one-line preview (#1149)
 
 /** Item functions whose voice line has several variants (legacy: not previewable). */
 static const char g_MultiVariant[][] = { "102", "750", "751", "752", "753", "1399", "1400", "1407", "1888", "1889", "2037" };
@@ -126,13 +128,66 @@ static void Preview_FromJson(int client, JSONObject obj)
 	{
 		obj.GetString("name", name, sizeof(name));
 	}
-	Preview_Item(client, type, itemFn, name);
+	char description[PREVIEW_DESC_LEN];
+	description[0] = '\0';
+	if (obj.HasKey("description"))
+	{
+		obj.GetString("description", description, sizeof(description));
+	}
+	Preview_Item(client, type, itemFn, name, description);
 }
 
-/** Preview of the item in the inspect panel. */
+/** Preview of the item in the inspect panel: its description, else its type's text. */
 void Preview_Show(int client)
 {
-	Preview_Item(client, g_Selected[client].type, g_Selected[client].itemFn, g_Selected[client].name);
+	if (g_Selected[client].description[0] != '\0')
+	{
+		Preview_Item(client, g_Selected[client].type, g_Selected[client].itemFn, g_Selected[client].name, g_Selected[client].description);
+	}
+	else
+	{
+		Preview_Item(client, g_Selected[client].type, g_Selected[client].itemFn, g_Selected[client].name, g_Selected[client].explanation);
+	}
+}
+
+/**
+ * Items with no sound or look to show (consumables, passives, trails, badges,
+ * emotes, miscellaneous) preview as "<name>: <what it does>" in chat (#1149),
+ * cut at a word to fit one chat line. Only an item with no text at all says
+ * there is no preview.
+ */
+static void Preview_Describe(int client, const char[] name, const char[] description)
+{
+	char text[PREVIEW_DESC_LEN];
+	strcopy(text, sizeof(text), description);
+	ReplaceString(text, sizeof(text), "\r", "");
+	ReplaceString(text, sizeof(text), "\n", " ");
+	TrimString(text);
+	if (text[0] == '\0')
+	{
+		PrintToChat(client, "%s No previews available.", CHAT_TAG);
+		return;
+	}
+	if (strlen(text) > PREVIEW_DESC_CHAT)
+	{
+		int cut = PREVIEW_DESC_CHAT - 3;
+		while (cut > 0 && text[cut] != ' ')
+		{
+			cut--;
+		}
+		if (cut == 0)
+		{
+			// One long word: cut before a UTF-8 lead byte, never inside a character.
+			cut = PREVIEW_DESC_CHAT - 3;
+			while (cut > 0 && (text[cut] & 0xC0) == 0x80)
+			{
+				cut--;
+			}
+		}
+		text[cut] = '\0';
+		StrCat(text, sizeof(text), "...");
+	}
+	PrintToChat(client, "%s %s: %s", CHAT_TAG, name, text);
 }
 
 /** Item functions are ids/names; never let one escape the sound directory. */
@@ -229,7 +284,7 @@ static void Preview_TaggedName(int client, const char[] nameColor, const char[] 
 	}
 }
 
-void Preview_Item(int client, const char[] type, const char[] itemFn, const char[] name)
+void Preview_Item(int client, const char[] type, const char[] itemFn, const char[] name, const char[] description)
 {
 	char sound[PLATFORM_MAX_PATH];
 	char line[256];
@@ -320,7 +375,7 @@ void Preview_Item(int client, const char[] type, const char[] itemFn, const char
 	else if (StrContains(type, "Trail") != -1 || StrContains(type, "Miscellaneous") != -1 || StrContains(type, "Consumable") != -1
 		|| StrContains(type, "Passive") != -1 || StrContains(type, "Badge") != -1 || StrContains(type, "Emote") != -1)
 	{
-		PrintToChat(client, "%s No previews available.", CHAT_TAG);
+		Preview_Describe(client, name, description);
 	}
 }
 
