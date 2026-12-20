@@ -207,6 +207,7 @@ void Faucet_Collect(int client, int faucet)
 	strcopy(rollId, sizeof(rollId), g_sFaucetRoll[faucet]);
 	bool special = g_bFaucetSpecial[faucet];
 	int team = GetClientTeam(client);
+	Loot_SetFaucetBreaker(client, special);
 	Loot_Emit(client, "faucet", SOURCE_FAUCET, rollId, "looter");
 	if (special && g_bLaw)
 	{
@@ -216,6 +217,7 @@ void Faucet_Collect(int client, int faucet)
 	{
 		if (i != client && Titan_IsValidClient(i, false) && GetClientTeam(i) == team)
 		{
+			Loot_SetFaucetBreaker(i, false);
 			Loot_Emit(i, "faucet", SOURCE_FAUCET, rollId, "team");
 		}
 	}

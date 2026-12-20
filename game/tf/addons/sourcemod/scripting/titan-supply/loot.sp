@@ -2,6 +2,15 @@
 // up; the server rolls amounts, applies hourly caps and grants (§13). Effects
 // shown to players come from TitanAPI_OnEventResult (persistent forward, §4.2).
 
+/** Broke a special faucet (paid 2x): its result line says so, as legacy faucet.sp did. */
+static bool g_bLootFaucetBreaker[MAXPLAYERS + 1];
+
+/** Set before each faucet Loot_Emit, so a lost result never leaves a stale flag for the next faucet. */
+void Loot_SetFaucetBreaker(int client, bool breaker)
+{
+	g_bLootFaucetBreaker[client] = breaker;
+}
+
 /** Report a pickup. `rollId`/`role` only for faucets. */
 void Loot_Emit(int client, const char[] kind, int source, const char[] rollId = "", const char[] role = "")
 {
@@ -162,7 +171,9 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	else if (StrEqual(kind, "faucet") && xp > 0)
 	{
 		Format(amount, sizeof(amount), "%s XP", amount);
-		Util_AnnounceAll(client, "earned from a supply faucet", SUPPLY_RARITY_MYTHIC, amount);
+		Util_AnnounceAll(client, g_bLootFaucetBreaker[client] ? "looted from breaking a supply faucet" : "earned from a supply faucet",
+			SUPPLY_RARITY_MYTHIC, amount);
+		g_bLootFaucetBreaker[client] = false;
 	}
 	else if ((StrEqual(kind, "item") || StrEqual(kind, "fragment")) && name[0] != '\0')
 	{
