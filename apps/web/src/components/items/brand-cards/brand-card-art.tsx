@@ -8,6 +8,7 @@ import {
 	CARD_W,
 	FONT,
 	Foil,
+	ICE_FOIL,
 	INK,
 	LiveLayers,
 	MATERIALS,
@@ -31,7 +32,8 @@ import { valueLabel } from "./spec";
  * Gift cards are bank-card shaped (1000 x 630), one material per value: a
  * guilloche rosette under enamel, brushed lines under metal. The Titan+
  * Access Pass is the same card cut as a ticket, in Titan's night blue with
- * its days stamped in the 2026 foil, so it never reads as a gift card.
+ * its days and plus stamped in ice foil from the same blue, so it never
+ * reads as a gift card.
  */
 
 function GiftFace({
@@ -184,11 +186,19 @@ function GiftFace({
 	);
 }
 
-/** Where the pass's days are stamped: the stub's right edge and baselines. */
-const DAYS_X = 934;
-const DAYS_BASE = 474;
-const DAYS_SIZE = 236;
-const LABEL_BASE = 560;
+/**
+ * The pass's layout: the lockup (mark over TITAN+ over ACCESS PASS) on the
+ * left, the days centred on the stub, the wordmark and the days on one
+ * baseline and the two labels on another.
+ */
+const STUB_MID = (STUB_X + CARD_W) / 2;
+const LOCKUP_X = 70;
+const MARK_TOP = 170;
+const MARK_H = 120;
+const BASE = 401;
+const LABEL_BASE = 459;
+const WORD_SIZE = 112;
+const DAYS_SIZE = 220;
 
 function PlusFace({ id, live }: { id: string; live: boolean }) {
 	const ticket = <path d={TICKET_PATH} />;
@@ -206,24 +216,28 @@ function PlusFace({ id, live }: { id: string; live: boolean }) {
 					id={`${id}-lustre`}
 					x1="0"
 					x2="0"
-					y1={DAYS_BASE - 172}
-					y2={DAYS_BASE}
+					y1={BASE - 165}
+					y2={BASE}
 				>
 					<stop offset="0" stopColor="#fff" stopOpacity="0.5" />
 					<stop offset="0.5" stopColor="#fff" stopOpacity="0" />
 					<stop offset="1" stopColor="#000" stopOpacity="0.22" />
 				</linearGradient>
 				<radialGradient
-					cx={DAYS_X - 110}
-					cy={DAYS_BASE - 90}
+					cx={STUB_MID}
+					cy={BASE - 90}
 					gradientUnits="userSpaceOnUse"
 					id={`${id}-glow`}
-					r="430"
+					r="380"
 				>
-					<stop offset="0" stopColor={TITAN_BLUE} stopOpacity="0.3" />
+					<stop offset="0" stopColor={TITAN_BLUE} stopOpacity="0.28" />
 					<stop offset="1" stopColor={TITAN_BLUE} stopOpacity="0" />
 				</radialGradient>
 				<clipPath id={`${id}-clip`}>{ticket}</clipPath>
+				{/* The engraving stays on the stub, behind the days. */}
+				<clipPath id={`${id}-stub`}>
+					<rect height={CARD_H} width={CARD_W - STUB_X} x={STUB_X} />
+				</clipPath>
 				{/* What the foil shows through: the days and the plus of TITAN+. */}
 				<clipPath id={`${id}-stamp`}>
 					<text
@@ -232,19 +246,19 @@ function PlusFace({ id, live }: { id: string; live: boolean }) {
 						fontStretch="112%"
 						fontWeight="800"
 						letterSpacing="-5"
-						textAnchor="end"
-						x={DAYS_X}
-						y={DAYS_BASE}
+						textAnchor="middle"
+						x={STUB_MID}
+						y={BASE}
 					>
 						31
 					</text>
 					<text
 						fontFamily={FONT}
-						fontSize="60"
+						fontSize={WORD_SIZE}
 						fontStretch="120%"
 						fontWeight="800"
-						x="150"
-						y="128"
+						x={LOCKUP_X - 4}
+						y={BASE}
 					>
 						<tspan visibility="hidden">TITAN</tspan>+
 					</text>
@@ -252,20 +266,6 @@ function PlusFace({ id, live }: { id: string; live: boolean }) {
 			</defs>
 			<path d={TICKET_PATH} fill={`url(#${id}-face)`} />
 			<g clipPath={`url(#${id}-clip)`}>
-				<rect fill={`url(#${id}-glow)`} height={CARD_H} width={CARD_W} />
-				{/* The engraving and the mark sit across the tear line. */}
-				<g fill="none" opacity="0.2" stroke={TITAN_BLUE} strokeWidth="1.6">
-					{ROSETTE.map((d) => (
-						<path d={d} key={d} transform="translate(-230 15)" />
-					))}
-				</g>
-				<Mark
-					color={TITAN_BLUE}
-					height={900}
-					opacity="0.1"
-					x={STUB_X - 330}
-					y={-135}
-				/>
 				{/* The stub is the same stock, a shade lighter past the tear line. */}
 				<rect
 					fill="#FFFFFF"
@@ -274,6 +274,22 @@ function PlusFace({ id, live }: { id: string; live: boolean }) {
 					width={CARD_W - STUB_X}
 					x={STUB_X}
 				/>
+				<rect fill={`url(#${id}-glow)`} height={CARD_H} width={CARD_W} />
+				<g
+					clipPath={`url(#${id}-stub)`}
+					fill="none"
+					opacity="0.13"
+					stroke={TITAN_BLUE}
+					strokeWidth="1.4"
+				>
+					{ROSETTE.map((d) => (
+						<path
+							d={d}
+							key={d}
+							transform={`translate(${STUB_MID - 770} 15)`}
+						/>
+					))}
+				</g>
 				{PERFORATION.map((y) => (
 					<g key={y}>
 						<circle
@@ -287,39 +303,45 @@ function PlusFace({ id, live }: { id: string; live: boolean }) {
 					</g>
 				))}
 			</g>
-			<Mark color="#FFFFFF" cut="tiny" height={96} x={66} y={58} />
+			<Mark
+				color="#FFFFFF"
+				cut="tiny"
+				height={MARK_H}
+				x={LOCKUP_X}
+				y={MARK_TOP}
+			/>
 			<text
 				fill="#FFFFFF"
 				fontFamily={FONT}
-				fontSize="60"
+				fontSize={WORD_SIZE}
 				fontStretch="120%"
 				fontWeight="800"
-				x="150"
-				y="128"
+				x={LOCKUP_X - 4}
+				y={BASE}
 			>
 				TITAN
 			</text>
 			<text
-				fill="#FFFFFF"
+				fill="#D9F7FF"
 				fontFamily={FONT}
 				fontSize="30"
 				fontWeight="700"
-				letterSpacing="7"
-				opacity="0.82"
-				x="70"
+				letterSpacing="9"
+				opacity="0.85"
+				x={LOCKUP_X}
 				y={LABEL_BASE}
 			>
 				ACCESS PASS
 			</text>
 			<text
-				fill="#FFFFFF"
+				fill="#D9F7FF"
 				fontFamily={FONT}
 				fontSize="30"
 				fontWeight="700"
-				letterSpacing="7"
-				opacity="0.82"
-				textAnchor="end"
-				x={DAYS_X + 7}
+				letterSpacing="9"
+				opacity="0.85"
+				textAnchor="middle"
+				x={STUB_MID + 4}
 				y={LABEL_BASE}
 			>
 				DAYS
@@ -333,13 +355,13 @@ function PlusFace({ id, live }: { id: string; live: boolean }) {
 				fontWeight="800"
 				letterSpacing="-5"
 				opacity="0.55"
-				textAnchor="end"
-				x={DAYS_X}
-				y={DAYS_BASE + 6}
+				textAnchor="middle"
+				x={STUB_MID}
+				y={BASE + 6}
 			>
 				31
 			</text>
-			<Foil at={700} clip={`${id}-stamp`} id={id} live={live} />
+			<Foil at={0} clip={`${id}-stamp`} colors={ICE_FOIL} id={id} live={live} />
 			<rect
 				clipPath={`url(#${id}-stamp)`}
 				fill={`url(#${id}-lustre)`}

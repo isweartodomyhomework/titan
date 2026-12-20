@@ -83,6 +83,19 @@ export const ACCENT_2026 = [
 	"#D2FF50",
 ] as const;
 
+/**
+ * The Titan+ pass's foil: its own blue, from Titan blue up to white, so the
+ * days and the plus read as part of the card, not pasted on.
+ */
+export const ICE_FOIL = [
+	"#FFFFFF",
+	"#E3FAFF",
+	"#A8EEFF",
+	TITAN_BLUE,
+	"#7FE7FF",
+	"#C9F5FF",
+] as const;
+
 /** A guilloche rosette, like the engraving on a banknote, computed once. */
 export const ROSETTE = (() => {
 	const paths: string[] = [];
@@ -205,18 +218,20 @@ export function Bevel({ id, shape }: { id: string; shape: ReactNode }) {
 	);
 }
 
-/** The 2026 accent at four times the card's width, for the foil. */
-const FOIL_STOPS = [...ACCENT_2026, ACCENT_2026[0]].map((color, i, all) => ({
-	color,
-	offset: i / (all.length - 1),
-}));
+/** Foil colours at four times the card's width, ending where they start. */
+function foilStops(colors: readonly string[]) {
+	return [...colors, colors[0] ?? "#FFFFFF"].map((color, i, all) => ({
+		color,
+		offset: i / (all.length - 1),
+	}));
+}
 
 /**
- * The 2026 foil, seen through `clip` (a clipPath id): the accent four cards
- * wide, so only a couple of its colours show at once. It is printed, never
- * blended over other print, so what sits above it stays readable in every
- * browser. Still art holds it `at` card units along; on a live card
- * brand-cards.css drifts it.
+ * A foil, seen through `clip` (a clipPath id): its colours (the 2026 accent
+ * unless given) four cards wide, so only a couple of them show at once. It
+ * is printed, never blended over other print, so what sits above it stays
+ * readable in every browser. Still art holds it `at` card units along; on a
+ * live card brand-cards.css drifts it.
  */
 export function Foil({
 	id,
@@ -224,13 +239,16 @@ export function Foil({
 	at,
 	live,
 	opacity,
+	colors = ACCENT_2026,
 }: {
 	id: string;
 	clip: string;
 	at: number;
 	live: boolean;
 	opacity?: number;
+	colors?: readonly string[];
 }) {
+	const stops = foilStops(colors);
 	return (
 		<>
 			<defs>
@@ -242,7 +260,7 @@ export function Foil({
 					y1="0"
 					y2="0"
 				>
-					{FOIL_STOPS.map((stop) => (
+					{stops.map((stop) => (
 						<stop
 							key={stop.offset}
 							offset={stop.offset}
