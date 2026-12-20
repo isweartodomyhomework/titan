@@ -330,10 +330,16 @@ stock bool Law_MapRuleNamesMission(const char[] patterns, int slot, int flags, c
 
 /**
  * Map rule `slot` against the map or the running MvM mission (`mission`, ""
- * when none), so a rule may name a mission ("mvm_decoy_advanced").
+ * when none), so a rule may name a mission ("mvm_decoy_advanced"). A mode
+ * prefix ("*pl_") is the mode read from the map (law/map.inc) when it is known.
  */
 stock bool Law_MapOrMissionRuleMatches(const char[] patterns, int slot, int flags, int wave, const char[] map, const char[] mission, int currentWave)
 {
+	int byMode = Law_MapModeRule(patterns, slot);
+	if (byMode != -1)
+	{
+		return byMode == 1 && (wave < 0 || wave == currentWave);
+	}
 	return Law_MapRuleMatches(patterns, slot, flags, wave, map, currentWave)
 		|| (mission[0] != '\0' && Law_MapRuleMatches(patterns, slot, flags, wave, mission, currentWave));
 }
@@ -349,36 +355,6 @@ stock static bool Law_AnyMapRule(const char[] patterns, const int[] flags, const
 		}
 	}
 	return false;
-}
-
-/** Running MvM mission: the popfile name without path and extension ("mvm_decoy_advanced"), "" when none. */
-stock void Law_CurrentMission(char[] out, int maxlen)
-{
-	out[0] = '\0';
-	int resource = FindEntityByClassname(-1, "tf_objective_resource");
-	if (resource == -1 || !HasEntProp(resource, Prop_Send, "m_iszMvMPopfileName"))
-	{
-		return;
-	}
-	char path[PLATFORM_MAX_PATH];
-	GetEntPropString(resource, Prop_Send, "m_iszMvMPopfileName", path, sizeof(path));
-	strcopy(out, maxlen, path[FindCharInString(path, '/', true) + 1]);
-	int dot = FindCharInString(out, '.', true);
-	if (dot != -1)
-	{
-		out[dot] = '\0';
-	}
-}
-
-/** Current MvM wave (0 when not MvM). */
-stock int Law_CurrentWave()
-{
-	int resource = FindEntityByClassname(-1, "tf_objective_resource");
-	if (resource == -1)
-	{
-		return 0;
-	}
-	return GetEntProp(resource, Prop_Send, "m_nMannVsMachineWaveCount");
 }
 
 /** Team counts of LawCompiledFilter.countOp (team, enemy team, red, blue, total; alive on odd slots). */

@@ -87,7 +87,7 @@ void Cache_Load(int client)
 			{
 				Law_ReportUnread("challenge", slot.id, slot.name);
 			}
-			slot.local = Objective_IsLocal(g_Scratch, g_sGamemode);
+			slot.local = Objective_IsLocal(g_Scratch, g_sGamemode) && Law_CodeFitsMap(slot.module);
 			if (slot.local)
 			{
 				slot.filter = g_hFilters[client].PushArray(g_Scratch, sizeof(g_Scratch));

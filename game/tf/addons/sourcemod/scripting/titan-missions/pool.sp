@@ -1,6 +1,7 @@
 // Mission pool (legacy `SELECT … FROM mission M, law_module L WHERE …` with
-// Mission_GetSQLGamemodeTypes): GET /missions/pool?categories=&gamemode=&map=,
-// filtered server-side by gamemode category, server type and map, cached by
+// Mission_GetSQLGamemodeTypes): GET /missions/pool?categories=&gamemode=&map=&objective=,
+// filtered server-side by gamemode category, server type, map and what the map
+// is played for (law/map.inc; Run_Draw checks it again), cached by
 // titan-api in SQLite for degraded mode. Refetched on map start and when the
 // bootstrap `law.missionsRev` changes.
 
@@ -87,11 +88,16 @@ void Pool_Fetch(bool fresh = false)
 		strcopy(display, sizeof(display), map);
 	}
 	Pool_Clean(display, false);
+	char objective[LAW_OBJECTIVE_LEN];
+	Law_MapObjective(objective, sizeof(objective));
+	LogMessage("Mission pool for %s: %s, played for %s.", display, g_sLawMapMode[view_as<int>(Law_MapMode())],
+		objective[0] == '\0' ? "(not known yet)" : objective);
 
 	StringMap query = new StringMap();
 	query.SetString("categories", category);
 	query.SetString("gamemode", serverType);
 	query.SetString("map", display);
+	query.SetString("objective", objective);
 	TitanAPI_Get("/missions/pool", query, Pool_OnResponse, 0, fresh ? 0 : MISSION_POOL_CACHE);
 	delete query;
 }

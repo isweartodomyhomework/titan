@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 
 import { GameMissionDefModel, LawModuleModel } from "@hype/db";
 import {
+	codeFitsObjective,
 	LawFilterSchema,
 	type LawModulesResponse,
 	type LawServerSection,
@@ -89,11 +90,18 @@ async function enabledMissions(): Promise<MissionDefLean[]> {
 
 /**
  * Legacy pool rule: `(gamemode LIKE %<category>% … OR LIKE %<server type>% OR
- * LIKE %All%) AND (map = '' OR map LIKE %<current map>%)`, case-sensitive.
+ * LIKE %All%) AND (map = '' OR map LIKE %<current map>%)`, case-sensitive,
+ * and the mission's code must fit what the map is played for (#776: no
+ * "Defend the Bomb" on an Attack on Teufort payload map).
  */
 export function missionMatches(
-	def: { gamemode?: string | null; map?: string | null },
-	query: { categories: string[]; gamemode: string; map: string }
+	def: { code?: string | null; gamemode?: string | null; map?: string | null },
+	query: {
+		categories: string[];
+		gamemode: string;
+		map: string;
+		objective?: string;
+	}
 ): boolean {
 	const tags = def.gamemode ?? "";
 	const wanted = [...query.categories, query.gamemode, "All"].filter(
@@ -102,13 +110,18 @@ export function missionMatches(
 	const gamemodeOk = wanted.some((t) => tags.includes(t));
 	const map = def.map ?? "";
 	const mapOk = map === "" || (query.map !== "" && map.includes(query.map));
-	return gamemodeOk && mapOk;
+	return (
+		gamemodeOk &&
+		mapOk &&
+		codeFitsObjective(def.code ?? "", query.objective ?? "")
+	);
 }
 
 export async function missionPool(query: {
 	categories: string;
 	gamemode: string;
 	map: string;
+	objective?: string;
 }): Promise<MissionPoolResponse> {
 	const all = await enabledMissions();
 	const q = {
@@ -118,6 +131,7 @@ export async function missionPool(query: {
 			.filter(Boolean),
 		gamemode: query.gamemode.trim(),
 		map: query.map.trim(),
+		objective: (query.objective ?? "").trim(),
 	};
 	const items = all
 		.filter((d) => missionMatches(d, q))

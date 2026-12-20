@@ -97,7 +97,7 @@ void Cache_Load(int client)
 			{
 				Law_ReportUnread("contract task", task.id, task.name);
 			}
-			task.local = Objective_IsLocal(g_Scratch, g_sGamemode);
+			task.local = Objective_IsLocal(g_Scratch, g_sGamemode) && Law_CodeFitsMap(task.module);
 			if (task.local)
 			{
 				task.filter = g_hFilters[client].PushArray(g_Scratch, sizeof(g_Scratch));

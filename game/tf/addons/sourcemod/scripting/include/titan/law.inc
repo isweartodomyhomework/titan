@@ -44,6 +44,7 @@ native bool Law_GetEventWeapon(int client, int &index, char[] classname, int max
 #include <titan/law/codes>      // LAW_* module codes
 #include <titan/law/filter>     // compiled filter types
 #include <titan/law/compile>    // Law_CompileFilter (JSON -> compiled, once per load)
+#include <titan/law/map>        // the map's mission, wave, mode and objective (read from the map)
 #include <titan/law/match>      // Law_CompiledMatches / Law_FilterMatches (per event)
 #include <titan/law/trace>      // Law_TaskMatches (Law_CompiledMatches + titan_law_trace)
 

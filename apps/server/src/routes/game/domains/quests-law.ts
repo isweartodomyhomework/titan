@@ -3,7 +3,9 @@
 // middleware (`c.get("gameServer")`).
 //
 //   GET /law/modules                                law module catalogue (+ class amount|count), rev
-//   GET /missions/pool?categories=&gamemode=&map=   team mission pool for this server (plugin draws)
+//   GET /missions/pool?categories=&gamemode=&map=&objective=
+//                                                   team mission pool for this server (plugin draws);
+//                                                   `objective` leaves out tasks the map cannot have
 //   GET /battlepass/:campaign                       reward track of a campaign (`current` = active)
 import { MissionPoolQuery } from "@hype/game-contract";
 import { Hono } from "hono";

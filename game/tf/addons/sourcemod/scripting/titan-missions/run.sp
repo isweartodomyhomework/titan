@@ -122,7 +122,11 @@ static bool Run_CompileRule(MissionDef def, int slot)
 	return true;
 }
 
-/** Pick `count` distinct pool entries (scoring mode: only those with a score). */
+/**
+ * Pick `count` distinct pool entries (scoring mode: only those with a score)
+ * whose code can happen on this map: never the bomb on a payload map (#776),
+ * also when the pool was fetched before the map's objective was known.
+ */
 static int Run_Draw(int count, bool scoring)
 {
 	ArrayList candidates = new ArrayList();
@@ -130,10 +134,16 @@ static int Run_Draw(int count, bool scoring)
 	for (int i = 0; i < g_hPool.Length; i++)
 	{
 		g_hPool.GetArray(i, def);
-		if (!scoring || def.score > 0)
+		if (scoring && def.score <= 0)
 		{
-			candidates.Push(i);
+			continue;
 		}
+		if (!Law_CodeFitsMap(def.code))
+		{
+			LogMessage("Mission \"%s\" (%s, %s) left out: this map has no such objective.", def.name, def.key, def.code);
+			continue;
+		}
+		candidates.Push(i);
 	}
 	int drawn = 0;
 	while (drawn < count && candidates.Length > 0)

@@ -214,14 +214,16 @@ static void Detect_Set(ModeDef mode, const char[] reason, const char[] map)
 		Sources_Stop();
 		Parse_LoadObjectives(g_Mode);
 		int sources = Sources_Start();
+		char played[64];
+		Detect_MapPlayed(played, sizeof(played));
 		if (g_Mode.id[0] == '\0')
 		{
-			LogMessage("No game mode on %s (sm_servertype \"%s\", %d mode files).", map, g_sGamemode, g_hModes.Length);
+			LogMessage("No game mode on %s (sm_servertype \"%s\", %d mode files). %s", map, g_sGamemode, g_hModes.Length, played);
 		}
 		else
 		{
-			LogMessage("Game mode on %s: %s (%s.ini; %s). Own objectives: %d from %d sources.", map, g_Mode.name, g_Mode.id, g_sReason,
-				g_hObjectives.Length, sources);
+			LogMessage("Game mode on %s: %s (%s.ini; %s). Own objectives: %d from %d sources. %s", map, g_Mode.name, g_Mode.id, g_sReason,
+				g_hObjectives.Length, sources, played);
 		}
 	}
 	if (changed || !StrEqual(before, g_sGamemode))
@@ -249,10 +251,21 @@ void Detect_Gamemode(char[] buffer, int maxlen)
 	Format(buffer, maxlen, "%s|%s", buffer, g_Mode.name);
 }
 
+/** "Map read as Payload, played for payload." (law/map.inc: game rules, entities, AOT). */
+static void Detect_MapPlayed(char[] out, int maxlen)
+{
+	char objective[LAW_OBJECTIVE_LEN];
+	Law_MapObjective(objective, sizeof(objective));
+	FormatEx(out, maxlen, "Map read as %s, played for %s.", g_sLawMapMode[view_as<int>(Law_MapMode())],
+		objective[0] == '\0' ? "(not known yet)" : objective);
+}
+
 public Action Command_TitanMode(int client, int args)
 {
-	char name[sizeof(g_sGamemode)];
+	char name[sizeof(g_sGamemode)], played[64];
 	Detect_Gamemode(name, sizeof(name));
+	Detect_MapPlayed(played, sizeof(played));
+	ReplyToCommand(client, "%s%s", TITAN_TAG_PLAIN, played);
 	if (g_Mode.id[0] == '\0')
 	{
 		ReplyToCommand(client, "%sNo game mode detected. Contracts see \"%s\".", TITAN_TAG_PLAIN, name);

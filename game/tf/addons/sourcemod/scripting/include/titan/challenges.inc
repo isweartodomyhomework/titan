@@ -199,7 +199,7 @@ stock bool Objective_IsLocal(LawCompiledFilter f, const char[] gamemode)
 	}
 	for (int i = 0; i < f.mapNoneCount; i++)
 	{
-		if (f.mapNoneWave[i] < 0 && Law_MapRuleMatches(f.mapNone, i, f.mapNoneFlags[i], -1, map, 0))
+		if (f.mapNoneWave[i] < 0 && Law_MapOrMissionRuleMatches(f.mapNone, i, f.mapNoneFlags[i], -1, map, "", 0))
 		{
 			return false;
 		}

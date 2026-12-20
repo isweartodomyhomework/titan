@@ -387,6 +387,12 @@ export const MissionPoolQuery = z.object({
 		.max(128)
 		.regex(/^[A-Za-z0-9_.-]*$/)
 		.default(""),
+	/** What the map is played for (`MAP_OBJECTIVES`), "" when not known: drops missions it can't have. */
+	objective: z
+		.string()
+		.max(16)
+		.regex(/^[a-z]*$/)
+		.default(""),
 });
 
 export const MissionDefSchema = z.object({
