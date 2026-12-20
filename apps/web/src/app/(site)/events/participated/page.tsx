@@ -4,8 +4,9 @@ import { EventTable } from "@/components/events/event-table";
 import { EventsNav } from "@/components/events/events-nav";
 import { RequireSignIn } from "@/components/events/require-sign-in";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Participated Events" };
+export const metadata: Metadata = { ...NOINDEX, title: "Participated events" };
 
 export default function ParticipatedEventsPage() {
 	return (

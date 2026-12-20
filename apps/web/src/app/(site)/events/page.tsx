@@ -5,13 +5,17 @@ import { EventHistory } from "@/components/events/event-history";
 import { EventsHome } from "@/components/events/events-home";
 import { EventsNav, NewEventButton } from "@/components/events/events-nav";
 import type { LiveAndSoon } from "@/components/events/types";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetOrNull, apiGetPublicOrNull } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-	description: "Live, upcoming and past titan.tf events.",
+export const metadata: Metadata = pageMetadata({
+	description:
+		"Community events on Titan's Team Fortress 2 servers: what is live right now, what starts next and the history of every past event, grouped by the year it ran.",
+	path: "/events",
 	title: "Events",
-};
+});
 
 export default async function EventsPage() {
 	const [initial, history, facets] = await Promise.all([
@@ -26,6 +30,7 @@ export default async function EventsPage() {
 		.map(({ count, year }) => ({ count, year }));
 	return (
 		<PageContainer>
+			<JsonLd data={breadcrumbList([{ name: "Events", path: "/events" }])} />
 			<EventsNav />
 			<PageHeader
 				actions={<NewEventButton />}

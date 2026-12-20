@@ -6,12 +6,15 @@ import {
 	LegalDocument,
 	LegalTable,
 } from "@/components/core/legal-document";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
-		"The rules of conduct on the titan website, game servers, Discord and Steam group, how they are enforced and how to appeal a ban.",
+		"The rules of conduct on Titan's website, TF2 servers, Discord and Steam group: chat, names, trading, reporting, how rules are enforced and how to appeal a ban.",
+	path: "/rules",
 	title: "Rules",
-};
+});
 
 const SECTIONS: LegalDocSection[] = [
 	{
@@ -262,17 +265,20 @@ const SECTIONS: LegalDocSection[] = [
 
 export default function RulesPage() {
 	return (
-		<LegalDocument
-			current="/rules"
-			intro={
-				<p>
-					How to behave on titan, what the software enforces by itself, and what
-					happens when a rule is broken.
-				</p>
-			}
-			sections={SECTIONS}
-			title="Rules"
-			updated="2026-12-07"
-		/>
+		<>
+			<JsonLd data={breadcrumbList([{ name: "Rules", path: "/rules" }])} />
+			<LegalDocument
+				current="/rules"
+				intro={
+					<p>
+						How to behave on titan, what the software enforces by itself, and
+						what happens when a rule is broken.
+					</p>
+				}
+				sections={SECTIONS}
+				title="Rules"
+				updated="2026-12-07"
+			/>
+		</>
 	);
 }

@@ -4,9 +4,10 @@ import { PostForm } from "@/components/market/posts/post-form";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { title: "New trade post" };
+export const metadata: Metadata = { ...NOINDEX, title: "New trade post" };
 
 /** Make a trade post: pick what you have, what you want, preview, post. */
 export default async function NewTradePostPage() {

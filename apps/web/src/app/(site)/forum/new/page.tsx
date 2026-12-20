@@ -7,9 +7,10 @@ import type { Category } from "@/components/forum/types";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGetPublicForPage } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { title: "New Thread · Forum" };
+export const metadata: Metadata = { ...NOINDEX, title: "New Thread" };
 
 export default async function NewThreadPage() {
 	const me = await getMe();

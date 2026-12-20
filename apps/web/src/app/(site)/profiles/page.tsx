@@ -10,17 +10,21 @@ import { Input } from "@hype/ui/components/input";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Flag } from "@/components/core/flag";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { ProfileLookup } from "@/components/social/profile-lookup";
 import type { ProfileDirectory } from "@/components/social/types";
 import { apiGet } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-	description: "Find players by name, SteamID, profile id or custom URL.",
+export const metadata: Metadata = pageMetadata({
+	description:
+		"Find any Titan player by name, SteamID, profile id or custom URL, or browse the directory of Team Fortress 2 players with their country and who is online now.",
+	path: "/profiles",
 	title: "Profiles",
-};
+});
 
 interface Props {
 	searchParams: Promise<{ page?: string; q?: string }>;
@@ -41,6 +45,9 @@ export default async function ProfilesPage({ searchParams }: Props) {
 		`/profiles?${new URLSearchParams({ ...(q ? { q } : {}), page: String(p) })}` as Route;
 	return (
 		<PageContainer>
+			<JsonLd
+				data={breadcrumbList([{ name: "Profiles", path: "/profiles" }])}
+			/>
 			<PageHeader
 				description="Find players by name, SteamID, profile id or custom URL."
 				title="Profiles"

@@ -4,8 +4,9 @@ import { EventForm } from "@/components/events/event-form";
 import { EventsNav } from "@/components/events/events-nav";
 import { RequireSignIn } from "@/components/events/require-sign-in";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "New Event" };
+export const metadata: Metadata = { ...NOINDEX, title: "New Event" };
 
 export default function NewEventPage() {
 	return (

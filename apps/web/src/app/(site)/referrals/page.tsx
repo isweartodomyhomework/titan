@@ -4,8 +4,10 @@ import { redirect } from "next/navigation";
 
 import { ReferralsView } from "@/components/core/referrals-view";
 import { apiGetOrNull } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 
 export const metadata: Metadata = {
+	...NOINDEX,
 	description:
 		"Share your referral link. You and your friend both get gems once they have played.",
 	title: "Referrals",

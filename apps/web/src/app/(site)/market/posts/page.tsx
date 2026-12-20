@@ -10,12 +10,14 @@ import {
 import { MyPosts } from "@/components/market/posts/my-posts";
 import { PostsBoard } from "@/components/market/posts/posts-board";
 import type { TradePostPage } from "@/components/market/posts/types";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { SubNav } from "@/components/site/sub-nav";
 import { apiGetForPage } from "@/lib/api";
+import { NOINDEX, pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 import type { Me } from "@/lib/types";
 
@@ -30,13 +32,15 @@ const isMine = (search: Search) => search.scope === "mine";
 export async function generateMetadata({
 	searchParams,
 }: Props): Promise<Metadata> {
+	// Your own posts are a private view of the board: out of search.
 	return isMine(await searchParams)
-		? { title: "My trade posts" }
-		: {
+		? { ...NOINDEX, title: "My trade posts" }
+		: pageMetadata({
 				description:
-					"Post what you have and what you want. Other players send you a trade offer.",
+					"Trade posts on the Titan market: players say which items they have and what they want for them, and you answer with a trade offer. Newest bumps come first.",
+				path: "/market/posts",
 				title: "Trade posts",
-			};
+			});
 }
 
 /** The board and your own posts, one tab each (/market/posts/mine redirects here). */
@@ -104,6 +108,12 @@ export default async function TradePostsPage({ searchParams }: Props) {
 	);
 	return (
 		<PageContainer>
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Market", path: "/market" },
+					{ name: "Trade posts", path: "/market/posts" },
+				])}
+			/>
 			<BackLink className="mb-3" href="/market">
 				Market
 			</BackLink>

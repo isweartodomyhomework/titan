@@ -10,18 +10,22 @@ import { PenLineIcon, UserIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Num } from "@/components/core/num";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SectionTitle } from "@/components/site/section-title";
 import { FaqAccordion } from "@/components/support/faq-accordion";
 import { HelpSearch } from "@/components/support/help-search";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { apiGet } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
-	description: "Guides, FAQ and articles written by staff and players.",
+export const metadata: Metadata = pageMetadata({
+	description:
+		"The Titan help center: guides and answers written by staff and players, sorted into topics, with a search and the most asked questions about our TF2 servers.",
+	path: "/help",
 	title: "Help Center",
-};
+});
 
 export default async function HelpPage() {
 	const [help, me] = await Promise.all([
@@ -43,6 +47,12 @@ export default async function HelpPage() {
 	];
 	return (
 		<PageContainer>
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Support", path: "/support" },
+					{ name: "Help Center", path: "/help" },
+				])}
+			/>
 			<SupportTabs />
 			<PageHeader
 				actions={

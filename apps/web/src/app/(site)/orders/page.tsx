@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import { OrdersView } from "@/components/commerce/orders-view";
 import { PurchasesNav } from "@/components/commerce/purchases-nav";
 import { RequireSignIn } from "@/components/commerce/require-sign-in";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Gem orders" };
+export const metadata: Metadata = { ...NOINDEX, title: "Gem orders" };
 
 export default async function OrdersPage({
 	searchParams,

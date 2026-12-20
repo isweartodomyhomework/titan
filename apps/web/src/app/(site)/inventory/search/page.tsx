@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 
 import { UserSearch } from "@/components/inventory/user-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Search inventories" };
+export const metadata: Metadata = { ...NOINDEX, title: "Search inventories" };
 
 export default function InventorySearchPage() {
 	return (

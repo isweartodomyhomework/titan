@@ -12,10 +12,11 @@ import type {
 } from "@/components/core/types";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 import type { CursorPage } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Notifications" };
+export const metadata: Metadata = { ...NOINDEX, title: "Notifications" };
 
 interface Params {
 	category?: string;

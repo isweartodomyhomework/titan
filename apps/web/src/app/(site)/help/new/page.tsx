@@ -7,9 +7,10 @@ import { SignInRequired } from "@/components/site/sign-in-required";
 import { ArticleEditor } from "@/components/support/article-editor";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { apiGet } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { title: "New Article" };
+export const metadata: Metadata = { ...NOINDEX, title: "New Article" };
 
 export default async function NewArticlePage() {
 	const [me, cats] = await Promise.all([

@@ -11,19 +11,29 @@ import Link from "next/link";
 import { OpenSection } from "@/components/core/open-section";
 import { EventsNav } from "@/components/events/events-nav";
 import type { RaidsResponse } from "@/components/events/types";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-	description: "Today's daily raid: bonus gems and experience on one gamemode.",
+export const metadata: Metadata = pageMetadata({
+	description:
+		"Today's Daily Raid on Titan: one TF2 gamemode gets 2x gems and experience for the day. See the current raid, the previous raids and the gamemode rotation.",
+	path: "/raids",
 	title: "Daily Raid",
-};
+});
 
 export default async function RaidsPage() {
 	// Failures reach (site)/error.tsx (retry) instead of a misleading empty state.
 	const data = await apiGet<RaidsResponse>("/api/events/raids");
 	return (
 		<PageContainer>
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Events", path: "/events" },
+					{ name: "Daily Raid", path: "/raids" },
+				])}
+			/>
 			<EventsNav />
 			<PageHeader
 				description="A new raid starts every day. Play on the raid gamemode for a boost in gems and experience points."

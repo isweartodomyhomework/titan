@@ -10,9 +10,11 @@ import { UserSearch } from "@/components/inventory/user-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGet } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
+	...NOINDEX,
 	description: "Browse and manage your inventory.",
 	title: "Inventory",
 };

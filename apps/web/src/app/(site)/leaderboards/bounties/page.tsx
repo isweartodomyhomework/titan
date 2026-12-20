@@ -2,6 +2,7 @@ import type { BountyBoard } from "@hype/contracts/stats";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Credits, Num } from "@/components/core/num";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageHeader } from "@/components/site/page-header";
 import {
 	HuntersTable,
@@ -10,12 +11,14 @@ import {
 } from "@/components/stats/bounty-tables";
 import { StatGrid, StatTile } from "@/components/stats/stat-tile";
 import { apiGetPublicForPage } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
-		"Open bounties on Titan players, the best bounty hunters and the latest bounties collected.",
+		"Bounties on Titan's TF2 servers: credits on offer, the most wanted players, the top bounty hunters and recent claims. Place a bounty with !bounty in game.",
+	path: "/leaderboards/bounties",
 	title: "Bounties",
-};
+});
 
 function BoardSection({
 	children,
@@ -46,6 +49,12 @@ export default async function BountiesPage() {
 	const { totals } = board;
 	return (
 		<>
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Leaderboards", path: "/leaderboards" },
+					{ name: "Bounties", path: "/leaderboards/bounties" },
+				])}
+			/>
 			<PageHeader
 				description="Put credits on a player's head with !bounty on any server. Whoever kills them collects every open bounty on them."
 				title="Bounties"

@@ -1,5 +1,6 @@
 import type { ScopedActivityLeaderboard } from "@hype/contracts/stats-regions";
 import type { Metadata } from "next";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageHeader } from "@/components/site/page-header";
 import { BoardScopeBar } from "@/components/stats/board-scope-bar";
 import { ActivityTable } from "@/components/stats/leaderboard-tables";
@@ -7,6 +8,7 @@ import {
 	loadBoard,
 	type ScopeSearchParams,
 } from "@/components/stats/load-board";
+import { pageMetadata } from "@/lib/seo";
 
 const BASE = "/leaderboards/activity";
 const API = "/api/stats/leaderboards/activity";
@@ -22,10 +24,15 @@ export async function generateMetadata({
 		API,
 		searchParams
 	);
-	return {
-		description: `The most active members of the community${where}.`,
-		title: `Activity Leaderboards${where}`,
-	};
+	const seo = pageMetadata({
+		description:
+			"The most active members of the Titan community: the top 25 by posts, threads, comments, subscriptions and likes, with the full scoring formula. By region too.",
+		path: "/leaderboards/activity",
+		title: "Activity Leaderboards",
+	});
+	// A region or country board keeps its scope in the tab title; the
+	// canonical stays the Global board.
+	return where ? { ...seo, title: `Activity Leaderboards${where}` } : seo;
 }
 
 export default async function ActivityLeaderboardPage({ searchParams }: Props) {
@@ -35,6 +42,12 @@ export default async function ActivityLeaderboardPage({ searchParams }: Props) {
 	);
 	return (
 		<>
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Leaderboards", path: "/leaderboards" },
+					{ name: "Activity", path: "/leaderboards/activity" },
+				])}
+			/>
 			<PageHeader
 				description={`Top 25${where} by posts + threads. Score = posts×10 + comments + subscriptions×0.2 + likes received×5/2.5 + likes given×2/1 + threads×20 + thread comments + threads subscribed×2 + reactions given×0.4 + thread-comment likes given×2 + reactions received×0.2 + thread-comment likes received×0.1.`}
 				title="Activity Leaderboards"

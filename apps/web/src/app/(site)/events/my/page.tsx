@@ -5,8 +5,9 @@ import { EventTable } from "@/components/events/event-table";
 import { EventsNav, NewEventButton } from "@/components/events/events-nav";
 import { RequireSignIn } from "@/components/events/require-sign-in";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "My Events" };
+export const metadata: Metadata = { ...NOINDEX, title: "My events" };
 
 export default function MyEventsPage() {
 	return (

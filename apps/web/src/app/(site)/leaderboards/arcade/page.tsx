@@ -1,6 +1,7 @@
 import type { CasinoRow } from "@hype/contracts/stats";
 import type { ScopedLeaderboard } from "@hype/contracts/stats-regions";
 import type { Metadata } from "next";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageHeader } from "@/components/site/page-header";
 import { BoardScopeBar } from "@/components/stats/board-scope-bar";
 import { CasinoTable } from "@/components/stats/leaderboard-tables";
@@ -8,6 +9,7 @@ import {
 	loadBoard,
 	type ScopeSearchParams,
 } from "@/components/stats/load-board";
+import { pageMetadata } from "@/lib/seo";
 
 const BASE = "/leaderboards/arcade";
 const API = "/api/stats/leaderboards/casino";
@@ -21,16 +23,27 @@ export async function generateMetadata({
 	searchParams,
 }: Props): Promise<Metadata> {
 	const { where } = await loadBoard<Board>(API, searchParams);
-	return {
-		description: `Coinflip, jackpot, safe and lottery records of the top players${where}.`,
-		title: `Arcade Leaderboards${where}`,
-	};
+	const seo = pageMetadata({
+		description:
+			"Arcade records of the top 25 Titan players by score: coinflip wins and losses, Super Jackpot wins, safes opened and lotteries won. Global, by region or country.",
+		path: "/leaderboards/arcade",
+		title: "Arcade Leaderboards",
+	});
+	// A region or country board keeps its scope in the tab title; the
+	// canonical stays the Global board.
+	return where ? { ...seo, title: `Arcade Leaderboards${where}` } : seo;
 }
 
 export default async function ArcadeLeaderboardPage({ searchParams }: Props) {
 	const { data, where } = await loadBoard<Board>(API, searchParams);
 	return (
 		<>
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Leaderboards", path: "/leaderboards" },
+					{ name: "Arcade", path: "/leaderboards/arcade" },
+				])}
+			/>
 			<PageHeader
 				description={`Arcade records of the top 25 players by score${where}.`}
 				title="Arcade Leaderboards"

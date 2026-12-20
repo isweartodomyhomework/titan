@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
 
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-
+import { NOINDEX } from "@/lib/seo";
 import { UnsubscribeForm } from "./unsubscribe-form";
 
-export const metadata: Metadata = {
-	robots: { follow: false, index: false },
-	title: "Unsubscribe",
-};
+export const metadata: Metadata = { ...NOINDEX, title: "Unsubscribe" };
 
 /** The footer link of optional emails: `/email/unsubscribe?t=<signed token>`. */
 export default async function UnsubscribePage({

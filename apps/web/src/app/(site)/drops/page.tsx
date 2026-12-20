@@ -7,7 +7,9 @@ import {
 	loadDrops,
 } from "@/components/items/drops/drops-data";
 import { DropsView } from "@/components/items/drops/drops-view";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGetPublicForPage } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
 /**
  * Both feed reads are the same for every viewer (private players are masked
@@ -27,12 +29,26 @@ interface Props {
 export async function generateMetadata({
 	searchParams,
 }: Props): Promise<Metadata> {
-	return dropsMetadata(parseDropFilters(await searchParams), READS);
+	// dropsMetadata makes the feed's reads, so a 404 there is this page's 404.
+	await dropsMetadata(parseDropFilters(await searchParams), READS);
+	return pageMetadata({
+		description:
+			"Items Titan players found on the TF2 servers in the last 90 days: drops, unboxes, crafts and rewards, today's count by quality and the luckiest servers.",
+		path: "/drops",
+		title: "Recent drops",
+	});
 }
 
 /** The drops feed: what players found, newest first, with today's summary. */
 export default async function RecentDropsPage({ searchParams }: Props) {
 	const filters = parseDropFilters(await searchParams);
 	const { page, summary } = await loadDrops(filters, READS);
-	return <DropsView page={page} served={filters} summary={summary} />;
+	return (
+		<>
+			<JsonLd
+				data={breadcrumbList([{ name: "Recent drops", path: "/drops" }])}
+			/>
+			<DropsView page={page} served={filters} summary={summary} />
+		</>
+	);
 }

@@ -10,13 +10,16 @@ import {
 	type MapListState,
 	parseListState,
 } from "@/components/map-db/list/url-state";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
-		"Every map on our servers with pictures, player ratings, hours played and who is playing it now.",
-	title: "Maps",
-};
+		"Every map on Titan's TF2 servers with pictures, player ratings, hours played and who is on it now. Filter by game mode, sort the list or ask us to add a map.",
+	path: "/maps",
+	title: "Map Database",
+});
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -34,6 +37,9 @@ export default async function MapsPage({
 	const state = parseListState(await searchParams);
 	return (
 		<PageContainer className="max-w-7xl">
+			<JsonLd
+				data={breadcrumbList([{ name: "Map Database", path: "/maps" }])}
+			/>
 			<PageHeader
 				actions={
 					<a

@@ -23,9 +23,11 @@ import { ValveNotice } from "@/components/tf2/valve-notice";
 import { WardrobeView } from "@/components/wardrobe/wardrobe-view";
 import { ENV } from "@/env";
 import { apiGetForPage } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
+	...NOINDEX,
 	description:
 		"Your loadout: what you wear on the site and in game, and the stances, taunts, avatars and unusual effects you earn by playing.",
 	title: "Loadout",
