@@ -3,6 +3,10 @@
 // ledger (`GET /api/legends/stats/players/:steamId`). Styled like the past
 // event records above it. Nothing renders for a player who never hit a
 // legend, or whose profile is private to the viewer (the API sends no stats).
+import {
+	LEGEND_BADGE_TIERS,
+	type LegendBadge,
+} from "@hype/contracts/legends-badges";
 import type {
 	LegendPlayerStats,
 	LegendPlayerStatsBody,
@@ -13,6 +17,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
+import { MedalIcon } from "lucide-react";
 import { Credits, Num } from "@/components/core/num";
 import { LineChart } from "@/components/servers/sparkline-chart";
 import { Section, Stat } from "@/components/social/profile-stats";
@@ -56,6 +61,33 @@ export function hasLegendStats(
 }
 
 const n = (value: number) => <Num value={value} />;
+
+const TIER_TONE = [
+	"text-orange-700 dark:text-orange-400",
+	"text-zinc-500 dark:text-zinc-300",
+	"text-amber-500 dark:text-amber-400",
+] as const;
+
+/** A legend badge: the legend's medal in its tier's metal. */
+function BadgeChip({ badge }: { badge: LegendBadge }) {
+	const tier = LEGEND_BADGE_TIERS[badge.tier] ?? LEGEND_BADGE_TIERS[0];
+	const place = badge.bestRank ? `, best place #${badge.bestRank}` : "";
+	return (
+		<li
+			className="flex items-center gap-2 rounded-md bg-tint px-3 py-2"
+			title={`${badge.name}, ${tier}: ${badge.defeats} ${badge.defeats === 1 ? "defeat" : "defeats"}${place}`}
+		>
+			<MedalIcon
+				aria-hidden="true"
+				className={`size-5 shrink-0 ${TIER_TONE[badge.tier] ?? TIER_TONE[0]}`}
+			/>
+			<span className="min-w-0">
+				<span className="block truncate font-medium text-sm">{badge.name}</span>
+				<span className="block text-muted-foreground text-xs">{tier}</span>
+			</span>
+		</li>
+	);
+}
 
 function rankText(rank: number | null, of: number) {
 	return rank === null ? null : (
@@ -111,7 +143,10 @@ export function ProfileLegends({
 	const legends = s.legends.filter((l) => l.damage > 0);
 	const defeats = legendDefeats(legends);
 	const favourite = favouriteLegend(legends);
-	const { loot } = s;
+	// Loot is null when their items are private.
+	const credits = s.loot?.credits ?? 0;
+	const gems = s.loot?.gems ?? 0;
+	const items = s.loot?.items ?? 0;
 	const points = s.timeline.points.map((p) => ({
 		label: HOUR_UTC.format(new Date(p.at)),
 		value: p.damage,
@@ -149,18 +184,14 @@ export function ProfileLegends({
 				{s.totals.legendKills > 0 ? (
 					<Stat label="Legend kills" value={n(s.totals.legendKills)} />
 				) : null}
-				{loot && loot.credits > 0 ? (
+				{credits > 0 ? (
 					<Stat
 						label="Credits earned"
-						value={<Credits cents={Math.round(loot.credits * 100)} />}
+						value={<Credits cents={Math.round(credits * 100)} />}
 					/>
 				) : null}
-				{loot && loot.gems > 0 ? (
-					<Stat label="Gems earned" value={n(loot.gems)} />
-				) : null}
-				{loot && loot.items > 0 ? (
-					<Stat label="Items earned" value={n(loot.items)} />
-				) : null}
+				{gems > 0 ? <Stat label="Gems earned" value={n(gems)} /> : null}
+				{items > 0 ? <Stat label="Items earned" value={n(items)} /> : null}
 			</Section>
 			{points.length > 1 ? (
 				<Card size="sm">
@@ -169,6 +200,20 @@ export function ProfileLegends({
 					</CardHeader>
 					<CardContent>
 						<LineChart height={140} points={points} unit="damage" />
+					</CardContent>
+				</Card>
+			) : null}
+			{s.badges.length > 0 ? (
+				<Card size="sm">
+					<CardHeader>
+						<CardTitle>Legend badges</CardTitle>
+					</CardHeader>
+					<CardContent>
+						<ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+							{s.badges.map((b) => (
+								<BadgeChip badge={b} key={b.slot} />
+							))}
+						</ul>
 					</CardContent>
 				</Card>
 			) : null}

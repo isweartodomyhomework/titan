@@ -13,6 +13,7 @@ import {
 import { LegendBossModel, LegendLedgerModel, LegendLootModel } from "@hype/db";
 
 import { hidesItems } from "../inventory/history-players";
+import { legendBadgesOf } from "./badges";
 import { latestHunt } from "./roster";
 import {
 	type BreakdownGroup,
@@ -289,7 +290,7 @@ async function loadPlayerBody(
 		steamId,
 		...(bossIds ? { bossId: { $in: bossIds } } : {}),
 	};
-	const [[facet], [loot], season] = await Promise.all([
+	const [[facet], [loot], season, badges] = await Promise.all([
 		LegendLedgerModel.aggregate<PlayerFacet>(
 			pipeline([{ $match: match }, { $facet: playerFacet(unit) }])
 		).allowDiskUse(true),
@@ -297,6 +298,7 @@ async function loadPlayerBody(
 			pipeline([{ $match: match }, { $facet: LOOT_FACET }])
 		),
 		seasonRankOf(steamId, scopeSeason),
+		legendBadgesOf(steamId),
 	]);
 	const byBoss = facet?.byBoss ?? [];
 	const minutes = facet?.bestMinutes ?? [];
@@ -328,6 +330,7 @@ async function loadPlayerBody(
 	const weapons = plainRows(facet?.weapons ?? []);
 	return {
 		...playerTotalsOf(byBoss),
+		badges,
 		bestMinute: bestMinuteOf(minutes, bossById),
 		bestRobotLife:
 			robot && robotBoss

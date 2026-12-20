@@ -13,6 +13,7 @@
 // `legends_damage` counts. Heals and filled orders have no player.
 import { z } from "zod";
 
+import { legendBadgeSchema } from "./legends-badges";
 import { LEGEND_COUNT } from "./legends-hunt";
 import { LEGEND_LEDGER_KINDS } from "./legends-ledger";
 import { MAX_LIMIT, MAX_PAGE } from "./pagination";
@@ -355,6 +356,8 @@ export const legendPlayerLootTallySchema = z.object({
 });
 
 export const legendPlayerStatsBodySchema = z.object({
+	/** Their legend badges (every legend, whatever the scope). */
+	badges: z.array(legendBadgeSchema),
 	/** Their best UTC minute (pool taken) in the scope. */
 	bestMinute: bestSchema.nullable(),
 	/** Their most damage on one robot life (from robot loot rows, #863). */

@@ -24,6 +24,7 @@ import { LegendBossModel, LegendDeltaModel, mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logGameError } from "../game/core/log";
+import { startLegendBadges } from "./badges";
 import {
 	type LegendLedgerDelta,
 	legendRowsApplied,
@@ -174,6 +175,8 @@ export async function foldLegend(
 		} catch (error) {
 			logGameError("[legends] banners after the final blow failed", error);
 		}
+		// Everyone who helped gets the legend's badge (#870); never blocks.
+		startLegendBadges(id);
 	}
 	const { news } = out;
 	if (news) {

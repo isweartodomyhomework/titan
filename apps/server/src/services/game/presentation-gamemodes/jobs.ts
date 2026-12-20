@@ -1,5 +1,6 @@
 // Game domain: presentation-gamemodes — scheduled jobs (aggregated by apps/server/src/jobs/pkg-game.ts).
 import { defineJob, type Job } from "../../../jobs/types";
+import { grantAllLegendBadges } from "../../legends/badges";
 import { runLegendFight } from "../../legends/fight";
 import { foldPendingLegends } from "../../legends/fold";
 import { payPendingDefeatLoot } from "../../legends/loot-grant";
@@ -66,8 +67,27 @@ export const legendsLootJob = defineJob({
 	schedule: "*/5 * * * *",
 });
 
+/**
+ * `legends-badges` (every 15 min): the badge of every beaten legend for
+ * everyone who helped (services/legends/badges.ts). The final blow grants at
+ * once; this is the backfill for legends beaten before badges, and the retry.
+ * Recomputed from the ledger and upserted, so a run changes nothing twice.
+ */
+export const legendsBadgesJob = defineJob({
+	name: "legends-badges",
+	async run(ctx) {
+		const result = await grantAllLegendBadges(new Date());
+		if (result.legends > 0) {
+			ctx.log("legends badges", { ...result });
+		}
+		return result;
+	},
+	schedule: "4-59/15 * * * *",
+});
+
 export const presentationGamemodesGameJobs: Job[] = [
 	legendsFoldJob,
 	legendsSettleJob,
 	legendsLootJob,
+	legendsBadgesJob,
 ];

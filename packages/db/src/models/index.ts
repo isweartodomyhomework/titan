@@ -53,6 +53,8 @@ export * from "./item-history";
 export * from "./items";
 // Scheduler: delayed job queue (apps/server/src/jobs/queue).
 export * from "./jobs";
+// Legend badges (#870), granted when a legend falls.
+export * from "./legend-badges";
 export * from "./legends";
 // The Legends contribution ledger (#870), written by the legends fold.
 export * from "./legends-ledger";
