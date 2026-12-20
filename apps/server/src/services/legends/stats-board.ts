@@ -196,18 +196,29 @@ export function breakdownOf<G extends BreakdownGroup>(
 		});
 }
 
-/** `#12 (SEA)` for a game server, "Server" when it is gone (pure). */
+/**
+ * `#12 (SEA)` for a game server, `#c991f7 (SEA)` (the end of its id, as the
+ * admin pages show it) when it has no legacy number, "Server" when it is
+ * gone (pure).
+ */
 export function serverLabel(
-	server: { legacyId?: unknown; region?: string | null } | null | undefined
+	server:
+		| { _id?: unknown; legacyId?: unknown; region?: string | null }
+		| null
+		| undefined
 ): string {
 	if (!server) {
 		return "Server";
 	}
-	const id =
+	let id = "Server";
+	if (
 		typeof server.legacyId === "number" ||
 		(typeof server.legacyId === "string" && server.legacyId !== "")
-			? `#${server.legacyId}`
-			: "Server";
+	) {
+		id = `#${server.legacyId}`;
+	} else if (server._id) {
+		id = `#${String(server._id).slice(-6)}`;
+	}
 	return server.region ? `${id} (${server.region})` : id;
 }
 

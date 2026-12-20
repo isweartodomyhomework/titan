@@ -1,0 +1,215 @@
+/*
+ * The boss stats under the fight (legends-boss-stats.tsx): the legend picks,
+ * the view chips, the summary, the leaderboard table, the breakdown bars and
+ * the chart. Sits inside .rotl-hunt, so it reads the hunt's colours.
+ */
+@layer components {
+	.rotl-boss {
+		margin-top: 1.5rem;
+	}
+	.rotl-boss .rotl-board-link svg[data-open] {
+		transform: rotate(180deg);
+	}
+	.rotl-boss-body {
+		display: grid;
+		gap: 1rem;
+		min-width: 0;
+	}
+	.rotl-boss-picks,
+	.rotl-boss-views {
+		display: flex;
+		gap: 0.4rem;
+		padding-bottom: 0.2rem;
+		overflow-x: auto;
+	}
+	.rotl-boss-chip {
+		flex: none;
+		min-height: 2.75rem;
+		padding: 0 0.9rem;
+		font-size: 0.9rem;
+		font-weight: 700;
+		color: rgb(246 234 208 / 0.85);
+		white-space: nowrap;
+		background: rgb(0 0 0 / 0.25);
+		border: 1px solid rgb(246 234 208 / 0.18);
+		border-radius: 999px;
+	}
+	.rotl-boss-chip span {
+		color: var(--tf2-tan);
+	}
+	.rotl-boss-chip:hover:not(:disabled) {
+		color: #fff;
+	}
+	.rotl-boss-chip[aria-pressed="true"] {
+		color: #1b1816;
+		background: var(--tf2-tan);
+		border-color: var(--tf2-tan);
+	}
+	.rotl-boss-chip[aria-pressed="true"] span {
+		color: inherit;
+	}
+	.rotl-boss-chip:disabled {
+		opacity: 0.45;
+	}
+	.rotl-boss-chip:focus-visible,
+	.rotl-boss-sort:focus-visible,
+	.rotl-boss a:focus-visible {
+		outline: 2px solid var(--tf2-tan);
+		outline-offset: 2px;
+	}
+	.rotl-boss-wait {
+		height: 12rem;
+		background: rgb(0 0 0 / 0.22);
+		border-radius: 0.6rem;
+	}
+	.rotl-boss-summary {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 2rem;
+	}
+	.rotl-boss-summary dt {
+		font-size: 0.8rem;
+		color: var(--rotl-muted);
+		text-transform: uppercase;
+	}
+	.rotl-boss-summary dd {
+		font-size: 1.35rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		color: var(--tf2-tan);
+	}
+	.rotl-boss a {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.rotl-boss-scroll {
+		max-width: 100%;
+		overflow-x: auto;
+	}
+	.rotl-boss-table {
+		width: 100%;
+		font-size: 0.9rem;
+		font-variant-numeric: tabular-nums;
+		border-collapse: collapse;
+	}
+	.rotl-boss-table th,
+	.rotl-boss-table td {
+		padding: 0.5rem 0.6rem;
+		text-align: right;
+		white-space: nowrap;
+		border-bottom: 1px solid rgb(246 234 208 / 0.1);
+	}
+	.rotl-boss-table th {
+		font-size: 0.8rem;
+		color: var(--rotl-muted);
+	}
+	.rotl-boss-table th:nth-child(-n + 2),
+	.rotl-boss-table td:nth-child(-n + 2) {
+		text-align: left;
+	}
+	.rotl-boss-table td small {
+		margin-left: 0.4rem;
+		font-size: 0.75rem;
+		color: var(--rotl-muted);
+	}
+	.rotl-boss-rank {
+		color: var(--tf2-tan);
+	}
+	.rotl-boss-player {
+		max-width: 14rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.rotl-boss-sort {
+		display: inline-flex;
+		gap: 0.2rem;
+		align-items: center;
+		min-height: 2.25rem;
+		font-weight: 700;
+	}
+	.rotl-boss-sort:hover {
+		color: #fff;
+	}
+	.rotl-boss-pager {
+		display: flex;
+		gap: 0.75rem;
+		align-items: center;
+		justify-content: center;
+		margin-top: 0.75rem;
+		font-variant-numeric: tabular-nums;
+	}
+	.rotl-boss-splits {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+		gap: 1rem;
+	}
+	.rotl-boss-split {
+		display: grid;
+		gap: 0.6rem;
+		align-content: start;
+		padding: 1rem;
+		background: rgb(0 0 0 / 0.22);
+		border-radius: 0.6rem;
+	}
+	.rotl-boss-split h5 {
+		font-size: 0.85rem;
+		color: var(--rotl-muted);
+		text-transform: uppercase;
+	}
+	.rotl-boss-split ul {
+		display: grid;
+		gap: 0.6rem;
+	}
+	.rotl-boss-split li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0.2rem 0.5rem;
+		font-size: 0.9rem;
+	}
+	.rotl-boss-split-label {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.rotl-boss-split-value {
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		color: var(--tf2-tan);
+	}
+	.rotl-boss-split-bar {
+		grid-column: 1 / -1;
+		height: 0.4rem;
+		overflow: hidden;
+		background: rgb(246 234 208 / 0.1);
+		border-radius: 999px;
+	}
+	.rotl-boss-split-fill {
+		display: block;
+		height: 100%;
+		background: var(--tf2-tan);
+	}
+	.rotl-boss-split-meta {
+		grid-column: 1 / -1;
+		font-size: 0.75rem;
+		color: var(--rotl-muted);
+	}
+	.rotl-boss-chart {
+		display: grid;
+		gap: 0.5rem;
+		color: var(--tf2-tan);
+	}
+	.rotl-boss-chart figcaption {
+		font-size: 0.85rem;
+		color: var(--rotl-muted);
+	}
+}
+
+/* The shared line chart draws in the site's theme colours; on the hunt's
+   dark card it takes the card's own (unlayered, so it wins over utilities). */
+.rotl-boss-chart svg,
+.rotl-boss-chart .text-foreground {
+	color: var(--tf2-tan);
+}
+.rotl-boss-chart .text-muted-foreground {
+	color: var(--rotl-muted);
+}

@@ -238,6 +238,9 @@ describe("serverLabel", () => {
 		expect(serverLabel({ legacyId: 12, region: "SEA" })).toBe("#12 (SEA)");
 		expect(serverLabel({ legacyId: "eu-3", region: "" })).toBe("#eu-3");
 		expect(serverLabel({ region: "EU" })).toBe("Server (EU)");
+		expect(
+			serverLabel({ _id: "6b256a53e71ba60cc991f788", region: "SEA" })
+		).toBe("#91f788 (SEA)");
 		expect(serverLabel(null)).toBe("Server");
 	});
 });
