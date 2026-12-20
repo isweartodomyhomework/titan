@@ -26,7 +26,8 @@ public void Event_WaveStart(Event event, const char[] name, bool dontBroadcast)
 		return;
 	}
 	Scale_Announce();
-	if (!Mvm_IsSpecial())
+	// Around an Escort, Raid or Demolition run (run.sp) TF2's endless batches have no wave count.
+	if (!Mvm_IsSpecial() && !Run_Quiet())
 	{
 		int wave = Mvm_CurrentWave();
 		int total = Mvm_TotalWaves();

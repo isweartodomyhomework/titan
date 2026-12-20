@@ -9,22 +9,28 @@
 // the server writes NovusSession / NovusWave / NovusMissionCompletion).
 //
 // MvM currency stays in game (TF2's own cash); credit/item rewards of waves
-// are economy's (`xp:waveCompleted` …) and never sent from here.
+// are economy's (`xp:waveCompleted` …) and never sent from here. Escort, Raid
+// and Demolition runs (run.sp, #1095) pay capped base XP through economy's
+// TitanEconomy_AwardXP.
 //
 // Robots scale to the number of human defenders (scale.sp, #615): health and
 // damage, and below 6 defenders smaller waves and fewer robots alive at once
 // (#1073).
 //
-// Players change the mission between waves with !mission (#683).
+// Players change the mission between waves with !mission (#683), or pick an
+// Escort, Raid or Demolition run there (#1095, titan_mvm_escort / _raid /
+// _demolition).
 //
 // Modules (titan-mvm/*.sp): globals, mission, catalog, menu, vote, wave,
-// entities, novus, scale-pure, scale, scale-wave.
+// entities, novus, scale-pure, scale, scale-wave, run-pure, run, run-menu,
+// run-route, run-civilian, run-raid.
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
 #undef REQUIRE_PLUGIN
 #include <titan/chat>
+#include <titan/economy>
 #define REQUIRE_PLUGIN
 #include <sdktools>
 #include <sdkhooks>
@@ -35,6 +41,7 @@
 #include <titan/version>
 #include <titan/common/number>
 #include <titan/common/chat>
+#include <titan/common/particle>
 #include <titan/events/presentation-gamemodes>
 
 #include "titan-mvm/globals.sp"
@@ -48,6 +55,12 @@
 #include "titan-mvm/scale-pure.sp"
 #include "titan-mvm/scale.sp"
 #include "titan-mvm/scale-wave.sp"
+#include "titan-mvm/run-pure.sp"
+#include "titan-mvm/run.sp"
+#include "titan-mvm/run-menu.sp"
+#include "titan-mvm/run-route.sp"
+#include "titan-mvm/run-civilian.sp"
+#include "titan-mvm/run-raid.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-mvm/livetest.sp"
@@ -80,6 +93,7 @@ public void OnPluginStart()
 	Wave_Init();
 	Novus_Init();
 	Scale_Init();
+	Run_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Mvm_ResetClient(client);
@@ -117,11 +131,18 @@ public void OnMapStart()
 	Mission_LoadRandom();
 	Scale_Reset();
 	Scale_Update();
+	Run_OnMapStart();
+}
+
+public void OnConfigsExecuted()
+{
+	Run_OnConfigsExecuted();
 }
 
 public void OnMapEnd()
 {
 	Mission_OnMapEnd();
+	Run_OnMapEnd();
 	// TF2 sets up the next map's robots with tf_mvm_max_invaders: the server's own value.
 	Scale_Reset();
 }
@@ -129,6 +150,7 @@ public void OnMapEnd()
 public void OnPluginEnd()
 {
 	Scale_Reset();
+	Run_OnPluginEnd();
 }
 
 public void OnClientDisconnect_Post(int client)
@@ -140,6 +162,7 @@ public void OnClientDisconnect(int client)
 {
 	Novus_OnDisconnect(client);
 	Scale_OnDisconnect(client);
+	Run_OnDisconnect(client);
 	Mvm_ResetClient(client);
 }
 
@@ -164,4 +187,9 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 public void OnEntityCreated(int entity, const char[] classname)
 {
 	Entities_OnCreated(entity, classname);
+}
+
+public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
+{
+	return Civilian_RunCmd(client, buttons, vel, angles);
 }

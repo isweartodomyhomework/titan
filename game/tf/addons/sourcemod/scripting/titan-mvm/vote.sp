@@ -297,6 +297,11 @@ static void Vote_Apply()
 void Vote_Switch(int client, MissionEntry entry)
 {
 	Vote_Forget();
+	// An Escort, Raid or Demolition run (run.sp) arms itself; a mission ends any run.
+	if (Run_Switch(client, entry))
+	{
+		return;
+	}
 	delete g_hSwitch;
 	g_Switch = entry;
 	g_sSwitchBy[0] = '\0';
