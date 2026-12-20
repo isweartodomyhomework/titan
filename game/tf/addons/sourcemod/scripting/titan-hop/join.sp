@@ -58,4 +58,17 @@ void Join_ConnectTo(int client, const char[] name, const char[] address)
 	Titan_PrintToChat(client, "If nothing happens, open the console and type: %sconnect %s", TITAN_COLOR_TAG, address);
 	PrintToConsole(client, "%sServer hop: connect %s", TITAN_TAG_PLAIN, address);
 	ClientCommand(client, "redirect %s", address);
+	Join_Announce(client, name);
+}
+
+/** Tell everyone where the player hopped to, as the old serverhop did (titantf/titan#1105). */
+static void Join_Announce(int client, const char[] name)
+{
+	if (!g_cvBroadcastHops.BoolValue)
+	{
+		return;
+	}
+	char who[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, who, sizeof(who));
+	Titan_PrintNamed(0, "%s is hopping to %s%s%s (!hop)", who, TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT);
 }

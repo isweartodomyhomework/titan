@@ -58,12 +58,16 @@ enum struct HopGroup
 
 bool g_bApi;
 ConVar g_cvAdvertMinutes;
+ConVar g_cvBroadcastHops;
 
 void Globals_Init()
 {
 	g_cvAdvertMinutes = CreateConVar("titan_hop_advert_minutes", "10",
 		"Minutes between chat adverts naming the busiest other Titan server with free slots (0 = off).",
 		_, true, 0.0, true, 120.0);
+	g_cvBroadcastHops = CreateConVar("titan_hop_broadcast", "1",
+		"Tell everyone in chat when a player hops to another server (0 = off).",
+		_, true, 0.0, true, 1.0);
 }
 
 bool Hop_IsHuman(int client)

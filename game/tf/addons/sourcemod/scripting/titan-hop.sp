@@ -10,7 +10,8 @@
 // shows a confirm panel, then the client is redirected (see join.sp for why
 // `redirect` plus a printed `connect` line and not the askconnect box).
 // Every few minutes (`titan_hop_advert_minutes`) a chat line names the
-// busiest other server with free slots.
+// busiest other server with free slots, and a hop tells everyone where the
+// player went (`titan_hop_broadcast`, as the old serverhop did).
 //
 // No SQL, no sockets: reads only through titan-api (TitanAPI_Get). Text from
 // the website goes through TitanAPI_SanitizeRemoteText.
@@ -29,6 +30,9 @@
 #include <titan/common/chat>
 #include <titan/loading>
 #include <titan/common/string>
+#undef REQUIRE_PLUGIN
+#include <titan/chat>
+#define REQUIRE_PLUGIN
 
 #include "titan-hop/globals.sp"
 #include "titan-hop/nearest.sp"
