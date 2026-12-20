@@ -253,7 +253,7 @@ async function settleOrder(
 				}
 			: {
 					key: `${String(order._id)}:missed`,
-					site: false,
+					site: true,
 					text: `Order missed: ${label}. ${legendTitle(boss)} heals 1% of its health.`,
 					title: `Order missed against ${legendTitle(boss)}`,
 				},

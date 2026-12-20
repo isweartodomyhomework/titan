@@ -19,6 +19,8 @@ export const FIXED_TITLE_KEYS = [
 	"plus",
 	"contributor",
 	"event.host",
+	"event.legend-slayer",
+	"event.legend-of-titan",
 	"sponsor",
 ] as const;
 export type FixedTitleKey = (typeof FIXED_TITLE_KEYS)[number];
@@ -106,6 +108,8 @@ export function earnedTitleKey(
 const FIXED_LABELS: Record<FixedTitleKey, string> = {
 	contributor: "Contributor",
 	"event.host": "Event host",
+	"event.legend-of-titan": "Beat all seven legends",
+	"event.legend-slayer": "Helped beat a legend",
 	plus: "Titan+",
 	"role.admin": "Admin role",
 	"role.mod": "Moderator role",

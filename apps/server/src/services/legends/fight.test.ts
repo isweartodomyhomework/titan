@@ -23,6 +23,7 @@ import {
 	LegendVoteModel,
 	mongoose,
 	NotificationModel,
+	PostModel,
 } from "@hype/db";
 
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
@@ -154,6 +155,18 @@ describe("orders", () => {
 			.lean()
 			.then((rows) => rows.map((r) => r.status).sort());
 		expect(statuses).toEqual(["filled", "missed", "missed"]);
+		// Filled and missed orders both reach the site feed, once each.
+		const titles = await PostModel.find({ kind: "news" })
+			.lean()
+			.then((rows) =>
+				rows
+					.map((r) => {
+						const payload = r.payload as { title?: string } | undefined;
+						return String(payload?.title).split(" against")[0];
+					})
+					.sort()
+			);
+		expect(titles).toEqual(["Order filled", "Order missed", "Order missed"]);
 	});
 
 	test("an order of a legend that fell closes without a heal", async () => {
