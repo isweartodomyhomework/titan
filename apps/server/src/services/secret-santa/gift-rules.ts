@@ -9,6 +9,9 @@
 //
 // The gift picker lists the WHOLE inventory (#937): a copy that cannot go
 // is listed with its reason and shows greyed out, never silently missing.
+// Copies the player owns but that sit elsewhere right now (listed on the
+// market, staked in a coinflip, held by a giveaway or the lottery) are
+// listed too, greyed out with where they are.
 import {
 	CHEMISTRY_RULES,
 	CHEMISTRY_SET_TYPE,
@@ -18,7 +21,12 @@ import type {
 	SantaGiftableItem,
 	SantaGiftableList,
 } from "@hype/contracts/secret-santa";
-import { InventoryItemModel, StoreItemModel } from "@hype/db";
+import {
+	BankItemModel,
+	InventoryItemModel,
+	MarketListingModel,
+	StoreItemModel,
+} from "@hype/db";
 
 import { cleanItemName } from "../commerce/items";
 import { dollars } from "../market/common";
@@ -212,33 +220,98 @@ interface CopyRow {
 	itemId: ObjectId;
 }
 
+interface HeldRow {
+	_id: ObjectId;
+	at?: Date | null;
+	itemId: ObjectId;
+	reason: string;
+}
+
+/** Where a held copy is, by its holder's type (BankItem `lockRef.refType`). */
+const HELD_REASONS: Record<string, string> = {
+	Coinflip: "Staked in a coinflip. It comes back when the flip ends.",
+	Giveaway: "In a giveaway you started.",
+	Jackpot: "In a jackpot round.",
+	Lottery: "In the lottery.",
+	Mysterybox: "In a mystery box.",
+	TradeOffer: "In a pending trade offer.",
+};
+
+export const LISTED_REASON =
+	"Listed on the market. Remove the listing to give it.";
+
+export const heldReason = (refType?: string | null): string =>
+	HELD_REASONS[refType ?? ""] ?? "Held by a game or an offer right now.";
+
+/**
+ * Copies the player owns that are not in the inventory right now: active
+ * market listings and copies a game, a giveaway or the lottery holds.
+ */
+async function heldCopies(userId: Id): Promise<HeldRow[]> {
+	const [listings, held] = await Promise.all([
+		MarketListingModel.find(
+			{ sellerId: userId, status: "active" },
+			{ createdAt: 1, itemId: 1 }
+		).lean<{ _id: ObjectId; createdAt?: Date; itemId: ObjectId }[]>(),
+		BankItemModel.find(
+			{ deleted: false, locked: true, userId },
+			{ depositedAt: 1, itemId: 1, lockRef: 1 }
+		).lean<
+			{
+				_id: ObjectId;
+				depositedAt?: Date;
+				itemId: ObjectId;
+				lockRef?: { refType?: string | null } | null;
+			}[]
+		>(),
+	]);
+	return [
+		...listings.map((l) => ({
+			_id: l._id,
+			at: l.createdAt,
+			itemId: l.itemId,
+			reason: LISTED_REASON,
+		})),
+		...held.map((h) => ({
+			_id: h._id,
+			at: h.depositedAt,
+			itemId: h.itemId,
+			reason: heldReason(h.lockRef?.refType),
+		})),
+	];
+}
+
 /**
  * Every copy in the viewer's inventory, newest first, each with its gift
- * value and the reason it cannot be given (null when it can). Copies held
- * elsewhere (a parcel, a listing, a game) are not inventory rows, so they
- * are not here.
+ * value and the reason it cannot be given (null when it can). Then every
+ * copy the viewer owns that sits elsewhere (a market listing, a game),
+ * greyed out with where it is. A copy in the viewer's own wrapped parcel is
+ * added by the picker from the parcel itself.
  */
 export async function listGiftable(
 	userId: Id,
 	minCents: number
 ): Promise<SantaGiftableList> {
-	const rows = await InventoryItemModel.find(
-		{ userId },
-		{ favourite: 1, itemId: 1 }
-	)
-		.sort({ _id: -1 })
-		.lean<CopyRow[]>();
-	if (rows.length === 0) {
+	const [rows, held] = await Promise.all([
+		InventoryItemModel.find({ userId }, { favourite: 1, itemId: 1 })
+			.sort({ _id: -1 })
+			.lean<CopyRow[]>(),
+		heldCopies(userId),
+	]);
+	if (rows.length === 0 && held.length === 0) {
 		return { items: [], total: 0 };
 	}
 	const defs = await loadGiftDefs([
-		...new Map(rows.map((r) => [String(r.itemId), r.itemId])).values(),
+		...new Map(
+			[...rows, ...held].map((r) => [String(r.itemId), r.itemId])
+		).values(),
 	]);
 	const defOf = new Map(defs.map((d) => [String(d._id), d]));
 	const values = await giftValues(defs);
+	const valueOf = (itemId: ObjectId) => values.get(String(itemId)) ?? 0;
 	const items = rows.map((row) => {
 		const def = defOf.get(String(row.itemId));
-		const valueCents = values.get(String(row.itemId)) ?? 0;
+		const valueCents = valueOf(row.itemId);
 		return {
 			...toParcelItem(
 				{ inventoryItemId: row._id, itemId: row.itemId, valueCents },
@@ -248,5 +321,20 @@ export async function listGiftable(
 			blocked: giftRefusal(def, row, valueCents, minCents),
 		};
 	});
+	for (const copy of held) {
+		const def = defOf.get(String(copy.itemId));
+		items.push({
+			...toParcelItem(
+				{
+					inventoryItemId: copy._id,
+					itemId: copy.itemId,
+					valueCents: valueOf(copy.itemId),
+				},
+				def
+			),
+			addedAt: (copy.at ?? copy._id.getTimestamp()).toISOString(),
+			blocked: def ? copy.reason : "This item is no longer in the catalogue.",
+		});
+	}
 	return { items, total: items.length };
 }

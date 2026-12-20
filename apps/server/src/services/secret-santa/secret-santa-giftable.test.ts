@@ -3,10 +3,16 @@
 // being left out.
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { StoreItemModel } from "@hype/db";
+import { BankItemModel, MarketListingModel, StoreItemModel } from "@hype/db";
 
 import type { SantaActor } from "./common";
-import { giftValues, listGiftable, loadGiftDefs } from "./gift-rules";
+import {
+	giftValues,
+	heldReason,
+	LISTED_REASON,
+	listGiftable,
+	loadGiftDefs,
+} from "./gift-rules";
 import { wrapGift } from "./parcels";
 import {
 	codeOf,
@@ -111,5 +117,44 @@ describe("gift picker list", () => {
 				)
 			)
 		).toBe("OK");
+	});
+
+	test("copies on the market or in a game are listed greyed out with where they are", async () => {
+		const { event, players } = await openEvent(3);
+		const [santa] = players as [SantaActor];
+		const def = await makeItem({ price: 900 });
+		const [kept] = await give(santa, def);
+		const listing = await MarketListingModel.create({
+			itemId: def,
+			price: 1200,
+			sellerId: santa.userId,
+			status: "active",
+		});
+		await MarketListingModel.create({
+			itemId: def,
+			price: 1200,
+			sellerId: santa.userId,
+			status: "sold",
+		});
+		const staked = await BankItemModel.create({
+			itemId: def,
+			locked: true,
+			lockRef: { refId: listing._id, refType: "Coinflip" },
+			userId: santa.userId,
+		});
+		await BankItemModel.create({
+			deleted: true,
+			itemId: def,
+			locked: false,
+			userId: santa.userId,
+		});
+		const list = await listGiftable(santa.userId, event.minItemValueCents);
+		expect(list.total).toBe(3);
+		const byId = new Map(list.items.map((i) => [i.id, i]));
+		expect(byId.get(kept as string)?.blocked).toBeNull();
+		expect(byId.get(String(listing._id))?.blocked).toBe(LISTED_REASON);
+		expect(byId.get(String(staked._id))?.blocked).toBe(heldReason("Coinflip"));
+		expect(byId.get(String(staked._id))?.valueCents).toBe(900);
+		expect(heldReason("Something new")).toContain("Held by");
 	});
 });
