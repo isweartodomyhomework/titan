@@ -105,7 +105,7 @@ function lastGood(r: PingReading | undefined): GoodReading | undefined {
 	if (r?.status === "ok") {
 		last = r;
 	} else if (r?.status === "failed" || r?.status === "measuring") {
-		last = r.last;
+		({ last } = r);
 	}
 	if (!last || Date.now() - last.at > PING_LAST_GOOD_MS) {
 		return undefined;
