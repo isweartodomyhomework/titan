@@ -8,6 +8,11 @@
 //     while the server is short of edicts (Titan_EntityRoom) and stops on a failed create; userid 0 is skipped.
 //   - Pets without an idle sound ("sound_idle" "") played an empty sound ("EmitAmbientSound: sound not
 //     precached"); pets.cfg was read again for every pet; the sound timer kept a client index.
+//   - #48: the Seals (pets 1-8) use models/props_selbyen/seal*.mdl, which is not in TF2's own files (it comes
+//     with pd_selbyen) and pets.cfg's Downloads was empty, so players never got it and could not see their seal.
+//     The seal files are put in the download table on every map (FastDL serves them). A pet whose model the
+//     server does not have at all is left out of the menu and not spawned. A pet that could not spawn because
+//     the server was short of edicts is tried again every few seconds instead of waiting for the next life.
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -67,8 +72,29 @@ enum struct PetInfo
 	int flags;
 	bool canBeColored;
 	bool hidden;
+	bool missing; // the server does not have the model: not offered, not spawned (#48)
 	float modelScale;
 }
+
+// Pet files that are not in TF2's own VPKs, so players must download them (#48). FastDL has them.
+char g_CustomFiles[][] = {
+	"models/props_selbyen/seal.mdl",
+	"models/props_selbyen/seal.vvd",
+	"models/props_selbyen/seal.dx90.vtx",
+	"models/props_selbyen/seal_small.mdl",
+	"models/props_selbyen/seal_small.vvd",
+	"models/props_selbyen/seal_small.dx90.vtx",
+	"materials/models/props_selbyen/seal.vmt",
+	"materials/models/props_selbyen/seal.vtf",
+	"materials/models/props_selbyen/seal_eyes.vmt",
+	"materials/models/props_selbyen/seal_normal.vtf",
+	"materials/models/props_selbyen/seal_skin1.vmt",
+	"materials/models/props_selbyen/seal_skin1.vtf",
+	"materials/models/props_selbyen/seal_skin2.vmt",
+	"materials/models/props_selbyen/seal_skin2.vtf",
+	"materials/models/props_selbyen/seal_whiskers.vmt",
+	"materials/models/props_selbyen/seal_whiskers.vtf",
+};
 
 PetInfo g_Pet[MAX_PETS + 1];
 int g_PetCount;
@@ -114,6 +140,7 @@ public void OnPluginStart()
 
 	g_Text = new StringMap();
 	CreateTimer(GetRandomFloat(28.0, 45.0), Timer_Mood, _, TIMER_REPEAT);
+	CreateTimer(3.0, Timer_Missing, _, TIMER_REPEAT);
 	LoadConfig();
 
 	for (int i = 1; i <= MaxClients; i++)
@@ -137,10 +164,24 @@ public void OnMapStart()
 	if (g_cvReload.BoolValue)
 		LoadConfig();
 
+	// Without these in the download table players have no seal model and see nothing (#48).
+	int added = 0;
+	for (int i = 0; i < sizeof g_CustomFiles; i++)
+	{
+		if (FileExists(g_CustomFiles[i], true))
+		{
+			AddFileToDownloadsTable(g_CustomFiles[i]);
+			added++;
+		}
+	}
+	LogMessage("pets_tf2 %s: %d of %d custom pet files in the download table", TITAN_VERSION, added, sizeof g_CustomFiles);
+
 	PrecacheSound(SOUND_SPAWN);
 	char key[32], path[PLATFORM_MAX_PATH];
 	for (int i = 1; i <= g_PetCount; i++)
 	{
+		if (g_Pet[i].missing)
+			continue;
 		if (strlen(g_Pet[i].model) > 3)
 			PrecacheModel(g_Pet[i].model);
 		for (int n = 1; n <= g_Pet[i].sounds; n++)
@@ -188,11 +229,11 @@ public void OnClientCookiesCached(int client)
 	g_cName.Get(client, g_Name[client], sizeof g_Name[]);
 }
 
-/** The pet type of the player when it is one pets.cfg has, else 0. */
+/** The pet type of the player when it is one pets.cfg has and the server has its model, else 0. */
 int PetType(int client)
 {
 	int type = g_Type[client];
-	return type > 0 && type <= g_PetCount ? type : 0;
+	return type > 0 && type <= g_PetCount && !g_Pet[type].missing ? type : 0;
 }
 
 /** The player's pet entity, or -1. */
@@ -217,6 +258,17 @@ public void Event_Spawn(Event event, const char[] name, bool dontBroadcast)
 		return;
 	KillPet(client, false);
 	SpawnPet(client);
+}
+
+/** A pet that could not spawn (no free edict, #909) is tried again instead of waiting for the next life. */
+public Action Timer_Missing(Handle timer)
+{
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsClientInGame(i) && IsPlayerAlive(i) && GetClientTeam(i) >= 2 && PetType(i) > 0 && PetEntity(i) == -1)
+			SpawnPet(i);
+	}
+	return Plugin_Continue;
 }
 
 public void Event_Death(Event event, const char[] name, bool dontBroadcast)

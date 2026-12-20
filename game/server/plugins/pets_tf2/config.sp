@@ -11,7 +11,8 @@ void LoadConfig()
 		SetFailState("Unable to read %s", path);
 	}
 	g_Text.Clear();
-	int count = 0;
+	int count = 0, missing = 0;
+	char missingNames[256];
 	for (int i = 1; i <= MAX_PETS; i++)
 	{
 		IntToString(i, key, sizeof key);
@@ -20,6 +21,14 @@ void LoadConfig()
 		count = i;
 		kv.GetString("name", g_Pet[i].name, NAME_LEN);
 		kv.GetString("model", g_Pet[i].model, PLATFORM_MAX_PATH);
+		// A model the server does not have (in TF2's VPKs or as a file) cannot be shown to anyone (#48).
+		g_Pet[i].missing = g_Pet[i].model[0] == '\0' || !FileExists(g_Pet[i].model, true);
+		if (g_Pet[i].missing)
+		{
+			missing++;
+			if (strlen(missingNames) < sizeof missingNames - 8) // pet numbers, Format copes with the same buffer
+				Format(missingNames, sizeof missingNames, "%s%s%d", missingNames, missingNames[0] == '\0' ? "" : " ", i);
+		}
 		kv.GetString("adminflag", value, sizeof value, "0");
 		g_Pet[i].flags = ReadFlagString(value);
 		g_Pet[i].canBeColored = kv.GetNum("can_be_colored", 1) == 1;
@@ -73,5 +82,6 @@ void LoadConfig()
 	if (count == 0)
 		SetFailState("No pets in %s", path);
 	g_PetCount = count;
-	LogMessage("pets_tf2 %s: %d pets from configs/pets.cfg", TITAN_VERSION, count);
+	LogMessage("pets_tf2 %s: %d pets from configs/pets.cfg, %d without a model on this server%s%s", TITAN_VERSION,
+		count, missing, missing > 0 ? ", pet " : "", missingNames);
 }
