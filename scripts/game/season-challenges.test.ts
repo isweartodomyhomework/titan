@@ -17,6 +17,12 @@ const COMMENT = /\/\*[\s\S]*?\*\/|\/\/.*/gu;
 const CONSTANT = /\bLAW_[A-Z0-9_]+\b/gu;
 /** Any call that sends progress: Law_Fire, Law_FireAll or Law_Progress. */
 const SENDING_CALL = /\bLaw_(?:Fire|FireAll|Progress)\([^;]*/gu;
+/** A direct write of the play time seconds (a reset on disconnect, #726). */
+const SETS_PLAYED_SECONDS = /\bg_iPlayedSeconds\[[^\]]*\]\s*=/u;
+const STEP_PER_USERID =
+	/Playtime_Step\(GetClientUserId\(client\), g_iPlayedUserId\[client\], g_iPlayedSeconds\[client\]\)/u;
+const NEW_USERID_RESETS =
+	/if \(owner != userid\)\s*\{\s*owner = userid;\s*seconds = 0;/u;
 
 /** Plugin source without its comments: a code named in a comment is not sent. */
 const source = (path: string) =>
@@ -77,4 +83,17 @@ test("the timer counters are sent: play time, distance on the ground and in the 
 	for (const code of ["play_time", "distance", "distance_air"]) {
 		expect(sent.has(code)).toBe(true);
 	}
+});
+
+test("a map change keeps the part minute of play time (#726)", () => {
+	// SourceMod disconnects every client at a map change (same userid after),
+	// so clearing the seconds there lost up to a minute per player per map.
+	// Only playtime.sp touches them, and it starts again for a new userid.
+	const touching = readdirSync(join(SCRIPTING, "titan-law")).filter((file) =>
+		SETS_PLAYED_SECONDS.test(source(`titan-law/${file}`))
+	);
+	expect(touching).toEqual([]);
+	const playtime = source("titan-law/playtime.sp");
+	expect(playtime).toMatch(STEP_PER_USERID);
+	expect(playtime).toMatch(NEW_USERID_RESETS);
 });

@@ -15,8 +15,9 @@ ConVar g_cvDevProgress;
 /** Damage dealt this round (legacy g_iLaw_Damage; never filled in legacy, so top_damage never fired). */
 int g_iRoundDamage[MAXPLAYERS + 1];
 
-/** Seconds played toward the next `play_time` point (playtime.sp). */
+/** Seconds played toward the next `play_time` point (playtime.sp), and the userid they belong to. */
 int g_iPlayedSeconds[MAXPLAYERS + 1];
+int g_iPlayedUserId[MAXPLAYERS + 1];
 
 /** GetEngineTime() of the last round start (Machine Attacks episode length). */
 float g_flRoundStart;
@@ -68,7 +69,7 @@ void Globals_OnMapStart()
 void Globals_ResetClient(int client)
 {
 	g_iRoundDamage[client] = 0;
-	g_iPlayedSeconds[client] = 0;
+	// Not the play time seconds: a map change disconnects everybody (playtime.sp).
 	Weapon_ResetClient(client);
 }
 

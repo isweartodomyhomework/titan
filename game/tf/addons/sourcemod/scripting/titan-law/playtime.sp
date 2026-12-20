@@ -2,12 +2,36 @@
 // or not (#799). A second counts when it is seen, so map loads, a stalled
 // server and time in spectator add nothing; they pause the minute, they do
 // not reset it.
+//
+// The seconds belong to the userid in the slot, not to the connection: every
+// map change disconnects and reconnects each client with the same userid, so
+// the part minute carries over (#726). A new player in the slot has another
+// userid and starts at 0.
 
 #define PLAYTIME_POINT_SECONDS 60
 
 void Playtime_Init()
 {
 	CreateTimer(1.0, Playtime_Tick, _, TIMER_REPEAT);
+}
+
+/**
+ * One counted second for `userid` in a slot whose seconds belong to `owner`.
+ * Returns true when it completes a minute (the seconds start again at 0).
+ */
+bool Playtime_Step(int userid, int &owner, int &seconds)
+{
+	if (owner != userid)
+	{
+		owner = userid;
+		seconds = 0;
+	}
+	if (++seconds < PLAYTIME_POINT_SECONDS)
+	{
+		return false;
+	}
+	seconds = 0;
+	return true;
 }
 
 public Action Playtime_Tick(Handle timer)
@@ -18,9 +42,8 @@ public Action Playtime_Tick(Handle timer)
 		{
 			continue;
 		}
-		if (++g_iPlayedSeconds[client] >= PLAYTIME_POINT_SECONDS)
+		if (Playtime_Step(GetClientUserId(client), g_iPlayedUserId[client], g_iPlayedSeconds[client]))
 		{
-			g_iPlayedSeconds[client] = 0;
 			Law_Fire(client, 0, LAW_PLAY_TIME);
 		}
 	}
