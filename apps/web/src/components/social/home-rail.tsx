@@ -133,6 +133,12 @@ export function HomeRail({
 				aria-label="Legal"
 				className="flex flex-wrap gap-x-3 gap-y-1 px-4 pb-6 text-muted-foreground text-xs"
 			>
+				{signedIn ? (
+					// Signed in, `/` is the feed: the landing lives at /about.
+					<Link className="hover:text-foreground hover:underline" href="/about">
+						About Titan
+					</Link>
+				) : null}
 				{FOOTER_LINKS.map((link) => (
 					<Link
 						className="hover:text-foreground hover:underline"

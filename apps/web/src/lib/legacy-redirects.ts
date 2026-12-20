@@ -36,7 +36,8 @@ const SHORT_LINK_TARGETS = {
  */
 export const LEGACY_REDIRECTS: [string, string][] = [
 	["/index", "/"],
-	["/about", "/stats"],
+	// The legacy /about (the old site's statistics) is the landing page now
+	// (app/(site)/about, titan#452).
 	["/profile", "/profiles"],
 	["/id/:key", "/profiles/:key"],
 	["/p/:key", "/profiles/:key"],

@@ -50,6 +50,7 @@ export const ACCOUNT_MENU_HREFS: {
 		// Universe is the old guide on universe.titan.tf (#479). Discord and
 		// the Steam group came from the menu's foot (#1054).
 		hrefs: [
+			"/about",
 			"/history",
 			EXTERNAL_LINKS.universe,
 			EXTERNAL_LINKS.discord,

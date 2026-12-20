@@ -17,3 +17,13 @@ export const START_STEPS = [
 		title: "Get the custom content",
 	},
 ] as const;
+
+/** Step 01 for a signed-in player (the landing at /about): already done. */
+const SIGNED_IN_STEP = {
+	text: "Your Titan account is ready. Steam only gave us your display name, avatar and Steam ID.",
+	title: "Signed in with Steam",
+} as const;
+
+/** The three steps, with step 01 marked done once signed in. */
+export const startSteps = (signedIn: boolean) =>
+	signedIn ? [SIGNED_IN_STEP, ...START_STEPS.slice(1)] : [...START_STEPS];

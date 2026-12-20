@@ -18,11 +18,21 @@ export interface LandingReads {
 	switches: () => Promise<FeatureSwitches>;
 }
 
+/** The signed-in player reading the landing at /about. */
+export interface LandingViewer {
+	steamId: string | null;
+}
+
 /** The front page: its reads, and whether the casino and arcade are on. */
 export interface LandingProps {
 	/** The `arcade` kill switch: off leaves the "Risk it" chapter out. */
 	arcade?: boolean;
 	reads: LandingReads;
+	/**
+	 * Signed in (only /about renders the landing then): the sign-in buttons
+	 * become links to the player's own pages. Absent or null: a visitor.
+	 */
+	viewer?: LandingViewer | null;
 }
 
 export interface LandingData {

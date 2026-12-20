@@ -9,6 +9,7 @@ import {
 	HammerIcon,
 	HouseIcon,
 	ImagesIcon,
+	InfoIcon,
 	LibraryIcon,
 	MedalIcon,
 	MegaphoneIcon,
@@ -237,6 +238,16 @@ export const navGroups: NavGroup[] = [
 				icon: ImagesIcon,
 				keywords: ["gallery", "screenshots", "pictures", "weare", "artwork"],
 				title: "We are Titan",
+			},
+			{
+				// The landing page for signed-in players (titan#452), a row of More
+				// from Titan in the account menu. Signed out, `/` already is the
+				// landing, so the row stays out of their menus and the sitemap.
+				auth: true,
+				href: "/about",
+				icon: InfoIcon,
+				keywords: ["landing", "welcome", "what is titan", "front page"],
+				title: "About Titan",
 			},
 			{
 				// The Titan Universe guide on universe.titan.tf (GitBook): a row

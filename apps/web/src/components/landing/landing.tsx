@@ -9,7 +9,6 @@ import { OpenSection } from "@/components/core/open-section";
 import { LegendsBanner } from "@/components/legends/legends-banner";
 import type { BrowserResponse } from "@/components/servers/types";
 import { TitanMark } from "@/components/site/logo";
-import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { liveTotals } from "@/components/social/live-servers";
 import {
 	Chapter,
@@ -20,12 +19,17 @@ import {
 	visibleChapters,
 } from "./chapters";
 import { Hero } from "./hero";
+import { JoinButton } from "./join-button";
 import { EarnCalculator, PracticeSafe, ScenesReel } from "./landing-lazy";
-import { type LandingProps, readLanding } from "./landing-reads";
+import {
+	type LandingProps,
+	type LandingViewer,
+	readLanding,
+} from "./landing-reads";
 import { LiveBoard } from "./live-board";
 import { DISPLAY, KICKER, Print, TextLink } from "./parts";
 import { Questions } from "./questions";
-import { START_STEPS } from "./start-steps";
+import { startSteps } from "./start-steps";
 import { TrailerBand } from "./trailer-band";
 import { Wallet } from "./wallet";
 
@@ -401,7 +405,7 @@ function Belong({
 /* Start, last call                                                    */
 /* ------------------------------------------------------------------ */
 
-function Start() {
+function Start({ signedIn }: { signedIn: boolean }) {
 	return (
 		<section
 			aria-labelledby="start-title"
@@ -419,7 +423,7 @@ function Start() {
 				<span className="text-[var(--tl-titan-text)]">free.</span>
 			</h2>
 			<ol className="mt-8 grid @3xl:grid-cols-3 gap-x-8 gap-y-6">
-				{START_STEPS.map((step, index) => (
+				{startSteps(signedIn).map((step, index) => (
 					<li className="border-foreground border-t-4 pt-4" key={step.title}>
 						<span
 							className={cn(
@@ -442,7 +446,7 @@ function Start() {
 	);
 }
 
-function LastCall() {
+function LastCall({ viewer }: { viewer: LandingViewer | null }) {
 	return (
 		<section
 			aria-labelledby="last-call-title"
@@ -457,16 +461,18 @@ function LastCall() {
 					)}
 					id="last-call-title"
 				>
-					<OpenSection fallback="Join Titan today." href="/servers">
-						Join Titan and start playing today.
-					</OpenSection>
+					{viewer ? (
+						<OpenSection fallback="You're in." href="/servers">
+							You're in. Start playing today.
+						</OpenSection>
+					) : (
+						<OpenSection fallback="Join Titan today." href="/servers">
+							Join Titan and start playing today.
+						</OpenSection>
+					)}
 				</h2>
 				<div className="mt-8 flex flex-wrap items-center gap-3">
-					<SteamSignInButton
-						callbackURL="/"
-						className="h-12 gap-2.5 rounded-full bg-[var(--tl-on-titan)] px-6 font-bold text-[15px] text-[var(--tl-titan)] hover:bg-[var(--tl-on-titan)]/85"
-						size="lg"
-					/>
+					<JoinButton to="feed" viewer={viewer} />
 					<OpenSection href="/servers">
 						<TextLink href="/servers">Browse servers</TextLink>
 					</OpenSection>
@@ -486,9 +492,14 @@ function LastCall() {
  * in four chapters (play, earn, risk it, belong), then how to start. Live
  * numbers, the server board and the switches come through `reads` (the home
  * page passes the API reads); every rule and rate quoted here is from the
- * public docs.
+ * public docs. Signed-in players read it at /about (`viewer`), with their
+ * own pages where a visitor gets "Sign in with Steam".
  */
-export async function Landing({ arcade = true, reads }: LandingProps) {
+export async function Landing({
+	arcade = true,
+	reads,
+	viewer = null,
+}: LandingProps) {
 	const { home, legends, servers, switches } = await readLanding(reads);
 	// The request's clock, for the hunt strip's "wakes in".
 	const nowMs = Date.now();
@@ -507,6 +518,7 @@ export async function Landing({ arcade = true, reads }: LandingProps) {
 				registered={registered}
 				servers={totals.servers}
 				serversOpen={switches.servers}
+				viewer={viewer}
 			/>
 			{legends ? (
 				<LegendsBanner
@@ -524,10 +536,10 @@ export async function Landing({ arcade = true, reads }: LandingProps) {
 			<Belong chapters={chapters} registered={registered} />
 			<ScenesReel wallHref="/weare" />
 			<OpenSection href="/servers">
-				<Start />
+				<Start signedIn={viewer !== null} />
 			</OpenSection>
 			<Questions />
-			<LastCall />
+			<LastCall viewer={viewer} />
 		</div>
 	);
 }

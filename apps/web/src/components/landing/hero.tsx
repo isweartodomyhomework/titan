@@ -3,7 +3,8 @@ import Image from "next/image";
 import { Num } from "@/components/core/num";
 import { SeasonalSeparator } from "@/components/seasonal/seasonal-separator";
 import { TitanMark } from "@/components/site/logo";
-import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { JoinButton } from "./join-button";
+import type { LandingViewer } from "./landing-reads";
 import { DISPLAY, KICKER, LANDING_BAND, TextLink } from "./parts";
 
 /** The front page's first band: the pitch, the two ways in, the live figures. */
@@ -28,12 +29,15 @@ export function Hero({
 	registered,
 	servers,
 	serversOpen,
+	viewer,
 }: {
 	players: number;
 	registered: number | null;
 	servers: number;
 	/** The API's `servers` switch: while it is off nothing here leads to /servers. */
 	serversOpen: boolean;
+	/** Signed in (the landing at /about): their profile instead of sign-in. */
+	viewer: LandingViewer | null;
 }) {
 	const figures = [
 		...(serversOpen
@@ -94,11 +98,7 @@ export function Hero({
 					will be having too much fun.
 				</p>
 				<div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-					<SteamSignInButton
-						callbackURL="/"
-						className="h-12 gap-2.5 rounded-full bg-[var(--tl-on-titan)] px-6 font-bold text-[15px] text-[var(--tl-titan)] hover:bg-[var(--tl-on-titan)]/85"
-						size="lg"
-					/>
+					<JoinButton to="profile" viewer={viewer} />
 					{serversOpen ? (
 						<TextLink href="/servers">Browse servers</TextLink>
 					) : null}
