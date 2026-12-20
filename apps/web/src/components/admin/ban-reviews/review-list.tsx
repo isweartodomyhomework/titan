@@ -172,6 +172,7 @@ function ReviewRow({ review }: { review: BanReviewSummary }) {
 					avatar={review.player.avatar}
 					id={review.player.id}
 					name={review.player.name}
+					steamId={review.player.steamId}
 					sub={
 						review.ban.issuedBy
 							? `Banned by ${review.ban.issuedBy.name}`

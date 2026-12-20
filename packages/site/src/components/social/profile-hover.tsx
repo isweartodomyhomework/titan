@@ -73,8 +73,14 @@ export function ProfileHoverCard() {
 /**
  * Long-press on touch opens the card; the tap that ends it does not navigate.
  * A right-click opens the player menu (Shift keeps the browser's own menu).
+ * With `tapOpensCard`, a plain tap on a phone opens the card as well.
  */
-function usePlayerPress(triggerId: string, steamId: string, href: string) {
+function usePlayerPress(
+	triggerId: string,
+	steamId: string,
+	href: string,
+	tapOpensCard: boolean
+) {
 	const timer = useRef<number | null>(null);
 	const opened = useRef<boolean>(false);
 	const cancel = () => {
@@ -88,6 +94,13 @@ function usePlayerPress(triggerId: string, steamId: string, href: string) {
 			if (opened.current) {
 				opened.current = false;
 				event.preventDefault();
+				return;
+			}
+			if (tapOpensCard && window.matchMedia(PHONE_QUERY).matches) {
+				event.preventDefault();
+				if (!openProfileSheet(steamId)) {
+					profileHoverHandle.open(triggerId);
+				}
 			}
 		},
 		onContextMenu: (event: MouseEvent) => {
@@ -127,6 +140,11 @@ type PlayerLinkProps = Omit<ComponentProps<typeof Link>, "href"> & {
 	/** Defaults to the player's profile. */
 	href?: Route;
 	steamId: string;
+	/**
+	 * A tap on a phone opens the card instead of following the link (the
+	 * staff lists, #1071: their name beside it is the link).
+	 */
+	tapOpensCard?: boolean;
 };
 
 /**
@@ -141,11 +159,12 @@ export function PlayerLink({
 	href,
 	prefetch = false,
 	steamId,
+	tapOpensCard = false,
 	...props
 }: PlayerLinkProps) {
 	const id = useId();
 	const to = (href as string | undefined) ?? `/u/${steamId}`;
-	const press = usePlayerPress(id, steamId, to);
+	const press = usePlayerPress(id, steamId, to, tapOpensCard);
 	return (
 		<HoverCardTrigger
 			closeDelay={CLOSE_DELAY_MS}

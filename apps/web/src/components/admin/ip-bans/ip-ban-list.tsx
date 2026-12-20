@@ -190,6 +190,7 @@ function IpBanCard({ row, canLift }: { row: IpBanRow; canLift: boolean }) {
 						avatar={row.player.person?.avatar}
 						id={row.player.person?.id}
 						name={row.player.person?.name ?? "No account on the website"}
+						steamId={row.player.steamId}
 						sub={row.player.steamId}
 					/>
 				) : (

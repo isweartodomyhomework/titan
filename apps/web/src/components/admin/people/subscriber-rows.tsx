@@ -156,6 +156,7 @@ export function SubscribersTable({
 									className="max-w-44 sm:max-w-64"
 									id={row.id}
 									name={row.name || "No name"}
+									steamId={row.steamId}
 									sub={row.steamId}
 								/>
 							</TableCell>

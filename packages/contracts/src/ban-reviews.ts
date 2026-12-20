@@ -115,6 +115,8 @@ const person = z.object({
 	avatar: z.string().nullable(),
 	id: z.string(),
 	name: z.string(),
+	/** Opens the player's profile card in the staff lists (#1071). */
+	steamId: z.string().nullable(),
 });
 export type BanReviewPerson = z.infer<typeof person>;
 

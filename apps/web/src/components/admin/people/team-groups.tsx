@@ -119,6 +119,7 @@ function TeamTable({
 								className="max-w-44 sm:max-w-64"
 								id={m.id}
 								name={m.name}
+								steamId={m.steamId}
 								sub={memberSub(m)}
 							/>
 						</TableCell>

@@ -93,6 +93,7 @@ const personOf = (
 		avatar: p?.avatar || null,
 		id: String(id),
 		name: p && p.name !== "Unknown" ? p.name : fallback,
+		steamId: p?.steamId || null,
 	};
 };
 

@@ -189,6 +189,7 @@ export function ThreadRow({
 					avatar={row.author.avatar}
 					id={row.author.id}
 					name={row.author.name}
+					steamId={row.author.steamId}
 					sub={row.author.steamId}
 				/>
 			</TableCell>

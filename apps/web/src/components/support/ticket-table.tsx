@@ -21,7 +21,7 @@ import {
 import type { BulkSelection } from "@/components/admin/bulk/use-bulk-selection";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
-import { PersonAvatar } from "./person-chip";
+import { StaffPersonLine } from "./person-chip";
 import { TicketStatusBadge } from "./status-badge";
 
 interface RowProps {
@@ -110,12 +110,9 @@ function PersonCell({
 	return (
 		<TableCell className={className}>
 			{person ? (
-				<div className="flex items-center gap-2">
-					<PersonAvatar className="size-5" person={person} />
-					<span className="truncate text-xs">
-						<Highlight text={person.name} words={words} />
-					</span>
-				</div>
+				<StaffPersonLine person={person}>
+					<Highlight text={person.name} words={words} />
+				</StaffPersonLine>
 			) : (
 				<span className="text-muted-foreground text-xs">{empty}</span>
 			)}

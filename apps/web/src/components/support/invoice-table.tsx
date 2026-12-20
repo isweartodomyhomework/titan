@@ -11,7 +11,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { Highlight } from "@/components/site/highlight";
 import { formatDate, usd } from "./format";
-import { PersonAvatar } from "./person-chip";
+import { StaffPersonLine } from "./person-chip";
 import { InvoiceStateBadge, InvoiceStatusBadge } from "./status-badge";
 
 /** Invoices: #, Bill For, Issue Date, Paid On, Total, Status (+ actions). */
@@ -62,12 +62,9 @@ export function InvoiceTable({
 							</TableCell>
 							{showOwner && i.owner ? (
 								<TableCell className="hidden md:table-cell">
-									<div className="flex items-center gap-2">
-										<PersonAvatar className="size-5" person={i.owner} />
-										<span className="truncate text-xs">
-											<Highlight text={i.owner.name} words={words} />
-										</span>
-									</div>
+									<StaffPersonLine person={i.owner}>
+										<Highlight text={i.owner.name} words={words} />
+									</StaffPersonLine>
 								</TableCell>
 							) : null}
 							<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">

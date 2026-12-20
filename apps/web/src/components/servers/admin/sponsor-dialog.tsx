@@ -74,6 +74,7 @@ export function SponsorCell({ sponsor }: { sponsor: RegistrySponsor | null }) {
 			id={sponsor.ownerId}
 			name={sponsor.ownerName || sponsor.ownerSteamId || "No name"}
 			size="sm"
+			steamId={sponsor.ownerSteamId}
 			sub={`${sponsor.plan}, ${until}`}
 		/>
 	);

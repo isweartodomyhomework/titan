@@ -67,6 +67,7 @@ function PlayerRow({ user }: { user: AdminUserRow }) {
 					className="max-w-44 sm:max-w-64"
 					id={user.id}
 					name={user.name || "No name"}
+					steamId={user.steamId}
 					sub={
 						user.username ? `@${user.username} · ${user.steamId}` : user.steamId
 					}

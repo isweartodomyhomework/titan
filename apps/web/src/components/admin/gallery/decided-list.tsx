@@ -50,6 +50,7 @@ function DecidedRow({ shot }: { shot: GalleryAdminSubmission }) {
 						id={shot.uploader.id}
 						name={shot.uploader.name}
 						size="sm"
+						steamId={shot.uploader.steamId}
 					/>
 					<div className="text-muted-foreground text-xs">
 						{shot.decidedBy ? `Decided by ${shot.decidedBy.name}` : "Decided"}
@@ -85,6 +86,7 @@ function BannedRow({ ban }: { ban: GalleryBan }) {
 				avatar={ban.user.avatar}
 				id={ban.user.id}
 				name={ban.user.name}
+				steamId={ban.user.steamId}
 				sub={ban.user.steamId}
 			/>
 			<div className="min-w-0 text-sm">

@@ -101,6 +101,7 @@ export function PlayerSummary({
 				avatar={b?.avatar ?? player.avatar}
 				id={b?.id ?? player.id}
 				name={b?.name || player.name || "No name"}
+				steamId={player.steamId}
 				sub={player.steamId}
 			/>
 			{b ? (

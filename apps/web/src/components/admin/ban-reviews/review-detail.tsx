@@ -111,6 +111,7 @@ function BanPanel({ review }: { review: BanReviewDetail }) {
 					avatar={review.player.avatar}
 					id={review.player.id}
 					name={review.player.name}
+					steamId={review.player.steamId}
 					sub="Player"
 				/>
 				{review.ban.issuedBy ? (
@@ -118,6 +119,7 @@ function BanPanel({ review }: { review: BanReviewDetail }) {
 						avatar={review.ban.issuedBy.avatar}
 						id={review.ban.issuedBy.id}
 						name={review.ban.issuedBy.name}
+						steamId={review.ban.issuedBy.steamId}
 						sub="Issued the ban"
 					/>
 				) : null}
@@ -165,6 +167,7 @@ function RequestPanel({ review }: { review: BanReviewDetail }) {
 					className="mt-4"
 					id={review.requestedBy.id}
 					name={review.requestedBy.name}
+					steamId={review.requestedBy.steamId}
 					sub="Asked to lift it"
 				/>
 			) : null}
@@ -196,6 +199,7 @@ function VotesPanel({ review }: { review: BanReviewDetail }) {
 									id={v.voter.id}
 									name={v.voter.name}
 									size="sm"
+									steamId={v.voter.steamId}
 								/>
 								<span className="flex items-center gap-3">
 									<StatusPill tone={v.choice === "lift" ? "good" : "bad"}>
@@ -224,7 +228,13 @@ function PeopleList({ people }: { people: BanReviewPerson[] }) {
 		<ul className="grid gap-2">
 			{people.map((p) => (
 				<li key={p.id}>
-					<Person avatar={p.avatar} id={p.id} name={p.name} size="sm" />
+					<Person
+						avatar={p.avatar}
+						id={p.id}
+						name={p.name}
+						size="sm"
+						steamId={p.steamId}
+					/>
 				</li>
 			))}
 		</ul>

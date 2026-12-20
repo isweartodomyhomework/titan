@@ -91,6 +91,7 @@ function Facts({
 						id={row.author.id}
 						name={row.author.name}
 						size="sm"
+						steamId={row.author.steamId}
 					/>
 					<span className="text-muted-foreground text-xs tabular-nums">
 						{row.author.steamId}

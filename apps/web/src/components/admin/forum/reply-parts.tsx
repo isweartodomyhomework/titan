@@ -53,6 +53,7 @@ export function ReplyRow({
 					avatar={row.author.avatar}
 					id={row.author.id}
 					name={row.author.name}
+					steamId={row.author.steamId}
 					sub={row.author.steamId}
 				/>
 			</TableCell>
@@ -184,6 +185,7 @@ function ReplySheetBody({ row }: { row: StaffReplyRow }) {
 							id={row.author.id}
 							name={row.author.name}
 							size="sm"
+							steamId={row.author.steamId}
 						/>
 						<span className="text-muted-foreground text-xs tabular-nums">
 							{row.author.steamId}

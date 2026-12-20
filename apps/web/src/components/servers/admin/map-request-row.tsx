@@ -158,6 +158,7 @@ export function MapRequestRow({
 							avatar={request.requester.avatar}
 							id={request.requester.id}
 							name={request.requester.name}
+							steamId={request.steamId}
 							sub={request.steamId}
 						/>
 					) : (

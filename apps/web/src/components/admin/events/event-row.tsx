@@ -109,6 +109,7 @@ export function EventRow({ row }: { row: StaffEventRow }) {
 						avatar={row.host.avatar}
 						id={row.host.id}
 						name={row.host.name}
+						steamId={row.host.steamId}
 						sub={row.host.steamId}
 					/>
 				) : (

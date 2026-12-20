@@ -43,6 +43,7 @@ export function Sender({
 					avatar={uploader.avatar}
 					id={uploader.id}
 					name={uploader.name}
+					steamId={uploader.steamId}
 					sub={uploader.steamId}
 				/>
 				{uploader.banned ? (
