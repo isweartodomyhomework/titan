@@ -110,7 +110,11 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 // titantf/titan#59: the old titan MvM servers' community maps.
 describe("community MvM maps", () => {
 	const folder = "custom/mvm/population-community";
-	const files = readdirSync(join(GAME, folder));
+	// #962: Potato's Memes vs Machines missions count too (tf/custom/potato-memes).
+	const files = [
+		...readdirSync(join(GAME, folder)),
+		...readdirSync(join(GAME, "custom/mvm/potato-memes/scripts/population")),
+	];
 	// A mission out of play (missions-pulled.txt) needs no map: a map with only such missions leaves the rotation (#708).
 	const missions = files.filter(
 		(name) =>

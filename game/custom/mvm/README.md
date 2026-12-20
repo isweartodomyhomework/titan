@@ -48,6 +48,11 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
     ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3556397782)), Beachside Blitz by Freyja.
   - `mvm_watermine_rc17`: map by Charlie, Andrew Xtreme, PDA Expert and Lumine
     ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2503856863)), Hydrophobia by A+drew.
+- `potato-memes/`: missions of the Memes vs Machines events of potato.tf and Moonlight MvM
+  ([potato-tf/MemesAssets](https://github.com/potato-tf/MemesAssets), GPL-3.0, titantf/titan#962), only those
+  that passed the #708 mission test and need no new client file. The pack's licence and the credits are in
+  [potato-memes/README.md](potato-memes/README.md). `setup-potato-memes.sh` installs the folder as
+  `tf/custom/potato-memes`, which the game reads before `tf/custom/titan-mvm-archive`, so these copies win.
 - `scripts/ma_pu/`: the upgrade stations that episodes 7 and 8 switch to, one per class. The maps
   name them (`SetCustomUpgradesFile`), so the server needs them in `tf/scripts/ma_pu/`; players get
   the same files from the FastDL. The game sends a bought upgrade as its place in the file and skips

@@ -35,7 +35,6 @@ mvm_coaltown_worldwarbots // hung in wave 2; wave 2 stuck at 4x speed
 mvm_kelly_rc1b_adv_mobocracy // hung while loading: no nav area for its bomb; 0 of 6 waves in 45 minutes at 4x speed
 mvm_sanctum_fortress_a5_adv_tftd // hung in wave 1; waves 1-3 stuck at 4x speed
 mvm_shadows_b3_adv_bauernhof // no nav mesh: hung in wave 1, no robot spawned
-mvm_shadows_b3_shadows // no nav mesh: hung in wave 1, no robot spawned
 mvm_waterfront_rc3_intermediate2 // hung in wave 3; waves 3 and 6 stuck at 4x speed
 
 // A wave never ends (the same wave in both tries), or its robots never leave their spawn.

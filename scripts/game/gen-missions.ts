@@ -32,6 +32,8 @@ const MISSION_SP_PATH =
 	"game/tf/addons/sourcemod/scripting/titan-mvm/mission.sp";
 export const PULLED_PATH = "game/custom/mvm/missions-pulled.txt";
 const POPFILE_FOLDERS = [
+	// tf/custom/potato-memes: the game reads it before scripts/population (#962).
+	"game/custom/mvm/potato-memes/scripts/population",
 	"game/custom/mvm/population",
 	"game/custom/mvm/population-community",
 ];
