@@ -14,6 +14,7 @@ import { SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Num } from "@/components/core/num";
+import { PhoneFilters } from "@/components/site/phone-filters";
 import { countLabel } from "@/lib/format";
 
 import { MODE_LABEL } from "../mode-meta";
@@ -123,7 +124,7 @@ function ModeFilterChip({
 			aria-label={`${label}, ${countLabel(count, "map")}`}
 			aria-pressed={active}
 			className={cn(
-				"inline-flex h-8 shrink-0 snap-start items-center gap-1.5 rounded-full px-3 font-medium text-sm transition-colors",
+				"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 font-medium text-sm transition-colors",
 				active
 					? "bg-brand text-brand-foreground"
 					: "bg-muted text-foreground hover:bg-tint-strong"
@@ -141,8 +142,9 @@ function ModeFilterChip({
 
 /**
  * Search, sort and the mode chips. Chips list only the modes present (with
- * their counts for the current search); a row that scrolls sideways on a
- * phone and wraps on wider screens.
+ * their counts for the current search), wrapping in place on a computer;
+ * on a phone they open from a Filters button in the shared sheet from the
+ * bottom, next to the sort. The mode stays in the address.
  */
 export function MapToolbar({
 	state,
@@ -155,11 +157,43 @@ export function MapToolbar({
 }) {
 	const chips = chipModes(modes, state.mode);
 	const pick = (mode: MapMode | null) => navigate({ mode });
+	const hasChips = chips.length > 1 || state.mode !== null;
+	const modeChips = (
+		<fieldset
+			aria-label="Filter by mode"
+			className="flex min-w-0 flex-wrap gap-2"
+		>
+			<ModeFilterChip
+				active={state.mode === null}
+				count={countAll(modes)}
+				label="All modes"
+				onClick={() => pick(null)}
+			/>
+			{chips.map((chip) => (
+				<ModeFilterChip
+					active={state.mode === chip.mode}
+					count={chip.count}
+					key={chip.mode}
+					label={MODE_LABEL[chip.mode]}
+					onClick={() => pick(state.mode === chip.mode ? null : chip.mode)}
+				/>
+			))}
+		</fieldset>
+	);
 	return (
 		<div className="space-y-3">
 			<div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 				<SearchBox navigate={navigate} q={state.q} />
 				<div className="flex items-center gap-2">
+					{hasChips ? (
+						<PhoneFilters
+							active={state.mode ? 1 : 0}
+							onClear={() => pick(null)}
+							showLabel="Show maps"
+						>
+							{modeChips}
+						</PhoneFilters>
+					) : null}
 					<label
 						className="shrink-0 text-muted-foreground text-sm"
 						htmlFor="map-sort"
@@ -180,28 +214,7 @@ export function MapToolbar({
 					/>
 				</div>
 			</div>
-			{chips.length > 1 || state.mode ? (
-				<fieldset
-					aria-label="Filter by mode"
-					className="-mx-4 flex min-w-0 snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
-				>
-					<ModeFilterChip
-						active={state.mode === null}
-						count={countAll(modes)}
-						label="All modes"
-						onClick={() => pick(null)}
-					/>
-					{chips.map((chip) => (
-						<ModeFilterChip
-							active={state.mode === chip.mode}
-							count={chip.count}
-							key={chip.mode}
-							label={MODE_LABEL[chip.mode]}
-							onClick={() => pick(state.mode === chip.mode ? null : chip.mode)}
-						/>
-					))}
-				</fieldset>
-			) : null}
+			{hasChips ? <div className="hidden md:block">{modeChips}</div> : null}
 		</div>
 	);
 }

@@ -27,6 +27,7 @@ import {
 	ListSort,
 	ListToolbar,
 } from "@/components/site/list-controls";
+import { ListFilters } from "@/components/site/list-filters";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -81,7 +82,10 @@ function lfgQuery(params: PageSearchParams) {
 
 type LfgView = ReturnType<typeof lfgQuery>["view"];
 
-/** The search box, the mode and voice filters and the sort. */
+/**
+ * The search box, the mode and voice filters (behind a Filters button on a
+ * phone) and the sort.
+ */
 function LfgToolbar({ view }: { view: LfgView }) {
 	return (
 		<ListToolbar
@@ -92,20 +96,22 @@ function LfgToolbar({ view }: { view: LfgView }) {
 				/>
 			}
 		>
-			<ListFilter
-				allLabel="All modes"
-				label="Mode"
-				options={LFG_MODE_OPTIONS}
-				param="mode"
-				value={view.mode ?? ""}
-			/>
-			<ListFilter
-				allLabel="Any voice"
-				label="Voice"
-				options={LFG_VOICE_OPTIONS}
-				param="voice"
-				value={view.voice ?? ""}
-			/>
+			<ListFilters params={["mode", "voice"]} showLabel="Show parties">
+				<ListFilter
+					allLabel="All modes"
+					label="Mode"
+					options={LFG_MODE_OPTIONS}
+					param="mode"
+					value={view.mode ?? ""}
+				/>
+				<ListFilter
+					allLabel="Any voice"
+					label="Voice"
+					options={LFG_VOICE_OPTIONS}
+					param="voice"
+					value={view.voice ?? ""}
+				/>
+			</ListFilters>
 			<ListSort
 				defaultValue="newest"
 				options={LFG_SORT_OPTIONS}

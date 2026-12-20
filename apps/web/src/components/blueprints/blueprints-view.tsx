@@ -11,9 +11,11 @@ import {
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
+import { cn } from "@hype/ui/lib/utils";
 import { useId, useMemo, useState } from "react";
 
 import { PageContainer } from "@/components/site/page-header";
+import { PhoneFilters } from "@/components/site/phone-filters";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { ITEM_QUALITIES } from "@/lib/items";
 
@@ -41,10 +43,92 @@ function Stat({ value, label }: { value: number; label: string }) {
 }
 
 /**
+ * The category, the output quality and (signed in) "I can craft this now".
+ * `stack` lays them out for the phone's filter sheet.
+ */
+function BlueprintFilters({
+	category,
+	onCategory,
+	quality,
+	qualities,
+	onQuality,
+	onlyReady,
+	onOnlyReady,
+	signedIn,
+	stack = false,
+}: {
+	category: BlueprintCategory | "all";
+	onCategory: (next: BlueprintCategory | "all") => void;
+	quality: string;
+	qualities: readonly string[];
+	onQuality: (next: string) => void;
+	onlyReady: boolean;
+	onOnlyReady: (next: boolean) => void;
+	signedIn: boolean;
+	stack?: boolean;
+}) {
+	const readyId = useId();
+	return (
+		<div
+			className={cn(
+				"flex flex-wrap gap-x-4 gap-y-3",
+				stack ? "flex-col items-start" : "items-center"
+			)}
+		>
+			<ToggleGroup
+				aria-label="Category"
+				className="flex-wrap"
+				onValueChange={(value) =>
+					onCategory((value[0] as BlueprintCategory | undefined) ?? "all")
+				}
+				size="sm"
+				value={[category]}
+			>
+				<ToggleGroupItem className={ON} value="all">
+					All
+				</ToggleGroupItem>
+				{CATEGORIES.map((c) => (
+					<ToggleGroupItem className={ON} key={c} value={c}>
+						{CATEGORY_LABEL[c]}
+					</ToggleGroupItem>
+				))}
+			</ToggleGroup>
+			<OptionSelect
+				aria-label="Output quality"
+				className={stack ? "w-full" : "h-7 w-auto text-[0.8rem]"}
+				onValueChange={onQuality}
+				options={[
+					{ label: "Any output quality", value: "all" },
+					...qualities.map((q) => ({ label: `Makes ${q}`, value: q })),
+				]}
+				value={quality}
+			/>
+			{signedIn ? (
+				<label
+					className={cn(
+						"flex items-center gap-2 text-sm",
+						!stack && "sm:ml-auto"
+					)}
+					htmlFor={readyId}
+				>
+					<Switch
+						checked={onlyReady}
+						id={readyId}
+						onCheckedChange={onOnlyReady}
+					/>
+					I can craft this now
+				</label>
+			) : null}
+		</div>
+	);
+}
+
+/**
  * The Blueprints page: every blueprint as a card (inputs, arrow, output, and
  * how many times the player could craft it now), filters, the last crafts
  * and the rules. `state` is null when signed out: the blueprints are public,
- * the counts are not there.
+ * the counts are not there. On a phone the filters open from a Filters
+ * button in the shared sheet from the bottom.
  */
 export function BlueprintsView({
 	blueprints,
@@ -58,7 +142,6 @@ export function BlueprintsView({
 	const [onlyReady, setOnlyReady] = useState(false);
 	const [category, setCategory] = useState<BlueprintCategory | "all">("all");
 	const [quality, setQuality] = useState("all");
-	const readyId = useId();
 
 	const statuses = useMemo(() => {
 		const map = new Map<string, BlueprintStatus>();
@@ -88,6 +171,16 @@ export function BlueprintsView({
 		setOnlyReady(false);
 		setCategory("all");
 		setQuality("all");
+	};
+	const filterProps = {
+		category,
+		onCategory: setCategory,
+		onOnlyReady: setOnlyReady,
+		onQuality: setQuality,
+		onlyReady,
+		qualities,
+		quality,
+		signedIn: state !== null,
 	};
 
 	return (
@@ -125,50 +218,25 @@ export function BlueprintsView({
 
 			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
 				<div className="space-y-4">
-					<div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-						<ToggleGroup
-							aria-label="Category"
-							className="flex-wrap"
-							onValueChange={(value) =>
-								setCategory(
-									(value[0] as BlueprintCategory | undefined) ?? "all"
-								)
+					<div className="hidden md:block">
+						<BlueprintFilters {...filterProps} />
+					</div>
+					<div className="md:hidden">
+						<PhoneFilters
+							active={
+								(category === "all" ? 0 : 1) +
+								(quality === "all" ? 0 : 1) +
+								(onlyReady ? 1 : 0)
 							}
-							size="sm"
-							value={[category]}
+							onClear={reset}
+							showLabel={
+								shown.length === 1
+									? "Show 1 blueprint"
+									: `Show ${shown.length} blueprints`
+							}
 						>
-							<ToggleGroupItem className={ON} value="all">
-								All
-							</ToggleGroupItem>
-							{CATEGORIES.map((c) => (
-								<ToggleGroupItem className={ON} key={c} value={c}>
-									{CATEGORY_LABEL[c]}
-								</ToggleGroupItem>
-							))}
-						</ToggleGroup>
-						<OptionSelect
-							aria-label="Output quality"
-							className="h-7 w-auto text-[0.8rem]"
-							onValueChange={setQuality}
-							options={[
-								{ label: "Any output quality", value: "all" },
-								...qualities.map((q) => ({ label: `Makes ${q}`, value: q })),
-							]}
-							value={quality}
-						/>
-						{state ? (
-							<label
-								className="flex items-center gap-2 text-sm sm:ml-auto"
-								htmlFor={readyId}
-							>
-								<Switch
-									checked={onlyReady}
-									id={readyId}
-									onCheckedChange={setOnlyReady}
-								/>
-								I can craft this now
-							</label>
-						) : null}
+							<BlueprintFilters {...filterProps} stack />
+						</PhoneFilters>
 					</div>
 
 					{state && readyCount === 0 && !onlyReady ? (

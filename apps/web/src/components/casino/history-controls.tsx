@@ -21,6 +21,7 @@ import {
 	ListSort,
 	ListToolbar,
 } from "@/components/site/list-controls";
+import { ListFilters } from "@/components/site/list-filters";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 
@@ -62,8 +63,9 @@ export function useHistoryView<V extends string>(filter: HistoryFilter<V>) {
 }
 
 /**
- * Above a casino history: the search box, the filter (when `showFilter`),
- * the order and, while searching, how many rounds match.
+ * Above a casino history: the search box, the filter (when `showFilter`;
+ * behind a Filters button on a phone), the order and, while searching, how
+ * many rounds match.
  */
 export function HistoryControls<V extends string>({
 	filter,
@@ -91,13 +93,15 @@ export function HistoryControls<V extends string>({
 				}
 			>
 				{showFilter ? (
-					<ListFilter
-						allLabel={filter.allLabel}
-						label={filter.label}
-						options={filter.options}
-						param={filter.param}
-						value={view.value ?? ""}
-					/>
+					<ListFilters params={[filter.param]} showLabel={`Show ${noun[1]}`}>
+						<ListFilter
+							allLabel={filter.allLabel}
+							label={filter.label}
+							options={filter.options}
+							param={filter.param}
+							value={view.value ?? ""}
+						/>
+					</ListFilters>
 				) : null}
 				<ListSort
 					defaultValue={DEFAULT_HISTORY_SORT}

@@ -16,19 +16,23 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { Highlight } from "@/components/site/highlight";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
+import { useListUrl } from "@/components/site/list-url";
+import { listHref } from "@/lib/search-query";
+
+import { CommandsTypeFilter } from "./commands-type-filter";
 
 import type { CommandItem } from "./types";
 
 /**
  * Legacy commands.php DataTable (Type / Command / Alias / Description). The
  * words of `query` (`?q=`) are searched in the command, alias and
- * description, inside the chosen type.
+ * description, inside the chosen type (`?type=`, so the view survives
+ * navigation and can be shared).
  */
 export function CommandsTable({
 	items,
@@ -37,11 +41,17 @@ export function CommandsTable({
 	items: CommandItem[];
 	query: string;
 }) {
-	const [category, setCategory] = useState<string>("all");
+	const { params, update } = useListUrl();
 	const categories = useMemo(
 		() => [...new Set(items.map((i) => i.category))].sort(),
 		[items]
 	);
+	const picked = params.get("type") ?? "";
+	const category = categories.includes(picked) ? picked : "all";
+	/* Clearing the search keeps the chosen type. */
+	const clearHref = listHref("/commands", {
+		type: category === "all" ? null : category,
+	});
 	const words = searchWords(query);
 	const filtered = filterByWords(
 		items.filter((i) => category === "all" || i.category === category),
@@ -56,31 +66,22 @@ export function CommandsTable({
 					placeholder="Search commands by name, alias or description"
 				/>
 				<SearchSummary
-					clearHref="/commands"
+					clearHref={clearHref}
 					count={filtered.length}
 					noun={["command", "commands"]}
 					query={words.length > 0 ? query : ""}
 				/>
 			</div>
 			{categories.length > 1 ? (
-				<ToggleGroup
-					aria-label="Command type"
-					className="flex-wrap"
-					onValueChange={(value) => setCategory(value[0] ?? "all")}
-					size="sm"
-					value={[category]}
-					variant="outline"
-				>
-					<ToggleGroupItem value="all">All</ToggleGroupItem>
-					{categories.map((c) => (
-						<ToggleGroupItem key={c} value={c}>
-							{c}
-						</ToggleGroupItem>
-					))}
-				</ToggleGroup>
+				<CommandsTypeFilter
+					categories={categories}
+					category={category}
+					count={filtered.length}
+					onCategory={(next) => update({ type: next === "all" ? null : next })}
+				/>
 			) : null}
 			{filtered.length === 0 && words.length > 0 ? (
-				<NoMatches clearHref="/commands" query={query} what="commands" />
+				<NoMatches clearHref={clearHref} query={query} what="commands" />
 			) : null}
 			{filtered.length === 0 && words.length === 0 ? (
 				<Empty className="border border-dashed">

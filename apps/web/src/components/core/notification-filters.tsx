@@ -9,11 +9,14 @@ import {
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { InboxIcon, SearchIcon, XIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { type ReactNode, useId, useState } from "react";
 // The notifications page's filters: the toolbar (unread, search, year,
 // sort), the result count, and the category rail (desktop) and chips (phone).
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { Num } from "@/components/core/num";
 import type { NotificationSummary } from "@/components/core/types";
+import { FiltersButton } from "@/components/site/filters-button";
 import {
 	categoryOf,
 	formatCount,
@@ -26,6 +29,143 @@ import type { NotificationView } from "./notification-view";
 const tabMeta = (category?: string) =>
 	category ? categoryOf(category) : { hue: 222, icon: InboxIcon, label: "All" };
 
+/* The phone's filter sheet is a chunk of its own, loaded on first open. */
+const FilterSheet = dynamic(
+	() => import("@/components/site/filter-sheet").then((m) => m.FilterSheet),
+	{ ssr: false }
+);
+
+type SetView = (patch: Partial<NotificationView>) => void;
+
+/** All or unread only, as a two-way segment. */
+function ShowSegment({
+	view,
+	setView,
+	unread,
+}: {
+	view: NotificationView;
+	setView: SetView;
+	unread: number;
+}) {
+	return (
+		<fieldset className="flex w-fit shrink-0 gap-0.5 rounded-full border-0 bg-muted p-0.5">
+			<legend className="sr-only">Show</legend>
+			<Segment
+				active={!view.unread}
+				onClick={() => setView({ unread: undefined })}
+			>
+				All
+			</Segment>
+			<Segment
+				active={Boolean(view.unread)}
+				onClick={() => setView({ unread: true })}
+			>
+				Unread
+				{unread > 0 ? (
+					<span className="rounded-full bg-brand px-1.5 font-bold text-[10px] text-brand-foreground tabular-nums leading-4">
+						{formatCount(unread)}
+					</span>
+				) : null}
+			</Segment>
+		</fieldset>
+	);
+}
+
+/** The year the notifications are from, or any time. */
+function YearSelect({
+	view,
+	setView,
+	years,
+	id,
+	className,
+}: {
+	view: NotificationView;
+	setView: SetView;
+	years: number[];
+	id?: string;
+	className?: string;
+}) {
+	return (
+		<OptionSelect
+			aria-label={id ? undefined : "Year"}
+			className={cn("h-9 rounded-full pl-3.5", className)}
+			id={id}
+			onValueChange={(next) =>
+				setView({
+					year: next ? Number(next) : undefined,
+				})
+			}
+			options={[
+				{ label: "Any time", value: "" },
+				...(view.year && !years.includes(view.year)
+					? [view.year, ...years]
+					: years
+				).map((y) => ({ label: String(y), value: String(y) })),
+			]}
+			value={view.year ? String(view.year) : ""}
+		/>
+	);
+}
+
+/**
+ * Unread and year on a phone: a Filters button and the shared sheet from the
+ * bottom (the view lives in the URL, so it survives navigation).
+ */
+function PhoneFilters({
+	view,
+	setView,
+	unread,
+	years,
+}: {
+	view: NotificationView;
+	setView: SetView;
+	unread: number;
+	years: number[];
+}) {
+	const [sheetOpen, setSheetOpen] = useState(false);
+	const sheetMounted = useOpenedOnce(sheetOpen);
+	const yearId = `${useId()}-year`;
+	const active = (view.unread ? 1 : 0) + (view.year ? 1 : 0);
+	return (
+		<>
+			<FiltersButton
+				active={active}
+				className="rounded-full sm:hidden"
+				onClick={() => setSheetOpen(true)}
+			/>
+			{sheetMounted ? (
+				<FilterSheet
+					canClear={active > 0}
+					onClear={() => setView({ unread: undefined, year: undefined })}
+					onOpenChange={setSheetOpen}
+					open={sheetOpen}
+					showLabel="Show notifications"
+				>
+					<div className="flex flex-col gap-4 pb-2 text-sm">
+						<ShowSegment setView={setView} unread={unread} view={view} />
+						<div className="flex flex-col gap-2">
+							<label className="text-muted-foreground" htmlFor={yearId}>
+								Year
+							</label>
+							<YearSelect
+								className="w-full"
+								id={yearId}
+								setView={setView}
+								view={view}
+								years={years}
+							/>
+						</div>
+					</div>
+				</FilterSheet>
+			) : null}
+		</>
+	);
+}
+
+/**
+ * Search, unread, year and sort. On a phone unread and year fold into the
+ * Filters sheet; the search and the sort stay in the row.
+ */
 export function NotificationToolbar({
 	view,
 	setView,
@@ -35,7 +175,7 @@ export function NotificationToolbar({
 	years,
 }: {
 	view: NotificationView;
-	setView: (patch: Partial<NotificationView>) => void;
+	setView: SetView;
 	search: string;
 	onSearch: (value: string) => void;
 	unread: number;
@@ -43,26 +183,15 @@ export function NotificationToolbar({
 }) {
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			<fieldset className="flex shrink-0 gap-0.5 rounded-full border-0 bg-muted p-0.5">
-				<legend className="sr-only">Show</legend>
-				<Segment
-					active={!view.unread}
-					onClick={() => setView({ unread: undefined })}
-				>
-					All
-				</Segment>
-				<Segment
-					active={Boolean(view.unread)}
-					onClick={() => setView({ unread: true })}
-				>
-					Unread
-					{unread > 0 ? (
-						<span className="rounded-full bg-brand px-1.5 font-bold text-[10px] text-brand-foreground tabular-nums leading-4">
-							{formatCount(unread)}
-						</span>
-					) : null}
-				</Segment>
-			</fieldset>
+			<div className="hidden sm:contents">
+				<ShowSegment setView={setView} unread={unread} view={view} />
+			</div>
+			<PhoneFilters
+				setView={setView}
+				unread={unread}
+				view={view}
+				years={years}
+			/>
 			<InputGroup className="order-first h-9 w-full rounded-full sm:order-none sm:w-auto sm:min-w-52 sm:flex-1">
 				<InputGroupAddon>
 					<SearchIcon />
@@ -95,23 +224,9 @@ export function NotificationToolbar({
 				) : null}
 			</InputGroup>
 			<div className="ml-auto flex gap-2 sm:ml-0">
-				<OptionSelect
-					aria-label="Year"
-					className="h-9 rounded-full pl-3.5"
-					onValueChange={(next) =>
-						setView({
-							year: next ? Number(next) : undefined,
-						})
-					}
-					options={[
-						{ label: "Any time", value: "" },
-						...(view.year && !years.includes(view.year)
-							? [view.year, ...years]
-							: years
-						).map((y) => ({ label: String(y), value: String(y) })),
-					]}
-					value={view.year ? String(view.year) : ""}
-				/>
+				<div className="hidden sm:contents">
+					<YearSelect setView={setView} view={view} years={years} />
+				</div>
 				<OptionSelect
 					aria-label="Sort"
 					className="h-9 rounded-full pl-3.5"

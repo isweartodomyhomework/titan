@@ -24,6 +24,7 @@ import { CreditsIcon } from "@/components/core/currency-icon";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { Credits } from "@/components/core/num";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { PhoneFilters } from "@/components/site/phone-filters";
 import { QueryView } from "@/components/site/query-state";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
@@ -180,6 +181,20 @@ export function ShopView({
 			}
 		: { data: data?.items, error, loading: isPending, retry: () => refetch() };
 
+	const chipProps = {
+		category,
+		favouriteCount: favourites.data?.itemIds.length ?? null,
+		favouritesOnly,
+		onCategory: (c: string) => {
+			categoryChosen.current = true;
+			setCategory(c);
+			setPage(1);
+			setFavouritesOnly(false);
+		},
+		onFavourites: () => setFavouritesOnly((on) => !on),
+		signedIn: Boolean(me),
+	};
+
 	return (
 		<PageContainer className="max-w-7xl">
 			<PageHeader
@@ -209,21 +224,27 @@ export function ShopView({
 						value={search}
 					/>
 				</div>
-				<ShopChips
-					category={category}
-					favouriteCount={favourites.data?.itemIds.length ?? null}
-					favouritesOnly={favouritesOnly}
-					onCategory={(c) => {
-						categoryChosen.current = true;
-						setCategory(c);
-						setPage(1);
-						setFavouritesOnly(false);
-					}}
-					onFavourites={() => setFavouritesOnly((on) => !on)}
-					signedIn={Boolean(me)}
-				/>
-				<div className="flex items-center justify-between gap-2">
-					<p className="text-muted-foreground text-sm">
+				<div className="hidden md:block">
+					<ShopChips {...chipProps} />
+				</div>
+				<div className="flex flex-wrap items-center justify-between gap-2">
+					<PhoneFilters
+						active={
+							favouritesOnly || category !== DEFAULT_SHOP_FILTERS.category
+								? 1
+								: 0
+						}
+						onClear={() => {
+							categoryChosen.current = false;
+							setCategory(DEFAULT_SHOP_FILTERS.category);
+							setPage(1);
+							setFavouritesOnly(false);
+						}}
+						showLabel="Show items"
+					>
+						<ShopChips {...chipProps} wrap />
+					</PhoneFilters>
+					<p className="text-muted-foreground text-sm max-md:order-last max-md:w-full">
 						{shopSummary({
 							category,
 							favouritesOnly,

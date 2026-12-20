@@ -6,6 +6,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ShuffleIcon } from "lucide-react";
 
 import { Num } from "@/components/core/num";
+import { PhoneFilters } from "@/components/site/phone-filters";
 
 import type { GalleryOrder } from "./types";
 
@@ -21,10 +22,55 @@ const isOrder = (value: unknown): value is GalleryOrder =>
 const CHIP =
 	"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
 
+/** "All years" and each year with how many pictures it holds. */
+function YearChips({
+	list,
+	total,
+	year,
+	onYearChange,
+	className,
+}: {
+	list: [string, number][];
+	total: number;
+	year: string | null;
+	onYearChange: (year: string | null) => void;
+	className?: string;
+}) {
+	return (
+		<fieldset className={cn("flex min-w-0 gap-1.5", className)}>
+			<legend className="sr-only">Year</legend>
+			{[["all", total] as const, ...list].map(([value, count]) => {
+				const picked = value === "all" ? year === null : year === value;
+				const label = value === "all" ? "All years" : value;
+				return (
+					<button
+						aria-pressed={picked}
+						className={cn(
+							CHIP,
+							picked
+								? "bg-brand text-brand-foreground"
+								: "bg-tint hover:bg-tint-strong"
+						)}
+						key={value}
+						onClick={() => onYearChange(value === "all" ? null : value)}
+						type="button"
+					>
+						<span>{label}</span>
+						<span className="text-xs tabular-nums opacity-80">
+							<Num value={count} />
+						</span>
+					</button>
+				);
+			})}
+		</fieldset>
+	);
+}
+
 /**
  * The bar that stays at the top of a wall: the years as a filter (with how
  * many pictures each holds) and the order. "Shuffle" is the old sites'
- * random wall; the button next to it deals a new one.
+ * random wall; the button next to it deals a new one. On a phone the years
+ * open from a Filters button in the shared sheet from the bottom.
  */
 export function GalleryToolbar({
 	years,
@@ -49,32 +95,28 @@ export function GalleryToolbar({
 	return (
 		<div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-background px-4 py-2.5 md:-mx-6 md:px-6">
 			{list.length > 1 ? (
-				<fieldset className="-mx-1 flex min-w-0 gap-1.5 overflow-x-auto px-1 py-1">
-					<legend className="sr-only">Year</legend>
-					{[["all", total] as const, ...list].map(([value, count]) => {
-						const picked = value === "all" ? year === null : year === value;
-						const label = value === "all" ? "All years" : value;
-						return (
-							<button
-								aria-pressed={picked}
-								className={cn(
-									CHIP,
-									picked
-										? "bg-brand text-brand-foreground"
-										: "bg-tint hover:bg-tint-strong"
-								)}
-								key={value}
-								onClick={() => onYearChange(value === "all" ? null : value)}
-								type="button"
-							>
-								<span>{label}</span>
-								<span className="text-xs tabular-nums opacity-80">
-									<Num value={count} />
-								</span>
-							</button>
-						);
-					})}
-				</fieldset>
+				<>
+					<PhoneFilters
+						active={year === null ? 0 : 1}
+						onClear={() => onYearChange(null)}
+						showLabel="Show pictures"
+					>
+						<YearChips
+							className="flex-wrap"
+							list={list}
+							onYearChange={onYearChange}
+							total={total}
+							year={year}
+						/>
+					</PhoneFilters>
+					<YearChips
+						className="-mx-1 hidden overflow-x-auto px-1 py-1 md:flex"
+						list={list}
+						onYearChange={onYearChange}
+						total={total}
+						year={year}
+					/>
+				</>
 			) : (
 				<span />
 			)}

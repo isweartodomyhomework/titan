@@ -10,19 +10,16 @@ import {
 	type HubSort,
 	type HubView,
 } from "@hype/contracts/contracts-hub-view";
-import {
-	BottomSheet,
-	SheetBody,
-	SheetFooter,
-} from "@hype/ui/components/bottom-sheet";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
-import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import { SearchIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { FiltersButton } from "@/components/site/filters-button";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { isSubmitEnter } from "@/lib/keys";
@@ -35,6 +32,12 @@ import {
 } from "./hub-filter-words";
 import { kindVars } from "./kind-meta";
 import type { ContractKind, ContractsHub, HubStatus } from "./types";
+
+/* The phone's filter sheet is a chunk of its own, loaded on first open. */
+const FilterSheet = dynamic(
+	() => import("@/components/site/filter-sheet").then((m) => m.FilterSheet),
+	{ ssr: false }
+);
 
 /** The groups of the filter panel, in order. Type and status sit on the page. */
 const PANEL: readonly HubFacet[] = [
@@ -266,8 +269,9 @@ function PickedChips({
  * The hub filters: a search, the sort, the type and status chips (each with
  * how many contracts it would show), and a Filters button for the rest
  * (tracking, class, mode, map, reward, difficulty, tier, time limit). The
- * rest opens under the bar on a computer or tablet and as a bottom sheet on
- * a phone. On a phone the type row scrolls sideways and stays at the top.
+ * rest opens under the bar on a computer or tablet. On a phone every group,
+ * type and status too, opens from the Filters button in the shared sheet
+ * from the bottom.
  */
 export function HubFilters({
 	hub,
@@ -283,8 +287,10 @@ export function HubFilters({
 	shown: number;
 	onChange: (next: HubView) => void;
 }) {
-	const phone = useIsMobile();
 	const [open, setOpen] = useState(false);
+	const [sheetOpen, setSheetOpen] = useState(false);
+	const sheetMounted = useOpenedOnce(sheetOpen);
+	const sheetOn = activeFilterCount(view) - (view.q.trim() === "" ? 0 : 1);
 	const panelOn = PANEL.reduce((n, facet) => n + view[facet].length, 0);
 	const anyOn = activeFilterCount(view) > 0;
 	const clear = () => onChange({ ...DEFAULT_VIEW, sort: view.sort });
@@ -307,10 +313,14 @@ export function HubFilters({
 						options={SORT_OPTIONS}
 						value={view.sort}
 					/>
+					<FiltersButton
+						active={sheetOn}
+						className="h-9 rounded-full px-3 md:hidden"
+						onClick={() => setSheetOpen(true)}
+					/>
 					<Button
 						aria-expanded={open}
-						aria-haspopup={phone ? "dialog" : undefined}
-						className="h-9 rounded-full px-3"
+						className="h-9 rounded-full px-3 max-md:hidden"
 						onClick={() => setOpen((on) => !on)}
 						variant="outline"
 					>
@@ -325,16 +335,9 @@ export function HubFilters({
 				</div>
 			</div>
 
-			{/* The pinned bar holds the background and the chip row scrolls
-			    inside it, so the row's scroll fade (#1120) never shows the
-			    page sliding under the bar. */}
-			<div className="sticky top-0 z-10 -mx-4 -my-2 bg-background md:static md:m-0 md:bg-transparent">
-				{/* biome-ignore lint/a11y/useSemanticElements: a fieldset will not shrink below its content, the chip row has to scroll */}
-				<div
-					aria-label="Type"
-					className="flex gap-1.5 overflow-x-auto px-4 py-2 md:flex-wrap md:overflow-visible md:p-0"
-					role="group"
-				>
+			<div className="max-md:hidden">
+				{/* biome-ignore lint/a11y/useSemanticElements: a fieldset will not lay its chips out as a wrapping row */}
+				<div aria-label="Type" className="flex flex-wrap gap-1.5" role="group">
 					<Chip
 						count={allKinds}
 						onPress={() => onChange({ ...view, kind: [] })}
@@ -364,7 +367,7 @@ export function HubFilters({
 				{/* biome-ignore lint/a11y/useSemanticElements: same as the type row */}
 				<div
 					aria-label="Status"
-					className="flex flex-wrap gap-1.5"
+					className="flex flex-wrap gap-1.5 max-md:hidden"
 					role="group"
 				>
 					{statuses.map((f) => (
@@ -386,8 +389,8 @@ export function HubFilters({
 				) : null}
 			</div>
 
-			{open && !phone ? (
-				<div className="grid gap-4 rounded-2xl bg-tint/60 p-4 sm:grid-cols-2 lg:grid-cols-3">
+			{open ? (
+				<div className="grid gap-4 rounded-2xl bg-tint/60 p-4 max-md:hidden sm:grid-cols-2 lg:grid-cols-3">
 					{PANEL.map((facet) => (
 						<FacetGroup
 							facet={facet}
@@ -409,20 +412,19 @@ export function HubFilters({
 				</div>
 			) : null}
 
-			{phone ? (
-				<BottomSheet
-					aside={
-						panelOn > 0 ? (
-							<span className="text-muted-foreground text-sm tabular-nums">
-								{panelOn}
-							</span>
-						) : null
+			{sheetMounted ? (
+				<FilterSheet
+					canClear={sheetOn > 0}
+					onClear={() =>
+						onChange({ ...DEFAULT_VIEW, q: view.q, sort: view.sort })
 					}
-					onOpenChange={setOpen}
-					open={open}
-					title="Filters"
+					onOpenChange={setSheetOpen}
+					open={sheetOpen}
+					showLabel={
+						shown === 1 ? "Show 1 contract" : `Show ${shown} contracts`
+					}
 				>
-					<SheetBody className="space-y-5 px-4 pt-3 pb-4">
+					<div className="space-y-5 pb-2">
 						{SHEET.map((facet) => (
 							<FacetGroup
 								facet={facet}
@@ -432,24 +434,8 @@ export function HubFilters({
 								view={view}
 							/>
 						))}
-					</SheetBody>
-					<SheetFooter className="flex gap-2 pb-3">
-						<Button
-							className="h-11 flex-1 rounded-full"
-							disabled={!anyOn}
-							onClick={clear}
-							variant="outline"
-						>
-							Clear
-						</Button>
-						<Button
-							className="h-11 flex-[2] rounded-full"
-							onClick={() => setOpen(false)}
-						>
-							{shown === 1 ? "Show 1 contract" : `Show ${shown} contracts`}
-						</Button>
-					</SheetFooter>
-				</BottomSheet>
+					</div>
+				</FilterSheet>
 			) : null}
 		</div>
 	);

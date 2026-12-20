@@ -5,9 +5,15 @@ import { Button } from "@hype/ui/components/button";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { createContext, type ReactNode, useContext, useId } from "react";
 
 import { useListUrl } from "./list-url";
+
+/**
+ * True inside a phone's filter sheet: each select puts its label above and
+ * takes the full width (ListFilters sets it).
+ */
+export const StackedFields = createContext(false);
 
 /**
  * A labelled select whose value lives in one URL param. Picking `clearValue`
@@ -33,14 +39,20 @@ function ParamSelect({
 }) {
 	const { pending, update } = useListUrl();
 	const id = useId();
+	const stacked = useContext(StackedFields);
 	return (
-		<div className="flex min-w-0 items-center gap-2 text-sm">
+		<div
+			className={cn(
+				"flex min-w-0 gap-2 text-sm",
+				stacked ? "flex-col" : "items-center"
+			)}
+		>
 			<label className="shrink-0 text-muted-foreground" htmlFor={id}>
 				{label}
 			</label>
 			<OptionSelect
 				aria-busy={pending}
-				className="min-w-32"
+				className={stacked ? "w-full" : "min-w-32"}
 				id={id}
 				name={param}
 				onValueChange={(next) =>

@@ -18,7 +18,8 @@ const CHIPS = [
 
 /**
  * Category chips, led by a Favourites chip for signed-in players: the shared
- * row the inventory uses, wrapping and folding behind "Show all" (#1158).
+ * row the inventory uses, wrapping and folding behind "Show all" (#1158);
+ * unfolded (`wrap`) in the phone's filter sheet.
  */
 export function ShopChips({
 	category,
@@ -27,6 +28,7 @@ export function ShopChips({
 	onCategory,
 	onFavourites,
 	signedIn,
+	wrap = false,
 }: {
 	category: string;
 	favouriteCount: number | null;
@@ -34,6 +36,7 @@ export function ShopChips({
 	onCategory: (category: string) => void;
 	onFavourites: () => void;
 	signedIn: boolean;
+	wrap?: boolean;
 }) {
 	const favourites = signedIn ? (
 		<Button
@@ -57,6 +60,7 @@ export function ShopChips({
 			categories={CHIPS}
 			category={favouritesOnly ? "" : category}
 			className="flex"
+			fold={!wrap}
 			lead={favourites}
 			onChange={onCategory}
 		/>
