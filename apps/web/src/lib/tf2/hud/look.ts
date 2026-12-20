@@ -90,6 +90,8 @@ const FAMILY_STACKS: Readonly<Record<string, string>> = {
 	"arial black": '"Arial Black", Arial, sans-serif',
 	tf2: TF2_STACK,
 	"tf2 build": BUILD_STACK,
+	/** The class menu's chalk face is not served; TF2's secondary is nearest. */
+	"tf2 professor": `"TF2 Professor", ${SECONDARY_STACK}`,
 	"tf2 secondary": SECONDARY_STACK,
 	verdana: "Verdana, sans-serif",
 };
@@ -109,6 +111,7 @@ const LINE_HEIGHTS: Readonly<Record<string, number>> = {
 	tahoma: 1.207,
 	tf2: 1.119,
 	"tf2 build": 1.054,
+	"tf2 professor": 1.119,
 	"tf2 secondary": 1.119,
 	"trebuchet ms": 1.161,
 	verdana: 1.215,
