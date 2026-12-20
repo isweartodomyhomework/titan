@@ -10,8 +10,11 @@
 	.rotl-boss .rotl-board-link svg[data-open] {
 		transform: rotate(180deg);
 	}
+	/* One column that may shrink below the table's width, so a wide table
+	   scrolls in .rotl-boss-scroll instead of widening the page on phones. */
 	.rotl-boss-body {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 1rem;
 		min-width: 0;
 	}
