@@ -11,6 +11,7 @@ import { ChevronDownIcon, PinIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
 import { CardActions } from "./card-actions";
+import { FestiveMark } from "./festive-progress";
 import { type DisplayState, displayState, isOpen } from "./hub-model";
 import { KindTab, kindVars, Stars, TIERS } from "./kind-meta";
 import { describeRule } from "./law-words";
@@ -212,6 +213,7 @@ export function ContractCard({
 				<div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
 					<KindTab contract={contract} />
 					<Stars level={contract.tier ? 0 : contract.level} />
+					<FestiveMark contract={contract} nowMs={nowMs} />
 				</div>
 				<div className="flex shrink-0 items-center gap-1 pt-1.5">
 					<TierStamp contract={contract} />

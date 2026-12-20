@@ -14,6 +14,7 @@ import { countLabel } from "@/lib/format";
 
 import { ContractCard } from "./contract-card";
 import { ContractsHeader } from "./contracts-header";
+import { FestiveProgress } from "./festive-progress";
 import { useHubClock } from "./hub-clock";
 import { HubFilters } from "./hub-filters";
 import {
@@ -292,6 +293,7 @@ export function ContractsHubView({
 		body = (
 			<div className="flex flex-col gap-5">
 				<HubSummary actions={actions} hub={hub} nowMs={nowMs} />
+				<FestiveProgress contracts={hub.contracts} nowMs={nowMs} />
 				{hub.contracts.length > 0 ? (
 					<HubFilters
 						facets={result.facets}

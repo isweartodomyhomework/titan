@@ -138356,6 +138356,9 @@
 														"minimum": 0,
 														"maximum": 9007199254740991
 													},
+													"season": {
+														"type": "string"
+													},
 													"startedAt": {
 														"type": [
 															"string",
@@ -139214,6 +139217,9 @@
 																"type": "integer",
 																"minimum": 0,
 																"maximum": 9007199254740991
+															},
+															"season": {
+																"type": "string"
 															},
 															"startedAt": {
 																"type": [
@@ -140154,6 +140160,9 @@
 																"type": "integer",
 																"minimum": 0,
 																"maximum": 9007199254740991
+															},
+															"season": {
+																"type": "string"
 															},
 															"startedAt": {
 																"type": [
@@ -141162,6 +141171,9 @@
 																"type": "integer",
 																"minimum": 0,
 																"maximum": 9007199254740991
+															},
+															"season": {
+																"type": "string"
 															},
 															"startedAt": {
 																"type": [
@@ -142182,6 +142194,9 @@
 																"minimum": 0,
 																"maximum": 9007199254740991
 															},
+															"season": {
+																"type": "string"
+															},
 															"startedAt": {
 																"type": [
 																	"string",
@@ -143147,6 +143162,9 @@
 																"minimum": 0,
 																"maximum": 9007199254740991
 															},
+															"season": {
+																"type": "string"
+															},
 															"startedAt": {
 																"type": [
 																	"string",
@@ -144093,6 +144111,9 @@
 																"type": "integer",
 																"minimum": 0,
 																"maximum": 9007199254740991
+															},
+															"season": {
+																"type": "string"
 															},
 															"startedAt": {
 																"type": [
@@ -145069,6 +145090,9 @@
 																"minimum": 0,
 																"maximum": 9007199254740991
 															},
+															"season": {
+																"type": "string"
+															},
 															"startedAt": {
 																"type": [
 																	"string",
@@ -146011,6 +146035,9 @@
 																"type": "integer",
 																"minimum": 0,
 																"maximum": 9007199254740991
+															},
+															"season": {
+																"type": "string"
 															},
 															"startedAt": {
 																"type": [

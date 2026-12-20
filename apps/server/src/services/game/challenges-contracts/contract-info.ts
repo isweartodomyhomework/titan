@@ -49,6 +49,8 @@ export interface ContractInfo {
 	/** A paid player contract (`Contract.kind` "player"): money from its escrow. */
 	player: boolean;
 	scoreGoal: number;
+	/** Season id of a season contract (`Contract.season`), else unset. */
+	season?: string;
 	tier: ClassTier | null;
 	timeLimit: number;
 }
@@ -75,7 +77,7 @@ export async function contractInfos(
 	const [contracts, metas] = await Promise.all([
 		ContractModel.find(
 			{ _id: { $in: ids }, ...(enabledOnly ? { enabled: true } : {}) },
-			{ description: 1, kind: 1, name: 1 },
+			{ description: 1, kind: 1, name: 1, season: 1 },
 			opt(session)
 		).lean(),
 		GameContractMetaModel.find(
@@ -119,6 +121,7 @@ export async function contractInfos(
 					name: c.name ?? "",
 					player: c.kind === "player",
 					scoreGoal: Math.max(0, Math.floor(meta?.scoreGoal ?? 0)),
+					...(c.season ? { season: c.season } : {}),
 					tier:
 						category === "class"
 							? ((meta?.tier as ClassTier | null | undefined) ?? null)
