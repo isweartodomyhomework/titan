@@ -30,9 +30,12 @@ export function JoinButton({
 		return <SteamSignInButton callbackURL="/" className={ON_TITAN} size="lg" />;
 	}
 	const steamId = to === "profile" ? viewer.steamId : null;
-	// Typed up front: a ternary of two routes inside `href` is a union too
-	// complex for the typed-routes check (TS2590).
-	const href: Route = steamId ? profileHref(steamId) : "/";
+	// No ternary of routes here: a conditional between two typed routes is a
+	// union too complex for the typed-routes check (TS2590).
+	let href = "/" as Route;
+	if (steamId) {
+		href = profileHref(steamId);
+	}
 	return (
 		<Link className={cn(buttonVariants({ size: "lg" }), ON_TITAN)} href={href}>
 			{steamId ? "Open your profile" : "Back to your feed"}
