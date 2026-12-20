@@ -247,7 +247,10 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 	// titantf/titan#929: each server names Machine Attacks after its own region.
 	test("setup.sh writes the Machine Attacks name from TITAN_HOSTNAME", () => {
 		expect(setup).toContain(
-			`printf 'hostname "%s | Machine Attacks"\\n' "\${hostname_q%% |*}" | tf2_write "$TF/cfg/titan-ma-hostname.cfg" 644`
+			`ma_name=\${hostname_q%% |*}; [[ -z $TITAN_PLACE || $ma_name != titan.tf* ]] || ma_name="titan.tf $TITAN_PLACE"`
+		);
+		expect(setup).toContain(
+			`printf 'hostname "%s | Machine Attacks"\\n' "$ma_name" | tf2_write "$TF/cfg/titan-ma-hostname.cfg" 644`
 		);
 	});
 
