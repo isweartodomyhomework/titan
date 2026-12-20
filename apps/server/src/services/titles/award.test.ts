@@ -1,6 +1,6 @@
 // Giving the daily titles out: one row per title and day, written once
-// (running twice changes nothing), a missed day backfilled, the winner told,
-// and the chip on every player reference while the title is held.
+// (running twice changes nothing), a missed day backfilled and the winner
+// told. The chip on every player reference is only the title worn (#945).
 import {
 	afterAll,
 	beforeAll,
@@ -18,20 +18,23 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { DailyTitleModel, NotificationModel, ProfileModel } = await import(
-	"@hype/db"
-);
+const { DailyTitleModel, InventoryItemModel, NotificationModel, ProfileModel } =
+	await import("@hype/db");
 const { DAILY_TITLE_IDS } = await import("@hype/contracts/titles-catalog");
+const { TITLE_SLOT_ID } = await import("@hype/contracts/player-titles");
+const { liftForGame } = await import("@hype/contracts/title-colour");
 await import("../../services");
+const { equipItem } = await import("../inventory");
 const { toUserHit } = await import("../core/search");
 const { loadUserCards } = await import("../core/user-cards");
 const { toAuthorSummary } = await import("../social/authors");
 const { playerRef } = await import("../stats/player-ref");
 const { awardDay, runTitleAwards } = await import("./award");
+const { clearEquippedTitleCache } = await import("./equipped");
 const { gameTitleOf } = await import("./game-tag");
-const { clearTitleHolders, currentHolders, titleRefOf } = await import(
-	"./holders"
-);
+const { ensureGrant, ensureTitleDefinition } = await import("./grants");
+const { clearTitleHolders, currentHolders, loadTitleChips, titleRefOf } =
+	await import("./holders");
 const { addDays, dayStart, utcDayKey } = await import("./periods");
 const { clearTitleRaces } = await import("./race");
 const t = await import("./testing");
@@ -42,6 +45,8 @@ const TODAY = utcDayKey(NOW);
 const YESTERDAY = addDays(TODAY, -1);
 const at = (hour: number, day = YESTERDAY) =>
 	new Date(dayStart(day).getTime() + hour * 3_600_000);
+
+const ADMIN = { color: "#e7b53b", key: "role.admin", text: "Admin" };
 
 const rowsOf = (day: string) =>
 	DailyTitleModel.find({ day, period: "day" }).sort({ titleId: 1 }).lean();
@@ -64,6 +69,7 @@ beforeAll(async () => {
 beforeEach(async () => {
 	await clearTestDatabase();
 	clearTitleHolders();
+	clearEquippedTitleCache();
 	clearTitleRaces();
 });
 
@@ -216,27 +222,43 @@ describe("the scheduled run", () => {
 });
 
 describe("the title on player references", () => {
-	test("one chip: the highest-priority title, the others by name", async () => {
+	test("titles held but not worn show nothing; the worn title shows everywhere (#945)", async () => {
 		const { giver, runner } = await seedYesterday();
 		const [nobody] = await t.makePlayers(1);
 		await awardDay(TODAY, NOW);
-
-		// Gift Giver outranks Clock Puncher.
-		expect(titleRefOf(giver.id)).toBeNull();
 		await currentHolders(NOW);
-		expect(titleRefOf(giver.id)).toEqual({
-			id: "gift-giver",
-			others: ["Clock Puncher"],
+		await loadTitleChips(NOW);
+		expect(titleRefOf(giver.id)).toBeNull();
+		expect(titleRefOf(runner.userId)).toBeNull();
+		expect(await gameTitleOf(giver.userId, NOW)).toEqual({
+			color: "",
+			name: "",
+			xpBoostPct: 0,
 		});
-		expect(titleRefOf(runner.userId)).toEqual({ id: "fast-learner" });
-		expect(titleRefOf(nobody.id)).toBeNull();
+
+		// The runner puts a title in their Title slot.
+		const def = await ensureTitleDefinition(ADMIN);
+		await ensureGrant({
+			key: ADMIN.key,
+			silent: true,
+			source: "test",
+			userId: runner.id,
+		});
+		const copy = await InventoryItemModel.findOne({
+			itemId: def._id,
+			userId: runner.userId,
+		}).lean();
+		await equipItem(
+			{ steamId: runner.steamId, userId: runner.userId },
+			String(copy?._id),
+			0,
+			TITLE_SLOT_ID
+		);
+		const chip = { color: "E7B53B", id: String(def._id), name: "Admin" };
 
 		const cards = await loadUserCards([giver.id, runner.id, nobody.id]);
-		expect(cards.get(giver.id)?.title).toEqual({
-			id: "gift-giver",
-			others: ["Clock Puncher"],
-		});
-		expect(cards.get(runner.id)?.title).toEqual({ id: "fast-learner" });
+		expect(cards.get(runner.id)?.title).toEqual(chip);
+		expect(cards.get(giver.id)?.title).toBeUndefined();
 		expect(cards.get(nobody.id)?.title).toBeUndefined();
 
 		const profile = await ProfileModel.findOne({
@@ -246,15 +268,13 @@ describe("the title on player references", () => {
 			throw new Error("profile missing");
 		}
 		// Search hits, feed and directory authors, leaderboard rows.
-		expect(toUserHit(profile).title).toEqual({ id: "fast-learner" });
-		expect(toAuthorSummary(profile as never, "user").title).toEqual({
-			id: "fast-learner",
-		});
-		expect(playerRef(profile as never).title).toEqual({ id: "fast-learner" });
-		// The game snapshot: one tag, in the tone's chat colour.
-		expect(await gameTitleOf(giver.userId, NOW)).toEqual({
-			color: "F2695C",
-			name: "Gift Giver",
+		expect(toUserHit(profile).title).toEqual(chip);
+		expect(toAuthorSummary(profile as never, "user").title).toEqual(chip);
+		expect(playerRef(profile as never).title).toEqual(chip);
+		// The game snapshot: the worn title, in a colour that reads in chat.
+		expect(await gameTitleOf(runner.userId, NOW)).toEqual({
+			color: liftForGame("E7B53B") ?? "",
+			name: "Admin",
 			xpBoostPct: 0,
 		});
 		expect(await gameTitleOf(nobody.userId, NOW)).toEqual({
@@ -264,14 +284,14 @@ describe("the title on player references", () => {
 		});
 	});
 
-	test("the chip is gone the moment the day is over", async () => {
-		const { giver } = await seedYesterday();
+	test("a title of the day is held until the day is over", async () => {
+		await seedYesterday();
 		await awardDay(TODAY, NOW);
-		await currentHolders(NOW);
 		const lastMoment = new Date(dayStart(addDays(TODAY, 1)).getTime() - 1);
 		const nextDay = dayStart(addDays(TODAY, 1));
-		expect(titleRefOf(giver.id, lastMoment)?.id).toBe("gift-giver");
-		expect(titleRefOf(giver.id, nextDay)).toBeNull();
+		expect(
+			(await currentHolders(lastMoment)).map((row) => row.titleId)
+		).toContain("gift-giver");
 		expect(await currentHolders(nextDay)).toEqual([]);
 	});
 });

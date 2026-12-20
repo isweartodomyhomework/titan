@@ -14,7 +14,7 @@ import {
 	loadNameTags,
 	NAME_TAG_PROFILE_FIELD,
 } from "../inventory/name-tags";
-import { currentRows, titleRefOf } from "../titles/holders";
+import { loadTitleChips, titleRefOf } from "../titles/holders";
 import { isPlusActive, type UserBadge, userBadge } from "./badges";
 import {
 	BIRTHDAY_PROFILE_FIELDS,
@@ -116,7 +116,7 @@ function toCard(
 		score,
 		steamId: profile?.steamId ?? user?.steamId ?? "",
 		tags: null,
-		title: titleRefOf(userId, new Date(now)) ?? undefined,
+		title: titleRefOf(userId) ?? undefined,
 		userId,
 		username: profile?.username ?? null,
 	};
@@ -160,8 +160,8 @@ export async function loadUserCards(
 		return cards;
 	}
 	const now = Date.now();
-	// The cached list of title holders, fresh also outside a request (chat, jobs).
-	await currentRows(new Date(now));
+	// The worn titles, fresh also outside a request (chat, jobs).
+	await loadTitleChips(new Date(now));
 	if (by === "steamId") {
 		const profiles = await ProfileModel.find({ steamId: { $in: unique } })
 			.select(PROFILE_FIELDS)

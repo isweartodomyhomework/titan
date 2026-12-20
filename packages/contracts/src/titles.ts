@@ -37,7 +37,9 @@ export {
 
 /** The title beside a name on every player reference (`TitleRef`). */
 export const titleRefSchema = z.object({
+	color: z.string().optional(),
 	id: z.string(),
+	name: z.string().optional(),
 	others: z.array(z.string()).optional(),
 });
 

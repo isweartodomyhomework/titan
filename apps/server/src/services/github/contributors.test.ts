@@ -24,11 +24,7 @@ import {
 	SERVER_TEST_SCOPE,
 	testDatabaseName,
 } from "../../testing/db";
-import {
-	CONTRIBUTOR_GAME_TITLE,
-	gameTitleOf,
-	NO_GAME_TITLE,
-} from "../titles/game-tag";
+import { gameTitleOf, NO_GAME_TITLE } from "../titles/game-tag";
 import {
 	GithubApiError,
 	type GithubFetch,
@@ -208,8 +204,8 @@ describe("syncContributors", () => {
 		expect(github.calls[0]?.headers.authorization).toBeUndefined();
 		expect(github.calls[0]?.headers["user-agent"]).toBe("titan.tf");
 
-		// The chat tag in game follows the badge.
-		expect(await gameTitleOf(alice.id, now)).toEqual(CONTRIBUTOR_GAME_TITLE);
+		// No chat tag in game until the Contributor title is worn (#945).
+		expect(await gameTitleOf(alice.id, now)).toEqual(NO_GAME_TITLE);
 		expect(await gameTitleOf(erin.id, now)).toEqual(NO_GAME_TITLE);
 	});
 
@@ -236,7 +232,6 @@ describe("syncContributors", () => {
 		const pages = organisation();
 		const github = fakeGithub(pages);
 		await syncContributors({ fetch: github.fetch });
-		expect(await gameTitleOf(alice.id)).toEqual(CONTRIBUTOR_GAME_TITLE);
 
 		pages[contributors("hype")] = {
 			body: [person(102, "bob", 1)],
@@ -251,7 +246,6 @@ describe("syncContributors", () => {
 		const result = await syncContributors({ fetch: github.fetch });
 		expect(result.changed).toBe(1);
 		expect(plain((await githubRow(alice.id))?.contributions)).toEqual([]);
-		expect(await gameTitleOf(alice.id)).toEqual(NO_GAME_TITLE);
 	});
 
 	test("a failed request stops the sync before any badge changes", async () => {

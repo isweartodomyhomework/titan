@@ -18,6 +18,7 @@ export const { awardDay, awardWeek } = await import("../services/titles/award");
 export const { clearTitleHolders, titleRefOf } = await import(
 	"../services/titles/holders"
 );
+const { clearEquippedTitleCache } = await import("../services/titles/equipped");
 export const { addDays, dayStart, utcDayKey, weekDays, weekStartKey } =
 	await import("../services/titles/periods");
 const { clearTitleRaces } = await import("../services/titles/race");
@@ -124,6 +125,7 @@ export async function gifted(
 /** Forget what the app caches between requests. */
 export const fresh = () => {
 	clearTitleHolders();
+	clearEquippedTitleCache();
 	clearTitleRaces();
 	clearCache();
 };

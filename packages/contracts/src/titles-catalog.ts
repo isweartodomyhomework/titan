@@ -307,12 +307,17 @@ export function titleValueText(id: string, value: number): string {
 /* ----------------------------- player references -------------------------- */
 
 /**
- * The title beside a player's name on every player reference: the id of the
- * highest-priority title they hold now, and the short names of the others
- * (shown in the chip's tooltip). Absent or null when they hold none.
+ * The title beside a player's name on every player reference. Since #945 it
+ * is the title they wear (the item in their Title slot): `id` is the store
+ * item id, with the words and colour to show. Absent or null when they wear
+ * none, whatever titles they hold.
  */
 export interface TitleRef {
+	/** "RRGGBB", the colour the title shows on the site. */
+	color?: string;
 	id: string;
+	/** The words shown ("Gift Giver", "Admin"). */
+	name?: string;
 	others?: string[];
 }
 
@@ -320,7 +325,7 @@ export interface TitleRef {
 export function titleTooltip(ref: TitleRef): string {
 	const def = titleDef(ref.id);
 	if (!def) {
-		return "";
+		return ref.name ?? "";
 	}
 	const held =
 		def.period === "week"

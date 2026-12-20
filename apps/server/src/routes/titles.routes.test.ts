@@ -190,8 +190,8 @@ describe("privacy", () => {
 				text: "earned 8,000 XP in game",
 			},
 		]);
-		// The chip beside the name stays.
-		expect(titleRefOf(hidden.id)).toEqual({ id: "gift-giver" });
+		// Held, not worn: no chip beside the name either way (#945).
+		expect(titleRefOf(hidden.id)).toBeNull();
 
 		const theirs = async (as?: { cookie: string }) =>
 			(await (

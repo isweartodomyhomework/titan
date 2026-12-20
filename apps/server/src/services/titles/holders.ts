@@ -1,27 +1,24 @@
-// Who holds a title right now.
+// Who holds a title right now, and the chip beside a name.
 //
 // At most a few dozen rows exist per period (nine daily titles and one region
 // owner per region), so the current holders are kept in memory and refreshed
-// every 30 seconds. Every player reference (user cards, search hits, feed
-// authors, leaderboard rows, the game snapshot) reads the chip beside a name
-// from here without a query of its own, and the XP boost of a region owner
-// reads the same list.
+// every 30 seconds. The titles page and the XP boost of a title read them.
 //
-// `titleRefOf` is synchronous, for the mappers that build a player reference
-// from a profile they already hold. The list it reads is kept fresh by the
-// `titleHolders` middleware on every API request (awaited, one small indexed
-// read at most every 30 seconds); code that runs outside a request (jobs,
-// game events) awaits `currentHolders()` itself.
-import {
-	type TitleRef,
-	titleDef,
-	titlePriority,
-} from "@hype/contracts/titles-catalog";
+// The chip beside a name is only the title the player wears: the item in
+// their Title slot (#945, ./equipped). A title held but not worn shows
+// nothing. `titleRefOf` is synchronous, for the mappers that build a player
+// reference from a profile they already hold (user cards, search hits, feed
+// authors, leaderboard rows). Both lists are kept fresh by the
+// `titleHolders` middleware on every API request (awaited, a few small
+// indexed reads at most every 30 seconds); code that runs outside a request
+// (jobs, chat) awaits `loadTitleChips()` itself.
+import { type TitleRef, titlePriority } from "@hype/contracts/titles-catalog";
 import { DailyTitleModel } from "@hype/db";
 import { createMiddleware } from "hono/factory";
 
 import { logEvent } from "../../lib/request-log";
 
+import { loadEquippedTitleCache, wornTitleOf } from "./equipped";
 import { utcDayKey, weekStartKey } from "./periods";
 
 export const HOLDERS_TTL_MS = 30_000;
@@ -143,45 +140,28 @@ export function clearTitleHolders(): void {
 	snapshot = null;
 }
 
-function heldBy(userId: unknown, now: Date): TitleRow[] {
-	if (!(snapshot && userId)) {
-		return [];
-	}
-	const key = String(userId);
-	return liveRows(snapshot.rows, now)
-		.filter((row) => isHeld(row) && row.userId === key)
-		.sort(byPriority);
-}
-
-const refOf = (rows: TitleRow[]): TitleRef | null => {
-	const [first, ...rest] = rows.filter((row) => titleDef(row.titleId));
-	if (!first) {
-		return null;
-	}
-	const others = rest.flatMap((row) => titleDef(row.titleId)?.name ?? []);
-	return others.length > 0
-		? { id: first.titleId, others }
-		: { id: first.titleId };
-};
-
 /**
- * The chip beside this player's name: their highest-priority title and the
- * names of the others. Synchronous, from the cached list (see the header).
+ * The chip beside this player's name: the title they wear (store item id,
+ * words and colour), null without one. Synchronous, from memory (see the
+ * header).
  */
-export function titleRefOf(
-	userId: unknown,
-	now: Date = new Date()
-): TitleRef | null {
-	return refOf(heldBy(userId, now));
+export function titleRefOf(userId: unknown): TitleRef | null {
+	const worn = wornTitleOf(userId);
+	return worn ? { color: worn.color, id: worn.itemId, name: worn.name } : null;
 }
 
-/** The same for code that can wait: refreshes the list when it is stale. */
+/** Fresh title chips outside a request (jobs, chat). */
+export async function loadTitleChips(now: Date = new Date()): Promise<void> {
+	await loadEquippedTitleCache(now);
+}
+
+/** The same for code that can wait: refreshes the worn titles when stale. */
 export async function loadTitleRef(
 	userId: unknown,
 	now: Date = new Date()
 ): Promise<TitleRef | null> {
-	await currentRows(now);
-	return titleRefOf(userId, now);
+	await loadTitleChips(now);
+	return titleRefOf(userId);
 }
 
 /** XP boost in percent this player has from a title they hold right now. */
@@ -197,15 +177,19 @@ export async function titleXpBoostPctOf(
 }
 
 /**
- * Keeps the cached list fresh for the request (so `titleRefOf` is right in
- * every mapper below it). A failed read never fails the request: names are
- * then shown without chips until the next request.
+ * Keeps both lists fresh for the request (so `titleRefOf` is right in every
+ * mapper below it). A failed read never fails the request: names are then
+ * shown without chips until the next request.
  */
 export const titleHolders = createMiddleware(async (_c, next) => {
-	try {
-		await currentRows();
-	} catch (error) {
-		logEvent("warn", { action: "titles.holders_failed" }, error);
+	const [holders, worn] = await Promise.allSettled([
+		currentRows(),
+		loadEquippedTitleCache(),
+	]);
+	for (const result of [holders, worn]) {
+		if (result.status === "rejected") {
+			logEvent("warn", { action: "titles.holders_failed" }, result.reason);
+		}
 	}
 	await next();
 });

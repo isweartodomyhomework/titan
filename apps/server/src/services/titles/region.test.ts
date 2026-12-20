@@ -23,8 +23,9 @@ const { DailyTitleModel, NotificationModel } = await import("@hype/db");
 const { PLAYER_REGIONS } = await import("@hype/contracts/player-regions");
 await import("../../services");
 const { awardWeek } = await import("./award");
-const { clearTitleHolders, currentHolders, titleRefOf, titleXpBoostPctOf } =
-	await import("./holders");
+const { clearTitleHolders, currentHolders, titleXpBoostPctOf } = await import(
+	"./holders"
+);
 const { weekDays, weekPeriod } = await import("./periods");
 const { clearTitleRaces } = await import("./race");
 const { regionScores } = await import("./scores");
@@ -263,9 +264,12 @@ describe("who owns a region", () => {
 		expect(races.get("asia")?.[0]?.isPrivate).toBe(true);
 		await awardWeek(HELD, NOW);
 		expect(String((await rowOf("asia"))?.userId)).toBe(hidden.id);
-		// The boost and the chip are theirs like anybody's.
-		await currentHolders(NOW);
-		expect(titleRefOf(hidden.id, NOW)).toEqual({ id: "region-owner:asia" });
+		// The title and its boost are theirs like anybody's.
+		expect(
+			(await currentHolders(NOW))
+				.filter((row) => row.userId === hidden.id)
+				.map((row) => row.titleId)
+		).toEqual(["region-owner:asia"]);
 		expect(await titleXpBoostPctOf(hidden.id, NOW)).toBe(15);
 		expect(await titleXpBoostPctOf(banned.id, NOW)).toBe(0);
 	});

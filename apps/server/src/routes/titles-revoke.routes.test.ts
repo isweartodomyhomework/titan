@@ -1,6 +1,6 @@
 // Staff take a title away: POST /api/titles/admin/:id/revoke. The role
-// matrix, validation, and what a revoke does (logged, the chip goes, the
-// title rests and does not pass to second place).
+// matrix, validation, and what a revoke does (logged, the title rests and
+// does not pass to second place).
 import {
 	afterAll,
 	beforeAll,
@@ -112,7 +112,7 @@ describe("POST /api/titles/admin/:id/revoke", () => {
 		).toBe(0);
 	});
 
-	test("revoked: logged with the reason, the chip goes, the title rests and does not pass on", async () => {
+	test("revoked: logged with the reason, the title rests and does not pass on", async () => {
 		const admin = await signIn("admin");
 		const [holder, second] = [await signIn(), await signIn()];
 		await gifted(holder, 5, YESTERDAY);
@@ -122,7 +122,8 @@ describe("POST /api/titles/admin/:id/revoke", () => {
 			card(await pageFor(admin), "gift-giver").holder?.player?.steamId
 		).toBe(holder.steamId);
 		expect((await pageFor(admin)).viewer?.staff).toBe(true);
-		expect(titleRefOf(holder.id)).toEqual({ id: "gift-giver" });
+		// Held, not worn: no chip beside the name (#945).
+		expect(titleRefOf(holder.id)).toBeNull();
 
 		const path = `/api/titles/admin/${await heldRow("gift-giver")}/revoke`;
 		const key = crypto.randomUUID();
