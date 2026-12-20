@@ -39,13 +39,14 @@ import Link from "next/link";
 import { useState } from "react";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { BackpackCosmetics } from "@/components/flair/backpack-cosmetics";
+import { CategoryChips } from "@/components/site/category-chips";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryState } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
-import { CategoryChips, CategorySheetButton } from "./category-filter";
+import { CategorySheetButton } from "./category-filter";
 import {
 	INVENTORY_FIRST_PAGE,
 	INVENTORY_ORDERS,

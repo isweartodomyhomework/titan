@@ -1,14 +1,18 @@
 "use client";
 
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { HeartIcon } from "lucide-react";
 
+import { CategoryChips } from "@/components/site/category-chips";
+
 import { SHOP_CATEGORIES } from "./shop-filters";
 
-const CHIP = "shrink-0 rounded-full border px-3 py-1 text-xs transition-colors";
-
-/** Category chips, led by a Favourites chip for signed-in players. */
+/**
+ * Category chips, led by a Favourites chip for signed-in players: the shared
+ * row the inventory uses, wrapping and folding behind "Show all" (#1158).
+ */
 export function ShopChips({
 	category,
 	favouriteCount,
@@ -24,44 +28,31 @@ export function ShopChips({
 	onFavourites: () => void;
 	signedIn: boolean;
 }) {
+	const favourites = signedIn ? (
+		<Button
+			aria-pressed={favouritesOnly}
+			className={cn(
+				favouritesOnly
+					? "border-rose-500 bg-rose-500 text-white hover:bg-rose-500/90"
+					: "text-muted-foreground"
+			)}
+			onClick={onFavourites}
+			size="xs"
+			variant={favouritesOnly ? "default" : "outline"}
+		>
+			<HeartIcon className={cn("size-3", favouritesOnly && "fill-current")} />
+			Favourites
+			{favouriteCount === null ? null : ` (${favouriteCount})`}
+		</Button>
+	) : null;
 	return (
-		<div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-			{signedIn ? (
-				<button
-					aria-pressed={favouritesOnly}
-					className={cn(
-						CHIP,
-						"flex items-center gap-1",
-						favouritesOnly
-							? "border-rose-500 bg-rose-500 text-white"
-							: "hover:bg-muted"
-					)}
-					onClick={onFavourites}
-					type="button"
-				>
-					<HeartIcon
-						className={cn("size-3", favouritesOnly && "fill-current")}
-					/>
-					Favourites
-					{favouriteCount === null ? null : ` (${favouriteCount})`}
-				</button>
-			) : null}
-			{SHOP_CATEGORIES.map((c) => (
-				<button
-					className={cn(
-						CHIP,
-						c === category && !favouritesOnly
-							? "border-foreground bg-foreground text-background"
-							: "hover:bg-muted"
-					)}
-					key={c}
-					onClick={() => onCategory(c)}
-					type="button"
-				>
-					{itemTypeName(c)}
-				</button>
-			))}
-		</div>
+		<CategoryChips
+			categories={SHOP_CATEGORIES}
+			category={favouritesOnly ? "" : category}
+			className="flex"
+			lead={favourites}
+			onChange={onCategory}
+		/>
 	);
 }
 
