@@ -100,7 +100,7 @@ static bool Dispenser_IsAlive(int ref, int &entity)
 public Action Timer_DispenserPlaced(Handle timer, int ref)
 {
 	int entity;
-	if (!Dispenser_IsAlive(ref, entity))
+	if (!Dispenser_IsAlive(ref, entity) || g_hDispTimer[entity] != timer)
 	{
 		if (Titan_EntSlot(entity) && g_hDispTimer[entity] == timer)
 		{
@@ -119,7 +119,7 @@ public Action Timer_DispenserPlaced(Handle timer, int ref)
 public Action Timer_DispenserLoop(Handle timer, int ref)
 {
 	int entity;
-	if (!Dispenser_IsAlive(ref, entity))
+	if (!Dispenser_IsAlive(ref, entity) || g_hDispTimer[entity] != timer)
 	{
 		return Plugin_Stop;
 	}
@@ -135,14 +135,15 @@ public Action Timer_DispenserLoop(Handle timer, int ref)
 	return Plugin_Stop;
 }
 
-/** Legacy RemoveSound: stop the loop and the playing sample. */
+/**
+ * Legacy RemoveSound: stop the loop and the playing sample. The pending timer is
+ * not killed: at a map change SourceMod frees it before the dispenser entity is
+ * destroyed, so KillTimer here failed with "Invalid timer handle" (#50). A
+ * timer that no longer owns its slot (g_hDispTimer) stops itself when it fires.
+ */
 void Dispenser_Stop(int entity)
 {
-	if (g_hDispTimer[entity] != null)
-	{
-		KillTimer(g_hDispTimer[entity]);
-		g_hDispTimer[entity] = null;
-	}
+	g_hDispTimer[entity] = null;
 	if (g_sDispSound[entity][0] != '\0' && IsValidEntity(entity))
 	{
 		for (int i = 0; i < DISPENSER_STOPS; i++)
