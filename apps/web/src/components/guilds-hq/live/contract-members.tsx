@@ -62,7 +62,7 @@ export function MyCountdown({ countsFrom }: { countsFrom: string }) {
 	);
 }
 
-/** Where one member stands: waiting (with the clock), at the cap, or counting. */
+/** Where one member stands: waiting (with the clock), at the cap, or ready. */
 function MemberState({
 	cap,
 	member,
@@ -86,11 +86,10 @@ function MemberState({
 			</span>
 		);
 	}
-	return (
-		<span className="text-muted-foreground">
-			{member.counted >= cap ? "At the cap" : "Counting"}
-		</span>
-	);
+	if (member.counted >= cap) {
+		return <span className="text-muted-foreground">At the cap</span>;
+	}
+	return <span className="font-semibold text-foreground">Ready</span>;
 }
 
 /** The list, mounted only while the dialog is open, so the clock ticks then. */
@@ -163,9 +162,9 @@ export function ContractMembersButton({
 							{contract.name}
 						</DialogTitle>
 						<DialogDescription>
-							What each member adds, up to {amount(contract.cap)} points. A new
-							member's runs count 24 hours after they join, and only runs taken
-							after the contract was picked count.
+							Each member adds up to {amount(contract.cap)} points; a new
+							member's runs count 24 hours after they join (the clock, then
+							Ready), and only runs taken after the pick count.
 						</DialogDescription>
 					</DialogHeader>
 					<MemberRows contract={contract} />
