@@ -1,13 +1,14 @@
 "use client";
 
-// The sound of a sound item (Battle Call, Death Cry, REM...): play and stop,
-// its waveform filling as it plays, and its length. Plays the real file the
+// The sound of a sound item (Battle Call, Death Cry, REM...): play and pause,
+// its waveform filling as it plays (press or drag it to jump, sound-scrubber
+// .tsx), its length, and the volume of every preview (sound-volume.tsx). Plays the real file the
 // game plays (lib/item-sounds.ts). One sound at a time on the whole page
 // (lib/audio/item-sound-player.ts). Drawn on the game's dark panel. A voice
 // pack shows its classes: picking one plays that class's line, and each
 // press of play moves on to the class's next line, as the game picks one.
 import { cn } from "@hype/ui/lib/utils";
-import { LoaderCircleIcon, PlayIcon, SquareIcon } from "lucide-react";
+import { LoaderCircleIcon, PauseIcon, PlayIcon } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import {
@@ -17,6 +18,7 @@ import {
 	playerSnapshot,
 	playerTime,
 	playSound,
+	seekSound,
 	stopSound,
 	subscribePlayer,
 	WAVEFORM_BARS,
@@ -27,28 +29,32 @@ import {
 	type SoundClipUrls,
 } from "@/lib/item-sounds";
 
-const clock = (seconds: number) => {
-	const s = Math.max(0, Math.round(seconds));
-	return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-};
+import { clock, SoundScrubber } from "./sound-scrubber";
+import { SoundVolumeControl } from "./sound-volume";
 
-/** Progress 0..1 of the sound that plays now, redrawn every frame. */
-function useProgress(playing: boolean, duration: number): number {
-	const [progress, setProgress] = useState(0);
+/** Seconds into the sound that plays now, redrawn every frame. */
+function usePlayhead(playing: boolean, duration: number): number {
+	const [seconds, setSeconds] = useState(0);
 	useEffect(() => {
 		if (!(playing && duration > 0)) {
-			setProgress(0);
+			setSeconds(0);
 			return;
 		}
 		let frame = 0;
 		const tick = () => {
-			setProgress(Math.min(1, playerTime() / duration));
+			setSeconds(Math.min(duration, playerTime()));
 			frame = requestAnimationFrame(tick);
 		};
 		frame = requestAnimationFrame(tick);
 		return () => cancelAnimationFrame(frame);
 	}, [playing, duration]);
-	return progress;
+	return seconds;
+}
+
+/** Where a paused line stopped, to go on from there. */
+interface Cursor {
+	at: number;
+	url: string;
 }
 
 const FLAT_PEAKS = new Float32Array(WAVEFORM_BARS).fill(0.12);
@@ -56,8 +62,7 @@ const FLAT_PEAKS = new Float32Array(WAVEFORM_BARS).fill(0.12);
 function soundStatus(
 	failed: boolean,
 	loaded: LoadedSound | null,
-	playing: boolean,
-	progress: number
+	position: number | null
 ): string {
 	if (failed) {
 		return "Could not load the sound";
@@ -65,9 +70,9 @@ function soundStatus(
 	if (!loaded) {
 		return "Loading";
 	}
-	return playing
-		? `${clock(progress * loaded.duration)} / ${clock(loaded.duration)}`
-		: clock(loaded.duration);
+	return position === null
+		? clock(loaded.duration)
+		: `${clock(position)} / ${clock(loaded.duration)}`;
 }
 
 function SoundIcon({
@@ -81,7 +86,7 @@ function SoundIcon({
 		return <LoaderCircleIcon aria-hidden className="size-4 animate-spin" />;
 	}
 	if (playing) {
-		return <SquareIcon aria-hidden className="size-3.5 fill-current" />;
+		return <PauseIcon aria-hidden className="size-4 fill-current" />;
 	}
 	return <PlayIcon aria-hidden className="ml-0.5 size-4 fill-current" />;
 }
@@ -155,6 +160,8 @@ export function SoundPreview({
 	const [line, setLine] = useState(0);
 	/** Whether the current line was played: the next press moves on. */
 	const [heard, setHeard] = useState(false);
+	/** A paused line: play goes on from there instead of moving on. */
+	const [cursor, setCursor] = useState<Cursor | null>(null);
 	const groups = sound.clips;
 	const urls = groups?.[group]?.urls ?? [sound.url];
 	const url = urls[line] ?? sound.url;
@@ -167,6 +174,7 @@ export function SoundPreview({
 		setGroup(0);
 		setLine(0);
 		setHeard(false);
+		setCursor(null);
 	}, [sound.url]);
 
 	useEffect(() => {
@@ -202,15 +210,17 @@ export function SoundPreview({
 	);
 
 	const duration = loaded?.duration ?? 0;
-	const progress = useProgress(playing, duration);
+	const playhead = usePlayhead(playing, duration);
 	const peaks = loaded?.peaks ?? FLAT_PEAKS;
-	const played = Math.round(progress * WAVEFORM_BARS);
+	const paused = cursor?.url === url ? cursor.at : null;
+	const position = playing ? playhead : paused;
 
-	const start = async (next: string) => {
+	const start = async (next: string, from = 0) => {
 		setStarting(true);
+		setCursor(null);
 		try {
 			setHeard(true);
-			await playSound(next);
+			await playSound(next, from);
 			setFailed(false);
 		} catch {
 			setFailed(true);
@@ -221,7 +231,16 @@ export function SoundPreview({
 
 	const toggle = () => {
 		if (playing) {
+			const now = playerSnapshot().playing;
+			const at = playerTime();
 			stopSound();
+			if (now) {
+				setCursor({ at, url: now });
+			}
+			return;
+		}
+		if (paused !== null) {
+			start(url, paused);
 			return;
 		}
 		let next = line;
@@ -230,6 +249,19 @@ export function SoundPreview({
 			setLine(next);
 		}
 		start(urls[next] ?? url);
+	};
+
+	/** A press or drag plays from there; a key while paused moves the pause. */
+	const seek = (seconds: number, via: "key" | "pointer") => {
+		if (playing) {
+			seekSound(seconds);
+			return;
+		}
+		if (via === "pointer") {
+			start(url, seconds);
+			return;
+		}
+		setCursor({ at: seconds, url });
 	};
 
 	const pick = (index: number) => {
@@ -241,12 +273,12 @@ export function SoundPreview({
 		}
 	};
 
-	const status = soundStatus(failed, loaded, playing, progress);
+	const status = soundStatus(failed, loaded, position);
 
 	const controls = (
 		<div className="flex items-center gap-2.5">
 			<button
-				aria-label={playing ? `Stop ${name}` : `Play ${name}`}
+				aria-label={playing ? `Pause ${name}` : `Play ${name}`}
 				className="item-sound-button"
 				disabled={failed && !loaded}
 				onClick={toggle}
@@ -254,19 +286,15 @@ export function SoundPreview({
 			>
 				<SoundIcon playing={playing} starting={starting} />
 			</button>
-			<span aria-hidden className="item-sound-wave">
-				{Array.from(peaks, (peak, i) => (
-					<span
-						data-played={i < played ? "" : undefined}
-						// biome-ignore lint/suspicious/noArrayIndexKey: fixed bars of one waveform
-						key={i}
-						style={{
-							backgroundColor: i < played ? accent : undefined,
-							height: `${Math.max(10, Math.round(peak * 100))}%`,
-						}}
-					/>
-				))}
-			</span>
+			<SoundScrubber
+				accent={accent}
+				duration={duration}
+				label={`Position in ${name}`}
+				onSeek={seek}
+				onTogglePlay={toggle}
+				peaks={peaks}
+				position={position}
+			/>
 			<span className="item-sound-time">{status}</span>
 			{sound.loopSeconds ? (
 				<span className="sr-only">
@@ -291,6 +319,7 @@ export function SoundPreview({
 					onPick={pick}
 				/>
 			) : null}
+			<SoundVolumeControl />
 		</div>
 	);
 }

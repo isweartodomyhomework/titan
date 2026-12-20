@@ -1,7 +1,11 @@
 // The one player behind every sound item preview: a page plays at most one
 // item sound at a time, so pressing play on a second item stops the first.
 // Sounds are fetched once, decoded with Web Audio (duration and waveform come
-// from the decoded samples) and kept for the rest of the visit.
+// from the decoded samples) and kept for the rest of the visit. Everything
+// plays through one gain node at the saved preview volume
+// (item-sound-volume.ts), and a playing sound can jump to any second of it.
+
+import { gainOf, soundVolume, subscribeSoundVolume } from "./item-sound-volume";
 
 export interface LoadedSound {
 	buffer: AudioBuffer;
@@ -11,17 +15,21 @@ export interface LoadedSound {
 }
 
 export interface PlayerState {
+	/** Seconds into the sound it started from at `startedAt`. */
+	offset: number;
 	/** URL of the sound that plays now, else null. */
 	playing: string | null;
-	/** `AudioContext.currentTime` when it started. */
+	/** `AudioContext.currentTime` when it started, or last jumped. */
 	startedAt: number;
 }
 
 export const WAVEFORM_BARS = 48;
 
 let context: AudioContext | null = null;
+let output: GainNode | null = null;
 let source: AudioBufferSourceNode | null = null;
-let state: PlayerState = { playing: null, startedAt: 0 };
+const IDLE: PlayerState = { offset: 0, playing: null, startedAt: 0 };
+let state: PlayerState = IDLE;
 /** Bumped by every stop: a play that finishes loading late checks it. */
 let ticket = 0;
 const listeners = new Set<() => void>();
@@ -60,12 +68,39 @@ export function subscribePlayer(listener: () => void): () => void {
 
 export const playerSnapshot = (): PlayerState => state;
 
-const SERVER_STATE: PlayerState = { playing: null, startedAt: 0 };
-export const playerServerSnapshot = (): PlayerState => SERVER_STATE;
+export const playerServerSnapshot = (): PlayerState => IDLE;
+
+/** A second to play from: inside the sound, 0 for anything that is not a time. */
+export function clampTime(seconds: number, duration: number): number {
+	if (!(Number.isFinite(seconds) && Number.isFinite(duration))) {
+		return 0;
+	}
+	return Math.min(Math.max(0, duration), Math.max(0, seconds));
+}
+
+/** Seconds into a sound that started from `offset` at `startedAt`. */
+export const timeAt = (now: number, playing: PlayerState): number =>
+	playing.playing ? playing.offset + Math.max(0, now - playing.startedAt) : 0;
 
 /** Seconds into the sound that plays now. */
 export const playerTime = (): number =>
-	context && state.playing ? context.currentTime - state.startedAt : 0;
+	context ? timeAt(context.currentTime, state) : 0;
+
+/** The one gain node every sound plays through, at the saved volume. */
+function outputOf(ctx: AudioContext): AudioNode {
+	if (output) {
+		return output;
+	}
+	const gain = ctx.createGain();
+	gain.gain.value = gainOf(soundVolume());
+	gain.connect(ctx.destination);
+	output = gain;
+	// A change of the level, here or in another tab, applies to what plays.
+	subscribeSoundVolume(() => {
+		gain.gain.setValueAtTime(gainOf(soundVolume()), ctx.currentTime);
+	});
+	return gain;
+}
 
 /** Loudest sample of each of `bars` equal slices, scaled so the top is 1. */
 export function waveformPeaks(
@@ -147,9 +182,8 @@ export function primeAudio(): void {
 	}
 }
 
-/** Stops whatever item sound plays. */
-export function stopSound(): void {
-	ticket += 1;
+/** Silences the source that plays now, without telling anyone. */
+function releaseSource(): void {
 	const playing = source;
 	source = null;
 	if (playing) {
@@ -161,13 +195,60 @@ export function stopSound(): void {
 		}
 		playing.disconnect();
 	}
+}
+
+/** Starts `buffer` (the sound at `url`) from `from` seconds in. */
+function startSource(
+	ctx: AudioContext,
+	url: string,
+	buffer: AudioBuffer,
+	from: number
+): void {
+	const node = ctx.createBufferSource();
+	node.buffer = buffer;
+	node.connect(outputOf(ctx));
+	node.onended = () => {
+		if (source === node) {
+			source = null;
+			setState(IDLE);
+		}
+	};
+	source = node;
+	const offset = clampTime(from, buffer.duration);
+	node.start(0, offset);
+	setState({ offset, playing: url, startedAt: ctx.currentTime });
+}
+
+/** Stops whatever item sound plays. */
+export function stopSound(): void {
+	ticket += 1;
+	releaseSource();
 	if (state.playing) {
-		setState({ playing: null, startedAt: 0 });
+		setState(IDLE);
 	}
 }
 
-/** Plays one item sound, stopping any other first. */
-export async function playSound(url: string): Promise<void> {
+/**
+ * Jumps the sound that plays now to `seconds` in: its source restarts there
+ * (a buffer source plays once). The end of the sound ends it. Does nothing
+ * while nothing plays.
+ */
+export function seekSound(seconds: number): void {
+	const ctx = context;
+	const buffer = source?.buffer;
+	const url = state.playing;
+	if (!(ctx && buffer && url)) {
+		return;
+	}
+	releaseSource();
+	startSource(ctx, url, buffer, seconds);
+}
+
+/**
+ * Plays one item sound, stopping any other first; `from`: seconds in to
+ * start at (a jump on a stopped sound's waveform, or a paused one going on).
+ */
+export async function playSound(url: string, from = 0): Promise<void> {
 	stopSound();
 	const ctx = audioContext();
 	if (!ctx) {
@@ -181,16 +262,5 @@ export async function playSound(url: string): Promise<void> {
 	if (mine !== ticket) {
 		return; // stopped, or another sound was asked for, while this loaded
 	}
-	const node = ctx.createBufferSource();
-	node.buffer = sound.buffer;
-	node.connect(ctx.destination);
-	node.onended = () => {
-		if (source === node) {
-			source = null;
-			setState({ playing: null, startedAt: 0 });
-		}
-	};
-	source = node;
-	node.start();
-	setState({ playing: url, startedAt: ctx.currentTime });
+	startSource(ctx, url, sound.buffer, from);
 }
