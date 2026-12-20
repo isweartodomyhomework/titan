@@ -86,6 +86,17 @@ async function ownPresents(
 	);
 }
 
+/** The Legends section of the Statistics tab (#870); null when the hunt is
+ * off or the profile is private to the viewer. */
+function legendStatsOf(steamId: string): Promise<LegendPlayerStats | null> {
+	if (!STEAMID64_RE.test(steamId)) {
+		return Promise.resolve(null);
+	}
+	return apiGet<LegendPlayerStats>(`/api/legends/stats/players/${steamId}`, {
+		unit: "hour",
+	}).catch(() => null);
+}
+
 /** Legacy profiles.php: public player profile. */
 export default async function UserProfilePage({
 	params,
@@ -139,13 +150,7 @@ export default async function UserProfilePage({
 					`/api/social/profiles/${steamId}/card`
 				).catch(() => null)
 			: null,
-		// The Legends section of the Statistics tab (#870); null when the
-		// hunt is off or the profile is private to the viewer.
-		STEAMID64_RE.test(steamId)
-			? apiGet<LegendPlayerStats>(`/api/legends/stats/players/${steamId}`, {
-					unit: "hour",
-				}).catch(() => null)
-			: null,
+		legendStatsOf(steamId),
 	]);
 	if (!data) {
 		notFound();
