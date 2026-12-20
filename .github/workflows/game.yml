@@ -41,6 +41,10 @@ jobs:
           SPCOMP=$PWD/.sm/addons/sourcemod/scripting/spcomp64
           SM_INCLUDE=$PWD/.sm/addons/sourcemod/scripting/include
           scripts/game/compile.sh --each-standalone --version "3.1.0.${{ github.run_number }}" --commit "${{ github.sha }}"
+      # Slender Fortress (vendored upstream source, titantf/titan#43): its own
+      # build, warnings printed but not errors.
+      - name: Compile Slender Fortress (SM 1.12)
+        run: game/scripts/compile-sf2.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64" build/game/plugins/sf2.smx
       - name: Lint plugins
         run: scripts/game/lint.sh
       - name: Plugin updater (plugin-pull.py --target github)
