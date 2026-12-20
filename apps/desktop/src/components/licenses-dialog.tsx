@@ -58,12 +58,16 @@ export function LicensesDialog() {
 							Third-party software included in Titan Launcher.
 						</DialogDescription>
 					</DialogHeader>
-					<pre
-						aria-busy={notices.isPending}
-						className="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-md border p-3 font-mono text-xs"
-					>
-						{notices.data ?? "Loading…"}
-					</pre>
+					{/* The border is on a frame around the text, so the scroll fade
+					    (#1120) softens the text at the edges and not the border. */}
+					<div className="rounded-md border">
+						<pre
+							aria-busy={notices.isPending}
+							className="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-[inherit] p-3 font-mono text-xs"
+						>
+							{notices.data ?? "Loading…"}
+						</pre>
+					</div>
 				</DialogContent>
 			</Dialog>
 		</>

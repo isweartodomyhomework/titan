@@ -102,7 +102,8 @@ export function PageHeader({
  *
  * It sits in a frame that holds the veil over its top edge: the header's
  * height and 1.6rem more under a header, the window buttons' room and a short
- * fade on a page without one.
+ * fade on a page without one. That veil is the page's top edge, so the shared
+ * scroll fade (#1120) only fades its bottom edge.
  */
 export function PageBody({
 	children,
@@ -127,7 +128,7 @@ export function PageBody({
 			<div aria-hidden="true" className="ln-page-veil" data-slot="page-veil" />
 			<div
 				className={cn(
-					"@container isolate min-h-0 flex-1 overflow-y-auto px-8 pt-1 pb-8",
+					"@container scroll-fade-b isolate min-h-0 flex-1 overflow-y-auto px-8 pt-1 pb-8",
 					className
 				)}
 				data-slot="page-body"
