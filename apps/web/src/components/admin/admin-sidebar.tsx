@@ -140,7 +140,7 @@ export function AdminSidebar({
 					</SidebarMenuItem>
 				</SidebarMenu>
 			</SidebarHeader>
-			<SidebarContent className="gap-0 px-1 pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)]">
+			<SidebarContent className="gap-0 px-1 pb-6">
 				{/* Landmark for the menu groups; `contents` keeps the flex layout. */}
 				<nav aria-label="Staff console" className="contents">
 					{groups.map((group) => (

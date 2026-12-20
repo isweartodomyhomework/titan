@@ -52,11 +52,12 @@ interface SubNavProps {
 type Params = Pick<URLSearchParams, "get">;
 
 /**
- * A bar wider than its box scrolls sideways (phones): its right edge fades
- * while more tabs wait past it, and the lit tab is scrolled into view on
- * load (sideways only; the page itself never moves).
+ * A bar wider than its box scrolls sideways (phones): the lit tab is
+ * scrolled into view on load (sideways only; the page itself never moves).
+ * Its edges fade while more tabs wait past them through the shared scroll
+ * fade (#1120, packages/ui/src/styles/scroll-fade.css).
  */
-function useOverflowFade(ref: RefObject<HTMLElement | null>, active: string) {
+function useLitTabInView(ref: RefObject<HTMLElement | null>, active: string) {
 	useEffect(() => {
 		const el = ref.current;
 		if (!(el && active)) {
@@ -71,28 +72,6 @@ function useOverflowFade(ref: RefObject<HTMLElement | null>, active: string) {
 			}
 		}
 	}, [ref, active]);
-	useEffect(() => {
-		const el = ref.current;
-		if (!el) {
-			return;
-		}
-		const update = () => {
-			const more = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
-			if (more) {
-				el.dataset.fade = "end";
-			} else {
-				delete el.dataset.fade;
-			}
-		};
-		update();
-		el.addEventListener("scroll", update, { passive: true });
-		const observer = new ResizeObserver(update);
-		observer.observe(el);
-		return () => {
-			el.removeEventListener("scroll", update);
-			observer.disconnect();
-		};
-	}, [ref]);
 }
 
 const NO_PARAMS: Params = new URLSearchParams();
@@ -173,7 +152,7 @@ function SubNavBar({
 		const { path, query } = splitHref(item.href);
 		return query === null && onPath(item, path);
 	};
-	useOverflowFade(navRef, items.find(isActive)?.href ?? "");
+	useLitTabInView(navRef, items.find(isActive)?.href ?? "");
 	const carried = new URLSearchParams();
 	for (const key of keepQuery) {
 		const v = params.get(key);
@@ -192,7 +171,7 @@ function SubNavBar({
 		<nav
 			aria-label={label}
 			className={cn(
-				"-mx-1 mb-6 flex gap-1 overflow-x-auto px-1 text-sm data-[fade=end]:[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]",
+				"-mx-1 mb-6 flex gap-1 overflow-x-auto px-1 text-sm",
 				className
 			)}
 			ref={navRef}
