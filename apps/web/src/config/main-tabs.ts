@@ -62,6 +62,8 @@ const MAIN_TAB_PAGES: {
 			"/forum/tags",
 			"/activity",
 			"/updates",
+			// The major updates, newest first (#505).
+			"/titan-2",
 			"/return-of-the-legends",
 			"/profiles",
 			"/servers/parties",

@@ -103,6 +103,13 @@ describe("site navigation", () => {
 		expect(ACCOUNT_MENU_ROWS.has(STUDIO_HREF)).toBe(true);
 		// Chat is a main tab of its own, not a page of Community (#742).
 		expect(community?.children?.map((c) => c.href)).not.toContain("/chat");
+		// TITAN 2.0 sits next to the last major update (#505).
+		const updates = (community?.children ?? []).map((c) => c.href);
+		expect(updates.indexOf("/titan-2")).toBe(
+			updates.indexOf("/return-of-the-legends") - 1
+		);
+		const titan2 = community?.children?.find((c) => c.href === "/titan-2");
+		expect(titan2?.title).toBe("TITAN 2.0");
 		for (const href of ["/leaderboards", "/chat", "/maps", "/events"]) {
 			expect(primaryNav.map((item) => item.href as string)).not.toContain(href);
 		}
