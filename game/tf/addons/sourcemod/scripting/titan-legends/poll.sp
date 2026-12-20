@@ -72,6 +72,7 @@ public void Poll_OnLegends(int httpStatus, JSON body, const char[] error, any da
 	g_fPolledAt = GetEngineTime();
 	Poll_CheckBoss();
 	Poll_ReadNews(root);
+	Heal_Read(root);
 	Target_Read(root);
 }
 

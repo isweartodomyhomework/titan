@@ -1,0 +1,148 @@
+/*
+ * A legend's heals on the boss stage (#1002, legends-fight.tsx): the green
+ * tick-up on the big bar and its label, the healer escort's small bar, the
+ * sabotage line and the green heal lines in the fight's news. Sits inside
+ * .rotl-hunt, so it reads the hunt's colours (legends-hunt.css).
+ */
+@layer components {
+	.rotl-fight,
+	.rotl-news {
+		/* Heals only: never a team or item quality colour. */
+		--rotl-heal: oklch(0.78 0.17 150);
+	}
+
+	/* The newest heal on the big bar: a green run from the health before it
+	 * to the health now, grown in once. */
+	.rotl-fight-bar-heal {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		min-width: 0.25rem;
+		background: linear-gradient(
+			180deg,
+			color-mix(in oklab, var(--rotl-heal) 60%, white),
+			var(--rotl-heal) 45%,
+			color-mix(in oklab, var(--rotl-heal) 65%, black)
+		);
+		box-shadow: 0 0 0.75rem
+			color-mix(in oklab, var(--rotl-heal) 70%, transparent);
+		transform-origin: left center;
+		animation:
+			rotl-heal-grow 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+			rotl-heal-glow 1.6s ease-in-out 900ms 3;
+	}
+	.rotl-fight-heal-tick {
+		font-size: 0.9rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		color: var(--rotl-heal);
+		animation: rotl-heal-in 600ms ease-out both;
+	}
+	@keyframes rotl-heal-grow {
+		from {
+			transform: scaleX(0);
+		}
+		to {
+			transform: scaleX(1);
+		}
+	}
+	@keyframes rotl-heal-glow {
+		50% {
+			opacity: 0.6;
+		}
+	}
+	@keyframes rotl-heal-in {
+		from {
+			opacity: 0;
+			transform: translateY(0.25rem);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	/* The healer escort under the big bar. */
+	.rotl-fight-escort {
+		display: grid;
+		gap: 0.3rem;
+		padding: 0.6rem 0.75rem;
+		background: rgb(0 0 0 / 0.28);
+		border-radius: 0.6rem;
+	}
+	.rotl-fight-escort-head {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.15rem 0.5rem;
+		align-items: baseline;
+		font-size: 0.85rem;
+		color: rgb(246 234 208 / 0.75);
+	}
+	.rotl-fight-escort-head > span:first-child {
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	.rotl-fight-escort-head b {
+		color: var(--tf2-tan);
+	}
+	.rotl-fight-escort-hp {
+		margin-left: auto;
+		font-variant-numeric: tabular-nums;
+	}
+	.rotl-fight-escort-bar {
+		height: 0.5rem;
+		overflow: hidden;
+		background: rgb(0 0 0 / 0.5);
+		border-radius: 999px;
+	}
+	.rotl-fight-escort-bar > span {
+		display: block;
+		height: 100%;
+		background: var(--rotl-heal);
+		border-radius: inherit;
+		transition: width 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.rotl-fight-escort-note {
+		font-size: 0.8rem;
+		color: rgb(246 234 208 / 0.65);
+	}
+
+	/* A sabotage in force: one warning line. */
+	.rotl-fight-sabotage {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.5rem;
+		align-items: center;
+		padding: 0.5rem 0.75rem;
+		font-size: 0.85rem;
+		color: rgb(246 234 208 / 0.85);
+		background: color-mix(in oklab, var(--tf2-red) 22%, rgb(0 0 0 / 0.4));
+		border-radius: 0.6rem;
+	}
+	.rotl-fight-sabotage b {
+		color: var(--tf2-tan);
+	}
+	.rotl-fight-sabotage time {
+		font-variant-numeric: tabular-nums;
+		color: var(--tf2-tan);
+	}
+
+	/* A heal in the fight's news: a green edge and title. */
+	.rotl-news-item[data-heal] {
+		box-shadow: inset 0.2rem 0 0 var(--rotl-heal);
+	}
+	.rotl-news-item[data-heal] .rotl-news-title {
+		color: var(--rotl-heal);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.rotl-fight-bar-heal,
+		.rotl-fight-heal-tick {
+			animation: none;
+		}
+		.rotl-fight-escort-bar > span {
+			transition: none;
+		}
+	}
+}

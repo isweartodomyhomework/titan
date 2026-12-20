@@ -89,6 +89,19 @@ export async function postLegendNews(
 		}
 		throw error;
 	}
+	await postLegendFeeds(line, now);
+	return true;
+}
+
+/**
+ * Post a line to Discord and, when `site`, the site's feed only (a heal
+ * line: the plugin prints heals from their own list, not from the news).
+ * Feeds never fail the caller.
+ */
+export async function postLegendFeeds(
+	line: LegendNewsLine,
+	now: Date = new Date()
+): Promise<void> {
 	try {
 		await postToFeed(
 			"events",
@@ -123,7 +136,6 @@ export async function postLegendNews(
 			logGameError("[legends] site news failed", error);
 		}
 	}
-	return true;
 }
 
 /** News of a phase reached (from the fold). */

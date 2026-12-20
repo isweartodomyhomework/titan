@@ -49,6 +49,8 @@ describe("LegendsContractCard", () => {
 			legend(2, { status: "awake" }),
 			legend(3, {
 				fight: {
+					escort: null,
+					heals: [],
 					orders: [
 						{
 							code: "robot",
@@ -70,6 +72,7 @@ describe("LegendsContractCard", () => {
 					phase: "weakPoint",
 					phaseLabel: "Weak point",
 					phaseText: "Its armour is off.",
+					sabotage: null,
 					vote: {
 						closesAt: ENDS,
 						open: true,

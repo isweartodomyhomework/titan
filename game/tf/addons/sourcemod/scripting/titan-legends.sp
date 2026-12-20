@@ -75,6 +75,7 @@
 #include "titan-legends/egg-pure.sp"
 #include "titan-legends/globals.sp"
 #include "titan-legends/poll.sp"
+#include "titan-legends/heal.sp"
 #include "titan-legends/spawn.sp"
 #include "titan-legends/fight.sp"
 #include "titan-legends/larper.sp"

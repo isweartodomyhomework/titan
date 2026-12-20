@@ -26,6 +26,7 @@ import {
 export * from "./flair-legends";
 export * from "./legends-damage";
 export * from "./legends-fight";
+export * from "./legends-heal";
 export * from "./legends-rotation";
 
 /** Seven legends, always. */

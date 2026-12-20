@@ -1,14 +1,16 @@
 /// <reference types="bun" />
 // The boss fight stage of the hunt: the target of the rotation's turn (#871)
 // with the shared bar and the damage table; a defeated target with its mark;
-// the next one before any wakes; nothing once all are done. Every name here
-// is made up.
+// the next one before any wakes; nothing once all are done; its heals
+// (#1002) as a green tick-up, the escort, the sabotage line and green news
+// lines, and none of them on an older API. Every name here is made up.
 import { describe, expect, test } from "bun:test";
 import {
 	LEGEND_DAMAGE_RULES,
 	LEGEND_TIERS,
 	type Legend,
 	type LegendFight,
+	type LegendHealEvent,
 } from "@hype/contracts/legends-hunt";
 
 import {
@@ -21,6 +23,7 @@ import {
 	fightHealthPercent,
 	LegendsFight,
 } from "./legends-fight";
+import { fightFeed, healTick, healTickText } from "./legends-fight-heal";
 
 const legend = (slot: number, patch: Partial<Legend> = {}): Legend => ({
 	art: null,
@@ -44,6 +47,8 @@ const legend = (slot: number, patch: Partial<Legend> = {}): Legend => ({
 const ENDS = "2026-12-20T12:00:00.000Z";
 
 const fight = (patch: Partial<LegendFight> = {}): LegendFight => ({
+	escort: null,
+	heals: [],
 	orders: [
 		{
 			code: "robot",
@@ -65,6 +70,7 @@ const fight = (patch: Partial<LegendFight> = {}): LegendFight => ({
 	phase: "weakPoint",
 	phaseLabel: "Weak point",
 	phaseText: "Its weak point hurts it more.",
+	sabotage: null,
 	vote: {
 		closesAt: ENDS,
 		open: true,
@@ -79,6 +85,17 @@ const fight = (patch: Partial<LegendFight> = {}): LegendFight => ({
 
 /** 19 Dec 2026 runs I to VII: at 09:50 UTC it is III's turn. */
 const NOW = new Date("2026-12-19T09:50:00.000Z");
+
+const heal = (patch: Partial<LegendHealEvent> = {}): LegendHealEvent => ({
+	amount: 2000,
+	at: "2026-12-19T09:48:00.000Z",
+	id: "h1",
+	label: "Repair crew",
+	legend: 1,
+	source: "regen",
+	text: "Heal One healed 2,000 HP: Repair crew",
+	...patch,
+});
 
 const render = (legends: Legend[]) =>
 	renderWithSwitches(
@@ -220,6 +237,63 @@ describe("LegendsFight", () => {
 		expect(html).not.toContain("Vote: how do we fight");
 	});
 
+	test("a fresh heal ticks the bar up in green, with its line in the news", () => {
+		const html = render([
+			legend(1, {
+				fight: fight({ heals: [heal()] }),
+				health: 1_002_000,
+				status: "awake",
+			}),
+		]);
+		expect(html).toContain("rotl-fight-bar-heal");
+		expect(html).toContain("+2,000 HP, Repair crew");
+		expect(html).toContain("data-heal");
+		expect(html).toContain("Heal One healed 2,000 HP: Repair crew");
+	});
+
+	test("an old heal stays in the news but not on the bar", () => {
+		const old = heal({ at: "2026-12-19T08:00:00.000Z" });
+		const html = render([
+			legend(1, { fight: fight({ heals: [old] }), status: "awake" }),
+		]);
+		expect(html).not.toContain("rotl-fight-bar-heal");
+		expect(html).toContain("Heal One healed 2,000 HP: Repair crew");
+	});
+
+	test("the escort's bar and the sabotage line show while they last", () => {
+		const html = render([
+			legend(1, {
+				fight: fight({
+					escort: {
+						healPerHour: 5000,
+						hp: 12_000,
+						maxHp: 20_000,
+						name: "Field Medic",
+					},
+					sabotage: { endsAt: ENDS, label: "Sabotage" },
+				}),
+				name: "Guarded One",
+				status: "awake",
+			}),
+		]);
+		expect(html).toContain("Field Medic");
+		expect(html).toContain("12,000 of 20,000 HP");
+		expect(html).toContain("Heals Guarded One 5,000 HP an hour");
+		expect(html).toContain("rotl-fight-sabotage");
+		expect(html).toContain("Speeds up its regen");
+	});
+
+	test("an older API without heal fields still renders the fight", () => {
+		const { escort, heals, sabotage, ...old } = fight();
+		const html = render([
+			legend(1, { fight: old as LegendFight, status: "awake" }),
+		]);
+		expect(html).toContain("Fight news");
+		expect(html).not.toContain("rotl-fight-bar-heal");
+		expect(html).not.toContain("rotl-fight-escort");
+		expect(html).not.toContain("rotl-fight-sabotage");
+	});
+
 	test("nothing once every legend is beaten or got away", () => {
 		const html = render([
 			legend(1, { status: "beaten" }),
@@ -251,5 +325,36 @@ describe("helpers", () => {
 		expect(byCode("heal")).toBe("1 per 20 health healed");
 		const kill = LEGEND_DAMAGE_RULES.find((r) => r.code === "kill");
 		expect(kill && damageValueText(kill, 2)).toBe("+50");
+	});
+
+	test("heal tick: from the health before to now, fresh only", () => {
+		const now = Date.parse("2026-12-19T09:50:00.000Z");
+		const tick = healTick([heal()], 1_002_000, 2_000_000, now);
+		expect(tick?.from).toBe(50);
+		expect(tick?.to).toBe(50.1);
+		expect(tick?.text).toBe("+2,000 HP, Repair crew");
+		const old = heal({ at: "2026-12-19T09:30:00.000Z" });
+		expect(healTick([old], 1_002_000, 2_000_000, now)).toBeNull();
+		expect(healTick([], 1_002_000, 2_000_000, now)).toBeNull();
+		expect(healTickText(1500, "missed order")).toBe("+1,500 HP, Missed order");
+	});
+
+	test("feed: heals join the news newest first, a posted heal once", () => {
+		const news = [
+			{ at: "2026-12-19T09:00:00.000Z", id: "n1", text: "Down.", title: "A" },
+			{
+				at: "2026-12-19T09:40:00.000Z",
+				id: "n2",
+				text: "Heal Two healed 1 HP: x",
+				title: "B",
+			},
+		];
+		const feed = fightFeed(news, [
+			heal(),
+			heal({ id: "h2", text: "Heal Two healed 1 HP: x" }),
+		]);
+		expect(feed.map((line) => line.id)).toEqual(["heal-h1", "n2", "n1"]);
+		expect(feed[0]?.heal).toBe(true);
+		expect(feed[0]?.title).toBe("Heal One healed 2,000 HP: Repair crew");
 	});
 });

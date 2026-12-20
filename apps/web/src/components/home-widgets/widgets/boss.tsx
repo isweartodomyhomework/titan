@@ -8,6 +8,7 @@ import Link from "next/link";
 
 import { LegendHealthBar } from "@/components/legends/legend-health-bar";
 import { UPDATE_SLUG } from "@/components/legends/legends-data";
+import { fightHeals, healTick } from "@/components/legends/legends-fight-heal";
 import {
 	LEGENDS_HUNT_PATH,
 	legendsHuntFrom,
@@ -124,6 +125,15 @@ export function BossWidget() {
 	}
 	const { legend, state } = pick;
 	const awake = state === "target";
+	// The newest heal as a green tick-up on the bar while it is fresh (#1002).
+	const heal = awake
+		? healTick(
+				fightHeals(legend.fight),
+				legend.health,
+				legend.maxHealth,
+				Date.now()
+			)
+		: null;
 	const wakesAt = new Date(legend.wakesAt);
 	// Only a real date: no "soon" stand-in.
 	const wakes =
@@ -142,6 +152,7 @@ export function BossWidget() {
 			{awake ? (
 				<LegendHealthBar
 					className="mt-2"
+					heal={heal}
 					health={legend.health}
 					maxHealth={legend.maxHealth}
 					name={legend.name}

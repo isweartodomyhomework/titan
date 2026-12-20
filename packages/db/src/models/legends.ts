@@ -17,6 +17,9 @@
 //   code, filled from LegendOrderTick rows (inserted by game events, folded by
 //   the `legends-fold` job like the deltas); LegendNews the lines the game
 //   plugin prints and the feeds post.
+// - Heals (#1002, @hype/contracts/legends-heal): the boss keeps its regen
+//   clock, sabotage, healer escort, second wind and counterattack state;
+//   LegendHeal one row per heal (the site's tick-up, the plugin's chat line).
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
@@ -72,8 +75,15 @@ const legendBossSchema = new Schema(
 		/** Main class, or null while it is not known (the plugin skips it). */
 		className: { default: null, type: String },
 		cosmetics: { default: [], type: [legendItemSchema] },
+		/** Last order day checked for a counterattack (#1002). */
+		counterDay: { default: null, type: Number },
 		/** Pool taken so far, 0..maxHealth (folded from LegendDelta). */
 		damage: { default: 0, min: 0, type: Number },
+		/** The healer escort died (its kill bonus went in). */
+		escortDeadAt: { default: null, type: Date },
+		/** The healer escort's health left; null until it joins. */
+		escortHp: { default: null, type: Number },
+		escortMaxHp: { default: null, type: Number },
 		finalBlow: { default: null, type: legendFinalBlowSchema },
 		hunt: { ref: "LegendHunt", required: true, type: ObjectId },
 		maxHealth: { min: 1, required: true, type: Number },
@@ -84,8 +94,14 @@ const legendBossSchema = new Schema(
 		phase: { default: "armour", type: String },
 		power: { default: "none", type: String },
 		powerText: { default: "", type: String },
+		/** Regen (and the escort's heal) is counted up to here. */
+		regenAt: { default: null, type: Date },
 		robotHealth: { min: 1, required: true, type: Number },
+		/** A sabotage order was missed: regen is faster until an order is filled. */
+		sabotagedAt: { default: null, type: Date },
 		season: { min: 1, required: true, type: Number },
+		/** The second wind was spent (healed, or stopped by its order). */
+		secondWindAt: { default: null, type: Date },
 		slot: { max: 7, min: 1, required: true, type: Number },
 		/** The legend's player (their own banner at the season end). */
 		steamId: { required: true, type: String },
@@ -216,3 +232,25 @@ legendNewsSchema.index({ key: 1 }, { unique: true });
 legendNewsSchema.index({ at: 1 }, { expireAfterSeconds: 3 * 86_400 });
 
 export const LegendNewsModel = defineModel("LegendNews", legendNewsSchema);
+
+const legendHealSchema = new Schema(
+	{
+		amount: { min: 0, required: true, type: Number },
+		at: { required: true, type: Date },
+		bossId: { ref: "LegendBoss", required: true, type: ObjectId },
+		/** One heal per thing that healed (`<orderId>:missed`...). */
+		key: { required: true, type: String },
+		label: { required: true, type: String },
+		slot: { max: 7, min: 1, required: true, type: Number },
+		/** `regen` | `missed_order` | `sabotage` | `escort` | ... (LEGEND_HEAL_SOURCES). */
+		source: { required: true, type: String },
+		/** Ready to print: "Legend I · Jun healed 2,000 HP: missed order". */
+		text: { required: true, type: String },
+	},
+	{ collection: "legends_heals", timestamps: false }
+);
+legendHealSchema.index({ key: 1 }, { unique: true });
+legendHealSchema.index({ bossId: 1, at: -1 });
+legendHealSchema.index({ at: -1 });
+
+export const LegendHealModel = defineModel("LegendHeal", legendHealSchema);

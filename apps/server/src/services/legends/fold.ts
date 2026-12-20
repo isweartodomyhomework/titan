@@ -14,9 +14,17 @@
 // The fold also moves the boss into its next phase (never back) when the bar
 // crosses a line (@hype/contracts/legends-fight), and posts the news of a new
 // phase and of the final blow after commit.
+//
+// While a legend's healer escort lives (#1002, ./heal-tick.ts), its share of
+// the damage folded hits the escort first; the fold that kills it adds the
+// kill bonus as a pending delta (the read counts it at once, the next fold
+// applies it).
 import {
 	deeperLegendPhase,
 	type LegendPhase,
+	legendEscortSplit,
+	legendHealConfig,
+	legendHealNumber,
 	legendPhaseAt,
 	legendPhaseOf,
 } from "@hype/contracts/legends-hunt";
@@ -30,7 +38,12 @@ import {
 	legendRowsApplied,
 	writeLegendLedger,
 } from "./ledger";
-import { announceFinalBlow, announcePhase } from "./news";
+import {
+	announceFinalBlow,
+	announcePhase,
+	legendTitle,
+	postLegendNews,
+} from "./news";
 import { payBossBanners } from "./rewards";
 
 type Id = mongoose.Types.ObjectId;
@@ -90,6 +103,26 @@ function finalBlowOf(
 	return null;
 }
 
+/**
+ * The healer escort's part of a fold (pure): its share of the damage in the
+ * rows, never more than the health it has left.
+ */
+export function legendEscortFold(
+	escortHp: number,
+	share: number,
+	rows: readonly LegendFoldRow[]
+): { hpLeft: number; taken: number } {
+	const dealt = rows.reduce((sum, row) => sum + Math.max(0, row.delta), 0);
+	const { escort } = legendEscortSplit(dealt, escortHp, share);
+	return { hpLeft: escortHp - escort, taken: escort };
+}
+
+interface EscortNews {
+	bonus: number;
+	boss: { _id: Id; name: string; slot: number };
+	name: string;
+}
+
 export interface LegendFoldResult {
 	beaten: boolean;
 	folded: number;
@@ -113,11 +146,12 @@ export async function foldLegend(
 			.session(session)
 			.lean<LegendFoldRow[]>();
 		if (rows.length === 0) {
-			return { beaten: false, folded: 0, news: null };
+			return { beaten: false, escortNews: null, folded: 0, news: null };
 		}
 		const boss = await LegendBossModel.findById(id, {
 			beatenAt: 1,
 			damage: 1,
+			escortHp: 1,
 			maxHealth: 1,
 			name: 1,
 			phase: 1,
@@ -127,6 +161,7 @@ export async function foldLegend(
 			.lean<
 				LegendFoldStart & {
 					_id: Id;
+					escortHp?: number | null;
 					name: string;
 					phase?: string;
 					slot: number;
@@ -134,6 +169,7 @@ export async function foldLegend(
 			>();
 		let beaten = false;
 		let news: FoldNews | null = null;
+		let escortNews: EscortNews | null = null;
 		if (boss) {
 			const outcome = applyLegendRows(boss, rows);
 			const applied = legendRowsApplied(
@@ -142,11 +178,40 @@ export async function foldLegend(
 				outcome.beaten?.row ?? null
 			);
 			await writeLegendLedger(id, applied, session);
-			const set: Record<string, unknown> = { damage: outcome.damage };
+			let damage = outcome.damage;
+			const set: Record<string, unknown> = {};
+			const { escort } = legendHealConfig(boss.slot);
+			const escortHp = boss.escortHp ?? 0;
+			if (escort && escortHp > 0 && !outcome.beaten && !boss.beatenAt) {
+				const fold = legendEscortFold(escortHp, escort.damageShare, rows);
+				damage = Math.max(0, outcome.damage - fold.taken);
+				set.escortHp = fold.hpLeft;
+				if (fold.hpLeft <= 0) {
+					const bonus = Math.round(boss.maxHealth * escort.killBonus);
+					set.escortDeadAt = new Date();
+					await LegendDeltaModel.create(
+						[
+							{
+								at: new Date(),
+								bossId: id,
+								code: "escort_kill",
+								delta: bonus,
+								kind: "order",
+								steamId: null,
+								units: 1,
+								userId: null,
+							},
+						],
+						{ session }
+					);
+					escortNews = { bonus, boss, name: escort.name };
+				}
+			}
+			set.damage = damage;
 			const was = legendPhaseOf(boss.phase);
 			const phase = deeperLegendPhase(
 				was,
-				legendPhaseAt(boss.maxHealth - outcome.damage, boss.maxHealth)
+				legendPhaseAt(boss.maxHealth - damage, boss.maxHealth)
 			);
 			const lite = { _id: boss._id, name: boss.name, slot: boss.slot };
 			if (phase !== was && !boss.beatenAt) {
@@ -166,7 +231,7 @@ export async function foldLegend(
 			{ _id: { $in: rows.map((r) => r._id) } },
 			{ session }
 		);
-		return { beaten, folded: rows.length, news };
+		return { beaten, escortNews, folded: rows.length, news };
 	});
 	if (out.beaten) {
 		// A failed payout never blocks folding; the job pays what is left.
@@ -178,7 +243,20 @@ export async function foldLegend(
 		// Everyone who helped gets the legend's badge (#870); never blocks.
 		startLegendBadges(id);
 	}
-	const { news } = out;
+	const { escortNews, news } = out;
+	if (escortNews) {
+		try {
+			const title = legendTitle(escortNews.boss);
+			await postLegendNews({
+				key: `${String(id)}:escort:killed`,
+				site: true,
+				text: `${escortNews.name} is down! ${title} takes ${legendHealNumber(escortNews.bonus)} bonus damage and loses its healer escort.`,
+				title: `${escortNews.name} killed`,
+			});
+		} catch (error) {
+			logGameError("[legends] escort news failed", error);
+		}
+	}
 	if (news) {
 		// News never blocks folding either (a line is made once by its key).
 		try {

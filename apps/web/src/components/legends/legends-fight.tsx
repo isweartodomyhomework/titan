@@ -17,6 +17,14 @@ import Link from "next/link";
 import { OpenSection } from "@/components/core/open-section";
 import { PlayerName } from "@/components/flair/player-name";
 
+import {
+	fightEscort,
+	fightHeals,
+	fightSabotage,
+	type HealTick,
+	healTick,
+} from "./legends-fight-heal";
+import { FightEscort, FightSabotage } from "./legends-fight-heal-parts";
 import { FightNews } from "./legends-fight-news";
 import { FightOrders } from "./legends-fight-orders";
 import { FightPhase, PHASE_MARKS } from "./legends-fight-phase";
@@ -73,8 +81,12 @@ function FightArt({ legend }: { legend: Legend }) {
 	);
 }
 
-/** The big shared bar: percent, numbers, and a tick every tenth. */
-function FightBar({ legend }: { legend: Legend }) {
+/**
+ * The big shared bar: percent, numbers, and a tick every tenth. A fresh
+ * heal (#1002) shows as a green run from the health before it to the health
+ * now, with "+2,000 HP, Repair crew" under the numbers.
+ */
+function FightBar({ heal, legend }: { heal: HealTick | null; legend: Legend }) {
 	const health = Math.max(0, legend.health);
 	const percent = fightHealthPercent(health, legend.maxHealth);
 	const numbers = `${fullNumber(health)} of ${fullNumber(legend.maxHealth)}`;
@@ -97,6 +109,17 @@ function FightBar({ legend }: { legend: Legend }) {
 					className="rotl-fight-bar-fill"
 					style={{ width: `${percent}%` }}
 				/>
+				{heal ? (
+					<span
+						aria-hidden="true"
+						className="rotl-fight-bar-heal"
+						key={heal.id}
+						style={{
+							left: `${heal.from}%`,
+							width: `${heal.to - heal.from}%`,
+						}}
+					/>
+				) : null}
 				{PHASE_MARKS.map((mark) => (
 					<span
 						aria-hidden="true"
@@ -109,6 +132,11 @@ function FightBar({ legend }: { legend: Legend }) {
 			<p aria-hidden="true" className="rotl-fight-health-numbers">
 				{numbers}
 			</p>
+			{heal ? (
+				<p className="rotl-fight-heal-tick" key={heal.id}>
+					{heal.text}
+				</p>
+			) : null}
 		</div>
 	);
 }
@@ -216,6 +244,11 @@ export function LegendsFight({
 	const { legend, state } = pick;
 	const awake = state === "target";
 	const titleId = "rotl-fight-name";
+	// Heals may be missing on an older API: none then (legends-fight-heal.ts).
+	const heals = fightHeals(legend.fight);
+	const heal = awake
+		? healTick(heals, legend.health, legend.maxHealth, now.getTime())
+		: null;
 	return (
 		<section
 			aria-labelledby={titleId}
@@ -250,7 +283,12 @@ export function LegendsFight({
 					) : null}
 					{awake ? (
 						<>
-							<FightBar legend={legend} />
+							<FightBar heal={heal} legend={legend} />
+							<FightEscort
+								escort={fightEscort(legend.fight)}
+								legendName={legend.name}
+							/>
+							<FightSabotage sabotage={fightSabotage(legend.fight)} />
 							{legend.fight ? <FightPhase fight={legend.fight} /> : null}
 							<div className="rotl-fight-actions">
 								<OpenSection href="/servers">
@@ -290,7 +328,7 @@ export function LegendsFight({
 						vote={legend.fight.vote}
 					/>
 				) : null}
-				<FightNews />
+				<FightNews heals={heals} />
 			</div>
 		</section>
 	);

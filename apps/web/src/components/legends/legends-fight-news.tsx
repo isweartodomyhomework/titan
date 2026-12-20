@@ -1,5 +1,6 @@
 "use client";
 
+import type { LegendHealEvent } from "@hype/contracts/legends-hunt";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
@@ -8,6 +9,7 @@ import Link from "next/link";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 
+import { fightFeed } from "./legends-fight-heal";
 import {
 	LEGENDS_NEWS_PATH,
 	LEGENDS_NEWS_SLUG,
@@ -21,10 +23,17 @@ const REFRESH_MS = 60_000;
 /**
  * The fight's news: phase changes, filled and missed orders, the vote's
  * result and the final blow, as the site's "Return of the Legends" news bot
- * posted them (GET /api/social/bots/return-of-the-legends), newest first,
- * with a link to the bot's page for the rest.
+ * posted them (GET /api/social/bots/return-of-the-legends), and the
+ * legend's heals from the fight read (#1002) as green lines ("Poot Man
+ * healed 2,000 HP: missed order"), newest first, with a link to the bot's
+ * page for the rest.
  */
-export function FightNews() {
+export function FightNews({
+	heals = [],
+}: {
+	/** The legend's recent heals, newest first; none on an older API. */
+	heals?: readonly LegendHealEvent[];
+}) {
 	const { data, isError, isFetched } = useQuery({
 		queryFn: async () => legendsNewsFrom(await api.get(LEGENDS_NEWS_PATH)),
 		queryKey: ["legends", "news", LEGENDS_NEWS_PATH],
@@ -32,7 +41,7 @@ export function FightNews() {
 		refetchIntervalInBackground: false,
 		retry: 1,
 	});
-	const lines = data ?? [];
+	const lines = fightFeed(data ?? [], heals);
 	const titleId = "rotl-news-title";
 	let body = (
 		<ul aria-busy="true" className="rotl-news-list">
@@ -40,23 +49,27 @@ export function FightNews() {
 			<li className="rotl-news-wait" />
 		</ul>
 	);
-	if (isError) {
+	if (isError && lines.length === 0) {
 		body = <p className="rotl-board-empty">The news did not load.</p>;
 	} else if (isFetched && lines.length === 0) {
 		body = (
 			<p className="rotl-board-empty">
-				No news yet. Phase changes, filled orders and the final blow show up
-				here as they happen.
+				No news yet. Phase changes, filled orders, heals and the final blow show
+				up here as they happen.
 			</p>
 		);
 	} else if (lines.length > 0) {
 		body = (
 			<ul className="rotl-news-list">
 				{lines.map((line) => (
-					<li className="rotl-news-item" key={line.id}>
+					<li
+						className="rotl-news-item"
+						data-heal={line.heal ? "" : undefined}
+						key={line.id}
+					>
 						<LegendsHuntTime value={line.at} />
 						<b className="rotl-news-title">{line.title}</b>
-						<p className="rotl-news-text">{line.text}</p>
+						{line.text ? <p className="rotl-news-text">{line.text}</p> : null}
 					</li>
 				))}
 			</ul>

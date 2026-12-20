@@ -146,8 +146,22 @@ export const LegendTargetGameSchema = LegendTurnGameSchema.extend({
 	),
 });
 
+/** A legend's heal (#1002): servers print each `text` once, by `id`. */
+export const LegendHealGameSchema = z.object({
+	amount: z.number().int(),
+	/** Unix seconds. */
+	at: z.number().int(),
+	id: z.string(),
+	/** The legend's slot (1 to 7). */
+	legend: z.number().int(),
+	/** "Legend I · Jun healed 2,000 HP: missed order". */
+	text: z.string(),
+});
+
 /** `GET /api/game/v1/legends`: the legends awake now (empty while the event is off). */
 export const LegendsGameResponseSchema = z.object({
+	/** Heals of the last 30 minutes, oldest first, at most 20. */
+	heals: z.array(LegendHealGameSchema).optional(),
 	legends: z.array(LegendGameSchema),
 	/** News of the last 30 minutes, oldest first (servers print the new ones). */
 	news: z.array(LegendNewsGameSchema),

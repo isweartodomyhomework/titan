@@ -53,6 +53,12 @@ import { isFlagEnabled } from "../core/flags";
 import { loadProfileCards } from "../core/user-cards";
 import { legendVoteCounts } from "./fight";
 import { pendingLegendDeltas } from "./fold";
+import {
+	gameLegendHeals,
+	legendEscortOf,
+	legendHealsOf,
+	legendSabotageOf,
+} from "./heal";
 import { gameTarget } from "./game-target";
 import { type HuntDoc, latestHunt } from "./roster";
 
@@ -73,6 +79,8 @@ export interface BossDoc {
 	className: string | null;
 	cosmetics: Item[];
 	damage: number;
+	escortHp?: number | null;
+	escortMaxHp?: number | null;
 	finalBlow: { steamId: string; userId: Id | null } | null;
 	maxHealth: number;
 	modifier?: string | null;
@@ -81,6 +89,7 @@ export interface BossDoc {
 	power: string;
 	powerText: string;
 	robotHealth: number;
+	sabotagedAt?: Date | null;
 	slot: number;
 	steamId: string;
 	team: string;
@@ -208,7 +217,9 @@ async function fightsOf(
 	const awake = bosses.filter(
 		(b) => legendStatusAt(b, hunt.endsAt, now) === "awake"
 	);
-	const [orders, votes] = await Promise.all([
+	const day = legendOrderDay(hunt.launchAt, now);
+	const dayEnd = legendOrderDayEnd(hunt.launchAt, day);
+	const [orders, votes, heals] = await Promise.all([
 		// The target of the rotation's turn (#871) gets its orders first.
 		ordersOf(
 			awake,
@@ -217,6 +228,7 @@ async function fightsOf(
 			now
 		),
 		legendVoteCounts(awake.map((b) => b._id)),
+		legendHealsOf(awake.map((b) => b._id)),
 	]);
 	const out = new Map<string, LegendFight>();
 	for (const boss of awake) {
@@ -224,11 +236,15 @@ async function fightsOf(
 		const phase = legendPhaseOf(boss.phase);
 		const counts = votes.get(key) ?? { bounty: 0, rally: 0 };
 		const closesAt = legendVoteClosesAt(boss.wakesAt);
+		const today = orders.get(key) ?? [];
 		out.set(key, {
-			orders: orders.get(key) ?? [],
+			escort: legendEscortOf(boss),
+			heals: heals.get(key) ?? [],
+			orders: today,
 			phase,
 			phaseLabel: LEGEND_PHASE_INFO[phase].label,
 			phaseText: LEGEND_PHASE_INFO[phase].text,
+			sabotage: legendSabotageOf(boss, today, day, dayEnd),
 			vote: {
 				closesAt: closesAt.toISOString(),
 				open: now < closesAt && legendModifierOf(boss.modifier) === null,
@@ -434,7 +450,7 @@ export async function gameLegends(
 	const awake = bosses.filter(
 		(b) => legendStatusAt(b, hunt.endsAt, now) === "awake"
 	);
-	const [pending, news] = await Promise.all([
+	const [pending, news, heals] = await Promise.all([
 		pendingLegendDeltas(awake.map((b) => b._id)),
 		LegendNewsModel.find(
 			{ at: { $gte: new Date(now.getTime() - GAME_NEWS_MS) } },
@@ -443,7 +459,9 @@ export async function gameLegends(
 			.sort({ at: 1 })
 			.limit(GAME_NEWS_MAX)
 			.lean<{ at: Date; key: string; text: string }[]>(),
+		gameLegendHeals(now),
 	]);
+	out.heals = heals;
 	out.news = news.map((n) => ({
 		at: Math.floor(n.at.getTime() / 1000),
 		id: n.key,

@@ -3,7 +3,7 @@
 // - orders: three a day for the legend at the front. Game events insert
 //   `LegendOrderTick` rows; `runLegendFight` (the `legends-fold` job, every
 //   10 min) folds them into `LegendOrder`, takes 2% off the bar for a filled
-//   order and heals 1% for a missed one (as pool deltas, folded like hits);
+//   order and heals a missed one's `healOnMiss` (./heal.ts, #1002);
 // - the vote: 24 h from the wake, then the winner is written on the boss and
 //   counts from then on (services/game/presentation-gamemodes/legends.ts);
 // - contributor tiers: XP once per player when the legend falls or gets away
@@ -17,7 +17,6 @@ import {
 	LEGEND_MODIFIERS,
 	LEGEND_ORDER_FILL_SHARE,
 	LEGEND_ORDER_INFO,
-	LEGEND_ORDER_MISS_SHARE,
 	type LegendModifier,
 	type LegendOrderCode,
 	type LegendVoteInput,
@@ -43,6 +42,14 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { HttpError } from "../../lib/errors";
 import { requestLegendFold } from "./fold";
+import {
+	afterLegendHeals,
+	announceSabotage,
+	type HealRow,
+	missedOrderHeal,
+	sabotageAfterOrder,
+	writeLegendHeal,
+} from "./heal";
 import { legendTitle, postLegendNews } from "./news";
 import { legendsNotFound } from "./roster";
 
@@ -134,6 +141,7 @@ export async function ensureLegendOrders(
 		})),
 		{ ordered: false }
 	);
+	await announceSabotage(front, day, now);
 	return codes.length;
 }
 
@@ -194,7 +202,7 @@ interface OrderRow {
 }
 
 /**
- * Settle one order: `filled` (2% off the bar), `missed` (1% heal) or
+ * Settle one order: `filled` (2% off the bar), `missed` (a heal) or
  * `closed` (nothing). The status change and the delta are one transaction.
  */
 async function settleOrder(
@@ -203,13 +211,10 @@ async function settleOrder(
 	status: "closed" | "filled" | "missed",
 	now: Date
 ): Promise<boolean> {
-	let share = 0;
-	if (status === "filled") {
-		share = LEGEND_ORDER_FILL_SHARE;
-	} else if (status === "missed") {
-		share = -LEGEND_ORDER_MISS_SHARE;
-	}
+	const share = status === "filled" ? LEGEND_ORDER_FILL_SHARE : 0;
+	let heal: HealRow | null = null;
 	const changed = await withTransaction(async (session) => {
+		heal = null;
 		const res = await LegendOrderModel.updateOne(
 			{ _id: order._id, status: "open" },
 			{ $set: { settledAt: now, status } },
@@ -217,6 +222,10 @@ async function settleOrder(
 		);
 		if (res.modifiedCount !== 1) {
 			return false;
+		}
+		if (status === "missed" && !boss.beatenAt) {
+			const input = missedOrderHeal(boss, order);
+			heal = await writeLegendHeal(boss, input, now, session);
 		}
 		if (share !== 0 && !boss.beatenAt) {
 			await LegendDeltaModel.create(
@@ -227,7 +236,7 @@ async function settleOrder(
 						bossId: boss._id,
 						code: order.code,
 						delta: Math.round(boss.maxHealth * share),
-						kind: share > 0 ? "order" : "heal",
+						kind: "order",
 						steamId: null,
 						units: 1,
 						userId: null,
@@ -241,7 +250,9 @@ async function settleOrder(
 	if (!changed || status === "closed") {
 		return changed;
 	}
+	await sabotageAfterOrder(boss, order, status, now);
 	await requestLegendFold(String(boss._id));
+	await afterLegendHeals([heal]);
 	const { label } = LEGEND_ORDER_INFO[order.code];
 	await postLegendNews(
 		status === "filled"
@@ -254,7 +265,7 @@ async function settleOrder(
 			: {
 					key: `${String(order._id)}:missed`,
 					site: true,
-					text: `Order missed: ${label}. ${legendTitle(boss)} heals 1% of its health.`,
+					text: `Order missed: ${label}. ${legendTitle(boss)} heals.`,
 					title: `Order missed against ${legendTitle(boss)}`,
 				},
 		now

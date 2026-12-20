@@ -3,6 +3,7 @@ import { defineJob, type Job } from "../../../jobs/types";
 import { grantAllLegendBadges } from "../../legends/badges";
 import { runLegendFight } from "../../legends/fight";
 import { foldPendingLegends } from "../../legends/fold";
+import { runLegendHeals } from "../../legends/heal-tick";
 import { payPendingDefeatLoot } from "../../legends/loot-grant";
 import { settleLegends } from "../../legends/rewards";
 import { payLegendTiers } from "../../legends/tiers";
@@ -19,11 +20,14 @@ export const legendsFoldJob = defineJob({
 	async run(ctx) {
 		const folded = await foldPendingLegends();
 		// The community fight (#775): orders and the vote, after the backstop.
-		const fight = await runLegendFight(new Date());
-		if (fight.filled + fight.missed + fight.votes > 0) {
-			ctx.log("legends fight", { ...fight });
+		const now = new Date();
+		const fight = await runLegendFight(now);
+		// Heals (#1002): regen, the escort, counterattack and second wind.
+		const heals = await runLegendHeals(now);
+		if (fight.filled + fight.missed + fight.votes + heals.healed > 0) {
+			ctx.log("legends fight", { ...fight, ...heals });
 		}
-		return { ...folded, ...fight };
+		return { ...folded, ...fight, ...heals };
 	},
 	schedule: "*/10 * * * *",
 });

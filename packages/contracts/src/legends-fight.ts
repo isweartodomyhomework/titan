@@ -7,6 +7,11 @@
 import { z } from "zod";
 
 import { legendDamageFor, legendWeakPoint } from "./legends-damage";
+import {
+	legendEscortSchema,
+	legendHealEventSchema,
+	legendSabotageSchema,
+} from "./legends-heal";
 import type { LegendClass } from "./legends-hunt";
 
 const DAY_MS = 86_400_000;
@@ -384,11 +389,17 @@ export type LegendVote = z.infer<typeof legendVoteSchema>;
 
 /** The fight of an awake legend (null while it sleeps). */
 export const legendFightSchema = z.object({
+	/** The healer escort while it lives (#1002, ./legends-heal.ts), else null. */
+	escort: legendEscortSchema.nullable().default(null),
+	/** The legend's recent heals, newest first, at most 20. */
+	heals: z.array(legendHealEventSchema).default([]),
 	/** Today's orders, the robot order first. */
 	orders: z.array(legendOrderSchema),
 	phase: z.enum(LEGEND_PHASES),
 	phaseLabel: z.string(),
 	phaseText: z.string(),
+	/** A sabotage order open, or one nobody stopped (regen sped up), else null. */
+	sabotage: legendSabotageSchema.nullable().default(null),
 	vote: legendVoteSchema,
 });
 export type LegendFight = z.infer<typeof legendFightSchema>;
