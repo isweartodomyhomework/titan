@@ -173,9 +173,17 @@ bool Results_ApplyNow(int client, const ConsumePending pending, const char[] eve
 		Results_Undelivered(client, eventId, pending.func);
 		return false;
 	}
-	int team = StrEqual(pending.func, "Item_Reanimate") ? GetClientTeam(client) : 0;
-	Cons_PrintItemMessage(client, "consumed", pending.quality, pending.name, team);
+	Results_PrintConsumed(client, pending);
 	return true;
+}
+
+/** "<player> has consumed: <item>": a Reanimator's to its team only, a Dud Nuke's as a Nuke (dud.sp). */
+static void Results_PrintConsumed(int client, const ConsumePending pending)
+{
+	char name[96];
+	strcopy(name, sizeof(name), pending.name);
+	Dud_PublicName(pending.func, name, sizeof(name));
+	Cons_PrintItemMessage(client, "consumed", pending.quality, name, StrEqual(pending.func, "Item_Reanimate") ? GetClientTeam(client) : 0);
 }
 
 /**
@@ -295,8 +303,7 @@ void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventS
 		Results_Undelivered(client, eventId, pending.func);
 		return;
 	}
-	int team = StrEqual(pending.func, "Item_Reanimate") ? GetClientTeam(client) : 0;
-	Cons_PrintItemMessage(client, "consumed", pending.quality, pending.name, team);
+	Results_PrintConsumed(client, pending);
 	if (StrEqual(pending.func, "Item_GoldenKey"))
 	{
 		Titan_PrintToChat(client, "Golden Key ready: your next chest rolls twice and you keep the better item.");

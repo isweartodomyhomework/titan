@@ -5,6 +5,8 @@
 // (titan_consumables_nuke_cooldown): a dud blocks a real Nuke and the other way
 // round. Unlike the real Nuke, off in MvM, Attack on Teufort and Dodgeball
 // (Slots_ModeAllows). Uses the Party Popper's stock particle and sound (party.sp).
+// Until it lands everyone is told a Nuke was used, never a Dud Nuke
+// (Dud_PublicName): only the "nuke was a dud" call-out gives the joke away.
 
 #define DUD_CONFETTI_SPREAD 120.0
 
@@ -13,6 +15,18 @@ void Dud_Precache()
 {
 	PrecacheScriptSound(PARTY_HORN);
 	Titan_PrecacheParticle(PARTY_CONFETTI);
+}
+
+/**
+ * The item name of the "<player> has consumed: <item>" line of `fn`, in place:
+ * a Dud Nuke is called a Nuke, so its name does not spoil the joke.
+ */
+void Dud_PublicName(const char[] fn, char[] name, int maxlen)
+{
+	if (StrEqual(fn, "Item_DudNuke"))
+	{
+		strcopy(name, maxlen, "Nuke");
+	}
 }
 
 /** Applied consume: the warning now, the dud lands NUKE_DELAY seconds later. False = refund. */
