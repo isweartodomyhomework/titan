@@ -20,20 +20,17 @@ function matches(server: ServerView, q: string): boolean {
 	if (!q) {
 		return true;
 	}
-	const text = [
+	const fields = [
 		serverName(server),
 		regionName(server.region),
 		modeOf(server).label,
 		server.state?.mapName,
 		server.state?.map,
 		server.address,
-	]
-		.join(" ")
-		.toLowerCase();
-	return q
-		.toLowerCase()
-		.split(/\s+/)
-		.every((word) => text.includes(word));
+	];
+	const text = fields.join(" ").toLowerCase();
+	const words = q.toLowerCase().split(/\s+/);
+	return words.every((word) => text.includes(word));
 }
 
 function ServerRow({

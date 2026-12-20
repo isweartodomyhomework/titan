@@ -7,7 +7,6 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
-import { useQuery } from "@tanstack/react-query";
 import { InfoIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, useState } from "react";
@@ -17,8 +16,8 @@ import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
-import { api } from "@/lib/api-client";
 import { EventBoostsEditor } from "./event-boosts-editor";
+import { EventChallengeField } from "./event-challenge-field";
 import {
 	DateTimeField,
 	FieldBox,
@@ -35,12 +34,7 @@ import {
 import { EventHostField, pickedFromProfile } from "./event-host-field";
 import { EventServerField } from "./event-server-field";
 import { EventTagsInput } from "./event-tags-input";
-import type {
-	ChallengeSetOption,
-	EventForEdit,
-	EventFormValues,
-	RepeatInterval,
-} from "./types";
+import type { EventForEdit, EventFormValues, RepeatInterval } from "./types";
 import { useSaveEvent } from "./use-save-event";
 import { toLocalInput } from "./utils";
 
@@ -81,13 +75,6 @@ export function EventForm({
 		value: EventFormValues[K]
 	) => setValues((v) => ({ ...v, [key]: value }));
 	const allDay = isAllDay(values);
-
-	const challengeSets = useQuery({
-		enabled: staff,
-		queryFn: () =>
-			api.get<{ items: ChallengeSetOption[] }>("/api/events/challenge-sets"),
-		queryKey: ["events", "challenge-sets"],
-	});
 
 	const form = useFormErrors();
 	const save = useSaveEvent(eventId);
@@ -188,18 +175,9 @@ export function EventForm({
 						note="If this event is tied to a challenge set, indicate it here."
 						wide
 					>
-						<OptionSelect
-							id="challenge"
-							onValueChange={(next) => set("challengeSetId", next || null)}
-							options={[
-								{ label: "None", value: "" },
-								...(challengeSets.data?.items ?? []).map((s) => ({
-									label: `${s.category ? `${s.category}: ` : ""}${s.name}`,
-									title: s.description ?? "",
-									value: s.id,
-								})),
-							]}
-							value={values.challengeSetId ?? ""}
+						<EventChallengeField
+							onChange={(id) => set("challengeSetId", id)}
+							value={values.challengeSetId}
 						/>
 					</FieldBox>
 				) : null}
