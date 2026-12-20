@@ -25,6 +25,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { clearCache } from "../stats/cache";
 import { coupleOf, listCouples } from "./couples";
 import { ObjectId } from "./db";
 import {
@@ -49,6 +50,7 @@ import {
 	MASTER_STEAM_ID,
 } from "./format";
 import { createParty, listParties } from "./lfg";
+import { CHANNEL_MEMBERS_CACHE } from "./members";
 import { listMessages, openChannel, postMessage } from "./messages";
 import { registerChatServerDirectory } from "./servers";
 
@@ -351,6 +353,46 @@ describe("chat messages", () => {
 		expect(global.items.length).toBe(1);
 		const server = await openChannel("1.2.3.4:27015", me);
 		expect(server.players.map((p) => p.steamId)).toEqual([me.steamId]);
+	});
+
+	test("Global members: everyone playing plus everyone online on the website", async () => {
+		const [player, web, away, me] = await Promise.all([
+			makeUser(),
+			makeUser(),
+			makeUser(),
+			makeUser(),
+		]);
+		const now = Date.now();
+		await Promise.all([
+			ProfileModel.updateOne(
+				{ steamId: web.steamId },
+				{ lastSeenWebAt: new Date(now - 60_000), status: "Web" }
+			),
+			ProfileModel.updateOne(
+				{ steamId: away.steamId },
+				{ lastSeenWebAt: new Date(now - 3_600_000), status: "Web" }
+			),
+		]);
+		registerChatServerDirectory({
+			listServers: () => Promise.resolve([]),
+			playersIn: (ip) => Promise.resolve(ip === null ? [player.steamId] : []),
+			presenceEvents: () => Promise.resolve([]),
+		});
+		clearCache(CHANNEL_MEMBERS_CACHE);
+		const ids = (list: { steamId: string }[]) =>
+			list.map((p) => p.steamId).sort();
+		const expected = [player.steamId, web.steamId].sort();
+		const opened = await openChannel("global", me);
+		expect(ids(opened.players)).toEqual(expected);
+		// A poll carries the list too; a history page does not.
+		const polled = await listMessages(
+			"global",
+			{ eventsAfter: new Date() },
+			me
+		);
+		expect(ids(polled.players ?? [])).toEqual(expected);
+		const older = await listMessages("global", { limit: 1 }, me);
+		expect(older.players).toBeUndefined();
 	});
 });
 

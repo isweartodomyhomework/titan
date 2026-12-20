@@ -101,17 +101,24 @@ export function typingLabel(list: Typist[]): string | null {
 	return `${names[0]}, ${names[1]} and ${others} ${others === 1 ? "other" : "others"} are typing…`;
 }
 
-/** The player list after a join or leave line. */
+/**
+ * The member list after a join or leave line. In Global (`global`) leaving a
+ * server is not leaving: the player may still be on the website, so only the
+ * next member list from the server takes them out.
+ */
 export function applyPresence(
 	players: ChatAuthor[],
-	ev: Pick<ChatPresence, "author" | "kind">
+	ev: Pick<ChatPresence, "author" | "kind">,
+	global = false
 ): ChatAuthor[] {
 	const { steamId } = ev.author;
 	const present = players.some((p) => p.steamId === steamId);
 	if (ev.kind === "join") {
 		return present ? players : [...players, ev.author];
 	}
-	return present ? players.filter((p) => p.steamId !== steamId) : players;
+	return present && !global
+		? players.filter((p) => p.steamId !== steamId)
+		: players;
 }
 
 /** The later of two message ids (Mongo ObjectIds: same length, hex). */

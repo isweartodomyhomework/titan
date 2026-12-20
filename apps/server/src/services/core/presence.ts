@@ -3,6 +3,18 @@ import { type mongoose, ProfileModel } from "@hype/db";
 /** Legacy: a web user counts as online when lastseen_web is within 30 minutes (load_home.php). */
 export const WEB_ONLINE_WINDOW_MS = 30 * 60 * 1000;
 
+const NUMERIC_STATUS_RE = /^[0-9]+$/;
+
+/**
+ * Profiles "online on the web": status Web (or any non-numeric presence)
+ * seen within 30 minutes. The home page's online list and the chat's Global
+ * members both count this.
+ */
+export const webOnlineFilter = (now: Date) => ({
+	lastSeenWebAt: { $gte: new Date(now.getTime() - WEB_ONLINE_WINDOW_MS) },
+	status: { $nin: ["", null], $not: NUMERIC_STATUS_RE },
+});
+
 /**
  * Heartbeat (legacy active_session.php): mark the user present on the web.
  * If they are not currently on a game server (status empty, "Web" or a

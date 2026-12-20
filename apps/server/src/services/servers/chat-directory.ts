@@ -1,10 +1,12 @@
 // Implements the chat package's server adapter (services/chat/servers.ts)
 // with the live server state, connect/disconnect logs and the registry.
 import {
+	GamePresenceModel,
 	GameServerModel,
 	ServerConnectModel,
 	ServerDisconnectModel,
 } from "@hype/db";
+import { LIMITS } from "@hype/game-contract";
 
 import {
 	type ChatPresenceEvent,
@@ -14,6 +16,17 @@ import {
 import { serverRegion } from "./format";
 import { getLivePings } from "./live";
 import { liveSteamIds } from "./live-state/read";
+
+/**
+ * Open game sessions heard from recently (the presence sweep closes the
+ * silent ones after the same time).
+ */
+const liveSessionFilter = (now: Date) => ({
+	endedAt: null,
+	lastSeenAt: {
+		$gte: new Date(now.getTime() - LIMITS.presenceSweepSeconds * 1000),
+	},
+});
 
 /** The fields of a connect / disconnect row the chat shows. */
 interface PresenceRow {
@@ -82,11 +95,18 @@ export const chatServerDirectoryImpl: ChatServerDirectory = {
 		if (nodes.length === 0) {
 			return [];
 		}
-		const ids = await liveSteamIds(
-			new Date(),
-			nodes.map((n) => n._id)
-		);
-		return [...ids];
+		const serverIds = nodes.map((n) => n._id);
+		const now = new Date();
+		// The plugin's player list, and the players with a live session: a
+		// server whose list is missing or late still shows who plays on it.
+		const [listed, sessions] = await Promise.all([
+			liveSteamIds(now, serverIds),
+			GamePresenceModel.distinct("steamId", {
+				...liveSessionFilter(now),
+				...(ip ? { serverId: { $in: serverIds } } : {}),
+			}),
+		]);
+		return [...new Set([...listed, ...sessions.map(String)])];
 	},
 	async presenceEvents(ip, { after, limit }) {
 		const filter = {

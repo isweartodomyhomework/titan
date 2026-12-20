@@ -46,7 +46,7 @@ import {
 import {
 	acceptPresenceBeat,
 	touchWebPresence,
-	WEB_ONLINE_WINDOW_MS,
+	webOnlineFilter,
 } from "../../services/core/presence";
 import { toUserHits, USER_HIT_FIELDS } from "../../services/core/search";
 import { isPlus } from "../../services/core/settings";
@@ -59,7 +59,6 @@ import {
 import { homeTitles } from "../../services/titles/page";
 
 const DAY = 86_400_000;
-const NUMERIC_STATUS_RE = /^[0-9]+$/;
 /** load_home.php windows: 24 h, 7 d and one month (2,629,746 s). */
 const WINDOWS = { day: DAY, month: 2_629_746_000, week: 7 * DAY } as const;
 
@@ -71,12 +70,6 @@ const windowCounts = (
 		keyof typeof WINDOWS,
 		number
 	>;
-
-/** "Online on the web": status Web (or any non-numeric presence) seen within 30 minutes. */
-const onlineFilter = (now: Date) => ({
-	lastSeenWebAt: { $gte: new Date(now.getTime() - WEB_ONLINE_WINDOW_MS) },
-	status: { $nin: ["", null], $not: NUMERIC_STATUS_RE },
-});
 
 async function withActors(
 	rows: (Parameters<typeof toActivityDto>[0] & {
@@ -125,8 +118,8 @@ async function homeCommunity() {
 	const since = (ms: number) => new Date(now.getTime() - ms);
 	const [onlineCount, online, joined, seen, totalUsers, birthdays] =
 		await Promise.all([
-			ProfileModel.countDocuments(onlineFilter(now)),
-			ProfileModel.find(onlineFilter(now))
+			ProfileModel.countDocuments(webOnlineFilter(now)),
+			ProfileModel.find(webOnlineFilter(now))
 				.select(USER_HIT_FIELDS)
 				.sort({ lastSeenWebAt: -1 })
 				.limit(24)

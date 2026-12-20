@@ -122,7 +122,8 @@ export function ChannelView({
 	});
 
 	const hasMarker = entries.some((e) => e.kind === "marker");
-	const players = open.data?.players ?? [];
+	// The live list (stream and polls keep it current), not the first load's.
+	const { players } = feed;
 	// The list's live numbers, with the name and map from the open call
 	// until the list has this channel (a `?channel=` link).
 	const base = channel ?? channelStub(channelId);

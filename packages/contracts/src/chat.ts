@@ -241,11 +241,15 @@ export const streamQuerySchema = z.object({
  *   stream could not replay from the client's cursor, so the client reloads
  *   the channel (`GET /api/chat/channels/:channel`) and keeps listening.
  * - `reset`: the server lost its place mid-stream; reload the channel.
+ * - `members`: everyone in the channel now (see
+ *   {@link OpenChannelResponse.players}); sent when the stream opens and
+ *   whenever it changes. It replaces the client's list.
  */
 export interface ChatStreamEvents<D = string> {
 	delete: { id: string };
 	/** A map started on the server of a server channel. */
 	map: { item: ChatMapChange<D> };
+	members: { players: ChatAuthor[] };
 	message: { emotes: Record<string, string>; item: ChatMessage<D> };
 	presence: { item: ChatPresence<D> };
 	ready: { live: string; resumed: boolean };
@@ -266,6 +270,11 @@ export interface OpenChannelResponse<D = string> {
 	 * in the global channel.
 	 */
 	maps?: ChatMapChange<D>[];
+	/**
+	 * Everyone in the channel, by name: the players on its server; in the
+	 * global channel every player on a server plus everyone online on the
+	 * website.
+	 */
 	players: ChatAuthor[];
 }
 
@@ -281,6 +290,8 @@ export interface MessagesResponse<D = string> {
 	 * after `eventsAfter` in a poll. Absent in the global channel.
 	 */
 	maps?: ChatMapChange<D>[];
+	/** A poll (`eventsAfter`): everyone in the channel now, as when it was opened. */
+	players?: ChatAuthor[];
 }
 
 /** `POST /api/chat/messages`. */

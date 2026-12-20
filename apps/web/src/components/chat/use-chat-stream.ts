@@ -16,6 +16,8 @@ export interface ChatStreamHandlers {
 	onDelete: (data: ChatStreamEvents["delete"]) => void;
 	/** A map started on the channel's server. */
 	onMap: (data: ChatStreamEvents["map"]) => void;
+	/** Everyone in the channel now: replaces the member list. */
+	onMembers: (data: ChatStreamEvents["members"]) => void;
 	onMessage: (data: ChatStreamEvents["message"]) => void;
 	onPresence: (data: ChatStreamEvents["presence"]) => void;
 	/** The stream could not replay what was missed: catch up another way. */
@@ -106,6 +108,7 @@ export function useChatStream({
 			on(es, "delete", (data) => handlersRef.current.onDelete(data));
 			on(es, "map", (data) => handlersRef.current.onMap(data));
 			on(es, "presence", (data) => handlersRef.current.onPresence(data));
+			on(es, "members", (data) => handlersRef.current.onMembers(data));
 			on(es, "typing", (data) => handlersRef.current.onTyping(data));
 			es.addEventListener("error", () => {
 				failures += 1;

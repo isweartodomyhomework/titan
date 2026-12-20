@@ -31,6 +31,7 @@ import {
 	type MapChangeSpan,
 	mapChangesIn,
 } from "./map-changes";
+import { channelMembers, sharedChannelMembers } from "./members";
 import { lastMessages } from "./previews";
 import {
 	type ChatPresenceEvent,
@@ -269,21 +270,20 @@ export async function openChannel(
 	// Taken before the read: the stream replays whatever commits after it.
 	await ensureChatFeed();
 	const live = chatHub().cursor();
-	const [rows, info, playerIds] = await Promise.all([
+	const [rows, info, players] = await Promise.all([
 		// limit + 1: `hasMore` without an extra empty round trip.
 		ChatMessageModel.find(channelFilter(channel))
 			.sort({ _id: -1 })
 			.limit(CHANNEL_INITIAL_LIMIT + 1)
 			.lean<MessageRow[]>(),
 		channelServerInfo(channel),
-		chatServerDirectory().playersIn(isGlobal(channel) ? null : channel),
+		channelMembers(channel),
 	]);
 	const hasMore = rows.length > CHANNEL_INITIAL_LIMIT;
 	rows.length = Math.min(rows.length, CHANNEL_INITIAL_LIMIT);
 	rows.reverse();
-	const [{ emotes, items }, players, maps] = await Promise.all([
+	const [{ emotes, items }, maps] = await Promise.all([
 		toDtos(rows, channel, viewer),
-		loadAuthors(playerIds),
 		// From the oldest message shown (or the start of history) up to now.
 		serverMaps(channel, { since: hasMore ? rows[0]?.createdAt : undefined }),
 	]);
@@ -303,7 +303,7 @@ export async function openChannel(
 		hasMore,
 		items,
 		...(maps ? { maps } : {}),
-		players: [...players.values()],
+		players,
 	};
 }
 
@@ -380,12 +380,14 @@ export async function listMessages(
 		rows.reverse();
 	}
 	const wantEvents = !query.before && query.eventsAfter !== undefined;
-	const [{ emotes, items }, events, maps] = await Promise.all([
+	const [{ emotes, items }, events, maps, players] = await Promise.all([
 		toDtos(rows, channel, viewer),
 		wantEvents && query.eventsAfter
 			? presenceDtos(channel, query.eventsAfter)
 			: Promise.resolve([]),
 		pageMaps(channel, query, wantEvents, hasMore ? rows[0] : undefined),
+		// A poll also refreshes who is in the channel.
+		wantEvents ? sharedChannelMembers(channel) : undefined,
 	]);
 	return {
 		cursor: {
@@ -400,6 +402,7 @@ export async function listMessages(
 		hasMore,
 		items,
 		...(maps ? { maps } : {}),
+		...(players ? { players } : {}),
 	};
 }
 

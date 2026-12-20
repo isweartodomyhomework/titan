@@ -1,7 +1,8 @@
 // Live chat: the push side of the chat package.
 //
 //   GET  /stream?channel&live    Server-Sent Events: ready, message, delete,
-//                                typing, presence, reset (contracts/chat.ts)
+//                                typing, presence, members, reset
+//                                (contracts/chat.ts)
 //   POST /typing {channel}       "I am typing" signal
 //
 // The stream replaces the 3 s poll of GET /messages: the server writes each
@@ -29,6 +30,7 @@ import {
 	frameOf,
 	sendTyping,
 } from "../../services/chat/live/web";
+import { membersKey, sharedChannelMembers } from "../../services/chat/members";
 import { actorOf, assertNotBanned, ok } from "./context";
 
 const tags = ["chat"];
@@ -49,6 +51,8 @@ export const CHAT_STREAM_HEARTBEAT_MS = 15_000;
  * ended (sign-out, ban of the account) stops receiving within this time.
  */
 export const CHAT_STREAM_MAX_AGE_MS = 30 * 60_000;
+/** How often a stream checks who is in its channel (sent when it changed). */
+export const CHAT_MEMBERS_REFRESH_MS = 10_000;
 /** Frames a slow client may leave unsent before the stream is dropped. */
 export const CHAT_STREAM_MAX_BACKLOG = 500;
 /** Delay the browser waits before it reconnects (SSE `retry:`). */
@@ -99,6 +103,47 @@ interface StreamInput {
 	resumeFrom: string | undefined;
 	slot: OpenStream;
 	viewer: ChatStreamViewer;
+}
+
+/**
+ * Who is in the channel (`members` event): once when the stream opens (it may
+ * have changed since the channel was opened), then every
+ * CHAT_MEMBERS_REFRESH_MS when it changed. Web visitors come and go without
+ * a join/leave line, so this list is what keeps the count true. The event
+ * carries no `id:`: a snapshot is not a place to resume the stream from.
+ */
+function sendMembers(
+	stream: SSEStreamingApi,
+	channel: string,
+	enqueue: (write: () => Promise<unknown>) => void
+): { stop: () => void } {
+	let sent: string | null = null;
+	let stopped = false;
+	const send = () => {
+		sharedChannelMembers(channel)
+			.then((players) => {
+				const key = membersKey(players);
+				if (stopped || key === sent) {
+					return;
+				}
+				sent = key;
+				enqueue(() =>
+					stream.writeSSE({
+						data: JSON.stringify({ players }),
+						event: "members",
+					})
+				);
+			})
+			.catch(() => undefined);
+	};
+	send();
+	const timer = setInterval(send, CHAT_MEMBERS_REFRESH_MS);
+	return {
+		stop: () => {
+			stopped = true;
+			clearInterval(timer);
+		},
+	};
 }
 
 /** Write the viewer's frames until the client leaves or the stream ends. */
@@ -166,10 +211,12 @@ async function runStream(
 		const id = hub.cursor();
 		enqueue(() => stream.write(`id: ${id}\n: hb\n\n`));
 	}, CHAT_STREAM_HEARTBEAT_MS);
+	const members = sendMembers(stream, viewer.channel, enqueue);
 	const maxAge = setTimeout(finish, CHAT_STREAM_MAX_AGE_MS);
 	try {
 		await finished;
 	} finally {
+		members.stop();
 		clearInterval(heartbeat);
 		clearTimeout(maxAge);
 		unsubscribe();

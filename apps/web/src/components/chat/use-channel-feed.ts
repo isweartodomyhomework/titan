@@ -6,6 +6,7 @@ import type {
 	MessagesResponse,
 	OpenChannelResponse,
 } from "@hype/contracts/chat";
+import { GLOBAL_CHANNEL } from "@hype/contracts/chat-limits";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMe } from "@/hooks/use-me";
@@ -175,12 +176,18 @@ export function useChannelFeed(channelId: string) {
 			cursor.current.after = data.cursor.after ?? cursor.current.after;
 			cursor.current.eventsAfter =
 				data.cursor.eventsAfter ?? cursor.current.eventsAfter;
+			const global = channelId === GLOBAL_CHANNEL;
 			for (const ev of data.events) {
-				setPlayers((list) => applyPresence(list, ev));
+				setPlayers((list) => applyPresence(list, ev, global));
+			}
+			// A poll's member list is who is there now: it wins over the lines.
+			const { players: members } = data;
+			if (members) {
+				setPlayers(members);
 			}
 			appendFresh(freshEntries(data, seen.current), data.emotes);
 		},
-		[appendFresh]
+		[appendFresh, channelId]
 	);
 
 	const readNew = useCallback(
@@ -203,6 +210,7 @@ export function useChannelFeed(channelId: string) {
 				appendFresh(unseenMessages([item], seen.current), newEmotes);
 			},
 			onMap: ({ item }) => appendFresh(unseenMaps([item], seen.current), {}),
+			onMembers: ({ players: members }) => setPlayers(members),
 			onPresence: ({ item }) => {
 				cursor.current.eventsAfter = item.at;
 				applyRead(eventsOnly([item]));

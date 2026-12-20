@@ -105,6 +105,15 @@ describe("players and cursors", () => {
 		expect(applyPresence(players, { author: a, kind: "leave" })).toBe(players);
 	});
 
+	test("in Global a join adds, leaving a server keeps the member", () => {
+		const a = author("1");
+		const players = applyPresence([], { author: a, kind: "join" }, true);
+		expect(players).toEqual([a]);
+		expect(applyPresence(players, { author: a, kind: "leave" }, true)).toBe(
+			players
+		);
+	});
+
 	test("cursor only moves forward", () => {
 		const older = "65a000000000000000000001";
 		const newer = "65a000000000000000000002";
