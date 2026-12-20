@@ -10,7 +10,10 @@ import { join } from "node:path";
 
 const GAME = join(import.meta.dir, "..", "..", "game");
 const MVM = join(GAME, "custom", "mvm");
-const VOTE_SP = join(GAME, "tf/addons/sourcemod/scripting/titan-mvm/vote.sp");
+const VOTE_SP = join(
+	GAME,
+	"tf/addons/sourcemod/scripting/titan-mvm/vote.sp",
+);
 const FOLDERS = ["population", "population-community"];
 const WHERE =
 	/^[ \t]*"?(?:Where|ClosestPoint)"?[ \t]+"?(?<name>[A-Za-z0-9_-]+)"?[ \t]*$/gimu;
@@ -23,7 +26,7 @@ const RELATIVE = new Set(["ahead", "behind", "anywhere"]);
 const NO_SPAWN = new Set(["none", "nowhere"]);
 
 const spawns: Record<string, string[]> = JSON.parse(
-	readFileSync(join(MVM, "map-spawns.json"), "utf8")
+	readFileSync(join(MVM, "map-spawns.json"), "utf8"),
 );
 const maps = Object.keys(spawns).sort((a, b) => b.length - a.length);
 
@@ -35,10 +38,13 @@ function mapOf(popfile: string): string | undefined {
 
 /** Whether a popfile uses a name outside Where too, so it makes the spawn. */
 function madeHere(text: string, name: string): boolean {
-	const word = new RegExp(`(?<![A-Za-z0-9_])${name}(?![A-Za-z0-9_])`, "giu");
+	const word = new RegExp(
+		`(?<![A-Za-z0-9_])${name}(?![A-Za-z0-9_])`,
+		"giu",
+	);
 	const uses = text.match(word)?.length ?? 0;
 	const wheres = [...text.matchAll(WHERE)].filter(
-		(m) => m.groups?.name?.toLowerCase() === name.toLowerCase()
+		(m) => m.groups?.name?.toLowerCase() === name.toLowerCase(),
 	).length;
 	return uses > wheres;
 }
@@ -73,7 +79,7 @@ function badPopfiles(): { checked: number; bad: string[] } {
 			if (map === undefined) {
 				continue;
 			}
-			checked += 1;
+			checked++;
 			const names = missing(folder, popfile, map).join(", ");
 			if (names !== "") {
 				bad.push(`${folder}/${popfile}: ${names} (${map})`);
@@ -101,9 +107,11 @@ describe("MvM popfile spawn names (#959)", () => {
 
 	test("a Change Mission vote cannot load another map's popfile", () => {
 		const vote = readFileSync(VOTE_SP, "utf8");
-		expect(vote).toContain('AddCommandListener(Vote_OnCallVote, "callvote");');
 		expect(vote).toContain(
-			'Format(full, sizeof(full), "%s_%s", map, details);'
+			'AddCommandListener(Vote_OnCallVote, "callvote");',
+		);
+		expect(vote).toContain(
+			'Format(full, sizeof(full), "%s_%s", map, details);',
 		);
 		expect(vote).toContain("Vote_Start(client, entry);");
 	});

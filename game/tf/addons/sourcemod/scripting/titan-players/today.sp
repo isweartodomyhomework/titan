@@ -403,15 +403,10 @@ static void Today_Render(int client, JSONObject feed)
 	}
 }
 
-/** First unclaimed weekly tier of the feed (`weeklyTiers`): its reward label in `out`, its hours, or 0. */
+/** First unclaimed weekly tier of the feed (`weeklyTiers`, absent on older APIs): its reward label in `out`, its hours, or 0. */
 static int Today_NextWeekly(JSONObject feed, char[] out, int maxlen)
 {
-	// An API without the tier list (older build) must not break the Today menu: Get throws on a missing key.
-	if (!feed.HasKey("weeklyTiers"))
-	{
-		return 0;
-	}
-	JSONArray tiers = view_as<JSONArray>(feed.Get("weeklyTiers"));
+	JSONArray tiers = feed.HasKey("weeklyTiers") ? view_as<JSONArray>(feed.Get("weeklyTiers")) : null;
 	if (tiers == null)
 	{
 		return 0;
