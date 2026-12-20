@@ -169,6 +169,7 @@ describe("GET /servers/hop", () => {
 			modes: ["Payload"],
 			name: "Busy Payload",
 			online: true,
+			place: "SEA",
 			players: 12,
 			region: "SEA",
 			regionName: "Southeast Asia (Singapore)",
@@ -185,6 +186,7 @@ describe("GET /servers/hop", () => {
 			country: "DE",
 			map: "Mannworks",
 			modes: ["Mann vs. Machine"],
+			place: "DE",
 			region: "EU",
 		});
 		// Joinable same-region first, then other regions, the caller, full or

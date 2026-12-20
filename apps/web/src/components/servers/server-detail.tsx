@@ -1,5 +1,6 @@
 "use client";
 
+import { serverPlaceCode } from "@hype/game-contract/server-places";
 import { Badge } from "@hype/ui/components/badge";
 import {
 	Card,
@@ -30,12 +31,13 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { api } from "@/lib/api-client";
 import { serverDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
+import { locationOf } from "./locations";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { NowAndNext } from "./server-now-next";
 import { LineChart } from "./sparkline-chart";
 import { chartTimeLabel } from "./sparkline-geometry";
 import type { ServerSponsor, ServerView, StatsResponse } from "./types";
-import { regionName, titleCase } from "./utils";
+import { titleCase } from "./utils";
 
 /** "★ Sponsored by <player>": who pays for this server (#956). */
 function SponsorLine({ sponsor }: { sponsor: ServerSponsor }) {
@@ -65,6 +67,16 @@ function Fact({ label, value }: { label: string; value: React.ReactNode }) {
 			<dd className="font-mono text-sm tabular-nums">{value}</dd>
 		</div>
 	);
+}
+
+/** "Virginia (VA)": where the machine runs; just the code when it has no name. */
+function placeText(server: ServerView): string {
+	const place = serverPlaceCode(server);
+	if (!place) {
+		return "-";
+	}
+	const label = locationOf(place)?.label;
+	return label && label !== place ? `${label} (${place})` : place;
 }
 
 function ServerFacts({ server }: { server: ServerView }) {
@@ -107,7 +119,7 @@ function ServerFacts({ server }: { server: ServerView }) {
 					/>
 					<Fact label="Mission" value={s?.mission ? s.missionName : "-"} />
 					<Fact label="Status" value={s?.status || "-"} />
-					<Fact label="Region" value={regionName(server.region)} />
+					<Fact label="Location" value={placeText(server)} />
 					<Fact label="Host" value={server.host || "-"} />
 					<Fact label="Plugin" value={s?.pluginVersion || "-"} />
 					<Fact label="SourceMod" value={s?.smVersion || "-"} />

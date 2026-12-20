@@ -45,6 +45,12 @@ export const HopServer = z
 		name: z.string().max(HOP_NAME_MAX),
 		/** Heartbeat within the last 180 s. */
 		online: z.boolean(),
+		/**
+		 * Where the machine runs, shown to players (`VA`, `DE`, `HK`;
+		 * `serverPlaceCode`): `country`, else `region` when no country is set.
+		 * Optional so a list from an older website still parses.
+		 */
+		place: z.string().optional(),
 		/** Human players (connecting players not included). */
 		players: z.number().int().min(0),
 		/** Region id (`SEA`, `EU`, `US`, `BR`, `UK`, `AU`, `RU`). */

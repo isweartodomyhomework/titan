@@ -9,6 +9,7 @@ bool g_bApi;
 ConVar g_cvServerType;      // sm_servertype (legacy core.sp)
 ConVar g_cvDefaultMap;      // titan_defaultmap
 ConVar g_cvRegion;          // titan_region
+ConVar g_cvPlace;           // titan_place
 ConVar g_cvMultiMod;        // titan_multimod
 ConVar g_cvFastDl;          // titan_custom_fastdl_url
 ConVar g_cvWebUrl;          // titan_server_web_url
@@ -22,6 +23,7 @@ void Globals_Init()
 	g_cvServerType = CreateConVar("sm_servertype", "Unknown", "Gamemode name of this server (welcome text, game description).");
 	g_cvDefaultMap = CreateConVar("titan_defaultmap", "", "Map loaded by the daily restart (\"\" = reload the current map).");
 	g_cvRegion = CreateConVar("titan_region", "", "Region shown in the server name, e.g. HK or US (\"\" = the region of the hostname in server.cfg).");
+	g_cvPlace = CreateConVar("titan_place", "", "Where the machine runs, shown in the server name before titan_region, e.g. VA, DE or HK (\"\" = the titan_place line setup.sh writes in server.cfg).");
 	g_cvMultiMod = CreateConVar("titan_multimod", "0", "1 = multi-mod server (keeps mp_match_end_at_timelimit / stalemate timelimit).", _, true, 0.0, true, 1.0);
 	g_cvFastDl = CreateConVar("titan_custom_fastdl_url", "", "sv_downloadurl override (\"\" = titan_fastdl_url).");
 	g_cvWebUrl = CreateConVar("titan_server_web_url", SERVER_WEB_DEFAULT, "Website origin for MOTD links (no trailing slash).");

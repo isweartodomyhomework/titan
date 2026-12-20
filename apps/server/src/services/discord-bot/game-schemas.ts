@@ -71,6 +71,11 @@ export const serversViewSchema = z.object({
 			/** The map, or the mission in Mann vs. Machine. */
 			map: z.string(),
 			name: z.string(),
+			/**
+			 * Where the machine runs ("VA", "DE", "HK"; serverPlaceCode). Optional
+			 * so a bot from before it keeps reading the list.
+			 */
+			place: z.string().optional(),
 			/** People on the server; its bots are counted in `bots` only. */
 			players: z.number().int(),
 			slots: z.number().int(),

@@ -156,23 +156,27 @@ static void Cvars_StripDecorations(char[] hostname, int maxlen)
 }
 
 /**
- * Region of the name server.cfg gives ("US" of "titan.tf US | x1000"):
- * setup.sh writes TITAN_HOSTNAME there, before any map config renames the server.
+ * The quoted value of the first `<key> "<value>"` line of cfg/server.cfg, ""
+ * when there is none. setup.sh writes the server's own name (TITAN_HOSTNAME)
+ * and titan_place (TITAN_PLACE) there, before any map config renames the server.
  */
-static void Cvars_ServerCfgRegion(char[] region, int maxlen)
+static void Cvars_ServerCfgValue(const char[] key, char[] value, int maxlen)
 {
-	region[0] = '\0';
+	value[0] = '\0';
 	File file = OpenFile("cfg/server.cfg", "r");
 	if (file == null)
 	{
 		return;
 	}
-	char line[256], mode[192];
+	char line[256];
+	int keyLen = strlen(key);
 	while (file.ReadLine(line, sizeof(line)))
 	{
 		TrimString(line);
 		int quote = FindCharInString(line, '"');
-		if (strncmp(line, "hostname", 8) != 0 || quote == -1)
+		// The whole key: "titan_place" must not match a "titan_placeholder" line.
+		if (strncmp(line, key, keyLen) != 0 || quote == -1
+			|| (line[keyLen] != ' ' && line[keyLen] != '\t' && line[keyLen] != '"'))
 		{
 			continue;
 		}
@@ -181,16 +185,45 @@ static void Cvars_ServerCfgRegion(char[] region, int maxlen)
 		{
 			line[quote + 1 + endQuote] = '\0';
 		}
-		Names_Split(line[quote + 1], region, maxlen, mode, sizeof(mode));
+		strcopy(value, maxlen, line[quote + 1]);
+		TrimString(value);
 		break;
 	}
 	delete file;
 }
 
 /**
+ * The region part of the server name: where the machine runs ("VA", #1138),
+ * else the older region code ("US"). titan_place, else server.cfg's titan_place
+ * line: titan-server.cfg runs after server.cfg and holds titan_place "" when
+ * it was written on a fresh install. Then titan_region, else the region of
+ * server.cfg's name ("US" of "titan.tf US | x1000").
+ */
+static void Cvars_NameRegion(char[] region, int maxlen)
+{
+	g_cvPlace.GetString(region, maxlen);
+	TrimString(region);
+	if (region[0] == '\0')
+	{
+		Cvars_ServerCfgValue("titan_place", region, maxlen);
+	}
+	if (region[0] == '\0')
+	{
+		g_cvRegion.GetString(region, maxlen);
+		TrimString(region);
+	}
+	if (region[0] == '\0')
+	{
+		char name[256], mode[192];
+		Cvars_ServerCfgValue("hostname", name, sizeof(name));
+		Names_Split(name, region, maxlen, mode, sizeof(mode));
+	}
+}
+
+/**
  * One name format, "titan.tf <region> | <mode>" (#982), with the region of this
- * server (titan_region, else server.cfg's name) whatever region a map config
- * wrote; "Experiment" gets its number.
+ * server (Cvars_NameRegion) whatever region a map config wrote; "Experiment"
+ * gets its number.
  */
 static void Cvars_FormatHostname()
 {
@@ -201,12 +234,7 @@ static void Cvars_FormatHostname()
 	}
 	char hostname[256], region[16], experiment[32], formatted[256], mode[192];
 	hostnameCv.GetString(hostname, sizeof(hostname));
-	g_cvRegion.GetString(region, sizeof(region));
-	TrimString(region);
-	if (region[0] == '\0')
-	{
-		Cvars_ServerCfgRegion(region, sizeof(region));
-	}
+	Cvars_NameRegion(region, sizeof(region));
 	FormatEx(experiment, sizeof(experiment), "Experiment %03d", GetRandomInt(0, 999));
 	ReplaceString(hostname, sizeof(hostname), "Experiment", experiment);
 	Names_Format(hostname, region, formatted, sizeof(formatted));

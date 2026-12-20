@@ -18,6 +18,7 @@ import {
 	type HopServer,
 	type ServerHopResponse,
 } from "@hype/game-contract";
+import { serverPlaceCode } from "@hype/game-contract/server-places";
 
 import {
 	CONNECT_TARGET_RE,
@@ -55,6 +56,8 @@ export function toHopServer(view: ServerView, callerId: string): HopServer {
 		modes: serverModes(view.tags, state?.map ?? ""),
 		name: nameOf(view),
 		online: Boolean(state),
+		// Shown before the name in the menu; `region` still groups and orders.
+		place: serverPlaceCode(view),
 		players,
 		region: view.region,
 		regionName: REGION_TITLES[view.region] ?? view.region,

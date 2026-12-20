@@ -20,6 +20,8 @@ enum struct HopServer
 	char map[64];
 	char region[16];
 	char regionName[64];
+	/** Where it runs ("VA", "DE", "HK"; #1138), "" from an older API. */
+	char place[8];
 	/** Mode titles joined as ";a;b;" (titles never contain ';', see Cache_Clean). */
 	char modes[256];
 	int players;
@@ -83,9 +85,9 @@ bool Hop_IsJoinable(const HopServer server)
 
 /**
  * "[HK] MvM x1000 · Teien · 3/10", plus "(you're here)", "(full)" or
- * "(password)", for a menu row (titantf/titan#957). The region tag is the
- * website's code; the map loses its version tail (Hop_ShortMap), the confirm
- * panel keeps the full name.
+ * "(password)", for a menu row (titantf/titan#957). The tag is the website's
+ * place or region code (Hop_RegionTag); the map loses its version tail
+ * (Hop_ShortMap), the confirm panel keeps the full name.
  */
 void Hop_RowText(const HopServer server, char[] out, int maxlen)
 {
@@ -114,15 +116,25 @@ void Hop_RowText(const HopServer server, char[] out, int maxlen)
 	}
 }
 
-/** "[HK] " from the server's region code, "" when it has none. */
+/**
+ * "[VA] " from the server's place code (where it runs), else "[US] " from its
+ * region code (older API), "" when it has neither. Only the text: the region
+ * code still drives the grouping and the nearest order.
+ */
 void Hop_RegionTag(const HopServer server, char[] out, int maxlen)
 {
-	if (server.region[0] == '\0')
+	if (server.place[0] != '\0')
+	{
+		Format(out, maxlen, "[%s] ", server.place);
+	}
+	else if (server.region[0] != '\0')
+	{
+		Format(out, maxlen, "[%s] ", server.region);
+	}
+	else
 	{
 		out[0] = '\0';
-		return;
 	}
-	Format(out, maxlen, "[%s] ", server.region);
 }
 
 /**

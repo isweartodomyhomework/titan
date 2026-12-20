@@ -5,6 +5,7 @@
  * shelves-model.test.ts).
  */
 import { seedingTarget } from "@hype/contracts/servers-limits";
+import { serverPlaceCode } from "@hype/game-contract/server-places";
 
 import type { Row } from "./browser-model";
 
@@ -66,12 +67,11 @@ export function needsPlayers(row: Row): boolean {
  */
 export function cardFacts(row: Row): string[] {
 	const s = row.server.state;
-	const { countryId, region } = row.server;
-	const place = row.location?.label ?? countryId;
-	// "Singapore, SEA"; a region named like its place ("Hong Kong", HK) once.
-	const facts = [
-		region && region !== countryId ? `${place}, ${region}` : place,
-	];
+	// Where the machine runs, "Virginia, VA"; just the code when the map has no
+	// name for it, so no word shows twice.
+	const place = serverPlaceCode(row.server);
+	const label = row.location?.label;
+	const facts = [label && label !== place ? `${label}, ${place}` : place];
 	if (s && s.totalWaves > 0) {
 		facts.push(`Wave ${s.currentWave} of ${s.totalWaves}`);
 	} else if (s?.seeding) {

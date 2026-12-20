@@ -2,9 +2,10 @@
 // and Timer_ConnectMessage, scheduled 5 s after the account loaded by
 // titan/item/loadout/function.sp:55-56).
 // - "<name> is joining." to everyone when a player starts connecting;
-// - 5 s after their account loaded: "[★ ]<name> (Level X Pos Y) joined from
-//   <country>" to every player with the `connectNotifications` setting
-//   ("Connects", default on); ★ when they joined from their server favourites.
+// - 5 s after their account loaded: "<name> (Level X Pos Y) joined from
+//   <country>[ (from their favourites ♥)]" to every player with the
+//   `connectNotifications` setting ("Connects", default on); the pink suffix
+//   when they joined from their server favourites.
 //   The joining player then gets the Titan+ line (plus.sp).
 // Map changes are not announced: the players carried over by a map change
 // (TitanAPI_OnPlayerUnloading with mapChange) are remembered by IP for a few
@@ -110,11 +111,12 @@ public Action Timer_ConnectMessage(Handle timer, int userid)
 	{
 		return Plugin_Stop;
 	}
-	char country[64], method[64], star[16];
+	char country[64], method[64], favourite[64];
 	Connect_Country(client, country, sizeof(country));
+	// Said in words: a lone gold star meant nothing to players (#1135).
 	if (GetClientInfo(client, "cl_connectmethod", method, sizeof(method)) && StrEqual(method, "serverbrowser_favorites"))
 	{
-		strcopy(star, sizeof(star), "\x07FFD700★ ");
+		strcopy(favourite, sizeof(favourite), " \x07FF69B4(from their favourites ♥)");
 	}
 	// "R3 · 12 · Season Lvl 7": the R mark after a rebirth, the season level
 	// in its metal once they have season XP; the bare level without either.
@@ -126,8 +128,8 @@ public Action Timer_ConnectMessage(Handle timer, int userid)
 	{
 		if (Players_IsHuman(i) && Setting_Get(i, "connectNotifications", 1) != 0)
 		{
-			Titan_PrintNamed(i, "%s%s (Level %s Pos %d) joined from %s", star, name,
-				level, g_Player[client].rankGlobal, country);
+			Titan_PrintNamed(i, "%s (Level %s Pos %d) joined from %s%s", name,
+				level, g_Player[client].rankGlobal, country, favourite);
 		}
 	}
 	Plus_PrintLine(client);

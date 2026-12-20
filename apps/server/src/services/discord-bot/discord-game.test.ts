@@ -183,6 +183,7 @@ describe("GET /servers and the join link", () => {
 				id: String(up._id),
 				map: expect.any(String),
 				name: "Fixture Server",
+				place: "SG",
 				players: 10,
 				slots: 24,
 			},

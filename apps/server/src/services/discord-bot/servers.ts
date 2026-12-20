@@ -1,4 +1,6 @@
 // What /servers shows: the listed game servers that are up, fullest first.
+import { serverPlaceCode } from "@hype/game-contract/server-places";
+
 import { getServerViews } from "../servers/live";
 import { cached } from "../stats/cache";
 import type { ServersView } from "./game-schemas";
@@ -17,12 +19,13 @@ export const serversView = (): Promise<ServersView> =>
 			online: up.reduce((sum, { state }) => sum + state.players, 0),
 			servers: up
 				.slice(0, SHOWN)
-				.map(({ countryId, flagId, serverId, state }) => ({
+				.map(({ countryId, flagId, region, serverId, state }) => ({
 					bots: state.bots,
 					countryCode: flagId || countryId || null,
 					id: serverId,
 					map: state.missionName || state.mapName,
 					name: state.hostname,
+					place: serverPlaceCode({ countryId, region }),
 					players: state.players,
 					slots: state.slots,
 				})),

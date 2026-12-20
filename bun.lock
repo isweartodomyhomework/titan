@@ -231,6 +231,7 @@
       "dependencies": {
         "@hype/auth": "workspace:*",
         "@hype/contracts": "workspace:*",
+        "@hype/game-contract": "workspace:*",
         "@hype/site": "workspace:*",
         "@hype/tf-hud": "workspace:*",
         "@hype/tf-stage": "workspace:*",

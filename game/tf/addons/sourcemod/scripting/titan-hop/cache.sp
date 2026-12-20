@@ -135,6 +135,7 @@ static void Cache_ReadServer(JSONObject row, HopServer server)
 	Cache_ReadString(row, "map", server.map, sizeof(server.map));
 	Cache_ReadString(row, "region", server.region, sizeof(server.region));
 	Cache_ReadString(row, "regionName", server.regionName, sizeof(server.regionName));
+	Cache_ReadString(row, "place", server.place, sizeof(server.place));
 	server.players = Cache_ReadInt(row, "players");
 	server.bots = Cache_ReadInt(row, "bots");
 	server.slots = Cache_ReadInt(row, "slots");

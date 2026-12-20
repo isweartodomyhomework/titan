@@ -1,5 +1,6 @@
 "use client";
 
+import { serverPlaceCode } from "@hype/game-contract/server-places";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { ServerIcon } from "lucide-react";
@@ -11,7 +12,6 @@ import { OpenSection } from "@/components/core/open-section";
 import { announceJoin } from "@/components/servers/announce-join";
 import { coverOf } from "@/components/servers/modes";
 import type { BrowserResponse, ServerView } from "@/components/servers/types";
-import { regionName } from "@/components/servers/utils";
 import {
 	LiveDot,
 	liveServers,
@@ -67,7 +67,7 @@ function ServerLine({ server }: { server: ServerView }) {
 				<span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
 					<Flag className="shrink-0" code={server.flagId || server.countryId} />
 					<span className="truncate">
-						{regionName(server.region)} ·{" "}
+						{serverPlaceCode(server) || "-"} ·{" "}
 						<b
 							className={cn(
 								"font-mono font-semibold",

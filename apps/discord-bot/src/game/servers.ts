@@ -16,6 +16,9 @@ type Server = ServersView["servers"][number];
 
 const players = (s: Server) => `${num(s.players)} / ${num(s.slots)}`;
 
+/** "VA · x1000": where the machine runs, next to its flag. */
+const nameOf = (s: Server) => (s.place ? `${s.place} · ${s.name}` : s.name);
+
 const joinLabel = (name: string) => {
 	const label = `Join ${name}`;
 	return label.length > LABEL_MAX
@@ -42,7 +45,7 @@ export const serversCommand =
 					rows: shown.map((s) => ({
 						flag: s.countryCode,
 						note: s.map,
-						text: s.name,
+						text: nameOf(s),
 						values: [players(s)],
 					})),
 					type: "rows",

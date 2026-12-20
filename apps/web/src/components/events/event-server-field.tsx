@@ -1,5 +1,6 @@
 "use client";
 
+import { serverPlaceCode } from "@hype/game-contract/server-places";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { useQuery } from "@tanstack/react-query";
@@ -8,6 +9,7 @@ import { type ReactNode, useState } from "react";
 
 import { PickerShell } from "@/components/admin/pickers/picker-shell";
 import { Flag } from "@/components/core/flag";
+import { locationOf } from "@/components/servers/locations";
 import { modeOf } from "@/components/servers/modes";
 import type { BrowserResponse, ServerView } from "@/components/servers/types";
 import { regionName, serverName } from "@/components/servers/utils";
@@ -17,13 +19,15 @@ import { serverBrowserKey } from "@/lib/live/query-keys";
 
 const WHITESPACE_RE = /\s+/;
 
-/** What a search matches: the name, region, mode, map and address. */
+/** What a search matches: the name, place, region, mode, map and address. */
 function matches(server: ServerView, q: string): boolean {
 	if (!q) {
 		return true;
 	}
 	const fields = [
 		serverName(server),
+		serverPlaceCode(server),
+		locationOf(serverPlaceCode(server))?.label,
 		regionName(server.region),
 		modeOf(server).label,
 		server.state?.mapName,
@@ -64,7 +68,7 @@ function ServerRow({
 							code={server.flagId || server.countryId}
 						/>
 						<span className="truncate">
-							{regionName(server.region)} · {modeOf(server).label} ·{" "}
+							{serverPlaceCode(server) || "-"} · {modeOf(server).label} ·{" "}
 							{server.state?.mapName || server.state?.map || "Loading map"}
 						</span>
 					</span>

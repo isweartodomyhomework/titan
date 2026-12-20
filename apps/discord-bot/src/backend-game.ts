@@ -83,6 +83,8 @@ const serversSchema = z.object({
 				/** "Payload Badwater", or the mission in Mann vs. Machine. */
 				map: z.string(),
 				name: z.string(),
+				/** Where the machine runs ("VA"); absent from an older API. */
+				place: z.string().optional(),
 				players: z.number(),
 				slots: z.number(),
 			})

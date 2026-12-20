@@ -88,6 +88,8 @@ void Test_NamesFormat()
 	char name[256];
 	Names_Format("titan.tf HK - Turbine x1000", "US", name, sizeof(name));
 	AssertStrEq("map config region swapped for the server's", name, "titan.tf US | Turbine x1000");
+	Names_Format("titan.tf US | x1000", "VA", name, sizeof(name));
+	AssertStrEq("place code (titan_place, #1138) over the region", name, "titan.tf VA | x1000");
 	Names_Format("titan.tf HK | Paint Can x1000", "", name, sizeof(name));
 	AssertStrEq("no region known: the name's own", name, "titan.tf HK | Paint Can x1000");
 	Names_Format("titan.tf EU | x1000", "EU", name, sizeof(name));

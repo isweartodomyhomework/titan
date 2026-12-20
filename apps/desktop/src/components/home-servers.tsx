@@ -19,12 +19,17 @@ import { HomeCard, OpenPage } from "./home-card";
 import { Picture } from "./picture";
 import { PingSignal } from "./ping-signal";
 
-const PLACE_IN_BRACKETS = /\(([^)]+)\)\s*$/u;
+const PLACE_CODE = /^[A-Z]{2,3}$/u;
 
-/** "Southeast Asia (Singapore)" is "Singapore"; else the region as given. */
-const placeOf = (server: Server) =>
-	PLACE_IN_BRACKETS.exec(server.regionName)?.[1] ??
-	(server.regionName || server.region);
+/**
+ * Where the server's machine runs ("VA", "DE", "HK"): its registry country
+ * code, else its region. The rule of `serverPlaceCode`
+ * (@hype/game-contract/server-places), which the launcher does not depend on.
+ */
+const placeOf = (server: Server) => {
+	const country = server.countryId.trim().toUpperCase();
+	return PLACE_CODE.test(country) ? country : server.region;
+};
 
 /**
  * One server: star, map picture, name, then its ping from this PC, map and

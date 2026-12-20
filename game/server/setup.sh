@@ -150,6 +150,8 @@ TITAN_HUB_PLUGINS=
 TITAN_MVM_DEFENDERS=6
 # Steam server browser region (sv_region): 0 US East, 1 US West, 3 Europe, 4 Asia, 255 world.
 TITAN_SV_REGION=4
+# Where the machine runs, in the server name and the hop list (VA, DE, HK: game/server/places.tsv). Empty = from Azure's location.
+TITAN_PLACE=
 EOF
 }
 if [[ ! -f $ENV ]]; then
@@ -160,8 +162,7 @@ else
 		grep -q "^${BASH_REMATCH[1]}=" "$ENV" || { echo "$line" >> "$ENV"; say "added ${BASH_REMATCH[1]} to $ENV"; }
 	done < <(defaults)
 fi
-chmod 644 "$ENV"
-set -a; . "$ENV"; set +a
+chmod 644 "$ENV"; set -a; . "$ENV"; set +a
 [[ $TITAN_PORT =~ ^[0-9]+$ && $TITAN_MAXPLAYERS =~ ^[0-9]+$ && $TITAN_MAP =~ ^[A-Za-z0-9_.-]+$ ]] || { say "bad TITAN_PORT/MAXPLAYERS/MAP in $ENV"; exit 2; }
 TITAN_MODE=${TITAN_MODE:-}
 [[ -z $TITAN_MODE || $TITAN_MODE == x1000 ]] || { say "bad TITAN_MODE in $ENV (empty or x1000)"; exit 2; }
@@ -172,6 +173,9 @@ TITAN_HUB_PLUGINS=${TITAN_HUB_PLUGINS:-}
 TITAN_MVM_DEFENDERS=${TITAN_MVM_DEFENDERS:-6}
 [[ $TITAN_MVM_DEFENDERS =~ ^([6-9]|10)$ ]] || { say "bad TITAN_MVM_DEFENDERS in $ENV (6 to 10)"; exit 2; }
 [[ ${TITAN_SV_REGION:=4} =~ ^([0-7]|255)$ ]] || { say "bad TITAN_SV_REGION in $ENV (0 to 7 or 255)"; exit 2; }
+# Empty TITAN_PLACE (#1138): Azure's instance metadata names the datacenter, places.tsv its code. Off Azure it stays empty, never an error.
+[[ -n ${TITAN_PLACE:=} ]] || TITAN_PLACE=$(l=$(curl -sf --noproxy '*' -H Metadata:true --max-time 3 "http://169.254.169.254/metadata/instance/compute/location?api-version=2021-02-01&format=text" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]') && awk -F'\t' -v l="$l" 'l != "" && $1 == l { sub(/\r$/, "", $2); print $2; exit }' "$G/server/places.tsv" 2>/dev/null || true)
+[[ $TITAN_PLACE =~ ^[A-Z]{2,3}$ ]] || { [[ -z $TITAN_PLACE ]] || say "bad TITAN_PLACE in $ENV (2 or 3 capital letters): left out"; TITAN_PLACE=; }
 
 # ------------------------------------------------------------------ 1. packages, user, TF2
 export DEBIAN_FRONTEND=noninteractive
@@ -185,8 +189,7 @@ fi
 id tf2 >/dev/null 2>&1 || useradd -m -d $T -s /bin/bash tf2
 chown -h tf2:tf2 $T
 chmod 755 "$R"   # tf2 reads the checkout, the build and the vendor cache from here
-no_links
-tf2_own
+no_links; tf2_own
 as_tf2 mkdir -p $T/steamcmd
 if [[ ! -x $T/steamcmd/steamcmd.sh ]]; then
 	curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | as_tf2 tar -xz -C $T/steamcmd
@@ -206,8 +209,7 @@ sudo -u tf2 ln -sf $T/steamcmd/linux64/steamclient.so $T/.steam/sdk64/steamclien
 say "TF2 $(grep -m1 PatchVersion $TF/steam.inf | tr -dc '0-9.')"
 
 # ------------------------------------------------------------------ 2+3. runtime
-no_links
-tf2_own
+no_links; tf2_own
 # root downloads and checks the archives into its own cache; tf2 installs from it (read-only for tf2)
 export VENDOR_CACHE=$R/vendor-cache
 bash "$G/scripts/vendor.sh" verify >>"$LOG" 2>&1 || { say "vendor download FAILED (see $LOG)"; exit 1; }
@@ -284,8 +286,7 @@ if [[ ${#list[@]} -gt 0 ]]; then
 		|| { say "titan plugin compile FAILED (see $LOG)"; exit 1; }
 fi
 rm -rf "$BUILD.old"; [[ -d $BUILD ]] && mv "$BUILD" "$BUILD.old"; mv "$BUILD.new" "$BUILD"
-echo "$COMMIT" > "$BUILD/COMMIT"
-chmod -R a+rX "$BUILD"
+echo "$COMMIT" > "$BUILD/COMMIT"; chmod -R a+rX "$BUILD"
 
 # install: titan plugins + chosen stock plugins; everything else goes to plugins/disabled
 no_links
@@ -378,8 +379,7 @@ tf2_install "$G"/custom/mvm/scripts/ma_pu/*.txt "$TF/scripts/ma_pu/"
 tf2_install "$G"/custom/mvm/scripts/soundscapes_*.txt "$TF/scripts/"; . "$G/server/setup-ma-latest.sh"   # #791: older MA versions go
 
 # ------------------------------------------------------------------ 5. config, secrets, admins
-S=$R/secrets
-mkdir -p "$S" "$R/admins" "$R/state"; chmod 700 "$S"
+S=$R/secrets; mkdir -p "$S" "$R/admins" "$R/state"; chmod 700 "$S"
 umask 077
 # (not tr </dev/urandom | head: tr dies of SIGPIPE and pipefail stops the script)
 [[ -s $S/rcon ]] || python3 -c 'import secrets; print(secrets.token_hex(16), end="")' > "$S/rcon"
@@ -408,10 +408,12 @@ tf2_write "$TF/cfg/titan-mvm.cfg" 644 <<CFG
 sm_cvar tf_mvm_defenders_team_size $TITAN_MVM_DEFENDERS
 sm_cvar tf_mvm_max_connected_players 10
 CFG
-printf 'hostname "%s | Machine Attacks"\n' "${hostname_q%% |*}" | tf2_write "$TF/cfg/titan-ma-hostname.cfg" 644 # #929, mvm/map-cfg
+ma_name=${hostname_q%% |*}; [[ -z $TITAN_PLACE || $ma_name != titan.tf* ]] || ma_name="titan.tf $TITAN_PLACE"   # the place is the name's region part (#1138)
+printf 'hostname "%s | Machine Attacks"\n' "$ma_name" | tf2_write "$TF/cfg/titan-ma-hostname.cfg" 644 # #929, mvm/map-cfg
 tf2_write "$TF/cfg/server.cfg" 644 <<CFG
 // titan TF2 server, written by game/server/setup.sh ($COMMIT) from $ENV. Edit those, not this file.
 hostname "$hostname_q"
+$([[ -z $TITAN_PLACE ]] || echo "titan_place \"$TITAN_PLACE\"          // TITAN_PLACE: titan-server puts it in the name")
 sv_lan 0
 sv_region $TITAN_SV_REGION
 exec titan-secrets.cfg            // sv_password (empty: open server) and rcon_password
@@ -466,14 +468,12 @@ c=$SM/configs
 		done < "$R/admins/titan-admins.list"
 	fi
 } | tf2_write "$c/admins_simple.ini" 644
-n=$(grep -c '"@titan-admins"' "$c/admins_simple.ini" || true)   # the loop ran in a subshell
-say "$n titan-admins"
+n=$(grep -c '"@titan-admins"' "$c/admins_simple.ini" || true); say "$n titan-admins"   # counted in the file: the loop ran in a subshell
 tf2_install "$G/tf/addons/sourcemod/configs/admin_overrides.cfg" "$c/"   # command access (resize: t self, b others)
 install -d -o tf2 -g tf2 "$R/state"   # the map helper's state: only the folder, never its contents
 
 # ------------------------------------------------------------------ 6. tools, map helper, rotation maps
-no_links
-mkdir -p "$R/bin"
+no_links; mkdir -p "$R/bin"
 install -m 755 "$G/server/mapfetch.py" "$G/server/mapguard.py" "$G/server/gamedata-check.py" "$G/server/tf2-update.sh" "$G/server/rcon.py" "$G/server/players.py" "$G/server/boot-map.sh" "$R/bin/"; . "$G/server/setup-crash.sh"   # crash uploads (#1093)
 as_tf2 mkdir -p "$TF/maps"
 say "fetching the rotation's maps, then the map guard: maps without a FastDL copy leave the lists (#724)"
@@ -496,4 +496,4 @@ else
 		say "restart pending: $h players on. Run setup.sh --restart, or it loads on the next start"
 	fi
 fi
-say "done: titan $COMMIT, port $TITAN_PORT, plugins: $(cd "$SM/plugins" && ls *.smx | tr '\n' ' ')"
+say "done: titan $COMMIT, port $TITAN_PORT, place ${TITAN_PLACE:-none}, plugins: $(cd "$SM/plugins" && ls *.smx | tr '\n' ' ')"

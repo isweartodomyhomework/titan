@@ -21,6 +21,8 @@ export const SP_SETTINGS_FILE = join(
 	REPO_ROOT,
 	"game/tf/addons/sourcemod/scripting/include/titan/settings.inc"
 );
+/** Host datacenter to place code, for `game/server/setup.sh` (plain shell). */
+export const SP_PLACES_FILE = join(REPO_ROOT, "game/server/places.tsv");
 export const DOCS_DIR = join(REPO_ROOT, "docs/game");
 
 /** Compare or write generated files; returns the list of drifted paths. */

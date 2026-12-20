@@ -33169,6 +33169,7 @@
 													"id": {"type":"string"},
 													"map": {"type":"string"},
 													"name": {"type":"string"},
+													"place": {"type":"string"},
 													"players": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"slots": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 												},
@@ -46469,6 +46470,7 @@
 													"modes": {"minItems":1,"type":"array","items":{"type":"string"}},
 													"name": {"type":"string","maxLength":64},
 													"online": {"type":"boolean"},
+													"place": {"type":"string"},
 													"players": {"type":"integer","minimum":0,"maximum":9007199254740991},
 													"region": {"type":"string"},
 													"regionName": {"type":"string"},

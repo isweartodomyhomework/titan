@@ -6,6 +6,10 @@ describe("cleanServerName", () => {
 	test("drops the network's name and region, in any case", () => {
 		for (const [raw, name] of [
 			["titan.tf HK | MvM x1000", "MvM x1000"],
+			["titan.tf VA | x1000", "x1000"],
+			["titan.tf DE | MvM x1000", "MvM x1000"],
+			["Titan.TF | VA | Hub", "Hub"],
+			["Titan.TF | [DE] | Hub", "Hub"],
 			["titan.tf HK - Fortress Royale", "Fortress Royale"],
 			["Titan.TF [SG-1] | Machine Attacks ►", "Machine Attacks"],
 			["Titan.TF | EU | Hub", "Hub"],

@@ -8,8 +8,14 @@
 /** The network's names, and everything up to the first `|` or ` - ` after. */
 const NETWORK_RE =
 	/^\s*(?:titan\.tf|winner\.tf|attack on teufort official server)(?![\w.])[^|\n]*?(?:\||-\s)\s*/i;
-/** A region code that stands between the network's name and the server's. */
-const REGION_RE = /^\[?(?:SEA|SG|HK|EU|US|BR|UK|AU|RU)\]?\s*(?:\||-\s)\s*/;
+/**
+ * A region or place code that stands between the network's name and the
+ * server's. The place codes are those of `SERVER_PLACES`
+ * (`@hype/game-contract/server-places`, not a dependency of this package):
+ * add a new one here too.
+ */
+const REGION_RE =
+	/^\[?(?:SEA|SG|HK|EU|US|BR|UK|AU|RU|AZ|CA|CH|DE|ES|FI|FR|GB|IA|IE|IL|IT|JP|KR|NL|NO|OR|PL|SE|TX|VA|WA|WY)\]?\s*(?:\||-\s)\s*/;
 /** ◄ ► ✦ and the \x01 colour byte of SourceMod. */
 // biome-ignore lint/suspicious/noControlCharactersInRegex: the colour byte is the point
 const DECORATION_RE = /[◄►✦\u0001]/g;
