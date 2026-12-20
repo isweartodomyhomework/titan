@@ -75,11 +75,14 @@ export const navGroups: NavGroup[] = [
 				title: "Forum",
 			},
 			{
-				// TITAN 2.0 (/titan-2) joins here on launch day: it 404s in
-				// production until its gate in app/(update)/titan-2 goes. The
-				// blog and patch notes are the hub filtered to their type (the
-				// old /blog and /patches lists redirect there).
+				// The blog and patch notes are the hub filtered to their type
+				// (the old /blog and /patches lists redirect there).
 				children: [
+					{
+						href: "/titan-2",
+						keywords: ["major update", "titan 2", "update", "launch"],
+						title: "TITAN 2.0",
+					},
 					{
 						href: "/updates?type=blog",
 						keywords: ["news", "articles"],

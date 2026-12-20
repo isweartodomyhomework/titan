@@ -1,0 +1,57 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { formatDuration } from "@/components/casino/format";
+import { useNow } from "@/hooks/use-now";
+
+/** TITAN 2.0 goes live with the first monthly season (#505). */
+export const TITAN2_LAUNCH = "2027-01-01T00:00:00Z";
+
+const LOCAL = new Intl.DateTimeFormat(undefined, {
+	day: "numeric",
+	hour: "2-digit",
+	minute: "2-digit",
+	month: "long",
+	weekday: "long",
+});
+
+/**
+ * The launch line under the TITAN 2.0 title: the date in UTC, a ticking
+ * countdown, and the same moment in the reader's own time zone once the
+ * browser knows it. After launch it reads "Out now".
+ */
+export function LaunchCountdown() {
+	const target = Date.parse(TITAN2_LAUNCH);
+	const now = useNow();
+	const [local, setLocal] = useState<string | null>(null);
+	useEffect(() => {
+		setLocal(LOCAL.format(target));
+	}, [target]);
+	const left = Math.round((target - now) / 1000);
+
+	if (left <= 0) {
+		return (
+			<p className="t2-launch t2-launch--out">
+				<b>Out now</b>
+			</p>
+		);
+	}
+	return (
+		<p className="t2-launch">
+			<span className="t2-launch__label">
+				Launches Friday 1 January 2027, 00:00 UTC
+			</span>
+			<time
+				className="t2-launch__clock"
+				dateTime={TITAN2_LAUNCH}
+				suppressHydrationWarning
+			>
+				{formatDuration(left)}
+			</time>
+			{local ? (
+				<span className="t2-launch__local">{local} your time</span>
+			) : null}
+		</p>
+	);
+}

@@ -92,6 +92,39 @@
 	margin-top: 1.25rem;
 }
 
+/* Launch date and countdown under the title (#505). */
+.t2-launch {
+	display: grid;
+	gap: 0.2rem;
+	justify-items: center;
+	margin-top: 0.75rem;
+}
+.t2-launch__label,
+.t2-launch__local {
+	font-family: var(--t2-label);
+	font-size: 0.95rem;
+	color: rgb(255 255 255 / 0.85);
+	letter-spacing: 0.08em;
+}
+.t2-launch__label {
+	text-transform: uppercase;
+}
+.t2-launch__clock {
+	font-family: var(--t2-display);
+	font-size: clamp(1.8rem, 6vw, 3rem);
+	font-variant-numeric: tabular-nums;
+	color: var(--t2-gold);
+	letter-spacing: 0.06em;
+	text-shadow: 0 3px 0 rgb(0 0 0 / 0.35);
+}
+.t2-launch--out b {
+	font-family: var(--t2-display);
+	font-size: clamp(1.6rem, 5vw, 2.6rem);
+	color: var(--t2-gold);
+	text-transform: uppercase;
+	letter-spacing: 0.2em;
+}
+
 /* ---------- Promise ledger ---------- */
 .t2-ledger-wrap {
 	position: relative;

@@ -98,8 +98,11 @@ const gateProblem = (source: string, file: string): string | null => {
 	return null;
 };
 
-/** Pages held out of production until their launch, by path below `src/app`. */
-const HELD_UNTIL_LAUNCH = [join("(update)", "titan-2", "page.tsx")];
+/**
+ * Pages held out of production until their launch, by path below `src/app`
+ * (for example `join("(update)", "titan-2", "page.tsx")` before #505 opened it).
+ */
+const HELD_UNTIL_LAUNCH: string[] = [];
 
 const devOnlyRoutes = sourceFiles(
 	APP,

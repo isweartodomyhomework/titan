@@ -1,7 +1,6 @@
 /* biome-ignore-all lint/performance/noImgElement: painted art at fixed sizes, no image service needed */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 import { BirthdayBox } from "@/components/birthday/birthday-package";
 import { OpenSection } from "@/components/core/open-section";
@@ -19,6 +18,7 @@ import {
 	PromiseLedger,
 	TagMaker,
 } from "@/components/update/interactive";
+import { LaunchCountdown } from "@/components/update/launch-countdown";
 import { CHANGES, NUMBERS } from "@/components/update/titan2-data";
 import "@/components/update/titan2.css";
 import {
@@ -45,14 +45,11 @@ const SEASON_MONTHS = Array.from({ length: 12 }, (_, m) => ({
 }));
 
 /**
- * Held out of production until launch day: the page still marks most of the
- * update "In the works" or "Coming later". Launch is this gate going and the
- * statuses in titan2-data.ts flipping to live.
+ * Open ahead of launch (Friday 1 January 2027, 00:00 UTC, #505) with a
+ * countdown in the header. Each part keeps its honest status sticker until it
+ * ships: launch day is the statuses in titan2-data.ts flipping to live.
  */
 export default function Titan2Page() {
-	if (process.env.NODE_ENV === "production") {
-		notFound();
-	}
 	return (
 		<main className="t2">
 			{/* `?holiday=1` / `?holiday=0` preview of the Christmas dressing (no effect otherwise) */}
@@ -87,9 +84,10 @@ export default function Titan2Page() {
 					</h1>
 					<p className="xmas-only t2-xmas-quip">
 						<HollySprig />
-						Right on time for Christmas
+						Arriving with the new year
 						<HollySprig />
 					</p>
+					<LaunchCountdown />
 					<div className="t2-hero__actions">
 						<Link className="t2-btn t2-btn--go" href="/">
 							Open titan.tf
