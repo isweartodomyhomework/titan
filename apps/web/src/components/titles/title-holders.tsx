@@ -46,7 +46,11 @@ export function titleHref(row: TitleHoldersRow): Route | null {
 	if (row.kind === "region" || row.kind === "daily") {
 		return `/titles#${row.id}` as Route;
 	}
-	return row.itemId ? (`/market/${row.itemId}` as Route) : null;
+	if (!row.itemId) {
+		return null;
+	}
+	const href: string = `/market/${row.itemId}`;
+	return href as Route;
 }
 
 /** The title's picture: its tone and drawing, or an earned title's colour. */
