@@ -176,7 +176,10 @@ describe("centre text stays up", () => {
 	});
 
 	test("an empty centre line ends the hold, and repeats skip the plugin's own hook", () => {
-		const hold = plugin.slice(plugin.indexOf("void Centre_Hold("), plugin.indexOf("public Action Timer_Centre("));
+		const hold = plugin.slice(
+			plugin.indexOf("void Centre_Hold("),
+			plugin.indexOf("public Action Timer_Centre(")
+		);
 		expect(hold).toContain("line.data[at] == '\\0' ? 0.0");
 		const timer = plugin.slice(plugin.indexOf("public Action Timer_Centre("));
 		expect(timer).toContain("g_bSending = true;");
@@ -184,8 +187,14 @@ describe("centre text stays up", () => {
 	});
 
 	test("sm_csay is stock basechat again, held like every centre line", () => {
-		expect(existsSync(join(GAME, "tf/addons/sourcemod/scripting/titan-admin/csay.sp"))).toBe(false);
-		expect(read("tf/addons/sourcemod/scripting/titan-admin.sp")).not.toContain("Csay_Init");
+		expect(
+			existsSync(
+				join(GAME, "tf/addons/sourcemod/scripting/titan-admin/csay.sp")
+			)
+		).toBe(false);
+		expect(read("tf/addons/sourcemod/scripting/titan-admin.sp")).not.toContain(
+			"Csay_Init"
+		);
 	});
 });
 
