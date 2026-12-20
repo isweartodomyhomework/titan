@@ -2,7 +2,7 @@ import type { UpdatesFacets } from "@hype/contracts/updates";
 import { UPDATE_TYPE_LABELS } from "@hype/contracts/updates-limits";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Num } from "@/components/core/num";
 import { ClearListFilters, ListToolbar } from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
@@ -70,8 +70,9 @@ function shareOf(count: number, max: number) {
 /**
  * The years that have entries, newest first, with their counts: the year
  * filter and the quick jump in one. A tall rail beside the timeline on wide
- * screens, a row of chips that scrolls on a phone. Years with no entries
- * (2021) are not in the facets, so they never show.
+ * screens, a row of chips that scrolls on a tablet, wrapping chips in the
+ * phone's filter sheet. Years with no entries (2021) are not in the facets,
+ * so they never show.
  */
 export function YearFilter({
 	facets,
@@ -80,7 +81,7 @@ export function YearFilter({
 }: {
 	facets: UpdatesFacets;
 	params: HubParams;
-	variant: "rail" | "row";
+	variant: "rail" | "row" | "sheet";
 }) {
 	const { years } = facets;
 	if (years.length < 2 && !params.year) {
@@ -91,36 +92,43 @@ export function YearFilter({
 		href: hubHref(params, { year: null }),
 		on: !params.year,
 	};
-	if (variant === "row") {
-		return (
-			<nav aria-label="Years" className="lg:hidden">
-				<YearsRow current={params.year ?? null}>
-					<li>
+	if (variant !== "rail") {
+		const chips = (
+			<>
+				<li>
+					<Link
+						aria-current={all.on ? "page" : undefined}
+						className="upd-chip upd-chip-all"
+						href={all.href}
+						scroll={false}
+					>
+						All years
+					</Link>
+				</li>
+				{years.map((y) => (
+					<li key={y.year}>
 						<Link
-							aria-current={all.on ? "page" : undefined}
+							aria-current={params.year === y.year ? "page" : undefined}
 							className="upd-chip upd-chip-all"
-							href={all.href}
+							href={hubHref(params, { year: y.year })}
 							scroll={false}
 						>
-							All years
+							{y.year}
+							<span className="upd-chip-count">
+								<Num value={y.count} />
+							</span>
 						</Link>
 					</li>
-					{years.map((y) => (
-						<li key={y.year}>
-							<Link
-								aria-current={params.year === y.year ? "page" : undefined}
-								className="upd-chip upd-chip-all"
-								href={hubHref(params, { year: y.year })}
-								scroll={false}
-							>
-								{y.year}
-								<span className="upd-chip-count">
-									<Num value={y.count} />
-								</span>
-							</Link>
-						</li>
-					))}
-				</YearsRow>
+				))}
+			</>
+		);
+		return variant === "row" ? (
+			<nav aria-label="Years" className="lg:hidden">
+				<YearsRow current={params.year ?? null}>{chips}</YearsRow>
+			</nav>
+		) : (
+			<nav aria-label="Years">
+				<ul className="flex flex-wrap gap-1.5">{chips}</ul>
 			</nav>
 		);
 	}
@@ -165,8 +173,11 @@ export function YearFilter({
 	);
 }
 
-/** Search (server side), with a way to clear it and the filters. */
-export function HubToolbar() {
+/**
+ * Search (server side), with a way to clear it and the filters; `filters` is
+ * the phone's Filters button.
+ */
+export function HubToolbar({ filters }: { filters?: ReactNode }) {
 	return (
 		<ListToolbar
 			search={
@@ -176,6 +187,7 @@ export function HubToolbar() {
 				/>
 			}
 		>
+			{filters}
 			<ClearListFilters params={["type", "year"]} />
 		</ListToolbar>
 	);

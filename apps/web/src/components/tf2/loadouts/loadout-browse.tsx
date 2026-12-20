@@ -7,8 +7,12 @@
 import type { BrowseSort } from "@hype/contracts/tf2-creations/index";
 import { isTfClass, type TfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { FiltersButton } from "@/components/site/filters-button";
 import { useMe } from "@/hooks/use-me";
 
 import { Choice } from "../choice";
@@ -17,6 +21,12 @@ import { CLASSES, classTitle } from "../classes";
 import { LoadoutCard } from "./loadout-card";
 import { LoadoutGrid, NoLoadouts } from "./loadout-grid";
 import { pageItems, useBrowseLoadouts, useSavedSlugs } from "./loadout-queries";
+
+/* The phone's filter sheet is a chunk of its own, loaded on first open. */
+const FilterSheet = dynamic(
+	() => import("@/components/site/filter-sheet").then((m) => m.FilterSheet),
+	{ ssr: false }
+);
 
 const SORTS: readonly { id: BrowseSort; name: string }[] = [
 	{ id: "new", name: "New" },
@@ -38,45 +48,76 @@ function writeParam(key: string, value: string) {
 	window.history.replaceState(null, "", `?${query.toString()}`);
 }
 
-function Filters({ cls, sort }: { cls: TfClass | null; sort: BrowseSort }) {
+/** The class filter: a row of ten columns from tablet up, wrapping pills in the phone's sheet. */
+function ClassChoices({
+	cls,
+	className,
+}: {
+	cls: TfClass | null;
+	className: string;
+}) {
 	return (
-		<div className="space-y-2">
-			<fieldset aria-label="Order" className="flex min-w-0 gap-1.5">
-				{SORTS.map((entry) => (
-					<Choice
-						className="h-9 px-3.5 font-medium text-sm"
-						key={entry.id}
-						on={entry.id === sort}
-						onClick={() =>
-							writeParam("sort", entry.id === "new" ? "" : entry.id)
-						}
-					>
-						{entry.name}
-					</Choice>
-				))}
-			</fieldset>
-			<fieldset
-				aria-label="Class"
-				className="flex min-w-0 flex-wrap gap-1.5 sm:grid sm:grid-cols-10"
+		<fieldset aria-label="Class" className={cn("min-w-0 gap-1.5", className)}>
+			<Choice
+				className={CLASS_PILL}
+				on={cls === null}
+				onClick={() => writeParam("cls", "")}
 			>
+				All
+			</Choice>
+			{CLASSES.map((entry) => (
 				<Choice
 					className={CLASS_PILL}
-					on={cls === null}
-					onClick={() => writeParam("cls", "")}
+					key={entry.id}
+					on={entry.id === cls}
+					onClick={() => writeParam("cls", entry.id)}
 				>
-					All
+					{entry.name}
 				</Choice>
-				{CLASSES.map((entry) => (
-					<Choice
-						className={CLASS_PILL}
-						key={entry.id}
-						on={entry.id === cls}
-						onClick={() => writeParam("cls", entry.id)}
-					>
-						{entry.name}
-					</Choice>
-				))}
-			</fieldset>
+			))}
+		</fieldset>
+	);
+}
+
+/** The order, and the class: in place from tablet up, behind Filters on a phone. */
+function Filters({ cls, sort }: { cls: TfClass | null; sort: BrowseSort }) {
+	const [sheetOpen, setSheetOpen] = useState(false);
+	const sheetMounted = useOpenedOnce(sheetOpen);
+	return (
+		<div className="space-y-2">
+			<div className="flex flex-wrap items-center gap-1.5">
+				<fieldset aria-label="Order" className="flex min-w-0 gap-1.5">
+					{SORTS.map((entry) => (
+						<Choice
+							className="h-9 px-3.5 font-medium text-sm"
+							key={entry.id}
+							on={entry.id === sort}
+							onClick={() =>
+								writeParam("sort", entry.id === "new" ? "" : entry.id)
+							}
+						>
+							{entry.name}
+						</Choice>
+					))}
+				</fieldset>
+				<FiltersButton
+					active={cls ? 1 : 0}
+					className="ml-auto sm:hidden"
+					onClick={() => setSheetOpen(true)}
+				/>
+			</div>
+			<ClassChoices className="hidden sm:grid sm:grid-cols-10" cls={cls} />
+			{sheetMounted ? (
+				<FilterSheet
+					canClear={cls !== null}
+					onClear={() => writeParam("cls", "")}
+					onOpenChange={setSheetOpen}
+					open={sheetOpen}
+					showLabel="Show loadouts"
+				>
+					<ClassChoices className="flex flex-wrap pb-2" cls={cls} />
+				</FilterSheet>
+			) : null}
 		</div>
 	);
 }

@@ -18,7 +18,6 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
-import { cn } from "@hype/ui/lib/utils";
 import {
 	type InfiniteData,
 	type UseInfiniteQueryResult,
@@ -46,6 +45,7 @@ import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { CategoryChips, CategorySheetButton } from "./category-filter";
 import {
 	INVENTORY_FIRST_PAGE,
 	INVENTORY_ORDERS,
@@ -127,6 +127,12 @@ export function InventoryBrowser({
 		openingCategory(isMine, initialCategory)
 	);
 	const cosmetics = category === COSMETICS;
+	// The Cosmetics chip shows on your own backpack only.
+	const categories = [
+		"Any",
+		...(isMine ? [COSMETICS] : []),
+		...ITEM_CATEGORIES,
+	];
 	const [order, setOrder] = useState(1);
 	const [inspecting, setInspecting] = useState<string | null>(null);
 	const debouncedSearch = useDebounced(search, 400);
@@ -273,11 +279,17 @@ export function InventoryBrowser({
 					placeholder="Sort"
 					value={String(order)}
 				/>
+				<CategorySheetButton
+					categories={categories}
+					category={category}
+					onChange={setCategory}
+				/>
 			</div>
 
 			<CategoryChips
+				categories={categories}
 				category={category}
-				cosmetics={isMine}
+				className="mb-5 hidden md:flex"
 				onChange={setCategory}
 			/>
 
@@ -340,35 +352,6 @@ export function InventoryBrowser({
 /** Cosmetics opens only on your own backpack; anyone else's shows Any. */
 const openingCategory = (isMine: boolean, wanted: string): string =>
 	isMine || wanted !== COSMETICS ? wanted : "Any";
-
-/** Category filter chips; `cosmetics` adds the Cosmetics chip (own backpack). */
-function CategoryChips({
-	category,
-	cosmetics,
-	onChange,
-}: {
-	category: string;
-	cosmetics: boolean;
-	onChange: (category: string) => void;
-}) {
-	return (
-		<div className="mb-5 flex flex-wrap gap-1.5">
-			{["Any", ...(cosmetics ? [COSMETICS] : []), ...ITEM_CATEGORIES].map(
-				(c) => (
-					<Button
-						className={cn(category !== c && "text-muted-foreground")}
-						key={c}
-						onClick={() => onChange(c)}
-						size="xs"
-						variant={category === c ? "default" : "outline"}
-					>
-						{itemTypeName(c)}
-					</Button>
-				)
-			)}
-		</div>
-	);
-}
 
 function inventoryTitle(owner: InventoryPage["owner"] | undefined): string {
 	if (!owner) {

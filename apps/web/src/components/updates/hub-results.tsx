@@ -18,6 +18,7 @@ import Link from "next/link";
 import { SearchSummary } from "@/components/site/list-search-states";
 import { countLabel } from "@/lib/format";
 import { HubFeed } from "./hub-feed";
+import { HubFilterSheet } from "./hub-filter-sheet";
 import { HubToolbar, TypeFilter, YearFilter } from "./hub-filters";
 import { type HubParams, hubHref } from "./hub-params";
 
@@ -157,8 +158,9 @@ function scopeFacets(facets: UpdatesFacets, params: HubParams): UpdatesFacets {
 
 /**
  * Search and type filter on top; the timeline (or its empty state), which
- * loads older pages as the reader scrolls; the years as a rail beside it on wide screens and a row of chips
- * above it on a phone.
+ * loads older pages as the reader scrolls; the years as a rail beside it on
+ * wide screens and a row of chips above it on a tablet. On a phone the type
+ * and the year open from a Filters button in the shared sheet.
  */
 export function HubResults({
 	data,
@@ -172,14 +174,29 @@ export function HubResults({
 	words: readonly string[];
 }) {
 	const facets = scopeFacets(allFacets, params);
+	const types =
+		facets.types.length > 1 || params.type ? (
+			<TypeFilter facets={facets} params={params} />
+		) : null;
 	return (
 		<div className="space-y-6">
 			<div className="space-y-3">
-				<HubToolbar />
-				{facets.types.length > 1 || params.type ? (
-					<TypeFilter facets={facets} params={params} />
-				) : null}
-				<YearFilter facets={facets} params={params} variant="row" />
+				<HubToolbar
+					filters={
+						<HubFilterSheet
+							active={(params.type ? 1 : 0) + (params.year ? 1 : 0)}
+							clearHref={hubHref(params, { type: null, year: null })}
+							showLabel={`Show ${countLabel(data.total, "update")}`}
+						>
+							{types}
+							<YearFilter facets={facets} params={params} variant="sheet" />
+						</HubFilterSheet>
+					}
+				/>
+				<div className="hidden space-y-3 md:block">
+					{types}
+					<YearFilter facets={facets} params={params} variant="row" />
+				</div>
 			</div>
 			<div className="grid gap-x-10 gap-y-6 lg:grid-cols-[10.5rem_minmax(0,1fr)]">
 				<aside className="hidden lg:block">

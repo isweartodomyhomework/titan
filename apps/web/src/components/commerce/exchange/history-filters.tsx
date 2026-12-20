@@ -5,7 +5,11 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
-import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useId, useState } from "react";
+
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { FiltersButton } from "@/components/site/filters-button";
 
 import {
 	CURRENCY_LABELS,
@@ -16,6 +20,12 @@ import {
 	LEDGER_GROUPS,
 } from "./ledger-format";
 import type { LedgerCurrency, LedgerGroup } from "./types";
+
+/* The phone's filter sheet is a chunk of its own, loaded on first open. */
+const FilterSheet = dynamic(
+	() => import("@/components/site/filter-sheet").then((m) => m.FilterSheet),
+	{ ssr: false }
+);
 
 /** The filters as they arrive in the page URL. */
 export interface HistoryParams {
@@ -83,17 +93,19 @@ export const NO_FILTERS: HistoryFilters = {
 };
 
 function CurrencyField({
+	id,
 	value,
 	onChange,
 }: {
+	id: string;
 	value: LedgerCurrency | "";
 	onChange: (currency: LedgerCurrency | "") => void;
 }) {
 	return (
 		<div className="space-y-1">
-			<Label htmlFor="history-currency">Currency</Label>
+			<Label htmlFor={id}>Currency</Label>
 			<OptionSelect
-				id="history-currency"
+				id={id}
 				onValueChange={(next) => onChange(isLedgerCurrency(next) ? next : "")}
 				options={[
 					{ label: "All currencies", value: "" },
@@ -108,57 +120,41 @@ function CurrencyField({
 	);
 }
 
-/**
- * Currency, kind and date fields of a ledger page. The item rows have no
- * currency and fewer kinds: `kinds` and `currencies={false}`.
- */
-export function HistoryFilterForm({
-	currencies = true,
-	filters,
-	invalidRange,
-	kinds = LEDGER_GROUPS,
-	onChange,
-}: {
+interface FormProps {
 	currencies?: boolean;
 	filters: HistoryFilters;
 	invalidRange: boolean;
 	kinds?: readonly LedgerGroup[];
 	onChange: (patch: Partial<HistoryFilters>) => void;
-}) {
-	// The date fields show the viewer's local day, which the server cannot
-	// know: they are filled after mount so the first render matches the HTML.
-	const [mounted, setMounted] = useState(false);
-	useEffect(() => setMounted(true), []);
-	const filtered = Boolean(
-		(currencies && filters.currency) ||
-			filters.kind ||
-			filters.from ||
-			filters.to
-	);
+}
+
+/** The currency, kind and date fields, in the form on a computer or in the phone's sheet. */
+function Fields({
+	currencies = true,
+	filters,
+	invalidRange,
+	kinds = LEDGER_GROUPS,
+	onChange,
+	mounted,
+}: FormProps & { mounted: boolean }) {
+	const id = useId();
 	// Without the currency, the kind takes the first row on phones.
 	const kindField = currencies
 		? "space-y-1"
 		: "col-span-2 space-y-1 md:col-span-1";
 	return (
-		<form
-			className={cn(
-				"mb-4 grid grid-cols-2 gap-3 rounded-xl bg-card p-4 md:items-end",
-				currencies
-					? "md:grid-cols-[1fr_1fr_1fr_1fr_auto]"
-					: "md:grid-cols-[1fr_1fr_1fr_auto]"
-			)}
-			onSubmit={(e) => e.preventDefault()}
-		>
+		<>
 			{currencies ? (
 				<CurrencyField
+					id={`${id}-currency`}
 					onChange={(currency) => onChange({ currency })}
 					value={filters.currency}
 				/>
 			) : null}
 			<div className={kindField}>
-				<Label htmlFor="history-kind">Kind</Label>
+				<Label htmlFor={`${id}-kind`}>Kind</Label>
 				<OptionSelect
-					id="history-kind"
+					id={`${id}-kind`}
 					onValueChange={(next) =>
 						onChange({
 							kind: isLedgerGroup(next) ? next : "",
@@ -172,43 +168,96 @@ export function HistoryFilterForm({
 				/>
 			</div>
 			<div className="space-y-1">
-				<Label htmlFor="history-from">From</Label>
+				<Label htmlFor={`${id}-from`}>From</Label>
 				<Input
-					id="history-from"
+					id={`${id}-from`}
 					onChange={(e) => onChange({ from: toIso(e.target.value, "start") })}
 					type="date"
 					value={mounted ? toDayInput(filters.from) : ""}
 				/>
 			</div>
 			<div className="space-y-1">
-				<Label htmlFor="history-to">To</Label>
+				<Label htmlFor={`${id}-to`}>To</Label>
 				<Input
-					aria-describedby={invalidRange ? "history-range-error" : undefined}
+					aria-describedby={invalidRange ? `${id}-range-error` : undefined}
 					aria-invalid={invalidRange || undefined}
-					id="history-to"
+					id={`${id}-to`}
 					onChange={(e) => onChange({ to: toIso(e.target.value, "end") })}
 					type="date"
 					value={mounted ? toDayInput(filters.to) : ""}
 				/>
 			</div>
-			<Button
-				className="col-span-2 md:col-span-1"
-				disabled={!filtered}
-				onClick={() => onChange(NO_FILTERS)}
-				type="button"
-				variant="ghost"
-			>
-				Clear filters
-			</Button>
 			{invalidRange ? (
 				<p
-					className="col-span-full text-destructive text-sm"
-					id="history-range-error"
+					className="order-last col-span-full text-destructive text-sm"
+					id={`${id}-range-error`}
 					role="alert"
 				>
 					The start date is after the end date.
 				</p>
 			) : null}
-		</form>
+		</>
+	);
+}
+
+/**
+ * Currency, kind and date fields of a ledger page. The item rows have no
+ * currency and fewer kinds: `kinds` and `currencies={false}`. On a phone
+ * they open from a Filters button in the shared sheet from the bottom.
+ */
+export function HistoryFilterForm(props: FormProps) {
+	const { currencies = true, filters, onChange } = props;
+	// The date fields show the viewer's local day, which the server cannot
+	// know: they are filled after mount so the first render matches the HTML.
+	const [mounted, setMounted] = useState(false);
+	useEffect(() => setMounted(true), []);
+	const [sheetOpen, setSheetOpen] = useState(false);
+	const sheetMounted = useOpenedOnce(sheetOpen);
+	const on = [
+		currencies && filters.currency,
+		filters.kind,
+		filters.from,
+		filters.to,
+	].filter(Boolean).length;
+	return (
+		<>
+			<FiltersButton
+				active={on}
+				className="mb-4 md:hidden"
+				onClick={() => setSheetOpen(true)}
+			/>
+			<form
+				className={cn(
+					"mb-4 hidden gap-3 rounded-xl bg-card p-4 md:grid md:items-end",
+					currencies
+						? "md:grid-cols-[1fr_1fr_1fr_1fr_auto]"
+						: "md:grid-cols-[1fr_1fr_1fr_auto]"
+				)}
+				onSubmit={(e) => e.preventDefault()}
+			>
+				<Fields {...props} mounted={mounted} />
+				<Button
+					disabled={on === 0}
+					onClick={() => onChange(NO_FILTERS)}
+					type="button"
+					variant="ghost"
+				>
+					Clear filters
+				</Button>
+			</form>
+			{sheetMounted ? (
+				<FilterSheet
+					canClear={on > 0}
+					onClear={() => onChange(NO_FILTERS)}
+					onOpenChange={setSheetOpen}
+					open={sheetOpen}
+					showLabel="Show entries"
+				>
+					<div className="grid grid-cols-2 gap-3 pb-2">
+						<Fields {...props} mounted={mounted} />
+					</div>
+				</FilterSheet>
+			) : null}
+		</>
 	);
 }
