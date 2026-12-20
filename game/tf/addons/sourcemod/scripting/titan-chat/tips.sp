@@ -1,73 +1,10 @@
-// titan-chat: rotating chat tips (legacy titan/tip.sp). Every 180 s the next
-// tip is printed to players with the `tips` setting. Special entries:
-//   %PROGRESS%  level + XP progress bar (snapshot profile.levelProgress)
-//   %DOWNLOADS% / %MOTD%  client cvar checks (cl_downloadfilter, cl_disablehtmlmotd)
-//   %PLAYERS%   players online on the network (GET /stats/online)
-//   %DISCORD%   Discord online/member counts (discord.com invite API, third-party;
-//               invite code from `titan_discord_invite_code`)
-//   %ARCADE%    the next bounty or casino tip (tips_arcade.sp, #185)
-// Tips tagged {{MVM}}, {{MA}}, {{SF2}}, {{AOT}} or {{x10}} only show on that mode.
-// A tip tagged {{cmd:<name>}} only shows where that command exists (the plugin
-// behind it is loaded), e.g. {{cmd:sm_smug}} on the servers with the Smug dance.
-// The dead %LATENCY% (empty body), %LOTTERY% and %DONORS% entries are dropped.
+// titan-chat: rotating chat tips (legacy titan/tip.sp, rewritten for #1157).
+// Every 180 s the next tip that applies on this server and map is printed to
+// players with the `tips` setting. The tips, their tags and the special
+// entries are in tips_data.sp. The rotation goes on across map changes from a
+// random start, so short maps do not show the same first tips every time.
 
-static const char g_sTips[][] =
-{
-	"%PROGRESS%",
-	"%DOWNLOADS%",
-	"%MOTD%",
-	"%PLAYERS%",
-	"%DISCORD%",
-	"Tip | \x07FFFFFFType \x074BDEFF/pets\x07FFFFFF to adopt a cute companion like a Seal!",
-	"Tip | \x07FFFFFFCan't close menus? Type \x074BDEFFbind 0 slot10\x07FFFFFF into console.",
-	"Tip | \x07FFFFFFDisruptive players or issues? Type \x074BDEFF/report\x07FFFFFF to file a report.",
-	"Tip | \x07FFFFFFCall for extra back up? Send a \x074BDEFF/seed\x07FFFFFF request to Discord for more players to join the server.",
-	"Tip | \x07FFFFFFType \x074BDEFF/welcome\x07FFFFFF to get started.",
-	"Tip | \x07FFFFFFType \x074BDEFF/settings\x07FFFFFF to update your preferences.",
-	"Tip | \x07FFFFFFChange your character's \x074BDEFF/skin\x07FFFFFF or turn into a \x074BDEFF/zombie\x07FFFFFF.",
-	"%ARCADE%",
-	"%PROGRESS%",
-	"%DOWNLOADS%",
-	"%MOTD%",
-	"%PLAYERS%",
-	"%DISCORD%",
-	"Tip | \x07FFFFFFHaving issues with sound? Type \x074BDEFFsnd_restart\x07FFFFFF into console, close your game and delete sound.cache from tf/sound",
-	"Tip | \x07FFFFFFSeeing ERROR player models? Validate your game to fix this.\n\x074BDEFFhttps://support.steampowered.com/kb_article.php?ref=2037-QEUH-3335",
-	"Tip | \x07FFFFFFFrequently crashing? Try the following troubleshooting guide.\n\x074BDEFFtitan.tf/crash",
-	"Tip | \x07FFFFFFUnlock Titan Plus for exclusive perks to personalize your profile, up your game and stand out when playing in our servers. Type \x074BDEFF/plus\x07FFFFFF for more information.",
-	"Tip | \x07FFFFFFCome back every Friday for DOUBLE XP.",
-	"Tip | \x07FFFFFFShow your support by including \"titan.tf\" in your name for 120% credits (not applicable to gems) on weekdays and DOUBLED gems (or 200% credits) on weekends!",
-	"%PROGRESS%",
-	"%DOWNLOADS%",
-	"%MOTD%",
-	"%PLAYERS%",
-	"%DISCORD%",
-	"Tip | \x07FFFFFFOn Fridays, you will receive 200% XP if you include \"titan.tf\" in your name.",
-	"Tip | \x07FFFFFFComplete \x074BDEFF/challenges\x07FFFFFF to earn more rewards.",
-	"Tip | \x07FFFFFFComplete \x074BDEFF/contracts\x07FFFFFF to earn rewards while you play.",
-	"Tip | \x07FFFFFFTune into \x074BDEFF/radio\x07FFFFFF and listen to the game classics.",
-	"{{cmd:sm_bhop_enabled}}Tip | \x07FFFFFFBunny hopping is your own choice: type \x074BDEFF/bhop\x07FFFFFF to turn it off or on for you, or set it in \x074BDEFF/settings\x07FFFFFF.",
-	"{{cmd:sm_smug}}Tip | \x07FFFFFFType \x074BDEFF/smug\x07FFFFFF to do the Smug Dance. You can walk around while it plays; attacking ends it.",
-	"%ARCADE%",
-	"{{MA}}Tip | \x07FFFFFFWarning: Due to their poor map optimizations, Episodes 13 and up are known to crash the server and/or players. Play on our Machine Attacks Remastered servers for a better experience.",
-	"%PROGRESS%",
-	"%DOWNLOADS%",
-	"%MOTD%",
-	"%PLAYERS%",
-	"{{MVM}}Tip | \x07FFFFFFType \x074BDEFF/mission\x07FFFFFF between waves to vote for another mission or map.",
-	"{{MVM}}Tip | \x07FFFFFFType \x074BDEFF/voterestart\x07FFFFFF to restart the wave if a wave is glitched.",
-	"{{MVM}}Tip | \x07FFFFFFType \x074BDEFF/wave (number)\x07FFFFFF to skip to a specific wave.",
-	"{{MVM}}Tip | \x07FFFFFFProgress through waves faster and skip setup period by typing \x074BDEFF/ready\x07FFFFFF to enable automatic readying for all players.",
-	"{{MVM}}Tip | \x07FFFFFFUpgrade remotely by calling for medic while near a dispenser.",
-	"{{MVM}}Tip | \x07FFFFFFCritical damage is dealt with any hitsscan weapons when aimed on an enemy head.",
-	"{{MVM}}Tip | \x07FFFFFFMissing robot hud icons? Download the DLC.\n\x074BDEFFtitan.tf/dlc",
-	"{{MVM}}{{AOT}}Tip | \x07FFFFFFType \x074BDEFF/red\x07FFFFFF if you can't join a team.",
-	"{{SF2}}Tip | \x07FFFFFFType \x074BDEFF/bots\x07FFFFFF to vote for toggling bots.",
-	"{{SF2}}Tip | \x07FFFFFFType \x074BDEFF/pack (number)\x07FFFFFF to vote for the next boss pack.",
-	"{{SF2}}Tip | \x07FFFFFFType \x074BDEFFmat_supportflashlight 1\x07FFFFFF into console to enable realistic flashlight."
-};
-
-static int g_iCurrentTip;
+static int g_iCurrentTip = -1;
 static Handle g_hTipTimer;
 static ConVar g_cvDiscordInvite;
 
@@ -80,7 +17,10 @@ void Tips_Init()
 
 void Tips_OnMapStart()
 {
-	g_iCurrentTip = 0;
+	if (g_iCurrentTip < 0)
+	{
+		g_iCurrentTip = GetRandomInt(0, sizeof(g_sTips) - 1);
+	}
 	g_hTipTimer = CreateTimer(180.0, Timer_ShowTip, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
 
@@ -125,107 +65,121 @@ public Action Timer_ShowTip(Handle timer)
 	return Plugin_Continue;
 }
 
-static bool Tips_ModeMatches(const char[] tip)
+static bool Tips_IsMinigames()
 {
-	bool tagged = false;
-	if (StrContains(tip, "{{MA}}") != -1)
-	{
-		tagged = true;
-		if (Chat_MapContains("mvm_ma_"))
-		{
-			return true;
-		}
-	}
-	if (StrContains(tip, "{{MVM}}") != -1)
-	{
-		tagged = true;
-		if (Chat_IsMvM())
-		{
-			return true;
-		}
-	}
-	if (StrContains(tip, "{{SF2}}") != -1)
-	{
-		tagged = true;
-		if (Chat_ServerTypeContains("Slender Fortress"))
-		{
-			return true;
-		}
-	}
-	if (StrContains(tip, "{{AOT}}") != -1)
-	{
-		tagged = true;
-		if (Chat_ServerTypeContains("Attack on Teufort"))
-		{
-			return true;
-		}
-	}
-	if (StrContains(tip, "{{x10}}") != -1)
-	{
-		tagged = true;
-		if (Chat_ServerTypeContains("x10"))
-		{
-			return true;
-		}
-	}
-	int cmdTag = StrContains(tip, "{{cmd:");
-	if (cmdTag != -1)
-	{
-		tagged = true;
-		char command[64];
-		strcopy(command, sizeof(command), tip[cmdTag + 6]);
-		int end = StrContains(command, "}}");
-		if (end != -1)
-		{
-			command[end] = '\0';
-			if (CommandExists(command))
-			{
-				return true;
-			}
-		}
-	}
-	return !tagged;
+	return Chat_ServerTypeContains("Minigames") || Chat_ServerTypeContains("Ware")
+		|| Chat_ServerTypeContains("Slide");
 }
 
-/** Drops a {{cmd:<name>}} tag from a tip before it is printed. */
-static void Tips_StripCommandTag(char[] tip, int maxlength)
+/** One mode tag of tips_data.sp: does this server or map have that mode? */
+static bool Tips_ModeTag(const char[] tag)
 {
-	int start = StrContains(tip, "{{cmd:");
-	if (start == -1)
-	{
-		return;
-	}
-	int end = StrContains(tip[start], "}}");
-	if (end == -1)
-	{
-		return;
-	}
-	char tag[96];
-	strcopy(tag, (end + 3 < sizeof(tag)) ? end + 3 : sizeof(tag), tip[start]);
-	ReplaceString(tip, maxlength, tag, "");
+	if (StrEqual(tag, "MVM")) return Chat_IsMvM();
+	if (StrEqual(tag, "MA")) return Chat_MapContains("mvm_ma_");
+	if (StrEqual(tag, "SF2")) return Chat_ServerTypeContains("Slender Fortress");
+	if (StrEqual(tag, "AOT")) return Chat_ServerTypeContains("Attack on Teufort");
+	if (StrEqual(tag, "x10")) return Chat_ServerTypeContains("x10");
+	if (StrEqual(tag, "MINI")) return Tips_IsMinigames();
+	if (StrEqual(tag, "REG")) return !Chat_IsMvM() && !Tips_IsMinigames();
+	return false;
 }
 
+/** {{date:MMDD-MMDD}}: today (server date) in the window; a window may wrap the new year. */
+static bool Tips_DateMatches(const char[] range)
+{
+	char parts[2][8], today[8];
+	if (ExplodeString(range, "-", parts, sizeof(parts), sizeof(parts[])) != 2)
+	{
+		return false;
+	}
+	FormatTime(today, sizeof(today), "%m%d", GetTime());
+	int now = StringToInt(today), from = StringToInt(parts[0]), to = StringToInt(parts[1]);
+	return from <= to ? (now >= from && now <= to) : (now >= from || now <= to);
+}
+
+/**
+ * Reads the tags in front of a tip. Mode tags: one match is enough (none: every
+ * server). {{cmd:}}, {{map:}} and {{date:}} must all hold. `text` is where the
+ * tip's own text starts.
+ */
+static bool Tips_Applies(const char[] tip, int &text)
+{
+	bool moded = false, modeMatch = false, ok = true;
+	char tag[64];
+	text = 0;
+	while (tip[text] == '{' && tip[text + 1] == '{')
+	{
+		int end = StrContains(tip[text], "}}");
+		if (end == -1)
+		{
+			break;
+		}
+		strcopy(tag, end - 1 < sizeof(tag) ? end - 1 : sizeof(tag), tip[text + 2]);
+		text += end + 2;
+		if (strncmp(tag, "cmd:", 4) == 0) ok = ok && CommandExists(tag[4]);
+		else if (strncmp(tag, "map:", 4) == 0) ok = ok && Chat_MapContains(tag[4]);
+		else if (strncmp(tag, "date:", 5) == 0) ok = ok && Tips_DateMatches(tag[5]);
+		else
+		{
+			moded = true;
+			modeMatch = modeMatch || Tips_ModeTag(tag);
+		}
+	}
+	return ok && (!moded || modeMatch);
+}
+
+/** "Tip | " in front, white text, each `quoted` part (command or link) blue. */
+void Tips_Format(const char[] text, char[] out, int maxlength)
+{
+	strcopy(out, maxlength, "Tip | \x07FFFFFF");
+	bool blue = false;
+	char one[2];
+	for (int i = 0; text[i] != '\0'; i++)
+	{
+		if (text[i] == '`')
+		{
+			blue = !blue;
+			StrCat(out, maxlength, blue ? "\x074BDEFF" : "\x07FFFFFF");
+			continue;
+		}
+		one[0] = text[i];
+		StrCat(out, maxlength, one);
+	}
+}
+
+/** Shows the next tip that applies here (at most one full turn of the list). */
 static void Tips_ShowNext()
 {
-	char tip[512];
-	strcopy(tip, sizeof(tip), g_sTips[g_iCurrentTip]);
-	g_iCurrentTip = (g_iCurrentTip + 1) % sizeof(g_sTips);
 	Cache_RefreshAllSettings();
-
-	if (StrEqual(tip, "%PROGRESS%")) Tips_Progress();
-	else if (StrEqual(tip, "%DOWNLOADS%")) Tips_QueryAll("cl_downloadfilter");
-	else if (StrEqual(tip, "%MOTD%")) Tips_QueryAll("cl_disablehtmlmotd");
-	else if (StrEqual(tip, "%PLAYERS%")) Tips_Players();
-	else if (StrEqual(tip, "%DISCORD%")) Tips_Discord();
-	else if (StrEqual(tip, "%ARCADE%")) TipsArcade_ShowNext();
-	else if (Tips_ModeMatches(tip))
+	for (int tries = 0; tries < sizeof(g_sTips); tries++)
 	{
-		ReplaceString(tip, sizeof(tip), "{{MA}}", "");
-		ReplaceString(tip, sizeof(tip), "{{MVM}}", "");
-		ReplaceString(tip, sizeof(tip), "{{SF2}}", "");
-		ReplaceString(tip, sizeof(tip), "{{AOT}}", "");
-		ReplaceString(tip, sizeof(tip), "{{x10}}", "");
-		Tips_StripCommandTag(tip, sizeof(tip));
+		int index = g_iCurrentTip < 0 ? 0 : g_iCurrentTip;
+		g_iCurrentTip = (index + 1) % sizeof(g_sTips);
+		if (Tips_Show(g_sTips[index]))
+		{
+			return;
+		}
+	}
+}
+
+/** Prints one entry; false when it does not apply here (the rotation moves on). */
+static bool Tips_Show(const char[] entry)
+{
+	if (StrEqual(entry, "%PROGRESS%")) Tips_Progress();
+	else if (StrEqual(entry, "%DOWNLOADS%")) Tips_QueryAll("cl_downloadfilter");
+	else if (StrEqual(entry, "%MOTD%")) Tips_QueryAll("cl_disablehtmlmotd");
+	else if (StrEqual(entry, "%PLAYERS%")) Tips_Players();
+	else if (StrEqual(entry, "%DISCORD%")) Tips_Discord();
+	else if (StrEqual(entry, "%ARCADE%")) TipsArcade_ShowNext();
+	else
+	{
+		int text;
+		if (!Tips_Applies(entry, text))
+		{
+			return false;
+		}
+		char tip[512];
+		Tips_Format(entry[text], tip, sizeof(tip));
 		for (int client = 1; client <= MaxClients; client++)
 		{
 			if (Chat_IsHuman(client) && g_Cache[client].tips)
@@ -234,6 +188,7 @@ static void Tips_ShowNext()
 			}
 		}
 	}
+	return true;
 }
 
 /** "Titan Level: N" + coloured progress bar (legacy Tip_Progress). */

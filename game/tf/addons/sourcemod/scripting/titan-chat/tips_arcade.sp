@@ -1,19 +1,22 @@
-// titan-chat: chat tips for the bounties and the casino games (#185). The tip
-// rotation (tips.sp) has %ARCADE% entries; each one shows the next tip below.
-// A tip is skipped while the plugin with its command is not loaded on this
-// server (CommandExists), and it goes only to players who see the casino at
-// all: when the `arcade` flag is off for a player, <titan/arcade> hides the
-// commands and the menu rows, and this hides the tips the same way
-// (TitanArcade_Shown).
+// titan-chat: chat tips for the bounties and the casino games (#185, #1157). The
+// tip rotation (tips_data.sp) has %ARCADE% entries; each one shows the next tip
+// below, in the same `command` format (Tips_Format). A tip is skipped while
+// the plugin with its command is not loaded on this server (CommandExists),
+// and it goes only to players who see the casino at all: when the `arcade`
+// flag is off for a player, <titan/arcade> hides the commands and the menu
+// rows, and this hides the tips the same way (TitanArcade_Shown).
 
-static const char g_sArcadeTipCommands[][] = { "sm_bounties", "sm_rps", "sm_coinflip", "sm_jackpot" };
+static const char g_sArcadeTipCommands[][] = { "sm_bounties", "sm_rps", "sm_coinflip", "sm_jackpot", "sm_towers", "sm_casino", "sm_setbounty" };
 
 static const char g_sArcadeTips[][] =
 {
-	"Tip | \x07FFFFFFType \x074BDEFF/bounties\x07FFFFFF to see who has a price on their head, or \x074BDEFF/setbounty (amount)\x07FFFFFF to put one on a player.",
-	"Tip | \x07FFFFFFChallenge another player to Betrayal Rock, Paper, Scissors with \x074BDEFF/rps\x07FFFFFF.",
-	"Tip | \x07FFFFFFFlip a coin for fun or challenge someone to a coinflip duel with \x074BDEFF/coinflip\x07FFFFFF.",
-	"Tip | \x07FFFFFFDeposit cash into the pot with \x074BDEFF/jackpot (amount)\x07FFFFFF. The winner takes it all."
+	"Type `/bounties` to see who has a price on their head, or `/setbounty (amount)` to put one on a player.",
+	"Challenge another player to Betrayal Rock, Paper, Scissors with `/rps`, or bet on it with `/rpsbet (amount)`.",
+	"Flip a coin for fun with `/coinflip`, or challenge someone to a duel with `/coinbet (amount)`.",
+	"Put credits in the pot with `/jackpot (amount)`. The more you put in, the better your chance to take it all.",
+	"Climb up to 10 rows without hitting a bomb in `/towers (amount)`. Bail out any time to keep what you have won.",
+	"Type `/casino` to open the casino: bounty hunt, jackpot, towers, rock paper scissors and coinflip.",
+	"Kill a player with a bounty to collect every open bounty on them. See the list with `/bounties`."
 };
 
 static int g_iArcadeTip;
@@ -33,8 +36,10 @@ void TipsArcade_ShowNext()
 	}
 }
 
-static void TipsArcade_Print(const char[] tip)
+static void TipsArcade_Print(const char[] text)
 {
+	char tip[512];
+	Tips_Format(text, tip, sizeof(tip));
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (Chat_IsHuman(client) && g_Cache[client].tips && TitanArcade_Shown(client))

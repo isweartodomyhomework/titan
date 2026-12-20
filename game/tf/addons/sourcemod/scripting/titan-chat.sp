@@ -52,6 +52,7 @@
 #include "titan-chat/prefix.sp"
 #include "titan-chat/global.sp"
 #include "titan-chat/report.sp"
+#include "titan-chat/tips_data.sp"
 #include "titan-chat/tips.sp"
 #include "titan-chat/bots.sp"
 #include "titan-chat/wedding.sp"
