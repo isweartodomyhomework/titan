@@ -3,12 +3,10 @@ import type { Metadata } from "next";
 import { ChestOpener } from "@/components/inventory/chest-opener";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
-	description: "Open the chests in your inventory.",
-	title: "Chests",
-};
+export const metadata: Metadata = { ...NOINDEX, title: "Chests" };
 
 export default async function ChestsPage() {
 	const me = await getMe();

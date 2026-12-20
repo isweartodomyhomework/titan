@@ -4,9 +4,11 @@ import { CollectionBook } from "@/components/inventory/collection-book";
 import { UserSearch } from "@/components/inventory/user-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
+	...NOINDEX,
 	description: "Your collection book and checklist.",
 	title: "Collection",
 };

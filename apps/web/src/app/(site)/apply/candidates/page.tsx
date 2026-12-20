@@ -12,16 +12,19 @@ import Link from "next/link";
 import { SupportRulesNote } from "@/components/apply/apply-intro";
 import { CandidateCard } from "@/components/apply/candidate-card";
 import { ROLES } from "@/components/apply/staff-roles";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
+import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
-		"Players running for Titan moderator, admin and Hero. Back the ones you trust.",
+		"The TF2 players running for Titan moderator, admin and Hero right now, with how many supporters each has. Filter by role and back the candidates you trust.",
+	path: "/apply/candidates",
 	title: "Staff candidates",
-};
+});
 
 export default async function CandidatesPage({
 	searchParams,
@@ -52,6 +55,13 @@ export default async function CandidatesPage({
 	];
 	return (
 		<PageContainer>
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Support", path: "/support" },
+					{ name: "Join the staff team", path: "/apply" },
+					{ name: "Staff candidates", path: "/apply/candidates" },
+				])}
+			/>
 			<SupportTabs />
 			<PageHeader
 				actions={

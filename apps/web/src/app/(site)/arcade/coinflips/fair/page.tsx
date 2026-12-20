@@ -13,10 +13,17 @@ import { formatDateTime } from "@/components/coinflip/lib";
 import { COINFLIP_LINKS } from "@/components/coinflip/nav";
 import type { CoinflipVerification } from "@/components/coinflip/types";
 import { Credits } from "@/components/core/num";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Coinflip fairness" };
+export const metadata: Metadata = pageMetadata({
+	description:
+		"Check a finished Titan coinflip: paste its hash to see the server seed, public seed and winning side, then recompute the SHA-256 hash with the Node.js snippet.",
+	path: "/arcade/coinflips/fair",
+	title: "Coinflip fairness",
+});
 
 const HASH = /^[a-f0-9]{64}$/i;
 
@@ -46,6 +53,13 @@ export default async function CoinflipFairPage({
 		: null;
 	return (
 		<PageContainer className="space-y-4">
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Arcade", path: "/arcade" },
+					{ name: "Coinflips", path: "/arcade/coinflips" },
+					{ name: "Provably fair", path: "/arcade/coinflips/fair" },
+				])}
+			/>
 			<PageHeader
 				description="Check any finished coinflip against the hash published when it was created."
 				title="Coinflip fairness"

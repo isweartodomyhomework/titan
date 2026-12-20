@@ -18,19 +18,22 @@ import { CandidateCard } from "@/components/apply/candidate-card";
 import { RoleCompare } from "@/components/apply/role-compare";
 import { StaffApplicationForm } from "@/components/apply/staff-application-form";
 import { ROLES } from "@/components/apply/staff-roles";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SECTION_TITLE } from "@/components/site/section-title";
 import { load } from "@/components/support/server-api";
 import { SubmissionTable } from "@/components/support/submission-table";
 import { SupportTabs } from "@/components/support/support-tabs";
+import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
-		"Apply to be a Titan moderator, admin or Hero, compare the staff roles, and back the players you trust.",
+		"Apply to be a Titan moderator, admin or Hero: compare the staff roles, see how applications work and back the TF2 players running for staff right now.",
+	path: "/apply",
 	title: "Join the staff team",
-};
+});
 
 interface Overview {
 	canApply: boolean;
@@ -63,6 +66,12 @@ export default async function ApplyPage({
 	if (isPosition(position) && role && positions?.[position].canApply) {
 		return (
 			<PageContainer className="max-w-3xl">
+				<JsonLd
+					data={breadcrumbList([
+						{ name: "Support", path: "/support" },
+						{ name: "Join the staff team", path: "/apply" },
+					])}
+				/>
 				<SupportTabs />
 				<BackLink className="mb-3" href="/apply">
 					All positions
@@ -84,6 +93,12 @@ export default async function ApplyPage({
 	const top = Math.max(0, ...candidates.map((c) => c.supporters));
 	return (
 		<PageContainer>
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Support", path: "/support" },
+					{ name: "Join the staff team", path: "/apply" },
+				])}
+			/>
 			<SupportTabs />
 			<PageHeader
 				description="Titan runs on players who look after other players. Pick the role that suits you, make your case, and let the community back you."

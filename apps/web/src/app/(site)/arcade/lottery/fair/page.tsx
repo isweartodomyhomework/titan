@@ -14,9 +14,16 @@ import type { LotteryVerify } from "@/components/casino/types";
 import { UserChip } from "@/components/casino/user-chip";
 import { VerifyForm } from "@/components/casino/verify-form";
 import { Credits, Num } from "@/components/core/num";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGetOrNull } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Lottery — Provably fair" };
+export const metadata: Metadata = pageMetadata({
+	description:
+		"Verify a Titan lottery draw: paste its server seed hash to check the result, and work out the winning ticket from the seeds with the HMAC-SHA256 snippet.",
+	path: "/arcade/lottery/fair",
+	title: "Lottery fairness",
+});
 
 const HASH_RE = /^[a-f0-9]{64}$/i;
 
@@ -100,6 +107,13 @@ export default async function LotteryFairPage({
 		: null;
 	return (
 		<div className="space-y-4">
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Arcade", path: "/arcade" },
+					{ name: "Lottery", path: "/arcade/lottery" },
+					{ name: "Provably fair", path: "/arcade/lottery/fair" },
+				])}
+			/>
 			<Card>
 				<CardHeader>
 					<CardTitle>Verify hash</CardTitle>

@@ -5,8 +5,9 @@ import { PurchasesNav } from "@/components/commerce/purchases-nav";
 import { RequireSignIn } from "@/components/commerce/require-sign-in";
 import type { BillingHistory } from "@/components/commerce/types";
 import { apiGetOrNull } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Billing" };
+export const metadata: Metadata = { ...NOINDEX, title: "Billing" };
 
 export default async function BillingPage() {
 	const initial = await apiGetOrNull<BillingHistory>(

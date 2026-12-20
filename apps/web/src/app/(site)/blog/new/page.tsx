@@ -5,8 +5,9 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { BlogEditor } from "@/components/social/content-editor";
 import type { BlogCard, ListResponse } from "@/components/social/types";
 import { apiGet } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "New blog post" };
+export const metadata: Metadata = { ...NOINDEX, title: "New blog post" };
 
 export default async function NewBlogPage() {
 	const { canEdit } = await apiGet<ListResponse<BlogCard>>("/api/social/blog");

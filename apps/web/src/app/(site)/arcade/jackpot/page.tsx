@@ -4,10 +4,17 @@ import { CasinoSubNav } from "@/components/casino/casino-nav";
 import { JackpotView } from "@/components/coinflip/jackpot-view";
 import { JACKPOT_LINKS } from "@/components/coinflip/nav";
 import type { JackpotCurrent } from "@/components/coinflip/types";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Super Jackpot" };
+export const metadata: Metadata = pageMetadata({
+	description:
+		"Deposit TF2 items into Titan's Super Jackpot: the more value you put in, the higher your chance. Drawn every half hour once 2 players join, or at 500 items.",
+	path: "/arcade/jackpot",
+	title: "Super Jackpot",
+});
 
 const HASH = /^[a-f0-9]{64}$/i;
 
@@ -29,6 +36,12 @@ export default async function JackpotPage({
 	).catch(() => null);
 	return (
 		<PageContainer className="space-y-4">
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Arcade", path: "/arcade" },
+					{ name: "Super Jackpot", path: "/arcade/jackpot" },
+				])}
+			/>
 			<PageHeader
 				description="Deposit items from your inventory; the more value you put in, the higher your chance. Drawn every half hour once 2 players joined, or instantly at 500 items."
 				title="Super Jackpot"

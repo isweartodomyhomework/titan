@@ -4,12 +4,10 @@ import type { Metadata } from "next";
 import { ChemistryPage } from "@/components/chemistry/chemistry-page";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
-	description: `Chemistry Sets: collect ${CHEMISTRY_RULES.copiesNeeded.Holy} copies of an item and craft it in a new rarity.`,
-	title: "Chemistry",
-};
+export const metadata: Metadata = { ...NOINDEX, title: "Chemistry" };
 
 export default async function Page() {
 	const me = await getMe();

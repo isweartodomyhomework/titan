@@ -4,12 +4,19 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { FortuneGame } from "@/components/arcade/fortune/fortune-game";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { ApiError, apiGet } from "@/lib/api";
 import { getFeatureFlags } from "@/lib/feature-flags";
+import { pageMetadata } from "@/lib/seo";
 
 const PATH = "/arcade/fortune";
+
+const CRUMBS = breadcrumbList([
+	{ name: "Arcade", path: "/arcade" },
+	{ name: "Fort Fortune", path: "/arcade/fortune" },
+]);
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -53,7 +60,12 @@ export async function generateMetadata({
 	if (!(await fixtureAsked(searchParams))) {
 		await loadGame();
 	}
-	return { description: FORTUNE_TAGLINE, title: FORTUNE_NAME };
+	return pageMetadata({
+		description:
+			"Fort Fortune, a game in the Titan arcade: spin the reels, build TF2 maps one landmark at a time, and attack or raid the maps that other players have built.",
+		path: "/arcade/fortune",
+		title: "Fort Fortune",
+	});
 }
 
 export default async function FortunePage({
@@ -62,12 +74,18 @@ export default async function FortunePage({
 	searchParams: Search;
 }) {
 	if (await fixtureAsked(searchParams)) {
-		return <FortuneGame />;
+		return (
+			<>
+				<JsonLd data={CRUMBS} />
+				<FortuneGame />
+			</>
+		);
 	}
 	const game = await loadGame();
 	if (game === "signed-out") {
 		return (
 			<PageContainer>
+				<JsonLd data={CRUMBS} />
 				<PageHeader description={FORTUNE_TAGLINE} title={FORTUNE_NAME} />
 				<SignInRequired
 					callbackURL={PATH}
@@ -76,5 +94,10 @@ export default async function FortunePage({
 			</PageContainer>
 		);
 	}
-	return <FortuneGame initial={game} />;
+	return (
+		<>
+			<JsonLd data={CRUMBS} />
+			<FortuneGame initial={game} />
+		</>
+	);
 }

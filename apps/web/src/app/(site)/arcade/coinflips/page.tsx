@@ -4,11 +4,18 @@ import { CasinoSubNav } from "@/components/casino/casino-nav";
 import { CoinflipLobbyView } from "@/components/coinflip/coinflip-lobby";
 import { COINFLIP_LINKS } from "@/components/coinflip/nav";
 import type { CoinflipLobby } from "@/components/coinflip/types";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
 import { type PageSearchParams, searchQueryOf } from "@/lib/search-query";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Coinflips" };
+export const metadata: Metadata = pageMetadata({
+	description:
+		"Flip TF2 items from your inventory 1v1 on red or blue against other Titan players. Provably fair: the winner takes the pot, minus a 10% cut for the lottery.",
+	path: "/arcade/coinflips",
+	title: "Coinflips",
+});
 
 const HASH = /^[a-f0-9]{64}$/i;
 
@@ -34,6 +41,12 @@ export default async function CoinflipsPage({
 	).catch(() => null);
 	return (
 		<PageContainer className="space-y-4">
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Arcade", path: "/arcade" },
+					{ name: "Coinflips", path: "/arcade/coinflips" },
+				])}
+			/>
 			<PageHeader
 				description="Wager items from your inventory 1v1 on red or blue. Provably fair; the winner takes the pot to their inventory, minus a 10% house cut item that goes to the lottery."
 				title="Coinflips"

@@ -13,10 +13,17 @@ import { formatDateTime } from "@/components/coinflip/lib";
 import { JACKPOT_LINKS } from "@/components/coinflip/nav";
 import type { JackpotVerification } from "@/components/coinflip/types";
 import { Credits } from "@/components/core/num";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Super Jackpot fairness" };
+export const metadata: Metadata = pageMetadata({
+	description:
+		"Verify a Super Jackpot round: paste its hash to reveal the seeds and winning factor, and see how deposited item value becomes tickets and picks the winner.",
+	path: "/arcade/jackpot/fair",
+	title: "Super Jackpot fairness",
+});
 
 const HASH = /^[a-f0-9]{64}$/i;
 
@@ -50,6 +57,13 @@ export default async function JackpotFairPage({
 		: null;
 	return (
 		<PageContainer className="space-y-4">
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Arcade", path: "/arcade" },
+					{ name: "Super Jackpot", path: "/arcade/jackpot" },
+					{ name: "Provably fair", path: "/arcade/jackpot/fair" },
+				])}
+			/>
 			<PageHeader
 				description="Check any finished Super Jackpot round against the hash published when it started."
 				title="Super Jackpot fairness"

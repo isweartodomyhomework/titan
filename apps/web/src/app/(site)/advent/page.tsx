@@ -4,17 +4,21 @@ import type { AdventState } from "@hype/contracts/advent";
 import { ADVENT_PLAY_SECONDS } from "@hype/contracts/advent-rules";
 import type { Metadata } from "next";
 
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { AdventCalendar } from "@/components/xmas/advent/advent-calendar";
 import { utcDayRange } from "@/components/xmas/shared/season";
 import { apiGet } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
 const MINUTES = ADVENT_PLAY_SECONDS / 60;
 
-export const metadata: Metadata = {
-	description: `One door a day until Christmas. Play ${MINUTES} minutes on a Titan server and open the day's door.`,
+export const metadata: Metadata = pageMetadata({
+	description:
+		`Titan's advent calendar: one door a day until Christmas. Play ${MINUTES} minutes on a Titan TF2 server that day to open its door and collect what is behind it.`,
+	path: "/advent",
 	title: "Advent calendar",
-};
+});
 
 export default async function AdventPage() {
 	// A failed first load renders the client's retryable error state.
@@ -22,6 +26,9 @@ export default async function AdventPage() {
 	const calendar = initial?.calendar ?? null;
 	return (
 		<PageContainer>
+			<JsonLd
+				data={breadcrumbList([{ name: "Advent calendar", path: "/advent" }])}
+			/>
 			<PageHeader
 				description={
 					calendar

@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 
 import { CartView } from "@/components/commerce/cart-view";
 import { RequireSignIn } from "@/components/commerce/require-sign-in";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Cart" };
+export const metadata: Metadata = { ...NOINDEX, title: "Cart" };
 
 export default function CartPage() {
 	return (

@@ -29,17 +29,20 @@ import type {
 import { UserChip } from "@/components/casino/user-chip";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet, apiGetPublic } from "@/lib/api";
 import { getFeatureFlags } from "@/lib/feature-flags";
 import { formatNumber } from "@/lib/format";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
-		"Games for lucky coins, items and harvests. Every game that picks a winner is provably fair.",
+		"Titan's arcade for TF2 players: the weekly Lottery, Break the Safe, item Coinflips, Super Jackpot, giveaways, Titan Farm, The Climb and the top arcade players.",
+	path: "/arcade",
 	title: "Arcade",
-};
+});
 
 function GameCard({
 	href,
@@ -103,6 +106,7 @@ export default async function ArcadePage() {
 	]);
 	return (
 		<PageContainer className="space-y-6">
+			<JsonLd data={breadcrumbList([{ name: "Arcade", path: "/arcade" }])} />
 			<PageHeader
 				description="Grow a crop on Titan Farm, spend lucky coins earned on the servers, flip items and host giveaways. Every game that picks a winner is provably fair."
 				title="Arcade"

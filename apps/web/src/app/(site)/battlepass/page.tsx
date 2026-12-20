@@ -23,15 +23,19 @@ import type {
 	CampaignSummary,
 } from "@/components/progression/types";
 import { seasonAt, seasonColor } from "@/components/seasons/season-look";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet, apiGetOrNull } from "@/lib/api";
 import { artSources, artSrc } from "@/lib/art-src";
 import { normalizeQuality, qualityColor } from "@/lib/items";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-	description: "Look through the rewards from different battle passes.",
+export const metadata: Metadata = pageMetadata({
+	description:
+		"Every battle pass Titan has run: when each ran, how many tiers and rewards it had and its top rewards. Open a pass to see its full reward track tier by tier.",
+	path: "/battlepass",
 	title: "Battle Passes",
-};
+});
 
 /** The banner art's width (the poster draws it on about half its width). */
 const BANNER_WIDTH = 1024;
@@ -58,6 +62,9 @@ export default async function BattlePassPage() {
 	const now = Date.now();
 	return (
 		<PageContainer className="max-w-5xl">
+			<JsonLd
+				data={breadcrumbList([{ name: "Battle Passes", path: "/battlepass" }])}
+			/>
 			<PageHeader
 				description="Every battle pass titan.tf has run, tier by tier."
 				title="Battle Passes"

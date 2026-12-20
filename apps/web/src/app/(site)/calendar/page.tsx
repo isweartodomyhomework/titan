@@ -3,14 +3,18 @@ import type { Metadata } from "next";
 import { CalendarList } from "@/components/events/calendar-views";
 import { EventsNav, NewEventButton } from "@/components/events/events-nav";
 import type { CalendarListItem } from "@/components/events/types";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { AdventEntry } from "@/components/xmas/advent/advent-entry";
 import { apiGet } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-	description: "See the list of calendar events.",
+export const metadata: Metadata = pageMetadata({
+	description:
+		"The Titan calendar: Townhall announcements and seasonal events for our Team Fortress 2 community, each with its banner, its date and the full post behind it.",
+	path: "/calendar",
 	title: "Calendar",
-};
+});
 
 export default async function CalendarPage({
 	searchParams,
@@ -23,6 +27,12 @@ export default async function CalendarPage({
 	).catch(() => null);
 	return (
 		<PageContainer>
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Events", path: "/events" },
+					{ name: "Calendar", path: "/calendar" },
+				])}
+			/>
 			<EventsNav />
 			<PageHeader
 				actions={<NewEventButton />}

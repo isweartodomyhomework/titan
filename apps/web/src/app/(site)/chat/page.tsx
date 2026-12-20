@@ -5,13 +5,11 @@ import { chatHref } from "@/components/chat/channel-identity";
 import { ChatApp } from "@/components/chat/chat-app";
 import { PageContainer } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
-	description:
-		"Communicate with players across the whole server network in real time.",
-	title: "Chat",
-};
+/** Signed out, the page is only a sign-in prompt: kept out of search. */
+export const metadata: Metadata = { ...NOINDEX, title: "Chat" };
 
 interface Props {
 	/** `?channel=global` or `?channel=<host:port>` opens that channel. */

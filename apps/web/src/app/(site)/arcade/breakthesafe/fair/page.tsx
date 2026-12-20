@@ -14,9 +14,16 @@ import type { SafeVerify } from "@/components/casino/types";
 import { UserChip } from "@/components/casino/user-chip";
 import { VerifyForm } from "@/components/casino/verify-form";
 import { Credits } from "@/components/core/num";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGetOrNull } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Break the Safe — Provably fair" };
+export const metadata: Metadata = pageMetadata({
+	description:
+		"Check an ended Break the Safe round: paste its hash to reveal the server seed, public seed and PIN, then rebuild the SHA-256 hash yourself with the snippet.",
+	path: "/arcade/breakthesafe/fair",
+	title: "Break the Safe fairness",
+});
 
 const HASH_RE = /^[a-f0-9]{64}$/i;
 
@@ -86,6 +93,13 @@ export default async function BreakTheSafeFairPage({
 		: null;
 	return (
 		<div className="space-y-4">
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Arcade", path: "/arcade" },
+					{ name: "Break the Safe", path: "/arcade/breakthesafe" },
+					{ name: "Provably fair", path: "/arcade/breakthesafe/fair" },
+				])}
+			/>
 			<Card>
 				<CardHeader>
 					<CardTitle>Verify hash</CardTitle>

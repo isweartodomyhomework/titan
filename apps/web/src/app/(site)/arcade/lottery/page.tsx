@@ -2,11 +2,28 @@ import type { Metadata } from "next";
 
 import { LotteryGame } from "@/components/casino/lottery-game";
 import type { LotteryView } from "@/components/casino/types";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGetOrNull } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Lottery" };
+export const metadata: Metadata = pageMetadata({
+	description:
+		"The weekly Titan lottery: one lucky coin per ticket, a pot of items from players and coinflip house cuts, drawn every Sunday. See the pot, items and countdown.",
+	path: "/arcade/lottery",
+	title: "Lottery",
+});
 
 export default async function LotteryPage() {
 	const initial = await apiGetOrNull<LotteryView>("/api/casino/lottery");
-	return <LotteryGame initial={initial} />;
+	return (
+		<>
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Arcade", path: "/arcade" },
+					{ name: "Lottery", path: "/arcade/lottery" },
+				])}
+			/>
+			<LotteryGame initial={initial} />
+		</>
+	);
 }
