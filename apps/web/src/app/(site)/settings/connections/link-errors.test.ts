@@ -2,8 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { linkErrorMessage } from "./link-errors";
 
 describe("linkErrorMessage (#786)", () => {
-	test("explains an expired or cross-browser link", () => {
-		expect(linkErrorMessage("state_mismatch")).toContain("same browser");
+	test("explains an expired link", () => {
+		expect(linkErrorMessage("state_mismatch")).toContain("within 10 minutes");
+	});
+
+	test("names a link finished while signed in as someone else", () => {
+		expect(linkErrorMessage("link_other_account")).toContain(
+			"another titan.tf account"
+		);
 	});
 
 	test("keeps the existing already-linked text", () => {

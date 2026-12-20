@@ -13,6 +13,11 @@ const ERRORS: Record<string, string> = {
 	steam_verification_failed: "Steam could not verify your sign-in.",
 };
 
+const LINK_CALLBACKS = [
+	["/api/auth/callback/discord?", "Discord"],
+	["/api/auth/callback/github?", "GitHub"],
+] as const;
+
 export default async function LoginPage({
 	searchParams,
 }: {
@@ -28,6 +33,11 @@ export default async function LoginPage({
 		callbackURL?.startsWith("/") && !callbackURL.startsWith("//")
 			? callbackURL
 			: "/";
+	// A Discord/GitHub link approved in a browser that is not signed in comes
+	// here first, then goes back to finish (#786).
+	const linking = LINK_CALLBACKS.find(([path]) =>
+		safeCallback.startsWith(path)
+	)?.[1];
 	return (
 		// Centred in the window; on a short screen the card still clears the
 		// top by the site's page top (24px on a phone, 40px from `md`).
@@ -43,7 +53,9 @@ export default async function LoginPage({
 				<div className="space-y-1">
 					<h1 className="font-semibold text-lg tracking-tight">Sign in</h1>
 					<p className="text-muted-foreground text-sm">
-						titan uses your Steam account. We never see your password.
+						{linking
+							? `Sign in with the Steam account you are connecting ${linking} to, and it finishes here.`
+							: "titan uses your Steam account. We never see your password."}
 					</p>
 				</div>
 				{error ? (

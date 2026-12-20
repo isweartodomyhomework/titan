@@ -54,6 +54,7 @@ import {
 	trustedOrigins,
 } from "./lib/http";
 import { reportLinkFailure } from "./lib/link-failure";
+import { withLinkResume } from "./lib/link-resume";
 import { REDACT_CONFIG, requestEvents } from "./lib/logging";
 import { httpMetrics, metricsRoute } from "./lib/metrics-routes";
 import {
@@ -307,9 +308,19 @@ export function createApp() {
 				);
 			}
 		}
-		const headers = new Headers(c.req.raw.headers);
-		headers.set(CLIENT_IP_HEADER, getClientIp(c));
-		const response = await auth.handler(new Request(c.req.raw, { headers }));
+		// A Discord/GitHub link approved in another browser (Titan Desktop opens
+		// Discord in the player's browser; Discord's phone app hands it to the
+		// default one): finish it when the same player is signed in there (#786).
+		const response = await withLinkResume(
+			c.req.raw,
+			userId,
+			auth,
+			(request) => {
+				const headers = new Headers(request.headers);
+				headers.set(CLIENT_IP_HEADER, getClientIp(c));
+				return auth.handler(new Request(request, { headers }));
+			}
+		);
 		// A failed Discord/GitHub link only shows up as `?error=` on the
 		// redirect back to the site; log its code so it can be traced (#786).
 		reportLinkFailure(c.req.path, response, userId);

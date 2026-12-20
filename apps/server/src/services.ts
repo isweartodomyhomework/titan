@@ -1,5 +1,6 @@
 import { createAuth } from "@hype/auth";
 import { createDb, mongoose } from "@hype/db";
+import { log } from "evlog";
 
 import { ENV } from "./env.server";
 import { logEvent } from "./lib/request-log";
@@ -47,6 +48,8 @@ export const auth = createAuth(ENV, db, [], {
 	// A new Discord link: the bot gives the Titan+ role on its next round
 	// (services/discord-bot/role-nudge.ts).
 	onAccountLinked: async ({ providerId, userId }) => {
+		// A finished link, next to `auth.link_failed` (#786).
+		log.info({ action: "auth.linked", provider: providerId, userId });
 		if (providerId === "github") {
 			const { syncContributorAfterLink } = await import(
 				"./services/github/contributors"
