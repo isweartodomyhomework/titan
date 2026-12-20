@@ -56231,6 +56231,10 @@
 													"multipleOf": 5,
 													"description": "Field of View. Your field of view on every server. 0 keeps your game's own, 20 to 130 sets it. In game: !fov <number>. Used by: game."
 												},
+												"bunnyHop": {
+													"type": "boolean",
+													"description": "Bunny Hop. Keep your speed when you jump again as you land, on servers with bunny hopping such as Deathrun. In game: !bhop. Used by: game."
+												},
 												"targetHud": {
 													"type": "boolean",
 													"description": "Target Hud. Used by: game."
@@ -56636,6 +56640,7 @@
 												"helpMenu",
 												"snow",
 												"fov",
+												"bunnyHop",
 												"targetHud",
 												"targetHudSpawn",
 												"levelHud",
@@ -56877,6 +56882,10 @@
 													"multipleOf": 5,
 													"description": "Field of View. Your field of view on every server. 0 keeps your game's own, 20 to 130 sets it. In game: !fov <number>. Used by: game."
 												},
+												"bunnyHop": {
+													"type": "boolean",
+													"description": "Bunny Hop. Keep your speed when you jump again as you land, on servers with bunny hopping such as Deathrun. In game: !bhop. Used by: game."
+												},
 												"targetHud": {
 													"type": "boolean",
 													"description": "Target Hud. Used by: game."
@@ -57282,6 +57291,7 @@
 												"helpMenu",
 												"snow",
 												"fov",
+												"bunnyHop",
 												"targetHud",
 												"targetHudSpawn",
 												"levelHud",
@@ -57501,6 +57511,10 @@
 										"maximum": 130,
 										"multipleOf": 5,
 										"description": "Field of View. Your field of view on every server. 0 keeps your game's own, 20 to 130 sets it. In game: !fov <number>. Used by: game."
+									},
+									"bunnyHop": {
+										"type": "boolean",
+										"description": "Bunny Hop. Keep your speed when you jump again as you land, on servers with bunny hopping such as Deathrun. In game: !bhop. Used by: game."
 									},
 									"targetHud": {
 										"type": "boolean",
@@ -60270,6 +60284,9 @@
 										"type": "boolean"
 									},
 									"chatBubbles": {
+										"type": "boolean"
+									},
+									"bunnyHop": {
 										"type": "boolean"
 									},
 									"voiceChat": {
