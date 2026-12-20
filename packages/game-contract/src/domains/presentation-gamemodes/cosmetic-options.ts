@@ -6,6 +6,9 @@
 /** Menu value meaning "pick one at random on every spawn" (Titan+ only). */
 export const COSMETIC_RANDOM = "Random";
 
+// Same lists as titan-cosmetics/skin_data.sp. Yeti and Civilian are left out
+// until they animate: they have no animation library and T-pose (#834).
+
 /** Skin models anyone may pick (legacy titan/misc/skin.sp g_sSkinPaths). */
 export const SKIN_MODELS_FREE = [
 	"models/bots/scout/bot_scout.mdl",
@@ -32,7 +35,6 @@ export const SKIN_MODELS_FREE = [
 	"models/player/medic.mdl",
 	"models/player/sniper.mdl",
 	"models/player/spy.mdl",
-	"models/player/civilian/civilian.mdl",
 ] as const;
 
 /** Titan+ skin models (legacy g_sSkinPaths_Plus). */
@@ -41,5 +43,4 @@ export const SKIN_MODELS_PLUS = [
 	"models/bots/merasmus/merasmus.mdl",
 	"models/bots/skeleton_sniper/skeleton_sniper.mdl",
 	"models/bots/skeleton_sniper_boss/skeleton_sniper_boss.mdl",
-	"models/player/items/taunts/yeti/yeti.mdl",
 ] as const;

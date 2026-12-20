@@ -25,6 +25,35 @@ void Skin_Reset(int client)
 	g_bSkinApplied[client] = false;
 }
 
+/**
+ * The saved skin of the current class when the menu still offers it, else ""
+ * (default). A skin taken off the menu (Yeti and Civilian T-pose, #834) is not
+ * applied to players who had saved it.
+ */
+void Skin_Current(int client, char[] model, int size)
+{
+	strcopy(model, size, g_sSkins[client][Skin_ClassIndex(client)]);
+	if (model[0] == '\0' || StrEqual(model, "Random"))
+	{
+		return;
+	}
+	for (int i = 0; i < sizeof(g_sSkinFree); i++)
+	{
+		if (StrEqual(model, g_sSkinFree[i]))
+		{
+			return;
+		}
+	}
+	for (int i = 0; i < sizeof(g_sSkinPlus); i++)
+	{
+		if (StrEqual(model, g_sSkinPlus[i]))
+		{
+			return;
+		}
+	}
+	model[0] = '\0';
+}
+
 int Skin_ClassIndex(int client)
 {
 	int cls = view_as<int>(TF2_GetPlayerClass(client));
@@ -59,7 +88,7 @@ void Skin_Menu(int client, int position)
 	Menu menu = new Menu(Menu_Skins);
 	menu.SetTitle("Skin Changer\n \n");
 	char current[SKIN_VALUE_MAX];
-	strcopy(current, sizeof(current), g_sSkins[client][Skin_ClassIndex(client)]);
+	Skin_Current(client, current, sizeof(current));
 	bool none = current[0] == '\0';
 	menu.AddItem(":", none ? "Default ✓\n \nFree Skins" : "Default\n \nFree Skins", none ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	char label[192], info[192];
@@ -154,7 +183,7 @@ void Skin_OnInventory(int client)
 		Titan_ColorBody(client, g_Cos[client].bodyR, g_Cos[client].bodyG, g_Cos[client].bodyB, 255);
 	}
 	char model[SKIN_VALUE_MAX];
-	strcopy(model, sizeof(model), g_sSkins[client][Skin_ClassIndex(client)]);
+	Skin_Current(client, model, sizeof(model));
 	if (model[0] == '\0')
 	{
 		// Default skin: undo only what this plugin set (other plugins may set a custom model).

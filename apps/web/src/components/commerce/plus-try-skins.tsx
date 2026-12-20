@@ -11,7 +11,7 @@ export const PLUS_SKINS = [
 	{ file: "merasmus", name: "Merasmus" },
 	{ file: "skeleton", name: "Skeleton" },
 	{ file: "skeleton-king", name: "Skeleton King" },
-	{ file: "yeti", name: "Yeti" },
+	// Yeti is off the skin menu until it animates (#834); skins/yeti.webp stays for then.
 ] as const;
 
 export type PlusSkin = (typeof PLUS_SKINS)[number]["name"];

@@ -1,8 +1,13 @@
-// titan-cosmetics: skin tables (legacy titan/misc/skin.sp, verbatim).
+// titan-cosmetics: skin tables (legacy titan/misc/skin.sp).
 // The server allow-lists the same model paths (@hype/game-contract
 // SKIN_MODELS_FREE / SKIN_MODELS_PLUS).
+// Left out until they animate (titantf/titan#834): Yeti
+// (models/player/items/taunts/yeti/yeti.mdl) and Civilian
+// (models/player/civilian/civilian.mdl). Both are a mesh with no animation
+// library (no $includemodel, 2 sequences), so a player wearing one T-poses.
+// Every other model here includes the class (or its own) animations.
 
-// legacy g_sSkinPaths (25 entries)
+// legacy g_sSkinPaths without Civilian (24 entries)
 char g_sSkinFree[][] =
 {
 	"models/bots/scout/bot_scout.mdl",
@@ -28,11 +33,10 @@ char g_sSkinFree[][] =
 	"models/player/engineer.mdl",
 	"models/player/medic.mdl",
 	"models/player/sniper.mdl",
-	"models/player/spy.mdl",
-	"models/player/civilian/civilian.mdl"
+	"models/player/spy.mdl"
 };
 
-// legacy g_sSkinNames (25 entries)
+// legacy g_sSkinNames without Civilian (24 entries)
 char g_sSkinFreeNames[][] =
 {
 	"Robot Scout",
@@ -58,26 +62,23 @@ char g_sSkinFreeNames[][] =
 	"Engineer",
 	"Medic",
 	"Sniper",
-	"Spy",
-	"Civilian"
+	"Spy"
 };
 
-// legacy g_sSkinPaths_Plus (5 entries)
+// legacy g_sSkinPaths_Plus without Yeti (4 entries)
 char g_sSkinPlus[][] =
 {
 	"models/bots/headless_hatman.mdl",
 	"models/bots/merasmus/merasmus.mdl",
 	"models/bots/skeleton_sniper/skeleton_sniper.mdl",
-	"models/bots/skeleton_sniper_boss/skeleton_sniper_boss.mdl",
-	"models/player/items/taunts/yeti/yeti.mdl"
+	"models/bots/skeleton_sniper_boss/skeleton_sniper_boss.mdl"
 };
 
-// legacy g_sSkinNames_Plus (5 entries)
+// legacy g_sSkinNames_Plus without Yeti (4 entries)
 char g_sSkinPlusNames[][] =
 {
 	"Horseless Headless Horsemann",
 	"Merasmus",
 	"Skeleton",
-	"Skeleton King",
-	"Yeti"
+	"Skeleton King"
 };
