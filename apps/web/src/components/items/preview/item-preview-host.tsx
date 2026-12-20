@@ -22,7 +22,7 @@ export function ItemPreviewHost() {
 						sideOffset={10}
 					>
 						<HoverCardPrimitive.Popup
-							className="item-tip-popup"
+							className="item-tip-popup scroll-fade-y"
 							id={ITEM_PREVIEW_ID}
 						>
 							{payload ? <ItemPreviewCard item={payload} /> : null}

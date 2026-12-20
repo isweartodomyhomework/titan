@@ -90,7 +90,7 @@ export function CampaignShowcase({
 						{level.items.length === 1 ? "reward" : "rewards"} in tier{" "}
 						{level.level}
 					</p>
-					<ul className="bpc-also-list">
+					<ul className="bpc-also-list scroll-fade-x">
 						{level.items.map((other) => (
 							<li key={other.key}>
 								<button

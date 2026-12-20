@@ -177,7 +177,7 @@ export function CampaignTrack({
 					</button>
 				</div>
 			</div>
-			<div className="bpc-scroll" ref={scroller}>
+			<div className="bpc-scroll scroll-fade-x" ref={scroller}>
 				<ol className="bpc-tiers">
 					{levels.map((level) => (
 						<TierStop

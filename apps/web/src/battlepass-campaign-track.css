@@ -73,17 +73,12 @@
 		height: 1.1rem;
 	}
 
+	/* The edge fade is the site's scroll fade (`scroll-fade-x` on the box):
+	   only on the side that has more tiers. */
 	.bpc-scroll {
 		overflow-x: auto;
 		overflow-y: hidden;
 		overscroll-behavior-x: contain;
-		mask-image: linear-gradient(
-			90deg,
-			transparent,
-			#000 1.25rem,
-			#000 calc(100% - 1.25rem),
-			transparent
-		);
 	}
 	.bpc-tiers {
 		display: flex;

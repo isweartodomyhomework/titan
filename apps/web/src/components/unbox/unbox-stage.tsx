@@ -251,7 +251,7 @@ export function UnboxStage({
 			{showCards ? (
 				<ul
 					aria-label="Your items"
-					className="unbox-grid"
+					className="unbox-grid scroll-fade-y"
 					data-instant={instant ? "" : undefined}
 					data-size={lg ? "lg" : "md"}
 					ref={gridRef}

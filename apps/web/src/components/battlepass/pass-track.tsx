@@ -121,7 +121,9 @@ export function PassTrack({
 			</div>
 			<section
 				aria-label={`Season ${pass.season.number} pass, ${pass.tiers.length} tiers`}
-				className="bp-scroll"
+				// Sideways only: on a phone the list runs down and the current
+				// tier is pinned at its top or bottom edge, where a fade would cover it.
+				className="bp-scroll scroll-fade-x"
 				ref={scroller}
 				// biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll box must take focus to scroll with the keyboard.
 				tabIndex={0}
