@@ -290,16 +290,9 @@ describe("production redaction", () => {
 		await settle();
 		const event = events.findLast((e) => e.action === "redaction.probe");
 		const text = JSON.stringify(event);
-		for (const secret of [
-			"8a2e:370:7334",
-			"ABCDEF123456",
-			"discordCode123",
-			"e2eDemo",
-			"stateValue456",
-			"203.0.113.77",
-			"steam@example.com",
-			"198.51.100.4",
-		]) {
+		const secrets =
+			"8a2e:370:7334 ABCDEF123456 discordCode123 e2eDemo stateValue456 203.0.113.77 steam@example.com 198.51.100.4";
+		for (const secret of secrets.split(" ")) {
 			expect(text).not.toContain(secret);
 		}
 		expect(text).toContain("2001:db8:85a3::/48");
