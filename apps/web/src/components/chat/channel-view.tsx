@@ -201,13 +201,8 @@ export function ChannelView({
 		onSuccess: (_data, id) => feed.removeEntry(id),
 	});
 
-<<<<<<< mine
-	const players = open.data?.players ?? [];
-=======
-	const hasMarker = entries.some((e) => e.kind === "marker");
 	// The live list (stream and polls keep it current), not the first load's.
 	const { players } = feed;
->>>>>>> main
 	// The list's live numbers, with the name and map from the open call
 	// until the list has this channel (a `?channel=` link).
 	const base = channel ?? channelStub(channelId);
