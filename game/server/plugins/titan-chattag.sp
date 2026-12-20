@@ -11,6 +11,11 @@
 //
 // A message cannot be changed in its hook, nor a new one sent from there. So the line is blocked and
 // sent again in the next frame; chat lines that follow in the same frame wait too, so the order stays.
+//
+// Centre text stays up (#1099): TF2 drops a centre line after about a second, before players can read an
+// sm_csay, a supply drop or a map vote. Each player's last centre line is sent again every CENTRE_REPEAT
+// seconds until CENTRE_HOLD seconds after it came; a newer centre line takes its place, an empty one ends it.
+// No plugin's centre text is cleared by this one.
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
@@ -21,6 +26,8 @@
 #define TEXT_MAX 512
 #define HUD_PRINTCENTER 4
 #define HUD_PRINTTALK 3
+#define CENTRE_HOLD 6.0     // seconds a centre line stays on screen
+#define CENTRE_REPEAT 0.25  // seconds between the repeats, well inside the game's own fade
 
 /** The titan.tf chat colours by their old names. */
 char g_sColours[][][] = {
@@ -49,6 +56,11 @@ UserMsg g_SayText2;
 ArrayList g_hQueue;
 bool g_bSending;
 
+/** Each player's last centre text (TextMsg bytes) and until when it is sent again. */
+char g_sCentre[MAXPLAYERS + 1][MAX_DATA + 1];
+int g_iCentreSize[MAXPLAYERS + 1];
+float g_fCentreUntil[MAXPLAYERS + 1];
+
 public Plugin myinfo =
 {
 	name        = "Titan Chat Tag",
@@ -65,11 +77,21 @@ public void OnPluginStart()
 	g_SayText2 = GetUserMessageId("SayText2");
 	HookUserMessage(g_TextMsg, OnChatMessage, true);
 	HookUserMessage(g_SayText2, OnChatMessage, true);
+	CreateTimer(CENTRE_REPEAT, Timer_Centre, _, TIMER_REPEAT);
 }
 
 public void OnMapEnd()
 {
 	g_hQueue.Clear();
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		g_fCentreUntil[client] = 0.0;
+	}
+}
+
+public void OnClientDisconnect(int client)
+{
+	g_fCentreUntil[client] = 0.0;
 }
 
 /** TextMsg: byte place, string text, 4 strings. SayText2: byte author, byte chat, string text[, 4 strings]. */
@@ -90,7 +112,12 @@ public Action OnChatMessage(UserMsg id, BfRead msg, const int[] players, int pla
 	{
 		return Plugin_Continue;
 	}
-	if (!Rewrite(line, start) && g_hQueue.Length == 0)
+	bool changed = Rewrite(line, start);
+	if (id == g_TextMsg && line.data[0] == HUD_PRINTCENTER)
+	{
+		Centre_Hold(line, players, playersNum);
+	}
+	if (!changed && g_hQueue.Length == 0)
 	{
 		return Plugin_Continue;
 	}
@@ -137,6 +164,55 @@ void Frame_Send()
 	}
 	g_bSending = false;
 	g_hQueue.Clear();
+}
+
+/** Keeps the centre line (as the players get it) to send again; an empty or blank one ends the last. */
+void Centre_Hold(Line line, const int[] players, int playersNum)
+{
+	int at = 1;
+	while (line.data[at] == ' ' || line.data[at] == '\n')
+	{
+		at++;
+	}
+	float until = line.data[at] == '\0' ? 0.0 : GetEngineTime() + CENTRE_HOLD;
+	for (int i = 0; i < playersNum; i++)
+	{
+		int client = players[i];
+		g_fCentreUntil[client] = until;
+		g_iCentreSize[client] = line.size;
+		for (int b = 0; b < line.size; b++)
+		{
+			g_sCentre[client][b] = line.data[b];
+		}
+	}
+}
+
+/** Sends each held centre line again to its player, past this plugin's own hook. */
+public Action Timer_Centre(Handle timer)
+{
+	float now = GetEngineTime();
+	int players[1];
+	g_bSending = true;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (g_fCentreUntil[client] <= now || !IsClientInGame(client) || IsFakeClient(client))
+		{
+			continue;
+		}
+		players[0] = client;
+		BfWrite msg = view_as<BfWrite>(StartMessageEx(g_TextMsg, players, 1, 0));
+		if (msg == null)
+		{
+			continue;
+		}
+		for (int b = 0; b < g_iCentreSize[client]; b++)
+		{
+			msg.WriteByte(g_sCentre[client][b]);
+		}
+		EndMessage();
+	}
+	g_bSending = false;
+	return Plugin_Continue;
 }
 
 /** Puts the tag and the colours in the text at `start`; false when the line is right as it is. */

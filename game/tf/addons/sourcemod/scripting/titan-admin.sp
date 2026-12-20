@@ -17,7 +17,6 @@
 // - staff actions logged with `LogAction` become `admin.log` (OnLogAction);
 // - Titan+ expiry reminder at round end (legacy role.sp);
 // - admin commands of legacy titan/admin/* and sm_hiddenurl;
-// - sm_csay stays on screen for 6 seconds instead of half a second (csay.sp, #1099);
 // - `sm_forcertd` cannot force an RTD perk listed in `sm_rtd2_disabled` (#728),
 //   also when the query finds it by a tag or id (RTD2_CanForcePerk, #135).
 //
@@ -55,7 +54,6 @@
 #include "titan-admin/log.sp"
 #include "titan-admin/plus.sp"
 #include "titan-admin/commands.sp"
-#include "titan-admin/csay.sp"
 #include "titan-admin/rtdguard.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
@@ -85,7 +83,6 @@ public void OnPluginStart()
 	Anticheat_Init();
 	Plus_Init();
 	AdminCommands_Init();
-	Csay_Init();
 	RtdGuard_Init();
 #if defined TITAN_LIVETEST
 	LiveTest_Init();

@@ -2,7 +2,7 @@
 // builds titan-chattag and installs every phrase file, and the phrases only
 // use colours the plugin knows. Source pins. `bun run game:test`.
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const GAME = join(import.meta.dir, "..", "..", "game");
@@ -152,6 +152,31 @@ describe("only lines that had a tag have one", () => {
 		const drop = plugin.slice(plugin.indexOf("void DropEndColour("));
 		expect(drop).toContain("text[at] == 0x07 || text[at] == 0x08");
 		expect(drop).toContain("if (end > 0)");
+	});
+});
+
+// Centre text vanished after about a second (#1099): sm_csay, supply drops, map votes.
+describe("centre text stays up", () => {
+	test("titan-chattag keeps every centre line and sends it again until the hold ends", () => {
+		expect(plugin).toContain("#define CENTRE_HOLD 6.0");
+		expect(plugin).toContain("CreateTimer(CENTRE_REPEAT, Timer_Centre, _, TIMER_REPEAT);");
+		const hook = plugin.slice(plugin.indexOf("public Action OnChatMessage("), plugin.indexOf("void Frame_Send()"));
+		// Held before the early return, so a centre line without a tag is held too.
+		expect(hook.indexOf("Centre_Hold(line, players, playersNum);")).toBeGreaterThan(-1);
+		expect(hook.indexOf("Centre_Hold(line, players, playersNum);")).toBeLessThan(hook.indexOf("return Plugin_Continue;\n\t}\n\tline.flags"));
+	});
+
+	test("an empty centre line ends the hold, and repeats skip the plugin's own hook", () => {
+		const hold = plugin.slice(plugin.indexOf("void Centre_Hold("), plugin.indexOf("public Action Timer_Centre("));
+		expect(hold).toContain("line.data[at] == '\\0' ? 0.0");
+		const timer = plugin.slice(plugin.indexOf("public Action Timer_Centre("));
+		expect(timer).toContain("g_bSending = true;");
+		expect(timer).toContain("g_bSending = false;");
+	});
+
+	test("sm_csay is stock basechat again, held like every centre line", () => {
+		expect(existsSync(join(GAME, "tf/addons/sourcemod/scripting/titan-admin/csay.sp"))).toBe(false);
+		expect(read("tf/addons/sourcemod/scripting/titan-admin.sp")).not.toContain("Csay_Init");
 	});
 });
 
