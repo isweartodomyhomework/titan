@@ -3,9 +3,8 @@
 // shared by every game server. Mounted at /api/legends (routes/legends.ts),
 // behind the `legendsHunt` flag (off by default).
 //
-// The roster (who the legends are) is data, never code: an admin loads it
-// with PUT /api/legends/admin/roster from a private file. Nothing here names
-// a player.
+// The roster (who the legends are) is data, never code: an admin loads it with
+// PUT /api/legends/admin/roster from a private file. Nothing names a player.
 //
 // It is a community boss fight: everything players do on any titan server
 // deals damage to the legend at the front (legends-damage.ts has the table).
