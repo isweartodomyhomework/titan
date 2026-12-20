@@ -30,6 +30,39 @@
 		transform: scale(0.96);
 	}
 
+	/*
+	 * Phones (the site's mobile breakpoint, as the player card's sheet): the
+	 * card is a bottom drawer of at most half the screen (#1041), above any
+	 * dialog (the positioner keeps FLOATING_LAYER). !important wins over the
+	 * positioner's inline position.
+	 */
+	@media (max-width: 767px) {
+		.item-tip-positioner {
+			position: fixed !important;
+			inset: auto 0 0 0 !important;
+			transform: none !important;
+			width: auto !important;
+		}
+		.item-tip-popup {
+			width: 100%;
+			max-width: none;
+			max-height: 50dvh;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			transform-origin: bottom center;
+		}
+		.item-tip-popup[data-starting-style],
+		.item-tip-popup[data-ending-style] {
+			transform: translateY(16px);
+		}
+		.item-tip-popup > .item-tip {
+			min-height: 100%;
+			padding-bottom: calc(14px + env(safe-area-inset-bottom));
+			border-width: 1px 0 0;
+			border-radius: 14px 14px 0 0;
+		}
+	}
+
 	.item-tip {
 		--tip-bg: rgb(36 32 28 / 0.97);
 		--tip-text: #ebe2ca;

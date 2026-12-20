@@ -2,6 +2,7 @@
 
 // The one item preview card of the page, mounted once in the app's providers.
 // Every item picture (ItemHover) opens it with its own item as the payload.
+// On phones it is a bottom drawer instead (item-preview.css, #1041).
 import { HoverCardPrimitive } from "@hype/ui/components/hover-card";
 import { FLOATING_LAYER } from "@hype/ui/lib/layers";
 
@@ -15,7 +16,7 @@ export function ItemPreviewHost() {
 				<HoverCardPrimitive.Portal>
 					<HoverCardPrimitive.Positioner
 						align="start"
-						className={FLOATING_LAYER}
+						className={`${FLOATING_LAYER} item-tip-positioner`}
 						collisionPadding={8}
 						side="right"
 						sideOffset={10}
