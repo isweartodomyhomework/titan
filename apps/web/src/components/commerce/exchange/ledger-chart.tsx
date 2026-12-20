@@ -281,7 +281,7 @@ function Plot({
 					Show data
 				</summary>
 				{dataOpen ? (
-					<div className="mt-2 max-h-64 overflow-auto rounded-xl bg-muted">
+					<div className="scroll-fade-b mt-2 max-h-64 overflow-auto rounded-xl bg-muted">
 						<table className="w-full text-left tabular-nums">
 							<caption className="sr-only">
 								{label} balance, in and out per day (UTC)

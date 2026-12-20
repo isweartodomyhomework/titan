@@ -55,7 +55,7 @@ export function ChartData({
 			<summary className="w-fit cursor-pointer rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
 				Show data
 			</summary>
-			<div className="mt-2 max-h-64 overflow-auto rounded-md border">
+			<div className="scroll-fade-b mt-2 max-h-64 overflow-auto rounded-md border">
 				<table className="w-full text-left">
 					<caption className="sr-only">{caption}</caption>
 					<thead className="sticky top-0 bg-card">

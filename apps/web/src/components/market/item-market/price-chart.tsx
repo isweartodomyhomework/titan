@@ -290,7 +290,7 @@ export function PriceChart({
 					Show data
 				</summary>
 				{dataOpen ? (
-					<div className="mt-2 max-h-64 overflow-auto rounded-xl bg-muted">
+					<div className="scroll-fade-b mt-2 max-h-64 overflow-auto rounded-xl bg-muted">
 						<table className="w-full text-left tabular-nums">
 							<caption className="sr-only">
 								Median sale price and items sold per{" "}
