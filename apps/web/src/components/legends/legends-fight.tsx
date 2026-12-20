@@ -312,7 +312,10 @@ export function LegendsFight({
 						</p>
 					) : null}
 					{state === "next" ? null : (
-						<LegendsRotation className="mt-4" legends={legends} />
+						<LegendsRotation
+							className="rotl-fight-rotation mt-4"
+							legends={legends}
+						/>
 					)}
 					{awake ? <FightTop legend={legend} /> : null}
 				</div>

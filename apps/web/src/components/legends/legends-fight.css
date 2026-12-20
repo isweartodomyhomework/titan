@@ -397,6 +397,13 @@
 		line-height: 1.5;
 		color: var(--rotl-muted);
 	}
+	/* Today's rotation (legends-rotation.tsx) on the stage: the stage is dark
+	 * in both themes, so the card takes the dark theme's muted colours (the
+	 * light ones put cream text on a pale card). */
+	.rotl-fight-rotation {
+		--muted: oklch(0.215 0.007 245);
+		--muted-foreground: oklch(0.72 0.02 245);
+	}
 
 	@media (max-width: 64rem) {
 		.rotl-fight {
