@@ -57,7 +57,11 @@ mock.module("next/headers", () => ({
 		}),
 	headers: () => Promise.resolve(new Headers()),
 }));
+// The other helpers stay real: bun keeps a module mock for the rest of the
+// run, so a bare stub breaks later test files that import them.
+const realApi = await import("@/lib/api");
 mock.module("@/lib/api", () => ({
+	...realApi,
 	apiGetOrNull: (path: string) => {
 		viewerCalls.push(path);
 		return viewerError ? Promise.reject(viewerError) : Promise.resolve(viewer);
