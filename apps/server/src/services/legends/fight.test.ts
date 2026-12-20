@@ -165,7 +165,7 @@ describe("orders", () => {
 				rows
 					.map((r) => {
 						const payload = r.payload as { title?: string } | undefined;
-						return String(payload?.title).split(" against")[0];
+						return String(payload?.title).split(" against")[0] ?? "";
 					})
 					.sort()
 			);
