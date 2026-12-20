@@ -67,11 +67,10 @@ function hosted(host: Player, fields: Record<string, unknown> = {}) {
 	});
 }
 
-let servers = 0;
+let orders = 0;
 
 /** A sponsored_servers row of `owner` on a new registry server. */
 function sponsored(owner: Player, fields: Record<string, unknown> = {}) {
-	servers += 1;
 	return SponsoredServerModel.collection.insertOne({
 		active: true,
 		gameServerId: new mongoose.Types.ObjectId(),
@@ -85,12 +84,15 @@ function sponsored(owner: Player, fields: Record<string, unknown> = {}) {
 	});
 }
 
+/** A startup order of `owner`; `number` is unique, like the real ones. */
 async function order(owner: Player, status: string) {
 	const _id = new mongoose.Types.ObjectId();
+	orders += 1;
 	await StartupOrderModel.collection.insertOne({
 		_id,
-		ip: `198.51.100.${servers}:27015`,
+		ip: `198.51.100.${orders}:27015`,
 		nextPaymentAt: ahead(10 * DAY),
+		number: orders,
 		plan: "Monthly",
 		startedAt: ago(DAY),
 		status,
