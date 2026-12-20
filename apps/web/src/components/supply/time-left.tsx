@@ -3,8 +3,9 @@
 import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useRef } from "react";
 
-import { durationLabel, utcLabel } from "./format";
+import { durationLabel } from "./format";
 import { useServerNow } from "./hooks";
+import { useMomentLabels } from "./moment-label";
 
 /**
  * Ticking time left until `to` ("2 d 4 h", "3 h 10 min", "45 s") on the
@@ -26,6 +27,7 @@ export function TimeLeft({
 	doneLabel?: string;
 	className?: string;
 }) {
+	const { moment } = useMomentLabels();
 	const left = Date.parse(to) - useServerNow(serverNow);
 	const over = left <= 0;
 	const fired = useRef(false);
@@ -39,7 +41,7 @@ export function TimeLeft({
 		<time
 			className={cn("tabular-nums", className)}
 			dateTime={to}
-			title={utcLabel(to)}
+			title={moment(to)}
 		>
 			{over ? doneLabel : durationLabel(left)}
 		</time>

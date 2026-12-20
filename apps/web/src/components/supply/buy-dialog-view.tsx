@@ -20,7 +20,6 @@ import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useMe } from "@/hooks/use-me";
 import { ApiError } from "@/lib/api-client";
-import { formatDateTime } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import {
@@ -31,9 +30,9 @@ import {
 	orderBlock,
 	percentOff,
 	priceLabel,
-	utcLabel,
 } from "./format";
 import { type BuyInput, useBuyOffer } from "./hooks";
+import { useMomentLabels } from "./moment-label";
 
 /** What happens to the money and the goods, in plain words. */
 function Terms({
@@ -49,6 +48,7 @@ function Terms({
 }) {
 	const charge = chargeLabel(offer.currency, offer.price);
 	const whose = recipient ? `${recipient.name}'s` : "your";
+	const { moment } = useMomentLabels();
 	const arrival = arrivalAt(serverNow, offer.deliveryHours);
 	const off = percentOff(offer.price, offer.compareAtPrice);
 	const limit = limitLine(offer);
@@ -79,9 +79,7 @@ function Terms({
 					{deliveryLabel(offer.deliveryHours)}
 				</span>
 				: the goods reach {whose} inventory about{" "}
-				<time dateTime={arrival} title={utcLabel(arrival)}>
-					{formatDateTime(arrival)}
-				</time>
+				<time dateTime={arrival}>{moment(arrival)}</time>
 				.
 			</li>
 			<li>Until then you can cancel under My orders and get {charge} back.</li>

@@ -14,7 +14,6 @@ import { formatNumber } from "@/lib/format";
 import {
 	arrivalAt,
 	atLimit,
-	dayLabel,
 	deliveryLabel,
 	limitLine,
 	linesLabel,
@@ -22,8 +21,8 @@ import {
 	percentOff,
 	priceLabel,
 	stockPercent,
-	utcLabel,
 } from "./format";
+import { useMomentLabels } from "./moment-label";
 import { TimeLeft } from "./time-left";
 
 /**
@@ -126,6 +125,7 @@ function WindowLine({
 	serverNow: string;
 	onExpire?: () => void;
 }) {
+	const { moment } = useMomentLabels();
 	if (offer.state === "scheduled") {
 		return (
 			<p className="text-sm">
@@ -175,7 +175,7 @@ function WindowLine({
 				serverNow={serverNow}
 				to={offer.endsAt}
 			/>
-			<span className="sr-only"> ({utcLabel(offer.endsAt)})</span>
+			<span className="sr-only"> ({moment(offer.endsAt)})</span>
 		</p>
 	);
 }
@@ -282,12 +282,13 @@ function DeliveryLine({
 	offer: SupplyOffer;
 	serverNow: string;
 }) {
+	const { day, moment } = useMomentLabels();
 	const arrival = arrivalAt(serverNow, offer.deliveryHours);
 	return (
 		<p className="text-muted-foreground text-sm">
 			{deliveryLabel(offer.deliveryHours)},{" "}
-			<time dateTime={arrival} title={utcLabel(arrival)}>
-				{dayLabel(arrival)}
+			<time dateTime={arrival} title={moment(arrival)}>
+				{day(arrival)}
 			</time>
 		</p>
 	);

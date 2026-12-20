@@ -9,12 +9,8 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { formatDateTime } from "@/lib/format";
 
 import { DeliveryTrack } from "./delivery-track";
-import {
-	chargeLabel,
-	linesLabel,
-	ORDER_STATUS_LABEL,
-	utcLabel,
-} from "./format";
+import { chargeLabel, linesLabel, ORDER_STATUS_LABEL } from "./format";
+import { useMomentLabels } from "./moment-label";
 import { TimeLeft } from "./time-left";
 
 const STATUS_TONE: Record<SupplyOrder["status"], string> = {
@@ -69,6 +65,7 @@ export function OrderRow({
 	onArrive?: () => void;
 	cancelling: boolean;
 }) {
+	const { moment } = useMomentLabels();
 	const travelling = order.status === "queued" || order.status === "delivered";
 	const amount = chargeLabel(order.currency, order.price);
 	return (
@@ -132,7 +129,7 @@ export function OrderRow({
 									serverNow={serverNow}
 									to={order.deliverAt}
 								/>
-								<span className="sr-only"> ({utcLabel(order.deliverAt)})</span>
+								<span className="sr-only"> ({moment(order.deliverAt)})</span>
 							</p>
 						) : (
 							<p className="text-right font-medium text-success">
