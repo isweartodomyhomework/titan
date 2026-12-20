@@ -40,7 +40,7 @@ MAIN = {"titan", "Deathrun-Rebalance", "Freak-Fortress-x10", "Weapon-Multipliers
 
 # Repo -> the plugins it may replace. titan-*.smx and the server's own plugins (game/server/plugins) are titan's.
 REPOS = {
-    "titan": {"addcond", "default-dance", "mvm_headshots", "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode",
+    "titan": {"addcond", "cash", "default-dance", "mvm_headshots", "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode",
               "pets_tf2", "sandbox-noupdater", "smugdance", "specialragdolls", "steamtools-noop", "tf2x10", "tf2x1000",
               "translationhook", "unrestricted_fov", "vshbots_move"},
     "1-vs-All-Respawn": {"respawn"},
