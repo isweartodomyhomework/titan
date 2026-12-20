@@ -11,7 +11,7 @@ import { join } from "node:path";
 
 import { servableSound } from "@/app/item-sounds/serve";
 
-import { isPackFile, voicePack } from "./item-sound-packs";
+import { isPackFile, isStockSound, voicePack } from "./item-sound-packs";
 import { itemSound, itemSoundUrls } from "./item-sounds";
 
 const VOICE_SP = join(
@@ -47,7 +47,10 @@ describe("voice packs", () => {
 			const folder = FOLDER_OF[category ?? ""];
 			expect(folder).toBeDefined();
 			if (!format?.startsWith(PREFIX)) {
-				// A stock TF2 sound (Bonus Ducks): not on FastDL, nothing to play.
+				// A stock TF2 sound (Bonus Ducks): not on FastDL, so no sound
+				// player that could only fail (#639).
+				expect(isStockSound(folder ?? 0, fn ?? "")).toBe(true);
+				expect(itemSound(TYPE_OF[category ?? ""], fn ?? null)).toBeNull();
 				continue;
 			}
 			const inFolder = format
