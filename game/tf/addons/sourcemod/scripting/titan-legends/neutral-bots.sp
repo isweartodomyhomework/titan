@@ -1,0 +1,77 @@
+// titan-legends: helpers of the neutral legends' bots (neutral.sp, #1080):
+// which legends out are neutral, and the bot quota held while their bots are in.
+// Included before neutral.sp.
+
+/* Bot quota as it was before the first legend bot came. */
+static bool s_bNeutralQuotaSaved;
+static int s_iNeutralQuota;
+static char s_sNeutralQuotaMode[16];
+
+/** A neutral legend is out on this server now. */
+bool Neutral_IsActive()
+{
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		if (g_iBoss[slot] != 0 && g_bBossNeutral[slot])
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** `client` is a neutral legend now. */
+bool Neutral_IsNeutral(int client)
+{
+	int slot = Legends_SlotOf(client);
+	return slot != -1 && g_bBossNeutral[slot];
+}
+
+/** A fill or match quota would kick the extra bot: hold the bots as they are while legend bots are in. */
+void Neutral_HoldQuota()
+{
+	ConVar quota = FindConVar("tf_bot_quota");
+	ConVar quotaMode = FindConVar("tf_bot_quota_mode");
+	if (quota == null || quotaMode == null || s_bNeutralQuotaSaved)
+	{
+		return;
+	}
+	s_bNeutralQuotaSaved = true;
+	s_iNeutralQuota = quota.IntValue;
+	quotaMode.GetString(s_sNeutralQuotaMode, sizeof(s_sNeutralQuotaMode));
+	if (!StrEqual(s_sNeutralQuotaMode, "normal", false))
+	{
+		quotaMode.SetString("normal");
+		quota.IntValue = Neutral_CountBots();
+	}
+}
+
+/** A legend bot joined: pin the bot count with it in, so the quota manager keeps it. */
+void Neutral_PinQuota()
+{
+	ConVar quota = FindConVar("tf_bot_quota");
+	if (quota != null)
+	{
+		quota.IntValue = Neutral_CountBots();
+	}
+}
+
+/** No legend bot is left or coming: the quota goes back to what it was. */
+void Neutral_RestoreQuota()
+{
+	if (!s_bNeutralQuotaSaved)
+	{
+		return;
+	}
+	s_bNeutralQuotaSaved = false;
+	ConVar quotaMode = FindConVar("tf_bot_quota_mode");
+	if (quotaMode != null)
+	{
+		quotaMode.SetString(s_sNeutralQuotaMode);
+	}
+	ConVar quota = FindConVar("tf_bot_quota");
+	if (quota != null)
+	{
+		quota.IntValue = s_iNeutralQuota;
+	}
+}

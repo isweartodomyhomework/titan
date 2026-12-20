@@ -22,6 +22,9 @@
 //   buff). Crits on a kill are the Killing Gloves of Boxing's own.
 // - mimic: each time the legend wakes it borrows one of the powers above that
 //   work with any class (The Larper too, without the Soldier weapons), told in chat.
+// Several legends at once (#1080): each has its own power, tick, sentries and
+// timers in its slot (globals.sp); a power acts for its own legend only, and
+// never heals or buffs another legend.
 
 #define POWERS_NEST_HEAL_RANGE 1200.0
 #define POWERS_BLAST_RADIUS    220.0
@@ -29,11 +32,14 @@
 #define POWERS_KRITZ_RANGE     450.0
 #define POWERS_KRITZ_HEAL      30
 #define POWERS_BLAST_SOUND     "weapons/explode3.wav"
+/** Sentries a legend can have: two of the nest, one of revenge crits. */
+#define POWERS_SENTRIES        3
 
-static int s_iPower;
-static int s_iSentries[3] = { INVALID_ENT_REFERENCE, ... };
-static int s_iRebuildTick;
-static float s_fJumpedAt;
+/* Per legend slot. A sentry ref of 0 is the world: never a live sentry (> MaxClients). */
+static int s_iPower[MAX_LEGENDS_ACTIVE];
+static int s_iSentries[MAX_LEGENDS_ACTIVE][POWERS_SENTRIES];
+static int s_iRebuildTick[MAX_LEGENDS_ACTIVE];
+static float s_fJumpedAt[MAX_LEGENDS_ACTIVE];
 
 void Powers_Precache()
 {
@@ -41,28 +47,34 @@ void Powers_Precache()
 	Larper_Precache();
 }
 
+/** Spawn_Promote: the slot of `client` is filled; its power and tick start. */
 void Powers_Start(int client)
 {
-	Powers_Stop();
-	s_iPower = Legends_PowerFromKey(g_Boss.power);
-	if (s_iPower == LegendPower_Mimic)
+	int slot = Legends_SlotOf(client);
+	if (slot == -1)
 	{
-		s_iPower = Legends_MimicPower(GetURandomFloat());
+		return;
+	}
+	Powers_Stop(slot);
+	s_iPower[slot] = Legends_PowerFromKey(g_Boss[slot].power);
+	if (s_iPower[slot] == LegendPower_Mimic)
+	{
+		s_iPower[slot] = Legends_MimicPower(GetURandomFloat());
 		char title[128], color[8], power[32];
-		Legends_Title(g_Boss, title, sizeof(title));
-		Legends_TeamColor(g_Boss, color, sizeof(color));
-		Legends_PowerName(s_iPower, power, sizeof(power));
+		Legends_Title(g_Boss[slot], title, sizeof(title));
+		Legends_TeamColor(g_Boss[slot], color, sizeof(color));
+		Legends_PowerName(s_iPower[slot], power, sizeof(power));
 		PrintToChatAll("\x07%s%s\x01 borrows a power this time: \x07%s%s\x01!", color, title, color, power);
 	}
-	g_iBossTicks = 0;
-	s_iRebuildTick = 3;
-	g_hBossTick = CreateTimer(1.0, Timer_PowerTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-	Signature_Start();
-	if (s_iPower == LegendPower_Larper)
+	g_iBossTicks[slot] = 0;
+	s_iRebuildTick[slot] = 3;
+	g_hBossTick[slot] = CreateTimer(1.0, Timer_PowerTick, g_iBossUserId[slot], TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	Signature_Start(slot);
+	if (s_iPower[slot] == LegendPower_Larper)
 	{
 		Larper_Start(client);
 	}
-	if (s_iPower == LegendPower_ArrowVolley && g_bAttrib)
+	if (s_iPower[slot] == LegendPower_ArrowVolley && g_bAttrib)
 	{
 		int primary = GetPlayerWeaponSlot(client, 0);
 		if (primary > MaxClients)
@@ -72,67 +84,78 @@ void Powers_Start(int client)
 	}
 }
 
-void Powers_Stop()
+/** Spawn_Clear: the legend of `slot` leaves; its tick, sentries, skill and Larper state go. */
+void Powers_Stop(int slot)
 {
-	delete g_hBossTick;
-	Signature_Stop();
-	for (int i = 0; i < sizeof(s_iSentries); i++)
+	delete g_hBossTick[slot];
+	Signature_Stop(slot);
+	for (int i = 0; i < POWERS_SENTRIES; i++)
 	{
-		int sentry = EntRefToEntIndex(s_iSentries[i]);
+		int sentry = EntRefToEntIndex(s_iSentries[slot][i]);
 		if (sentry > MaxClients)
 		{
 			RemoveEntity(sentry);
 		}
-		s_iSentries[i] = INVALID_ENT_REFERENCE;
+		s_iSentries[slot][i] = INVALID_ENT_REFERENCE;
 	}
-	Larper_Stop();
-	s_iPower = LegendPower_None;
+	Larper_Stop(slot);
+	s_iPower[slot] = LegendPower_None;
 }
 
-public Action Timer_PowerTick(Handle timer)
+public Action Timer_PowerTick(Handle timer, int userid)
 {
-	int client = g_iBoss;
-	if (client == 0 || !IsClientInGame(client) || !IsPlayerAlive(client))
+	int slot = Legends_SlotOfUserId(userid);
+	if (slot == -1 || g_hBossTick[slot] != timer)
 	{
-		g_hBossTick = null;
 		return Plugin_Stop;
 	}
-	g_iBossTicks++;
+	int client = g_iBoss[slot];
+	if (!IsClientInGame(client) || !IsPlayerAlive(client))
+	{
+		g_hBossTick[slot] = null;
+		return Plugin_Stop;
+	}
+	g_iBossTicks[slot]++;
+	int ticks = g_iBossTicks[slot];
 	if (GetClientHealth(client) > 0)
 	{
-		g_iBossLastHealth = GetClientHealth(client);
+		g_iBossLastHealth[slot] = GetClientHealth(client);
 	}
-	if (g_iBossTicks % 5 == 0)
+	if (ticks % 5 == 0)
 	{
 		Spawn_RefillAmmo(client);
 	}
 	Spawn_SizeTick(client);
 	Scale_Tick(client);
 	Neutral_Tick(client);
-	switch (s_iPower)
+	if (g_iBoss[slot] != client || g_hBossTick[slot] != timer)
 	{
-		case LegendPower_SentryNest: Powers_NestTick(client);
-		case LegendPower_RocketJump: Powers_JumpTick(client);
+		return Plugin_Stop; // the legend left during its tick
+	}
+	switch (s_iPower[slot])
+	{
+		case LegendPower_SentryNest: Powers_NestTick(client, slot);
+		case LegendPower_RocketJump: Powers_JumpTick(client, slot);
 		case LegendPower_Larper: Larper_Tick(client);
-		case LegendPower_RevengeCrits: Powers_RevengeTick(client);
+		case LegendPower_RevengeCrits: Powers_RevengeTick(client, slot);
 		case LegendPower_Cloak:
 		{
-			if (g_iBossTicks % 12 == 0)
+			if (ticks % 12 == 0)
 			{
 				TF2_AddCondition(client, TFCond_Stealthed, 4.0);
 			}
 		}
 		case LegendPower_ArrowVolley:
 		{
-			if (g_iBossTicks % 10 == 0)
+			if (ticks % 10 == 0)
 			{
 				TF2_AddCondition(client, TFCond_Buffed, 4.0);
 			}
 		}
-		case LegendPower_Kritzkrieg: Powers_KritzTick(client);
+		case LegendPower_Kritzkrieg: Powers_KritzTick(client, ticks);
 		case LegendPower_Brawl:
 		{
-			if (g_iBossTicks % 12 == 0)
+			if (ticks % 12 == 0)
 			{
 				TF2_AddCondition(client, TFCond_SpeedBuffAlly, 4.0);
 				TF2_AddCondition(client, TFCond_DefenseBuffed, 4.0);
@@ -140,15 +163,15 @@ public Action Timer_PowerTick(Handle timer)
 		}
 	}
 	Signature_Tick(client);
-	Fight_ShowHud();
+	Fight_ShowHud(client);
 	return Plugin_Continue;
 }
 
 /* ------------------------------ kritzkrieg ------------------------------- */
 
-static void Powers_KritzTick(int client)
+static void Powers_KritzTick(int client, int ticks)
 {
-	bool pop = g_iBossTicks % 15 == 0;
+	bool pop = ticks % 15 == 0;
 	if (pop)
 	{
 		TF2_AddCondition(client, TFCond_Kritzkrieged, 6.0);
@@ -162,7 +185,9 @@ static void Powers_KritzTick(int client)
 	int team = GetClientTeam(client);
 	for (int robot = 1; robot <= MaxClients; robot++)
 	{
-		if (robot == client || !IsClientInGame(robot) || !IsPlayerAlive(robot) || GetClientTeam(robot) != team)
+		// Another legend keeps its own health: no heal or crits from this one (#1080).
+		if (robot == client || !IsClientInGame(robot) || !IsPlayerAlive(robot) || GetClientTeam(robot) != team
+			|| Legends_IsLegend(robot))
 		{
 			continue;
 		}
@@ -234,12 +259,16 @@ static int Powers_BuildSentry(int client, float sideways, int upgrade)
 	return EntIndexToEntRef(sentry);
 }
 
-/** A neutral legend changed sides (#862): its sentries go with it. */
-void Powers_SetSentryTeam(int team)
+/** The neutral legend of `slot` changed sides (#862): its sentries go with it. */
+void Powers_SetSentryTeam(int slot, int team)
 {
-	for (int i = 0; i < sizeof(s_iSentries); i++)
+	if (slot < 0 || slot >= MAX_LEGENDS_ACTIVE)
 	{
-		int sentry = Powers_LiveSentry(i);
+		return;
+	}
+	for (int i = 0; i < POWERS_SENTRIES; i++)
+	{
+		int sentry = Powers_LiveSentry(slot, i);
 		if (sentry <= MaxClients)
 		{
 			continue;
@@ -250,26 +279,26 @@ void Powers_SetSentryTeam(int team)
 	}
 }
 
-static int Powers_LiveSentry(int i)
+static int Powers_LiveSentry(int slot, int i)
 {
-	return EntRefToEntIndex(s_iSentries[i]);
+	return EntRefToEntIndex(s_iSentries[slot][i]);
 }
 
-static void Powers_NestTick(int client)
+static void Powers_NestTick(int client, int slot)
 {
-	if (g_iBossTicks == 3)
+	if (g_iBossTicks[slot] == 3)
 	{
-		s_iSentries[0] = Powers_BuildSentry(client, 96.0, 2);
-		s_iSentries[1] = Powers_BuildSentry(client, -96.0, 2);
+		s_iSentries[slot][0] = Powers_BuildSentry(client, 96.0, 2);
+		s_iSentries[slot][1] = Powers_BuildSentry(client, -96.0, 2);
 		return;
 	}
-	if (g_iBossTicks % 2 != 0)
+	if (g_iBossTicks[slot] % 2 != 0)
 	{
 		return;
 	}
 	for (int i = 0; i < 2; i++)
 	{
-		int sentry = Powers_LiveSentry(i);
+		int sentry = Powers_LiveSentry(slot, i);
 		if (sentry > MaxClients && Titan_GetDistance(client, sentry) <= POWERS_NEST_HEAL_RANGE)
 		{
 			SetVariantInt(40);
@@ -278,26 +307,41 @@ static void Powers_NestTick(int client)
 	}
 }
 
-static void Powers_RevengeTick(int client)
+static void Powers_RevengeTick(int client, int slot)
 {
-	if (Powers_LiveSentry(2) <= MaxClients && g_iBossTicks >= s_iRebuildTick)
+	if (Powers_LiveSentry(slot, 2) <= MaxClients && g_iBossTicks[slot] >= s_iRebuildTick[slot])
 	{
-		s_iSentries[2] = Powers_BuildSentry(client, 96.0, 2);
+		s_iSentries[slot][2] = Powers_BuildSentry(client, 96.0, 2);
 		// Blocked: try again in 5 s.
-		s_iRebuildTick = g_iBossTicks + 5;
+		s_iRebuildTick[slot] = g_iBossTicks[slot] + 5;
 	}
 }
 
+/** The revenge sentry of a legend fell: that legend (only) gets its crits. */
 public void Powers_OnObjectDestroyed(Event event, const char[] name, bool dontBroadcast)
 {
-	int client = g_iBoss;
-	if (client == 0 || s_iPower != LegendPower_RevengeCrits || event.GetInt("index") != Powers_LiveSentry(2))
+	int index = event.GetInt("index");
+	if (index <= MaxClients)
 	{
 		return;
 	}
-	s_iSentries[2] = INVALID_ENT_REFERENCE;
-	s_iRebuildTick = g_iBossTicks + 20;
-	if (!IsPlayerAlive(client))
+	int slot = -1;
+	for (int s = 0; s < MAX_LEGENDS_ACTIVE; s++)
+	{
+		if (g_iBoss[s] != 0 && s_iPower[s] == LegendPower_RevengeCrits && Powers_LiveSentry(s, 2) == index)
+		{
+			slot = s;
+			break;
+		}
+	}
+	if (slot == -1)
+	{
+		return;
+	}
+	int client = g_iBoss[slot];
+	s_iSentries[slot][2] = INVALID_ENT_REFERENCE;
+	s_iRebuildTick[slot] = g_iBossTicks[slot] + 20;
+	if (!IsClientInGame(client) || !IsPlayerAlive(client))
 	{
 		return;
 	}
@@ -316,9 +360,9 @@ public void Powers_OnObjectDestroyed(Event event, const char[] name, bool dontBr
 
 /* ------------------------------ rocket jump ------------------------------- */
 
-static void Powers_JumpTick(int client)
+static void Powers_JumpTick(int client, int slot)
 {
-	if (g_iBossTicks % 10 != 0 || !(GetEntityFlags(client) & FL_ONGROUND))
+	if (g_iBossTicks[slot] % 10 != 0 || !(GetEntityFlags(client) & FL_ONGROUND))
 	{
 		return;
 	}
@@ -330,15 +374,20 @@ static void Powers_JumpTick(int client)
 	velocity[1] = fwd[1] * 600.0;
 	velocity[2] = 750.0;
 	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, velocity);
-	s_fJumpedAt = GetGameTime();
-	CreateTimer(0.1, Timer_JumpLanding, g_iBossUserId, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	s_fJumpedAt[slot] = GetGameTime();
+	CreateTimer(0.1, Timer_JumpLanding, g_iBossUserId[slot], TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
 
 public Action Timer_JumpLanding(Handle timer, int userid)
 {
-	int client = GetClientOfUserId(userid);
-	float airborne = GetGameTime() - s_fJumpedAt;
-	if (client == 0 || client != g_iBoss || !IsPlayerAlive(client) || airborne > 5.0)
+	int slot = Legends_SlotOfUserId(userid);
+	if (slot == -1)
+	{
+		return Plugin_Stop;
+	}
+	int client = g_iBoss[slot];
+	float airborne = GetGameTime() - s_fJumpedAt[slot];
+	if (!IsClientInGame(client) || !IsPlayerAlive(client) || airborne > 5.0)
 	{
 		return Plugin_Stop;
 	}
@@ -372,9 +421,14 @@ public Action Timer_JumpLanding(Handle timer, int userid)
 /** A spy legend walks off disguised as its victim. */
 public void Powers_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
-	int client = g_iBoss;
-	if (client == 0 || s_iPower != LegendPower_Cloak || event.GetInt("attacker") != g_iBossUserId
-		|| TF2_GetPlayerClass(client) != TFClass_Spy || !IsPlayerAlive(client))
+	// The legend that made the kill, never another one.
+	int slot = Legends_SlotOfUserId(event.GetInt("attacker"));
+	if (slot == -1 || s_iPower[slot] != LegendPower_Cloak)
+	{
+		return;
+	}
+	int client = g_iBoss[slot];
+	if (!IsClientInGame(client) || TF2_GetPlayerClass(client) != TFClass_Spy || !IsPlayerAlive(client))
 	{
 		return;
 	}

@@ -18,6 +18,8 @@
 #define LEGENDS_KILL_SOUND    "mvm/mvm_tank_explode.wav"
 /** News ids remembered so a line prints once (the API answers at most 20). */
 #define LEGENDS_NEWS_SEEN     32
+/** Legend robots a server can hold at once (titan_legends_max_active caps it lower, #1080). */
+#define MAX_LEGENDS_ACTIVE    8
 
 /** One awake legend from `GET /legends`. Text is sanitized remote text. */
 enum struct Legend
@@ -80,23 +82,121 @@ bool g_bWaveLostSent;
 /** Slot of the legend this server fought last (rotation), -1 at map start. */
 int g_iLastSlot = -1;
 
-/* The legend robot on this server (0 = none). */
-int g_iBoss;
-int g_iBossUserId;
-Legend g_Boss;
-int g_iBossRobotHealth;
-int g_iBossLastHealth;
+/*
+ * The legend robots on this server (#1080): several at once, each in a slot
+ * of its own (0 .. MAX_LEGENDS_ACTIVE - 1). g_iBoss[slot] 0 = a free slot.
+ * Spawn_Promote fills a slot, Spawn_Clear frees it; every module acts on the
+ * slot of the legend that was hit or that acts (Legends_SlotOf).
+ */
+int g_iBoss[MAX_LEGENDS_ACTIVE];
+int g_iBossUserId[MAX_LEGENDS_ACTIVE];
+Legend g_Boss[MAX_LEGENDS_ACTIVE];
+int g_iBossRobotHealth[MAX_LEGENDS_ACTIVE];
+int g_iBossLastHealth[MAX_LEGENDS_ACTIVE];
 /** Robot health no scored hit took when the killing hit landed, -1 before. */
-int g_iBossFatalRemaining = -1;
-char g_sBossOriginalName[MAX_NAME_LENGTH];
-/** Each player's scored damage on the robot of g_iBossDamageOf (the HUD's "You"). */
-int g_iBossDamage[MAXPLAYERS + 1];
-int g_iBossDamageOf;
-int g_iBossNameTag = INVALID_ENT_REFERENCE;
-/** The side the legend fights on (Legends_RobotSide at its spawn): 3 BLU, 2 RED. */
-int g_iRobotTeam = 3;
-Handle g_hBossTick;
-int g_iBossTicks;
+int g_iBossFatalRemaining[MAX_LEGENDS_ACTIVE] = { -1, ... };
+char g_sBossOriginalName[MAX_LEGENDS_ACTIVE][MAX_NAME_LENGTH];
+/** Each player's scored damage on the robot of the slot (the HUD's "You", the loot); zeroed at its promote. */
+int g_iBossDamage[MAX_LEGENDS_ACTIVE][MAXPLAYERS + 1];
+int g_iBossNameTag[MAX_LEGENDS_ACTIVE] = { INVALID_ENT_REFERENCE, ... };
+/** The side the legend fought on at its spawn: 3 BLU, 2 RED. */
+int g_iBossTeam[MAX_LEGENDS_ACTIVE];
+/** Where the legend came from (LEGENDS_ORIGIN_*, egg-pure.sp): what its fight reports. */
+int g_iBossOrigin[MAX_LEGENDS_ACTIVE];
+/** The legend is a neutral one (normal server, #862). */
+bool g_bBossNeutral[MAX_LEGENDS_ACTIVE];
+/** The power tick of the legend (powers.sp) and its count. */
+Handle g_hBossTick[MAX_LEGENDS_ACTIVE];
+int g_iBossTicks[MAX_LEGENDS_ACTIVE];
+/** titan_legends_max_active: the most legends out at once on this server. */
+ConVar g_cvMaxActive;
+
+/** Slot of the legend robot `client`, -1 when it is not one. */
+int Legends_SlotOf(int client)
+{
+	if (client < 1 || client > MaxClients)
+	{
+		return -1;
+	}
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		if (g_iBoss[slot] == client)
+		{
+			return slot;
+		}
+	}
+	return -1;
+}
+
+/** Slot of the legend robot with this userid, -1 when none. */
+int Legends_SlotOfUserId(int userid)
+{
+	if (userid == 0)
+	{
+		return -1;
+	}
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		if (g_iBoss[slot] != 0 && g_iBossUserId[slot] == userid)
+		{
+			return slot;
+		}
+	}
+	return -1;
+}
+
+/** `client` is a legend robot now. */
+bool Legends_IsLegend(int client)
+{
+	return Legends_SlotOf(client) != -1;
+}
+
+/** Legend robots out on this server now. */
+int Legends_ActiveCount()
+{
+	int count = 0;
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		if (g_iBoss[slot] != 0)
+		{
+			count++;
+		}
+	}
+	return count;
+}
+
+/** The first slot with a legend, -1 when none. */
+int Legends_FirstSlot()
+{
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		if (g_iBoss[slot] != 0)
+		{
+			return slot;
+		}
+	}
+	return -1;
+}
+
+/** A free slot, -1 when all are taken. */
+int Legends_FreeSlot()
+{
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		if (g_iBoss[slot] == 0)
+		{
+			return slot;
+		}
+	}
+	return -1;
+}
+
+/** titan_legends_max_active (1 .. MAX_LEGENDS_ACTIVE). */
+int Legends_MaxActive()
+{
+	int most = g_cvMaxActive != null ? g_cvMaxActive.IntValue : 1;
+	return most < 1 ? 1 : (most > MAX_LEGENDS_ACTIVE ? MAX_LEGENDS_ACTIVE : most);
+}
 
 /** A human player in game (not a bot, not SourceTV). */
 bool Legends_IsHuman(int client)
@@ -142,7 +242,8 @@ int Legends_RobotTeam()
 
 /**
  * A player the legend's own blasts hit: on a robot server the other side; on a
- * normal server (a neutral legend, #862) everyone in a team but itself.
+ * normal server (a neutral legend, #862) everyone in a team but itself and
+ * another legend of its side of the moment (#1080).
  */
 bool Legends_IsFoe(int legend, int other)
 {
@@ -151,7 +252,15 @@ bool Legends_IsFoe(int legend, int other)
 		return false;
 	}
 	int team = GetClientTeam(other);
-	return team > 1 && (!g_bRobotServer || team != GetClientTeam(legend));
+	if (team < 2)
+	{
+		return false;
+	}
+	if (team != GetClientTeam(legend))
+	{
+		return true;
+	}
+	return !g_bRobotServer && !Legends_IsLegend(other);
 }
 
 /** Robot servers: Machine Attacks (mvm_ maps) and Attack on Teufort (sm_servertype). */

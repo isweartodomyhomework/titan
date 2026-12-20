@@ -13,41 +13,44 @@
 // A legend that is not the pool's (an admin's test, a Legend Egg, #1075;
 // admin.sp Legends_ReportsPool) reports no counters, kill or wave lost, and
 // the Law codes of hitting or killing it do not hit the front legend.
+// Several legends can be out at once (#1080): each hit, kill, credit and HUD
+// line is the slot's of the legend that was hit (globals.sp Legends_SlotOf).
 
 /** Userid of the last legend robot killed that was not the pool's, and when (its kill's Law code comes after). */
 static int s_iUnreportedVictim;
 static float s_fUnreportedAt;
 
-/** The scored damage of `client` on the robot now on this server. */
-static void Fight_AddYours(int client, int credited)
+/** The legend each player hit last (its slot, -1 none): the one their HUD shows. */
+static int s_iHudSlot[MAXPLAYERS + 1] = { -1, ... };
+
+/** The scored damage of `client` on the robot of `slot`. */
+static void Fight_AddYours(int slot, int client, int credited)
 {
-	if (g_iBossDamageOf != g_iBossUserId)
-	{
-		for (int i = 0; i <= MaxClients; i++)
-		{
-			g_iBossDamage[i] = 0;
-		}
-		g_iBossDamageOf = g_iBossUserId;
-	}
 	if (client > 0 && client <= MaxClients)
 	{
-		g_iBossDamage[client] += credited;
+		g_iBossDamage[slot][client] += credited;
+		s_iHudSlot[client] = slot;
 	}
 }
 
-/** A player who left takes their count with them (the slot is reused). */
+/** A player who left takes their counts with them (the client index is reused). */
 void Fight_ClearYours(int client)
 {
 	if (client > 0 && client <= MaxClients)
 	{
-		g_iBossDamage[client] = 0;
+		for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+		{
+			g_iBossDamage[slot][client] = 0;
+		}
+		s_iHudSlot[client] = -1;
 	}
 }
 
 public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype,
 	int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
-	if (victim != g_iBoss || damage <= 0.0)
+	int slot = Legends_SlotOf(victim);
+	if (slot == -1 || damage <= 0.0)
 	{
 		return Plugin_Continue;
 	}
@@ -62,28 +65,29 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 		// A kill trigger (pit, trigger_hurt) still kills: its health is `remaining`.
 		if (damage >= float(health))
 		{
-			g_iBossFatalRemaining = health;
+			g_iBossFatalRemaining[slot] = health;
 			return Plugin_Continue;
 		}
 		damage = 0.0;
 		return Plugin_Changed;
 	}
 	// Robot servers: the legend's own robots do not score. A neutral legend scores from both teams.
-	if (!Neutral_IsActive() && GetClientTeam(attacker) == GetClientTeam(victim))
+	if (!g_bBossNeutral[slot] && GetClientTeam(attacker) == GetClientTeam(victim))
 	{
 		return Plugin_Continue;
 	}
 	float capped = Legends_CapHit(damage);
 	int credited = Legends_Credit(capped, health);
-	if (credited > 0 && g_bApi && !IsFakeClient(attacker) && Legends_ReportsPool())
+	// Only humans score: another legend's hits never touch the pool or anyone's share (#1080).
+	if (credited > 0 && g_bApi && !IsFakeClient(attacker) && Legends_ReportsPool(slot))
 	{
 		char key[48];
-		Format(key, sizeof(key), "%s:%s", TITAN_COUNTER_LEGEND, g_Boss.id);
+		Format(key, sizeof(key), "%s:%s", TITAN_COUNTER_LEGEND, g_Boss[slot].id);
 		TitanAPI_AddCounter(attacker, key, SpawnOpts_PoolCredit(victim, health, credited)); // in configured units (#1081)
 	}
 	if (credited > 0 && !IsFakeClient(attacker))
 	{
-		Fight_AddYours(attacker, credited);
+		Fight_AddYours(slot, attacker, credited);
 	}
 	Legends_Law(attacker, LAW_BOSS_DAMAGE, credited);
 	if (inflictor != attacker)
@@ -94,7 +98,7 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 	{
 		// A neutral legend does not cross sides here (#1079): friendly fire is on,
 		// so a kill from its own side of the moment is credited as any other.
-		g_iBossFatalRemaining = health - credited;
+		g_iBossFatalRemaining[slot] = health - credited;
 	}
 	if (capped != damage)
 	{
@@ -108,20 +112,22 @@ public void Fight_OnTakeDamagePost(int victim, int attacker, int inflictor, floa
 	int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
 {
 	// Runs before TF2 kills the player: health <= 0 here means this hit kills.
-	int health = victim == g_iBoss ? GetClientHealth(victim) : 0;
+	int slot = Legends_SlotOf(victim);
+	int health = slot != -1 ? GetClientHealth(victim) : 0;
 	if (health <= 0)
 	{
 		return;
 	}
 	// Still standing: a "fatal" hit that was not (rounding, healing) does not count.
-	g_iBossLastHealth = health;
-	g_iBossFatalRemaining = -1;
+	g_iBossLastHealth[slot] = health;
+	g_iBossFatalRemaining[slot] = -1;
 	BossBar_Update(victim); // the boss health bar drains (#1082)
 }
 
 public void Fight_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
-	if (g_iBoss == 0 || event.GetInt("userid") != g_iBossUserId)
+	int slot = Legends_SlotOfUserId(event.GetInt("userid"));
+	if (slot == -1)
 	{
 		return;
 	}
@@ -129,24 +135,24 @@ public void Fight_OnPlayerDeath(Event event, const char[] name, bool dontBroadca
 	{
 		return; // feign death
 	}
-	Fight_Killed(GetClientOfUserId(event.GetInt("attacker")));
+	Fight_Killed(slot, GetClientOfUserId(event.GetInt("attacker")));
 }
 
-static void Fight_Killed(int attacker)
+static void Fight_Killed(int slot, int attacker)
 {
-	int victim = g_iBoss;
-	bool report = Legends_ReportsPool();
+	int victim = g_iBoss[slot];
+	bool report = Legends_ReportsPool(slot);
 	if (!report)
 	{
-		s_iUnreportedVictim = g_iBossUserId;
+		s_iUnreportedVictim = g_iBossUserId[slot];
 		s_fUnreportedAt = GetGameTime();
 	}
-	int remaining = SpawnOpts_Remaining(victim, Legends_Remaining(g_iBossFatalRemaining, g_iBossLastHealth, g_iBossRobotHealth));
+	int remaining = SpawnOpts_Remaining(victim, Legends_Remaining(g_iBossFatalRemaining[slot], g_iBossLastHealth[slot], g_iBossRobotHealth[slot]));
 	char legendId[32], title[128], color[8];
-	strcopy(legendId, sizeof(legendId), g_Boss.id);
-	Legends_Title(g_Boss, title, sizeof(title));
-	Legends_TeamColor(g_Boss, color, sizeof(color));
-	Spawn_Clear();
+	strcopy(legendId, sizeof(legendId), g_Boss[slot].id);
+	Legends_Title(g_Boss[slot], title, sizeof(title));
+	Legends_TeamColor(g_Boss[slot], color, sizeof(color));
+	Spawn_Clear(slot);
 	bool byPlayer = attacker != victim && Legends_IsHuman(attacker);
 	if (g_bApi && report)
 	{
@@ -179,18 +185,18 @@ static void Fight_Killed(int attacker)
 	EmitSoundToAll(LEGENDS_KILL_SOUND);
 }
 
-/** The legend left the fight (beaten elsewhere, asleep): no kill is reported. */
-void Fight_Despawn(const char[] reason)
+/** The legend of `slot` left the fight (beaten elsewhere, asleep, removed): no kill is reported. */
+void Fight_Despawn(int slot, const char[] reason)
 {
-	if (g_iBoss == 0)
+	int client = g_iBoss[slot];
+	if (client == 0)
 	{
 		return;
 	}
-	int client = g_iBoss;
 	char title[128], color[8];
-	Legends_Title(g_Boss, title, sizeof(title));
-	Legends_TeamColor(g_Boss, color, sizeof(color));
-	Spawn_Clear();
+	Legends_Title(g_Boss[slot], title, sizeof(title));
+	Legends_TeamColor(g_Boss[slot], color, sizeof(color));
+	Spawn_Clear(slot);
 	if (IsClientInGame(client) && IsPlayerAlive(client))
 	{
 		ForcePlayerSuicide(client);
@@ -201,9 +207,10 @@ void Fight_Despawn(const char[] reason)
 void Fight_OnDisconnect(int client)
 {
 	Fight_ClearYours(client);
-	if (client == g_iBoss)
+	int slot = Legends_SlotOf(client);
+	if (slot != -1)
 	{
-		Spawn_Clear(true); // no rename while it leaves (#998)
+		Spawn_Clear(slot, true); // no rename while it leaves (#998)
 	}
 }
 
@@ -215,10 +222,7 @@ static void Fight_OpenWindow()
 	{
 		return;
 	}
-	if (g_iBoss != 0)
-	{
-		Spawn_Clear();
-	}
+	Spawn_ClearAll();
 	g_bWindowOpen = true;
 	g_fWindowOpenedAt = GetEngineTime();
 	g_bSpawnedThisWindow = false;
@@ -228,32 +232,40 @@ static void Fight_OpenWindow()
 static void Fight_CloseWindow()
 {
 	g_bWindowOpen = false;
-	if (g_iBoss != 0)
-	{
-		Spawn_Clear();
-	}
+	Spawn_ClearAll();
 }
 
-/** The robots won with the legend alive: it heals 2% of its pool, 4% in its last stand (server side). */
-static void Fight_WaveLost()
+/**
+ * The robots won with legends alive: each heals 2% of its pool, 4% in its last
+ * stand (server side), once per wave. `team`: only the legends of that side (0 any).
+ */
+static void Fight_WaveLost(int team)
 {
-	if (g_bWaveLostSent || g_iBoss == 0 || !IsPlayerAlive(g_iBoss) || Legends_CountHumans() == 0)
+	if (g_bWaveLostSent || Legends_CountHumans() == 0)
 	{
 		return;
 	}
-	g_bWaveLostSent = true;
-	if (g_bApi && Legends_ReportsPool())
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
 	{
-		JSONObject payload = new JSONObject();
-		payload.SetString("legendId", g_Boss.id);
-		TitanAPI_Emit(0, TITAN_EV_LEGEND_WAVE_LOST, payload, TITAN_EV_LEGEND_WAVE_LOST_FLAGS);
-		delete payload;
+		int boss = g_iBoss[slot];
+		if (boss == 0 || !IsPlayerAlive(boss) || (team != 0 && g_iBossTeam[slot] != team))
+		{
+			continue;
+		}
+		g_bWaveLostSent = true;
+		if (g_bApi && Legends_ReportsPool(slot))
+		{
+			JSONObject payload = new JSONObject();
+			payload.SetString("legendId", g_Boss[slot].id);
+			TitanAPI_Emit(0, TITAN_EV_LEGEND_WAVE_LOST, payload, TITAN_EV_LEGEND_WAVE_LOST_FLAGS);
+			delete payload;
+		}
+		char title[128], color[8];
+		Legends_Title(g_Boss[slot], title, sizeof(title));
+		Legends_TeamColor(g_Boss[slot], color, sizeof(color));
+		bool lastStand = StrEqual(g_Boss[slot].phase, "lastStand");
+		PrintToChatAll("\x07%s%s\x01 won the wave and heals %d%% of its health.", color, title, lastStand ? 4 : 2);
 	}
-	char title[128], color[8];
-	Legends_Title(g_Boss, title, sizeof(title));
-	Legends_TeamColor(g_Boss, color, sizeof(color));
-	bool lastStand = StrEqual(g_Boss.phase, "lastStand");
-	PrintToChatAll("\x07%s%s\x01 won the wave and heals %d%% of its health.", color, title, lastStand ? 4 : 2);
 }
 
 public void Fight_OnWaveBegin(Event event, const char[] name, bool dontBroadcast)
@@ -277,58 +289,114 @@ public void Fight_OnWaveComplete(Event event, const char[] name, bool dontBroadc
 
 public void Fight_OnWaveFailed(Event event, const char[] name, bool dontBroadcast)
 {
-	Fight_WaveLost();
+	Fight_WaveLost(0);
 	Fight_CloseWindow();
 }
 
 public void Fight_OnRoundWin(Event event, const char[] name, bool dontBroadcast)
 {
 	// The legend's side won (BLU, or RED while the humans play BLU on Attack on Teufort).
-	if (g_bRobotServer && event.GetInt("team") == g_iRobotTeam)
+	if (g_bRobotServer)
 	{
-		Fight_WaveLost();
+		Fight_WaveLost(event.GetInt("team"));
 	}
-	// A neutral legend (#862) leaves at the round end; it never counts toward a win.
-	if (!g_bRobotServer && g_iBoss != 0)
+	// Neutral legends (#862) leave at the round end; they never count toward a win.
+	if (!g_bRobotServer)
 	{
-		Fight_Despawn("left at the round end");
+		for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+		{
+			Fight_Despawn(slot, "left at the round end");
+		}
 	}
 	Fight_CloseWindow();
 }
 
-/** The legend's robot and pool on every human's HUD (each power tick). */
-void Fight_ShowHud()
+/** The slot `client`'s HUD shows: the legend they hit last, else the one with the lowest health share. */
+static int Fight_HudSlot(int client)
 {
-	if (g_iBoss == 0 || !IsPlayerAlive(g_iBoss))
+	int slot = s_iHudSlot[client];
+	if (slot != -1 && g_iBoss[slot] != 0 && IsPlayerAlive(g_iBoss[slot]) && g_iBossDamage[slot][client] > 0)
+	{
+		return slot;
+	}
+	int best = -1;
+	float bestShare = 2.0;
+	for (int i = 0; i < MAX_LEGENDS_ACTIVE; i++)
+	{
+		int boss = g_iBoss[i];
+		if (boss == 0 || !IsPlayerAlive(boss))
+		{
+			continue;
+		}
+		float share = g_iBossRobotHealth[i] > 0 ? float(GetClientHealth(boss)) / float(g_iBossRobotHealth[i]) : 1.0;
+		if (share < bestShare)
+		{
+			best = i;
+			bestShare = share;
+		}
+	}
+	return best;
+}
+
+/**
+ * The legends' robot and pool on every human's HUD, once a second (the power
+ * tick of the first legend out calls it): each human sees the legend they hit
+ * last, else the one with the lowest health share, and how many are out.
+ */
+void Fight_ShowHud(int ticking)
+{
+	if (Legends_SlotOf(ticking) != Legends_FirstSlot())
 	{
 		return;
 	}
-	char title[128], robot[16], robotMax[16], pool[16], phase[40], yours[16];
-	Legends_Title(g_Boss, title, sizeof(title));
-	Titan_FormatNumber(GetClientHealth(g_iBoss), robot, sizeof(robot));
-	Titan_FormatNumber(g_iBossRobotHealth, robotMax, sizeof(robotMax));
-	Titan_FormatNumber(g_Boss.health, pool, sizeof(pool));
-	phase[0] = '\0';
-	if (g_Boss.phaseLabel[0] != '\0')
+	int alive = 0;
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
 	{
-		FormatEx(phase, sizeof(phase), " · %s", g_Boss.phaseLabel);
+		if (g_iBoss[slot] != 0 && IsPlayerAlive(g_iBoss[slot]))
+		{
+			alive++;
+		}
 	}
-	bool fresh = g_iBossDamageOf == g_iBossUserId;
-	if (g_Boss.blu)
+	if (alive == 0)
 	{
-		SetHudTextParams(-1.0, 0.12, 1.1, 153, 204, 255, 255, 0, 0.0, 0.0, 0.0);
+		return;
 	}
-	else
+	char title[128], robot[16], robotMax[16], pool[16], phase[40], yours[16], more[40];
+	more[0] = '\0';
+	if (alive > 1)
 	{
-		SetHudTextParams(-1.0, 0.12, 1.1, 255, 64, 64, 255, 0, 0.0, 0.0, 0.0);
+		FormatEx(more, sizeof(more), "\n%d legends are out", alive);
 	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (Legends_IsHuman(client))
+		if (!Legends_IsHuman(client))
 		{
-			Titan_FormatNumber(fresh ? g_iBossDamage[client] : 0, yours, sizeof(yours));
-			ShowSyncHudText(client, g_hHud, "%s%s\nRobot %s / %s HP · Legend %s HP left\nYour damage: %s", title, phase, robot, robotMax, pool, yours);
+			continue;
 		}
+		int slot = Fight_HudSlot(client);
+		if (slot == -1)
+		{
+			continue;
+		}
+		Legends_Title(g_Boss[slot], title, sizeof(title));
+		Titan_FormatNumber(GetClientHealth(g_iBoss[slot]), robot, sizeof(robot));
+		Titan_FormatNumber(g_iBossRobotHealth[slot], robotMax, sizeof(robotMax));
+		Titan_FormatNumber(g_Boss[slot].health, pool, sizeof(pool));
+		Titan_FormatNumber(g_iBossDamage[slot][client], yours, sizeof(yours));
+		phase[0] = '\0';
+		if (g_Boss[slot].phaseLabel[0] != '\0')
+		{
+			FormatEx(phase, sizeof(phase), " · %s", g_Boss[slot].phaseLabel);
+		}
+		if (g_Boss[slot].blu)
+		{
+			SetHudTextParams(-1.0, 0.12, 1.1, 153, 204, 255, 255, 0, 0.0, 0.0, 0.0);
+		}
+		else
+		{
+			SetHudTextParams(-1.0, 0.12, 1.1, 255, 64, 64, 255, 0, 0.0, 0.0, 0.0);
+		}
+		ShowSyncHudText(client, g_hHud, "%s%s\nRobot %s / %s HP · Legend %s HP left\nYour damage: %s%s", title, phase, robot, robotMax, pool, yours, more);
 	}
 }
 
@@ -344,8 +412,9 @@ void Fight_OnLaw(int client, const char[] code, int amount, int victim)
 	{
 		return;
 	}
+	int slot = Legends_SlotOf(victim);
 	if (victim > 0 && victim <= MaxClients && IsClientInGame(victim)
-		&& ((victim == g_iBoss && !Legends_ReportsPool())
+		&& ((slot != -1 && !Legends_ReportsPool(slot))
 			|| (GetClientUserId(victim) == s_iUnreportedVictim && GetGameTime() - s_fUnreportedAt < 2.0)))
 	{
 		return;

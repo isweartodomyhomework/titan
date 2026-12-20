@@ -18,9 +18,9 @@ native bool TF2Econ_GetItemClassName(int defindex, char[] buffer, int maxlen);
 native int TF2Econ_GetItemLoadoutSlot(int defindex, TFClassType playerClass);
 native bool TF2Econ_TranslateWeaponEntForClass(char[] buffer, int maxlen, TFClassType playerClass);
 
-/** Where the legend stood and for how many power ticks (Spawn_SizeTick, #862). */
-static float s_fLastPos[3];
-static int s_iStillTicks;
+/** Where each legend stood and for how many power ticks (Spawn_SizeTick, #862). */
+static float s_fLastPos[MAX_LEGENDS_ACTIVE][3];
+static int s_iStillTicks[MAX_LEGENDS_ACTIVE];
 
 void Spawn_MarkOptional()
 {
@@ -29,14 +29,28 @@ void Spawn_MarkOptional()
 	MarkNativeAsOptional("TF2Econ_TranslateWeaponEntForClass");
 }
 
+/** The wave legend of this window that is still out, or 0 (#1080: eggs and admins may add more). */
+static int Spawn_WaveLegendOut()
+{
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		if (g_iBoss[slot] != 0 && g_iBossOrigin[slot] == LEGENDS_ORIGIN_POOL)
+		{
+			return g_iBoss[slot];
+		}
+	}
+	return 0;
+}
+
 /**
  * The window has room for a legend: none yet (LEGENDS_WAVE_DELAY after it
  * opened), or, in a one-wave mission, the last one left
- * titan_legends_single_wave_interval seconds ago (#910).
+ * titan_legends_single_wave_interval seconds ago (#910). One wave legend at a
+ * time; the cap of titan_legends_max_active counts every legend out (#1080).
  */
 static bool Spawn_WindowHasRoom()
 {
-	if (!g_bWindowOpen || g_iBoss != 0)
+	if (!g_bWindowOpen || Spawn_WaveLegendOut() != 0 || Legends_ActiveCount() >= Legends_MaxActive())
 	{
 		return false;
 	}
@@ -55,7 +69,7 @@ public void Spawn_OnPlayerSpawn(Event event, const char[] name, bool dontBroadca
 	}
 	int userid = event.GetInt("userid");
 	int client = GetClientOfUserId(userid);
-	if (client == 0 || !IsFakeClient(client) || GetClientTeam(client) != Legends_RobotTeam())
+	if (client == 0 || !IsFakeClient(client) || GetClientTeam(client) != Legends_RobotTeam() || Legends_IsLegend(client))
 	{
 		return;
 	}
@@ -73,9 +87,8 @@ public Action Timer_Promote(Handle timer, int userid)
 	Legend legend;
 	if (Poll_Pick(legend))
 	{
-		Spawn_Promote(client, legend);
 		// A wave legend is a pool legend, even on a bot that was an egg or test legend before (#1075).
-		Admin_MarkOrigin(GetClientUserId(client), LEGENDS_ORIGIN_POOL);
+		Spawn_Promote(client, legend, LEGENDS_ORIGIN_POOL);
 	}
 	return Plugin_Stop;
 }
@@ -86,7 +99,8 @@ static bool Spawn_CanPromote(int client)
 	{
 		return false;
 	}
-	if (!IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) != Legends_RobotTeam())
+	if (!IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) != Legends_RobotTeam()
+		|| Legends_IsLegend(client))
 	{
 		return false;
 	}
@@ -101,17 +115,41 @@ static bool Spawn_CanPromote(int client)
 	return StrContains(text, "buster", false) == -1;
 }
 
-void Spawn_Promote(int client, const Legend legend)
+/**
+ * `client` becomes `legend` in a free slot (#1080); `origin`: what its fight
+ * reports (LEGENDS_ORIGIN_*). False when the bot already is a legend or every
+ * slot is taken (callers check the cap first).
+ */
+bool Spawn_Promote(int client, const Legend legend, int origin)
 {
-	g_iBoss = client;
-	g_iBossUserId = GetClientUserId(client);
-	g_Boss = legend;
-	g_iRobotTeam = GetClientTeam(client);
+	if (Legends_IsLegend(client))
+	{
+		return false;
+	}
+	int slot = Legends_FreeSlot();
+	if (slot == -1)
+	{
+		return false;
+	}
+	g_iBoss[slot] = client;
+	g_iBossUserId[slot] = GetClientUserId(client);
+	g_Boss[slot] = legend;
+	g_iBossOrigin[slot] = origin;
+	g_bBossNeutral[slot] = !g_bRobotServer;
+	g_iBossTeam[slot] = GetClientTeam(client);
+	for (int i = 0; i <= MaxClients; i++)
+	{
+		g_iBossDamage[slot][i] = 0;
+	}
 	// Tougher with every human in the fight and by mode (#862, #1052), still capped by the pool.
-	g_iBossRobotHealth = SpawnOpts_Health(client, legend, Scale_SpawnHealth(legend)); // sm_spawnlegend health (#1081)
-	g_iBossLastHealth = g_iBossRobotHealth;
-	g_iBossFatalRemaining = -1;
-	g_bSpawnedThisWindow = true;
+	int robotHealth = SpawnOpts_Health(client, legend, Scale_SpawnHealth(legend)); // sm_spawnlegend health (#1081)
+	g_iBossRobotHealth[slot] = robotHealth;
+	g_iBossLastHealth[slot] = robotHealth;
+	g_iBossFatalRemaining[slot] = -1;
+	if (origin == LEGENDS_ORIGIN_POOL)
+	{
+		g_bSpawnedThisWindow = true;
+	}
 	g_iLastSlot = legend.slot;
 
 	TFClassType cls = view_as<TFClassType>(legend.classType);
@@ -123,7 +161,7 @@ void Spawn_Promote(int client, const Legend legend)
 
 	// The spawner's attributes go; the legend is a slow, heavy giant with its robot health.
 	TF2Attrib_RemoveAll(client);
-	TF2Attrib_SetByDefIndex(client, 26, float(g_iBossRobotHealth - Legends_ClassBaseHealth(legend.classType)));
+	TF2Attrib_SetByDefIndex(client, 26, float(robotHealth - Legends_ClassBaseHealth(legend.classType)));
 	TF2Attrib_SetByDefIndex(client, 107, 0.6);
 	TF2Attrib_SetByDefIndex(client, 252, 0.4);
 	TF2Attrib_SetByDefIndex(client, 329, 0.4);
@@ -154,25 +192,25 @@ void Spawn_Promote(int client, const Legend legend)
 		SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 1);
 	}
 	Spawn_SetScale(client, SpawnOpts_Scale(client, Spawn_HullHits(client, 0.0, LEGENDS_MODEL_SCALE) ? LEGENDS_GIANT_SCALE : LEGENDS_MODEL_SCALE));
-	GetClientAbsOrigin(client, s_fLastPos);
-	s_iStillTicks = 0;
+	GetClientAbsOrigin(client, s_fLastPos[slot]);
+	s_iStillTicks[slot] = 0;
 	SetEntProp(client, Prop_Send, "m_bIsMiniBoss", 1);
-	SetEntityHealth(client, g_iBossRobotHealth);
+	SetEntityHealth(client, robotHealth);
 	Stats_Apply(client, legend); // giant robot strength (#1083)
 	BossBar_Update(client); // the boss health bar (#1082)
 
 	char title[128];
 	Legends_Title(legend, title, sizeof(title));
-	GetClientName(client, g_sBossOriginalName, sizeof(g_sBossOriginalName));
+	GetClientName(client, g_sBossOriginalName[slot], sizeof(g_sBossOriginalName[]));
 	SetClientName(client, title);
-	Spawn_NameTag(client, title);
+	Spawn_NameTag(client, slot, title);
 
 	SDKHook(client, SDKHook_OnTakeDamageAlive, Fight_OnTakeDamage);
 	SDKHook(client, SDKHook_OnTakeDamageAlivePost, Fight_OnTakeDamagePost);
 
 	char color[8], health[16];
 	Legends_TeamColor(legend, color, sizeof(color));
-	Titan_FormatNumber(g_iBossRobotHealth, health, sizeof(health));
+	Titan_FormatNumber(robotHealth, health, sizeof(health));
 	if (g_bRobotServer)
 	{
 		PrintToChatAll("\x07%s%s\x01 has joined the wave with \x07%s%s\x01 health!", color, title, color, health);
@@ -184,7 +222,8 @@ void Spawn_Promote(int client, const Legend legend)
 	EmitSoundToAll(LEGENDS_TANK_SOUND);
 	Powers_Start(client);
 	Neutral_OnPromoted(client);
-	Scale_LogSpawn();
+	Scale_LogSpawn(slot);
+	return true;
 }
 
 /* -------------------------------- size (#862) ------------------------------- */
@@ -243,174 +282,32 @@ static bool Spawn_HullHits(int client, float ahead, float scale)
  */
 void Spawn_SizeTick(int client)
 {
-	if (GetEntPropFloat(client, Prop_Send, "m_flModelScale") <= LEGENDS_GIANT_SCALE)
+	int slot = Legends_SlotOf(client);
+	if (slot == -1 || GetEntPropFloat(client, Prop_Send, "m_flModelScale") <= LEGENDS_GIANT_SCALE)
 	{
 		return;
 	}
 	float pos[3];
 	GetClientAbsOrigin(client, pos);
-	if (GetVectorDistance(pos, s_fLastPos) > LEGENDS_STUCK_UNITS)
+	if (GetVectorDistance(pos, s_fLastPos[slot]) > LEGENDS_STUCK_UNITS)
 	{
-		s_fLastPos = pos;
-		s_iStillTicks = 0;
+		s_fLastPos[slot] = pos;
+		s_iStillTicks[slot] = 0;
 		return;
 	}
-	if (++s_iStillTicks < LEGENDS_STUCK_SECONDS)
+	if (++s_iStillTicks[slot] < LEGENDS_STUCK_SECONDS)
 	{
 		return;
 	}
-	s_iStillTicks = 0;
+	s_iStillTicks[slot] = 0;
 	if (Spawn_HullHits(client, 32.0, LEGENDS_MODEL_SCALE) && !Spawn_HullHits(client, 32.0, LEGENDS_GIANT_SCALE))
 	{
 		Spawn_SetScale(client, LEGENDS_GIANT_SCALE);
 	}
 }
 
-/** Item entity setup (titan-seasonal Seasonal_CreateHat): defindex, unique quality, level 1. */
-static void Spawn_InitItem(int item, int defindex)
-{
-	char netClass[64];
-	GetEntityNetClass(item, netClass, sizeof(netClass));
-	SetEntData(item, FindSendPropInfo(netClass, "m_iItemDefinitionIndex"), defindex);
-	SetEntData(item, FindSendPropInfo(netClass, "m_bInitialized"), 1);
-	SetEntData(item, FindSendPropInfo(netClass, "m_iEntityLevel"), 1);
-	SetEntData(item, FindSendPropInfo(netClass, "m_iEntityQuality"), 6);
-	SetEntProp(item, Prop_Send, "m_bValidatedAttachedEntity", 1);
-}
-
-/** Replace the weapon of the item's slot with the item (a wearable weapon like a shield too; larper.sp too). */
-void Spawn_GiveWeapon(int client, int classType, int defindex)
-{
-	char classname[64];
-	if (!g_bEcon || !TF2Econ_GetItemClassName(defindex, classname, sizeof(classname)))
-	{
-		return;
-	}
-	TFClassType cls = view_as<TFClassType>(classType);
-	int slot = Legends_WeaponSlot(classType, TF2Econ_GetItemLoadoutSlot(defindex, cls));
-	if (slot == -1 || !TF2Econ_TranslateWeaponEntForClass(classname, sizeof(classname), cls))
-	{
-		return;
-	}
-	// Builders and sappers need object types set up: the stock one stays.
-	if (StrEqual(classname, "tf_weapon_builder") || StrEqual(classname, "tf_weapon_sapper"))
-	{
-		return;
-	}
-	if (!Titan_CanSpawnEntity())
-	{
-		return;
-	}
-	bool wearable = StrContains(classname, "tf_wearable") == 0;
-	if (wearable && g_hSDKEquipWearable == null)
-	{
-		return;
-	}
-	int item = CreateEntityByName(classname);
-	if (item <= MaxClients || !IsValidEntity(item))
-	{
-		return;
-	}
-	Spawn_InitItem(item, defindex);
-	DispatchSpawn(item);
-	TF2_RemoveWeaponSlot(client, slot);
-	if (wearable)
-	{
-		SDKCall(g_hSDKEquipWearable, client, item);
-	}
-	else
-	{
-		EquipPlayerWeapon(client, item);
-	}
-}
-
-/** A cosmetic the legend's class can wear (head / misc slots), in the player's paint, style and unusual effect. */
-static void Spawn_GiveCosmetic(int client, int classType, int defindex, int paint, int style, int unusual)
-{
-	if (g_hSDKEquipWearable == null || !Titan_CanSpawnEntity())
-	{
-		return;
-	}
-	if (g_bEcon)
-	{
-		int loadout = TF2Econ_GetItemLoadoutSlot(defindex, view_as<TFClassType>(classType));
-		if (loadout != 7 && loadout != 8 && loadout != 10)
-		{
-			return;
-		}
-	}
-	int hat = CreateEntityByName("tf_wearable");
-	if (hat <= MaxClients || !IsValidEntity(hat))
-	{
-		return;
-	}
-	Spawn_InitItem(hat, defindex);
-	if (unusual > 0)
-	{
-		SetEntData(hat, FindSendPropInfo("CTFWearable", "m_iEntityQuality"), 5);
-	}
-	DispatchSpawn(hat);
-	if (g_bAttrib)
-	{
-		Spawn_LookAttributes(hat, paint, style, unusual);
-	}
-	SDKCall(g_hSDKEquipWearable, client, hat);
-}
-
-/** Paint (both teams), style and unusual effect as item attributes, like a backpack item (#860). */
-static void Spawn_LookAttributes(int hat, int paint, int style, int unusual)
-{
-	if (paint >= 0)
-	{
-		// 142 set item tint RGB, 261 the same for BLU.
-		TF2Attrib_SetByDefIndex(hat, 142, float(paint));
-		TF2Attrib_SetByDefIndex(hat, 261, float(paint));
-	}
-	if (style >= 0)
-	{
-		// 542 item style override.
-		TF2Attrib_SetByDefIndex(hat, 542, float(style));
-	}
-	if (unusual > 0)
-	{
-		// 134 attach particle effect.
-		TF2Attrib_SetByDefIndex(hat, 134, float(unusual));
-	}
-}
-
-/** The bot's own wearables (hats of the popfile, wearable weapons of its old class). */
-static void Spawn_StripWearables(int client)
-{
-	int entity = -1;
-	while ((entity = FindEntityByClassname(entity, "tf_wearable*")) != -1)
-	{
-		if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client)
-		{
-			RemoveEntity(entity);
-		}
-	}
-}
-
-/** Full reserve ammo for every weapon of the legend (also each power tick). */
-void Spawn_RefillAmmo(int client)
-{
-	for (int slot = 0; slot < 3; slot++)
-	{
-		int weapon = GetPlayerWeaponSlot(client, slot);
-		if (weapon <= MaxClients || !HasEntProp(weapon, Prop_Send, "m_iPrimaryAmmoType"))
-		{
-			continue;
-		}
-		int type = GetEntProp(weapon, Prop_Send, "m_iPrimaryAmmoType");
-		if (type > 0)
-		{
-			GivePlayerAmmo(client, 200, type, true);
-		}
-	}
-}
-
 /** "Legend IV · Name" floating over the robot's head, in its team colour. */
-static void Spawn_NameTag(int client, const char[] title)
+static void Spawn_NameTag(int client, int slot, const char[] title)
 {
 	if (!Titan_CanSpawnEntity())
 	{
@@ -424,7 +321,7 @@ static void Spawn_NameTag(int client, const char[] title)
 	DispatchKeyValue(text, "message", title);
 	DispatchKeyValue(text, "textsize", "14");
 	DispatchKeyValue(text, "orientation", "1");
-	if (g_Boss.blu)
+	if (g_Boss[slot].blu)
 	{
 		DispatchKeyValue(text, "color", "153 204 255 255");
 	}
@@ -438,39 +335,51 @@ static void Spawn_NameTag(int client, const char[] title)
 	pos[2] += 175.0;
 	TeleportEntity(text, pos, NULL_VECTOR, NULL_VECTOR);
 	Titan_SetParent(client, text);
-	g_iBossNameTag = EntIndexToEntRef(text);
+	g_iBossNameTag[slot] = EntIndexToEntRef(text);
 }
 
 /**
- * Undo the legend on its bot (the name, the tag, the attributes, the hooks)
- * and forget it. The bot itself stays to the game (dead, or killed by the caller).
- * leaving: the bot is disconnecting (also every client at a map change), so only
- * the state is forgotten; renaming it then crashes the server in SetName (#998).
+ * Undo the legend of `slot` on its bot (the name, the tag, the attributes, the
+ * hooks) and free the slot. The bot itself stays to the game (dead, or killed
+ * by the caller). leaving: the bot is disconnecting (also every client at a
+ * map change), so only the state is forgotten; renaming it then crashes the
+ * server in SetName (#998).
  */
-void Spawn_Clear(bool leaving = false)
+void Spawn_Clear(int slot, bool leaving = false)
 {
-	int client = g_iBoss;
-	if (client != 0)
+	int client = g_iBoss[slot];
+	if (client == 0)
+	{
+		return;
+	}
+	if (g_iBossOrigin[slot] == LEGENDS_ORIGIN_POOL)
 	{
 		g_fBossGoneAt = GetEngineTime(); // a one-wave mission's next legend counts from here (#910)
 	}
-	Powers_Stop();
+	Powers_Stop(slot);
 	Stats_Clear(client);
-	BossBar_Hide(client); // the boss health bar goes (#1082)
-	g_iBoss = 0;
-	g_iBossUserId = 0;
-	Admin_MarkOrigin(0, LEGENDS_ORIGIN_POOL); // the next legend on this bot is not an egg or test one (#1075)
-	int tag = EntRefToEntIndex(g_iBossNameTag);
+	BossBar_Hide(client); // the boss health bar moves to the next legend or goes (#1082)
+	bool neutral = g_bBossNeutral[slot];
+	int userid = g_iBossUserId[slot];
+	g_iBoss[slot] = 0;
+	g_iBossUserId[slot] = 0;
+	g_iBossOrigin[slot] = LEGENDS_ORIGIN_POOL;
+	g_bBossNeutral[slot] = false;
+	g_iBossFatalRemaining[slot] = -1;
+	int tag = EntRefToEntIndex(g_iBossNameTag[slot]);
 	if (tag > MaxClients)
 	{
 		RemoveEntity(tag);
 	}
-	g_iBossNameTag = INVALID_ENT_REFERENCE;
-	// A neutral legend's bot leaves with it (#862): kicked, friendly fire back as it was.
-	Neutral_OnCleared();
-	if (client == 0 || leaving || !IsClientInGame(client))
+	g_iBossNameTag[slot] = INVALID_ENT_REFERENCE;
+	// A neutral legend's bot leaves with it (#862): kicked, friendly fire back as it was when none is left.
+	if (neutral)
 	{
-		g_sBossOriginalName[0] = '\0';
+		Neutral_OnCleared(userid);
+	}
+	if (leaving || !IsClientInGame(client))
+	{
+		g_sBossOriginalName[slot][0] = '\0';
 		return;
 	}
 	SDKUnhook(client, SDKHook_OnTakeDamageAlive, Fight_OnTakeDamage);
@@ -481,9 +390,18 @@ void Spawn_Clear(bool leaving = false)
 	}
 	SetEntProp(client, Prop_Send, "m_bIsMiniBoss", 0);
 	Spawn_SetScale(client, 1.0);
-	if (g_sBossOriginalName[0] != '\0')
+	if (g_sBossOriginalName[slot][0] != '\0')
 	{
-		SetClientName(client, g_sBossOriginalName);
+		SetClientName(client, g_sBossOriginalName[slot]);
 	}
-	g_sBossOriginalName[0] = '\0';
+	g_sBossOriginalName[slot][0] = '\0';
+}
+
+/** Every legend out leaves (map end, plugin end, a window that closes); `leaving` as Spawn_Clear. */
+void Spawn_ClearAll(bool leaving = false)
+{
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		Spawn_Clear(slot, leaving);
+	}
 }

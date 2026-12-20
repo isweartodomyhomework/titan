@@ -13,6 +13,7 @@
 // also told in chat, a batch per 0.5 s (a nuke kills many at once).
 // `titan_legends_killfeed`: 0 off, 1 kill feed only, 2 kill feed and chat.
 // Hooked after Signature_Init, so a skill's world hit already credits the legend.
+// Several legends out at once (#1080): each has its own text, icon and chat batch.
 
 #include "killfeed-pure.sp"
 
@@ -31,13 +32,13 @@ static const char s_sKillFeedInts[][] =
 static const char s_sKillFeedStrings[][] = { "weapon", "weapon_logclassname", "assister_fallback" };
 
 static ConVar s_cvKillFeed;
-/* The chat line of the legend's kills of one batch. */
-static int s_iKillFeedKills;
-static float s_fKillFeedAt;
-static char s_sKillFeedFirst[TITAN_CHAT_NAME_BYTES];
-static char s_sKillFeedTitle[128];
-static char s_sKillFeedColor[8];
-static char s_sKillFeedText[KILLFEED_TEXT_BYTES];
+/* The chat line of each legend's kills of one batch (by its slot). */
+static int s_iKillFeedKills[MAX_LEGENDS_ACTIVE];
+static float s_fKillFeedAt[MAX_LEGENDS_ACTIVE];
+static char s_sKillFeedFirst[MAX_LEGENDS_ACTIVE][TITAN_CHAT_NAME_BYTES];
+static char s_sKillFeedTitle[MAX_LEGENDS_ACTIVE][128];
+static char s_sKillFeedColor[MAX_LEGENDS_ACTIVE][8];
+static char s_sKillFeedText[MAX_LEGENDS_ACTIVE][KILLFEED_TEXT_BYTES];
 
 void KillFeed_Init()
 {
@@ -49,13 +50,14 @@ void KillFeed_Init()
 
 public Action KillFeed_OnPlayerDeathPre(Event event, const char[] name, bool dontBroadcast)
 {
-	if (g_iBoss == 0 || dontBroadcast || s_cvKillFeed.IntValue == 0)
+	if (Legends_ActiveCount() == 0 || dontBroadcast || s_cvKillFeed.IntValue == 0)
 	{
 		return Plugin_Continue;
 	}
 	int victimId = event.GetInt("userid");
-	bool onLegend = victimId == g_iBossUserId;
-	if (!onLegend && event.GetInt("attacker") != g_iBossUserId)
+	bool onLegend = Legends_SlotOfUserId(victimId) != -1;
+	int slot = Legends_SlotOfUserId(event.GetInt("attacker"));
+	if (!onLegend && slot == -1)
 	{
 		return Plugin_Continue;
 	}
@@ -75,8 +77,8 @@ public Action KillFeed_OnPlayerDeathPre(Event event, const char[] name, bool don
 	}
 	else
 	{
-		KillFeed_Text(g_Boss.power, text, sizeof(text));
-		KillFeed_Icon(g_Boss.power, icon, sizeof(icon));
+		KillFeed_Text(g_Boss[slot].power, text, sizeof(text));
+		KillFeed_Icon(g_Boss[slot].power, icon, sizeof(icon));
 		copy.SetString("weapon", icon);
 		if (text[0] != '\0')
 		{
@@ -95,7 +97,7 @@ public Action KillFeed_OnPlayerDeathPre(Event event, const char[] name, bool don
 	event.BroadcastDisabled = true;
 	if (!onLegend && s_cvKillFeed.IntValue >= 2)
 	{
-		KillFeed_Queue(GetClientOfUserId(victimId), text);
+		KillFeed_Queue(slot, GetClientOfUserId(victimId), text);
 	}
 	return Plugin_Continue;
 }
@@ -114,40 +116,40 @@ static void KillFeed_Copy(Event from, Event to)
 	}
 }
 
-/** One more kill for the chat line; the first of a batch starts it. */
-static void KillFeed_Queue(int victim, const char[] text)
+/** One more kill of the legend in `slot` for its chat line; the first of a batch starts it. */
+static void KillFeed_Queue(int slot, int victim, const char[] text)
 {
 	if (victim == 0 || text[0] == '\0')
 	{
 		return;
 	}
 	float now = GetEngineTime();
-	if (s_iKillFeedKills > 0 && now - s_fKillFeedAt < KILLFEED_BATCH_STALE)
+	if (s_iKillFeedKills[slot] > 0 && now - s_fKillFeedAt[slot] < KILLFEED_BATCH_STALE)
 	{
-		s_iKillFeedKills++;
+		s_iKillFeedKills[slot]++;
 		return;
 	}
-	s_iKillFeedKills = 1;
-	s_fKillFeedAt = now;
-	TitanChat_StyledName(victim, s_sKillFeedFirst, sizeof(s_sKillFeedFirst),
+	s_iKillFeedKills[slot] = 1;
+	s_fKillFeedAt[slot] = now;
+	TitanChat_StyledName(victim, s_sKillFeedFirst[slot], sizeof(s_sKillFeedFirst[]),
 		GetClientTeam(victim) == 2 ? "\x07FF4040" : "\x0799CCFF");
-	Legends_Title(g_Boss, s_sKillFeedTitle, sizeof(s_sKillFeedTitle));
-	Legends_TeamColor(g_Boss, s_sKillFeedColor, sizeof(s_sKillFeedColor));
-	strcopy(s_sKillFeedText, sizeof(s_sKillFeedText), text);
-	CreateTimer(KILLFEED_BATCH_SECONDS, Timer_KillFeedLine, _, TIMER_FLAG_NO_MAPCHANGE);
+	Legends_Title(g_Boss[slot], s_sKillFeedTitle[slot], sizeof(s_sKillFeedTitle[]));
+	Legends_TeamColor(g_Boss[slot], s_sKillFeedColor[slot], sizeof(s_sKillFeedColor[]));
+	strcopy(s_sKillFeedText[slot], sizeof(s_sKillFeedText[]), text);
+	CreateTimer(KILLFEED_BATCH_SECONDS, Timer_KillFeedLine, slot, TIMER_FLAG_NO_MAPCHANGE);
 }
 
-public Action Timer_KillFeedLine(Handle timer)
+public Action Timer_KillFeedLine(Handle timer, int slot)
 {
-	int kills = s_iKillFeedKills;
-	s_iKillFeedKills = 0;
+	int kills = s_iKillFeedKills[slot];
+	s_iKillFeedKills[slot] = 0;
 	if (kills == 0)
 	{
 		return Plugin_Stop;
 	}
 	char more[24];
 	KillFeed_More(kills, more, sizeof(more));
-	Titan_PrintNamed(0, "\x07%s%s\x01 \x07%s[%s]\x01 took out %s%s.", s_sKillFeedColor, s_sKillFeedTitle,
-		s_sKillFeedColor, s_sKillFeedText, s_sKillFeedFirst, more);
+	Titan_PrintNamed(0, "\x07%s%s\x01 \x07%s[%s]\x01 took out %s%s.", s_sKillFeedColor[slot], s_sKillFeedTitle[slot],
+		s_sKillFeedColor[slot], s_sKillFeedText[slot], s_sKillFeedFirst[slot], more);
 	return Plugin_Stop;
 }

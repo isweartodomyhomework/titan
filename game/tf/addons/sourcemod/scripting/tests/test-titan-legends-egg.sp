@@ -87,7 +87,7 @@ static void Gate_Open(LegendEggGate gate)
 {
 	gate.enabled = true;
 	gate.ready = true;
-	gate.legendOut = false;
+	gate.capReached = false;
 	gate.cooldownLeft = 0;
 	gate.legendFound = true;
 	gate.robotServer = false;
@@ -114,16 +114,16 @@ void Test_EggRefusal()
 	AssertEq("the legend before the wave", Legends_EggRefusal(gate), TitanLegendsEgg_UnknownLegend);
 	gate.cooldownLeft = 42;
 	AssertEq("the cooldown before the legend", Legends_EggRefusal(gate), TitanLegendsEgg_Cooldown);
-	gate.legendOut = true;
-	AssertEq("one legend before the cooldown", Legends_EggRefusal(gate), TitanLegendsEgg_AlreadyAlive);
+	gate.capReached = true;
+	AssertEq("the cap before the cooldown", Legends_EggRefusal(gate), TitanLegendsEgg_AlreadyAlive);
 	gate.ready = false;
-	AssertEq("not loaded before one legend", Legends_EggRefusal(gate), TitanLegendsEgg_NotLoaded);
+	AssertEq("not loaded before the cap", Legends_EggRefusal(gate), TitanLegendsEgg_NotLoaded);
 	gate.enabled = false;
 	AssertEq("eggs off first", Legends_EggRefusal(gate), TitanLegendsEgg_ModeOff);
 
 	Gate_Open(gate);
-	gate.legendOut = true;
-	AssertEq("already alive alone", Legends_EggRefusal(gate), TitanLegendsEgg_AlreadyAlive);
+	gate.capReached = true;
+	AssertEq("cap reached alone", Legends_EggRefusal(gate), TitanLegendsEgg_AlreadyAlive);
 	Gate_Open(gate);
 	gate.cooldownLeft = 1;
 	AssertEq("cooldown alone", Legends_EggRefusal(gate), TitanLegendsEgg_Cooldown);

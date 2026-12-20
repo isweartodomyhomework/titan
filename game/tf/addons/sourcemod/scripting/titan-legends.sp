@@ -33,16 +33,21 @@
 // The Legend Eggs of titan-consumables hatch a legend by slot through the
 // natives of <titan/legends> on the same spawn path; an egg legend drops robot
 // loot but never touches the pool (egg.sp, #1075).
+// Several legends may be out at once (#1080), up to titan_legends_max_active:
+// each has its own slot (globals.sp g_iBoss[] ...), fight, power, boss bar
+// share and side; a wave still brings one pool legend at a time, and the
+// neutral cadence one of its own, while admins and eggs may add more.
 // A legend whose pool is empty or that left the list is despawned. Names and
 // loadouts come from the API (the roster is data); nothing here names a player.
 // Optional dependencies: tf2attributes (required to spawn a legend: robot
 // health and giant attributes), tf_econ_data (weapons; without it the robot
 // keeps its own), titan-law (law progress).
 //
-// Modules (titan-legends/*.sp): pure, pure-scale, globals, poll, spawn, fight,
-// larper, powers, signature, signature-skills, weapon-pure, weapon-hold,
-// weapon-drop, robot-loot, target-pure, target, scale, neutral, neutral-fight,
-// admin, egg-pure, egg, stats, spawn-options, bossbar.
+// Modules (titan-legends/*.sp): pure, pure-scale, globals, poll, spawn,
+// spawn-items, fight, larper, powers, signature, signature-skills, weapon-pure,
+// weapon-hold, weapon-drop, robot-loot, target-pure, target, scale,
+// neutral-place, neutral-bots, neutral, neutral-fight, admin, egg-pure, egg,
+// stats, spawn-options, bossbar, killfeed.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -77,6 +82,7 @@
 #include "titan-legends/poll.sp"
 #include "titan-legends/heal.sp"
 #include "titan-legends/spawn.sp"
+#include "titan-legends/spawn-items.sp"
 #include "titan-legends/fight.sp"
 #include "titan-legends/larper.sp"
 #include "titan-legends/powers.sp"
@@ -89,6 +95,8 @@
 #include "titan-legends/target-pure.sp"
 #include "titan-legends/target.sp"
 #include "titan-legends/scale.sp"
+#include "titan-legends/neutral-place.sp"
+#include "titan-legends/neutral-bots.sp"
 #include "titan-legends/neutral.sp"
 #include "titan-legends/neutral-fight.sp"
 #include "titan-legends/admin.sp"
@@ -123,6 +131,9 @@ public void OnPluginStart()
 	g_cvSingleWaveInterval = CreateConVar("titan_legends_single_wave_interval", "300",
 		"Seconds after a legend leaves before the next one joins a one-wave MvM mission (0 = one legend per wave)",
 		_, true, 0.0);
+	g_cvMaxActive = CreateConVar("titan_legends_max_active", "3",
+		"Most legends out at once on this server (#1080): wave, neutral, admin and Legend Egg legends together, bots coming included",
+		_, true, 1.0, true, float(MAX_LEGENDS_ACTIVE));
 	Larper_Init();
 
 	HookEvent("player_spawn", Spawn_OnPlayerSpawn);
@@ -214,10 +225,16 @@ public void OnMapEnd()
 {
 	// The map change frees the timers (TIMER_FLAG_NO_MAPCHANGE) and the entities.
 	g_hPollTimer = null;
-	g_hBossTick = null;
-	g_iBoss = 0;
-	g_iBossUserId = 0;
-	g_iBossNameTag = INVALID_ENT_REFERENCE;
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		g_hBossTick[slot] = null;
+		g_iBoss[slot] = 0;
+		g_iBossUserId[slot] = 0;
+		g_iBossNameTag[slot] = INVALID_ENT_REFERENCE;
+		g_iBossOrigin[slot] = LEGENDS_ORIGIN_POOL;
+		g_bBossNeutral[slot] = false;
+		g_iBossFatalRemaining[slot] = -1;
+	}
 	g_bWindowOpen = false;
 	g_bRobotServer = false;
 	Stats_Reset();
@@ -252,11 +269,18 @@ public void OnClientDisconnect(int client)
 public void OnPluginEnd()
 {
 	WeaponDrop_Unload();
-	int client = g_iBoss;
-	Spawn_Clear();
-	if (client != 0 && IsClientInGame(client) && IsPlayerAlive(client))
+	int clients[MAX_LEGENDS_ACTIVE];
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
 	{
-		ForcePlayerSuicide(client);
+		clients[slot] = g_iBoss[slot];
+	}
+	Spawn_ClearAll();
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		if (clients[slot] != 0 && IsClientInGame(clients[slot]) && IsPlayerAlive(clients[slot]))
+		{
+			ForcePlayerSuicide(clients[slot]);
+		}
 	}
 	Neutral_Shutdown();
 }

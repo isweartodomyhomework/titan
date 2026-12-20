@@ -39,7 +39,7 @@ void WeaponDrop_MarkOptional()
 
 void WeaponDrop_Start()
 {
-	// Pre: runs before Fight_OnPlayerDeath clears the legend (g_iBoss, g_Boss).
+	// Pre: runs before Fight_OnPlayerDeath clears the legend's slot (g_iBoss[], g_Boss[]).
 	HookEvent("player_death", WeaponDrop_OnPlayerDeath, EventHookMode_Pre);
 	HookEvent("teamplay_round_win", WeaponDrop_OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("teamplay_round_start", WeaponDrop_OnRoundEnd, EventHookMode_PostNoCopy);
@@ -135,17 +135,18 @@ public Action WeaponDrop_OnPlayerDeath(Event event, const char[] name, bool dont
 	bool feign = (event.GetInt("death_flags") & 32) != 0;
 	float origin[3];
 	GetClientAbsOrigin(victim, origin);
-	if (g_iBoss != 0 && victim == g_iBoss && userId == g_iBossUserId)
+	int slot = Legends_SlotOf(victim);
+	if (slot != -1 && userId == g_iBossUserId[slot])
 	{
 		if (!feign)
 		{
 			WeaponHold_Remember(origin, 0); // the robot's own dropped weapon
 			int live = 0;
-			if (Legends_PowerFromKey(g_Boss.power) == LegendPower_Larper)
+			if (Legends_PowerFromKey(g_Boss[slot].power) == LegendPower_Larper)
 			{
 				live = Titan_GetWeaponIndex(GetPlayerWeaponSlot(victim, 0));
 			}
-			WeaponDrop_FromLegend(origin, g_Boss, live);
+			WeaponDrop_FromLegend(origin, g_Boss[slot], live);
 		}
 		return Plugin_Continue;
 	}

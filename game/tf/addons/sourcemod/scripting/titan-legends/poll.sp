@@ -306,26 +306,32 @@ bool Poll_Pick(Legend out)
 	return true;
 }
 
-/** After a poll: the legend robot on this server leaves when its legend is beaten or asleep. */
+/** After a poll: each legend robot on this server leaves when its legend is beaten or asleep. */
 static void Poll_CheckBoss()
 {
-	if (g_iBoss == 0)
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
 	{
-		return;
+		if (g_iBoss[slot] == 0)
+		{
+			continue;
+		}
+		int index = Poll_Find(g_Boss[slot].id);
+		if (index == -1)
+		{
+			Fight_Despawn(slot, "has left the fight");
+			continue;
+		}
+		if (g_Legends[index].health <= 0)
+		{
+			Fight_Despawn(slot, "has been defeated across the servers");
+			continue;
+		}
+		Legend current;
+		current = g_Boss[slot];
+		current.health = g_Legends[index].health;
+		current.maxHealth = g_Legends[index].maxHealth;
+		strcopy(current.phase, sizeof(current.phase), g_Legends[index].phase);
+		strcopy(current.phaseLabel, sizeof(current.phaseLabel), g_Legends[index].phaseLabel);
+		g_Boss[slot] = current;
 	}
-	int index = Poll_Find(g_Boss.id);
-	if (index == -1)
-	{
-		Fight_Despawn("has left the fight");
-		return;
-	}
-	if (g_Legends[index].health <= 0)
-	{
-		Fight_Despawn("has been defeated across the servers");
-		return;
-	}
-	g_Boss.health = g_Legends[index].health;
-	g_Boss.maxHealth = g_Legends[index].maxHealth;
-	strcopy(g_Boss.phase, sizeof(g_Boss.phase), g_Legends[index].phase);
-	strcopy(g_Boss.phaseLabel, sizeof(g_Boss.phaseLabel), g_Legends[index].phaseLabel);
 }

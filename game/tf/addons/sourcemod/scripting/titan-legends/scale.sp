@@ -17,9 +17,12 @@ static ConVar s_cvModeMult[LegendMode_Count];
 static ConVar s_cvIntervalPerHuman;
 static ConVar s_cvIntervalMin;
 
-/* The legend now out: its mode, the humans its health was scaled for, the pool at its spawn. */
+/* The legend spawning last: its mode, the humans its health was scaled for, the pool at its spawn. */
 static int s_iMode;
 static int s_iHumans;
+/** The humans each legend out (by slot) was last scaled for, and its pool at its spawn (#1080). */
+static int s_iSlotHumans[MAX_LEGENDS_ACTIVE];
+static int s_iSlotPool[MAX_LEGENDS_ACTIVE];
 static int s_iPool;
 
 void Scale_Init()
@@ -105,26 +108,28 @@ float Scale_SingleWaveInterval()
 /** Each power tick: a human joined or left, so the robot takes its new health at the same fraction. */
 void Scale_Tick(int client)
 {
+	int slot = Legends_SlotOf(client);
 	int humans = Legends_CountHumans();
-	if (humans == s_iHumans || SpawnOpts_HealthFixed(client)) // an admin's own health stays (#1081)
+	if (slot == -1 || humans == s_iSlotHumans[slot] || SpawnOpts_HealthFixed(client)) // an admin's own health stays (#1081)
 	{
 		return;
 	}
-	s_iHumans = humans;
-	int newMax = Scale_Health(g_Boss.robotHealth, humans);
-	if (newMax == g_iBossRobotHealth)
+	s_iSlotHumans[slot] = humans;
+	s_iPool = s_iSlotPool[slot]; // Scale_Health caps by this legend's pool
+	int newMax = Scale_Health(g_Boss[slot].robotHealth, humans);
+	if (newMax == g_iBossRobotHealth[slot])
 	{
 		return;
 	}
-	int health = Legends_RescaleHealth(GetClientHealth(client), g_iBossRobotHealth, newMax);
+	int health = Legends_RescaleHealth(GetClientHealth(client), g_iBossRobotHealth[slot], newMax);
 	if (g_bAttrib)
 	{
-		TF2Attrib_SetByDefIndex(client, 26, float(newMax - Legends_ClassBaseHealth(g_Boss.classType)));
+		TF2Attrib_SetByDefIndex(client, 26, float(newMax - Legends_ClassBaseHealth(g_Boss[slot].classType)));
 	}
-	g_iBossRobotHealth = newMax;
+	g_iBossRobotHealth[slot] = newMax;
 	SetEntityHealth(client, health);
-	g_iBossLastHealth = health;
-	LogMessage("Legend %s rescaled for %d humans: %d / %d health", g_Boss.id, humans, health, newMax);
+	g_iBossLastHealth[slot] = health;
+	LogMessage("Legend %s rescaled for %d humans: %d / %d health", g_Boss[slot].id, humans, health, newMax);
 }
 
 /**
@@ -134,10 +139,12 @@ void Scale_Tick(int client)
  * the one-wave interval in MvM (0 in a mission of several waves: one per
  * wave), the cadence on a normal server, 0 on Attack on Teufort (one per round).
  */
-void Scale_LogSpawn()
+void Scale_LogSpawn(int slot)
 {
+	s_iSlotHumans[slot] = s_iHumans;
+	s_iSlotPool[slot] = s_iPool;
 	char title[128], kind[16], difficulty[16];
-	Legends_Title(g_Boss, title, sizeof(title));
+	Legends_Title(g_Boss[slot], title, sizeof(title));
 	Legends_ModeKind(s_iMode, kind, sizeof(kind));
 	Legends_ModeDifficulty(s_iMode, difficulty, sizeof(difficulty));
 	float next = 0.0;
@@ -150,5 +157,5 @@ void Scale_LogSpawn()
 		next = Scale_SingleWaveInterval();
 	}
 	LogToGame("titan-legends: legend spawn legend=\"%s\" id=%s mode=%s difficulty=%s humans=%d multiplier=%.2f health=%d next_interval=%.0f",
-		title, g_Boss.id, kind, difficulty, s_iHumans, Scale_Multiplier(s_iMode), g_iBossRobotHealth, next);
+		title, g_Boss[slot].id, kind, difficulty, s_iHumans, Scale_Multiplier(s_iMode), g_iBossRobotHealth[slot], next);
 }

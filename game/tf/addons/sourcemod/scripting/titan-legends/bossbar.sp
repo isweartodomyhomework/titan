@@ -7,26 +7,65 @@
 // (healing, a rescale), and goes to 0 when it leaves (Spawn_Clear: killed,
 // removed, round or wave end, disconnect; the map change frees it). Valve's
 // own bosses win: while a MONOCULUS, Horsemann, Merasmus or MvM tank is alive
-// the bar is left to them. With several legends (#1080) the bar follows the
-// one BossBar_Update was last called for, while it is a legend.
+// the bar is left to them. With several legends out (#1080) there is still one
+// bar: it shows the legend with the lowest share of its robot health, and when
+// that one leaves it moves to the lowest of those still out.
 
 #define LEGENDS_BAR_TICK 0.5
 
 static int s_iResource = INVALID_ENT_REFERENCE;
-/** Userid of the legend the bar shows (the last BossBar_Update), 0 = none. */
+/** Userid of the legend the bar shows (the lowest share), 0 = none. */
 static int s_iShownUserId;
 static Handle s_hBarTimer;
-
-/** The legend robot `client` is a legend now. */
-static bool BossBar_IsLegend(int client)
-{
-	return client > 0 && client == g_iBoss;
-}
 
 /** Robot health (the bar's 100%) of the legend `client`. */
 static int BossBar_MaxHealth(int client)
 {
-	return client == g_iBoss ? g_iBossRobotHealth : 0;
+	int slot = Legends_SlotOf(client);
+	return slot != -1 ? g_iBossRobotHealth[slot] : 0;
+}
+
+/** The living legend with the lowest share of its robot health, not `except`; 0 when none. */
+static int BossBar_Lowest(int except)
+{
+	int best = 0;
+	float bestShare = 0.0;
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		int client = g_iBoss[slot];
+		if (client == 0 || client == except || !IsClientInGame(client) || !IsPlayerAlive(client))
+		{
+			continue;
+		}
+		int maxHealth = g_iBossRobotHealth[slot];
+		float share = maxHealth > 0 ? float(GetClientHealth(client)) / float(maxHealth) : 1.0;
+		if (best == 0 || share < bestShare)
+		{
+			best = client;
+			bestShare = share;
+		}
+	}
+	return best;
+}
+
+/** Show the bar for the legend `client`: its health now over its robot health. */
+static void BossBar_Show(int client)
+{
+	s_iShownUserId = GetClientUserId(client);
+	if (s_hBarTimer == null)
+	{
+		s_hBarTimer = CreateTimer(LEGENDS_BAR_TICK, Timer_BossBar, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	}
+	if (BossBar_ValveBossAlive())
+	{
+		return;
+	}
+	int resource = BossBar_Resource(true);
+	if (resource == -1)
+	{
+		return;
+	}
+	BossBar_Write(resource, BossBar_Byte(GetClientHealth(client), BossBar_MaxHealth(client)));
 }
 
 /** The bar's byte (0..255) for `health` of `maxHealth`: at least 1 while it stands, full when over its max. */
@@ -99,36 +138,36 @@ static void BossBar_Write(int resource, int percent)
 	}
 }
 
-/** Show the bar for the legend `client` (and follow it from now on): its health now over its robot health. */
+/** The legend `client` spawned or was hit: the bar shows the legend with the lowest share now. */
 void BossBar_Update(int client)
 {
-	if (!BossBar_IsLegend(client) || !IsClientInGame(client) || !IsPlayerAlive(client))
+	if (!Legends_IsLegend(client) || !IsClientInGame(client) || !IsPlayerAlive(client))
 	{
 		return;
 	}
-	s_iShownUserId = GetClientUserId(client);
-	if (s_hBarTimer == null)
+	int lowest = BossBar_Lowest(0);
+	if (lowest != 0)
 	{
-		s_hBarTimer = CreateTimer(LEGENDS_BAR_TICK, Timer_BossBar, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+		BossBar_Show(lowest);
 	}
-	if (BossBar_ValveBossAlive())
-	{
-		return;
-	}
-	int resource = BossBar_Resource(true);
-	if (resource == -1)
-	{
-		return;
-	}
-	BossBar_Write(resource, BossBar_Byte(GetClientHealth(client), BossBar_MaxHealth(client)));
 }
 
-/** The legend `client` left: the bar goes to 0 (unless a boss of TF2's own has it). */
+/**
+ * The legend `client` leaves (Spawn_Clear, while its slot is still set): the
+ * bar moves to the lowest legend still out, else goes to 0 (unless a boss of
+ * TF2's own has it).
+ */
 void BossBar_Hide(int client)
 {
 	if (client == 0 || client != GetClientOfUserId(s_iShownUserId))
 	{
-		return; // not shown, or another legend's bar (#1080)
+		return; // not shown: the bar is another legend's
+	}
+	int next = BossBar_Lowest(client);
+	if (next != 0)
+	{
+		BossBar_Show(next);
+		return;
 	}
 	s_iShownUserId = 0;
 	if (BossBar_ValveBossAlive())
@@ -152,17 +191,13 @@ void BossBar_Reset()
 
 public Action Timer_BossBar(Handle timer)
 {
-	int client = GetClientOfUserId(s_iShownUserId);
-	if (!BossBar_IsLegend(client))
-	{
-		client = g_iBoss; // the one shown left: follow the legend still out
-	}
+	int client = BossBar_Lowest(0);
 	if (client == 0)
 	{
 		s_iShownUserId = 0;
 		s_hBarTimer = null;
 		return Plugin_Stop;
 	}
-	BossBar_Update(client);
+	BossBar_Show(client);
 	return Plugin_Continue;
 }

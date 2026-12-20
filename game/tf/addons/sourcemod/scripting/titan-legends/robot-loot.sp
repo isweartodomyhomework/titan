@@ -10,20 +10,25 @@
 // blow and needs nothing from here.
 // A Legend Egg's robot (#1075) drops its loot like any other, under the same
 // per-life and daily limits; the API's answer is logged for the egg.
+// Several legends may die in one frame (#1080, a nuke): each death is queued
+// and sent on its own, up to ROBOTLOOT_QUEUE_MAX deaths per frame.
 
 #define ROBOTLOOT_HITTERS_MAX 64
+#define ROBOTLOOT_QUEUE_MAX   MAX_LEGENDS_ACTIVE
 
+/* The legend deaths waiting for the next frame, each its own legend.loot. */
 static bool s_bLootPending;
-static char s_sLootLegend[32];
-static char s_sLootLife[64];
-static int s_iLootUserId[ROBOTLOOT_HITTERS_MAX];
-static int s_iLootDamage[ROBOTLOOT_HITTERS_MAX];
-static int s_iLootCount;
-static bool s_bLootEgg;
+static int s_iLootQueued;
+static char s_sLootLegend[ROBOTLOOT_QUEUE_MAX][32];
+static char s_sLootLife[ROBOTLOOT_QUEUE_MAX][64];
+static int s_iLootUserId[ROBOTLOOT_QUEUE_MAX][ROBOTLOOT_HITTERS_MAX];
+static int s_iLootDamage[ROBOTLOOT_QUEUE_MAX][ROBOTLOOT_HITTERS_MAX];
+static int s_iLootCount[ROBOTLOOT_QUEUE_MAX];
+static bool s_bLootEgg[ROBOTLOOT_QUEUE_MAX];
 
 void RobotLoot_Start()
 {
-	// Pre: runs before Fight_OnPlayerDeath clears the legend (g_iBoss, g_Boss).
+	// Pre: runs before Fight_OnPlayerDeath clears the legend's slot (g_iBoss[], g_Boss[]).
 	HookEvent("player_death", RobotLoot_OnPlayerDeath, EventHookMode_Pre);
 }
 
@@ -31,19 +36,22 @@ void RobotLoot_Start()
 public Action RobotLoot_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int userId = event.GetInt("userid");
-	if (!g_bApi || g_iBoss == 0 || userId != g_iBossUserId || (event.GetInt("death_flags") & 32)
-		|| g_iBossDamageOf != g_iBossUserId || !Legends_IsObjectId(g_Boss.id) || !Legends_DropsLoot())
+	int slot = Legends_SlotOfUserId(userId);
+	if (!g_bApi || slot == -1 || (event.GetInt("death_flags") & 32)
+		|| !Legends_IsObjectId(g_Boss[slot].id) || !Legends_DropsLoot(slot) || s_iLootQueued >= ROBOTLOOT_QUEUE_MAX)
 	{
 		return Plugin_Continue;
 	}
+	int q = s_iLootQueued;
+	int robotHealth = g_iBossRobotHealth[slot];
 	int count = 0;
 	for (int client = 1; client <= MaxClients && count < ROBOTLOOT_HITTERS_MAX; client++)
 	{
-		if (g_iBossDamage[client] > 0 && Legends_IsHuman(client))
+		int damage = g_iBossDamage[slot][client];
+		if (damage > 0 && Legends_IsHuman(client))
 		{
-			s_iLootUserId[count] = GetClientUserId(client);
-			s_iLootDamage[count] = g_iBossRobotHealth > 0 && g_iBossDamage[client] > g_iBossRobotHealth
-				? g_iBossRobotHealth : g_iBossDamage[client];
+			s_iLootUserId[q][count] = GetClientUserId(client);
+			s_iLootDamage[q][count] = robotHealth > 0 && damage > robotHealth ? robotHealth : damage;
 			count++;
 		}
 	}
@@ -51,10 +59,11 @@ public Action RobotLoot_OnPlayerDeath(Event event, const char[] name, bool dontB
 	{
 		return Plugin_Continue;
 	}
-	s_iLootCount = count;
-	strcopy(s_sLootLegend, sizeof(s_sLootLegend), g_Boss.id);
-	s_bLootEgg = Legends_IsEggBoss();
-	FormatEx(s_sLootLife, sizeof(s_sLootLife), "%d-%d", GetTime(), userId);
+	s_iLootCount[q] = count;
+	strcopy(s_sLootLegend[q], sizeof(s_sLootLegend[]), g_Boss[slot].id);
+	s_bLootEgg[q] = Legends_IsEggBoss(slot);
+	FormatEx(s_sLootLife[q], sizeof(s_sLootLife[]), "%d-%d", GetTime(), userId);
+	s_iLootQueued++;
 	if (!s_bLootPending)
 	{
 		s_bLootPending = true;
@@ -66,26 +75,37 @@ public Action RobotLoot_OnPlayerDeath(Event event, const char[] name, bool dontB
 public void RobotLoot_Send(any unused)
 {
 	s_bLootPending = false;
-	if (!g_bApi || s_iLootCount == 0)
+	int queued = s_iLootQueued;
+	s_iLootQueued = 0;
+	for (int q = 0; q < queued; q++)
+	{
+		RobotLoot_SendOne(q);
+	}
+}
+
+/** The `legend.loot` of queued death `q`. */
+static void RobotLoot_SendOne(int q)
+{
+	if (!g_bApi || s_iLootCount[q] == 0)
 	{
 		return;
 	}
 	JSONArray hitters = new JSONArray();
 	char steamId[32];
-	for (int i = 0; i < s_iLootCount; i++)
+	for (int i = 0; i < s_iLootCount[q]; i++)
 	{
-		int client = GetClientOfUserId(s_iLootUserId[i]);
+		int client = GetClientOfUserId(s_iLootUserId[q][i]);
 		if (client == 0 || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 		{
 			continue;
 		}
 		JSONObject row = new JSONObject();
-		row.SetInt("damage", s_iLootDamage[i]);
+		row.SetInt("damage", s_iLootDamage[q][i]);
 		row.SetString("steamId", steamId);
 		hitters.Push(row);
 		delete row;
 	}
-	s_iLootCount = 0;
+	s_iLootCount[q] = 0;
 	if (hitters.Length == 0)
 	{
 		delete hitters;
@@ -95,13 +115,13 @@ public void RobotLoot_Send(any unused)
 	JSONObject payload = new JSONObject();
 	payload.Set("hitters", hitters);
 	delete hitters;
-	payload.SetString("legendId", s_sLootLegend);
-	payload.SetString("life", s_sLootLife);
-	if (s_bLootEgg)
+	payload.SetString("legendId", s_sLootLegend[q]);
+	payload.SetString("life", s_sLootLife[q]);
+	if (s_bLootEgg[q])
 	{
-		LogMessage("Legend egg loot: legend.loot sent for legend %s life %s, %d hitters", s_sLootLegend, s_sLootLife, count);
+		LogMessage("Legend egg loot: legend.loot sent for legend %s life %s, %d hitters", s_sLootLegend[q], s_sLootLife[q], count);
 	}
-	TitanAPI_EmitWithCallback(0, TITAN_EV_LEGEND_LOOT, payload, TITAN_EV_LEGEND_LOOT_FLAGS, RobotLoot_OnResult, s_bLootEgg);
+	TitanAPI_EmitWithCallback(0, TITAN_EV_LEGEND_LOOT, payload, TITAN_EV_LEGEND_LOOT_FLAGS, RobotLoot_OnResult, s_bLootEgg[q]);
 	delete payload;
 }
 

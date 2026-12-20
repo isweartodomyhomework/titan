@@ -121,5 +121,5 @@ Every `RegAdminCmd` of the plugins in `game/plugins.txt` (51 commands). Run them
 | --- | --- | --- | --- |
 | `sm_legendweapon <legend number 1-7> <player>` |  | `z` | sm_legendweapon <legend number 1-7> <player>: drop that awake legend's signature weapon in front of the player (a test; no fight, kill or reward) |
 | `sm_spawnlegend [legend id, numeral or name] [health] [size] [test]` |  | `z` | sm_spawnlegend [legend id, numeral or name] [health] [size] [test]: spawn the awake legend where you aim; health and size (model scale 0.5 to 3.0) change only this spawn, the pool loses the usual robot health (0 or - keeps the default; test: not reported to the pool) |
-| `sm_despawnlegend` |  | `z` | Remove the legend robot on this server |
+| `sm_despawnlegend [legend id, numeral or name, or #userid]` |  | `z` | sm_despawnlegend [legend id, numeral or name, or #userid]: remove that legend on this server, or every one with no argument |
 | `sm_legends` |  | `z` | List the legends: pool health and who is awake |

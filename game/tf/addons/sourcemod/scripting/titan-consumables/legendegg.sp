@@ -3,7 +3,7 @@
 // through titan-legends' optional natives (<titan/legends>): on MvM and Attack
 // on Teufort the nearest robot becomes the giant legend where the player aims
 // (during a wave only), on a normal server a bot joins as the neutral legend.
-// titan-legends owns every rule (one legend per server, the egg cooldown,
+// titan-legends owns every rule (the cap of legends out, the egg cooldown,
 // titan_legends_eggs, the place); this module asks it before the consume
 // (TitanLegends_CanSpawnFromEgg, so a refusal leaves the egg unspent), hatches
 // when the consume is queued (TitanLegends_SpawnFromEgg; a refusal then gives
@@ -42,9 +42,9 @@ static void LegendEgg_PrintRefusal(int client, TitanLegendsEgg result, int secon
 	switch (result)
 	{
 		case TitanLegendsEgg_AlreadyAlive:
-			Titan_PrintPlain(client, "\x07FF4040A legend is already out on this server. The item was not consumed.");
+			Titan_PrintPlain(client, "\x07FF4040This server has the most legends it allows out at once. The item was not consumed.");
 		case TitanLegendsEgg_Cooldown:
-			Titan_PrintPlain(client, "\x07FF4040Another Legend Egg hatched here recently: wait %d more seconds. The item was not consumed.", seconds);
+			Titan_PrintPlain(client, "\x07FF4040You hatched a Legend Egg recently: wait %d more seconds. The item was not consumed.", seconds);
 		case TitanLegendsEgg_BadPlace:
 			Titan_PrintPlain(client, "\x07FF4040The legend does not fit where you aim. Aim at open ground. The item was not consumed.");
 		case TitanLegendsEgg_NotLoaded:

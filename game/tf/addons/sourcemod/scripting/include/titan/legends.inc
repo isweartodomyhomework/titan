@@ -17,9 +17,9 @@
 enum TitanLegendsEgg
 {
 	TitanLegendsEgg_Ok = 0,
-	/** A legend is already out (or coming) on this server: one at a time. */
+	/** The server's cap of legends out at once is reached, bots coming included (titan_legends_max_active, #1080). */
 	TitanLegendsEgg_AlreadyAlive,
-	/** The server's egg cooldown runs (titan_legends_egg_cooldown). */
+	/** This player's egg cooldown runs (titan_legends_egg_cooldown, per player since #1080). */
 	TitanLegendsEgg_Cooldown,
 	/** Nowhere to hatch: no aim point, no room for a giant, or a map without a nav mesh. */
 	TitanLegendsEgg_BadPlace,

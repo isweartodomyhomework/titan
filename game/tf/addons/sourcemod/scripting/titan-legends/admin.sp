@@ -10,51 +10,48 @@
 //   legend is awake in the poll); with `test` nothing is reported to the API
 //   (no counters, no kill, no wave lost, no loot), so admins can try a legend
 //   without touching the real pool.
-// - sm_despawnlegend: remove the legend robot on this server (no kill reported).
-// - sm_legends: the roster of the last poll, with each legend's pool health.
+// - sm_despawnlegend [legend id, numeral or name | #userid]: remove one legend
+//   out on this server, or every one with no argument (no kill reported).
+// - sm_legends: the roster of the last poll, with each legend's pool health,
+//   then every legend out on this server.
+// Several legends may be out at once (#1080), up to titan_legends_max_active.
 // The spawn path (Legends_SpawnAt) is shared with the Legend Eggs (egg.sp,
 // #1075): an egg legend comes the same way, with its own origin.
 
-/** Userid of the legend robot whose origin is not the pool (0 = none); cleared by Spawn_Clear and by a wave promote. */
-static int s_iMarkUserId;
-/** LEGENDS_ORIGIN_* of the robot s_iMarkUserId. */
-static int s_iMarkOrigin;
-
-/** Where the legend on this server came from (LEGENDS_ORIGIN_*, egg-pure.sp). */
-int Legends_BossOrigin()
+/** The legend in `slot` drops robot loot (not a test spawn). */
+bool Legends_DropsLoot(int slot)
 {
-	return Legends_MarkedOrigin(g_iBoss != 0 ? g_iBossUserId : 0, s_iMarkUserId, s_iMarkOrigin);
+	return Legends_OriginReportsLoot(g_iBossOrigin[slot]);
 }
 
-/** The legend robot on this server drops robot loot (not a test spawn). */
-bool Legends_DropsLoot()
+/** The legend in `slot` hatched from a Legend Egg: robot loot only. */
+bool Legends_IsEggBoss(int slot)
 {
-	return Legends_OriginReportsLoot(Legends_BossOrigin());
+	return g_iBossOrigin[slot] == LEGENDS_ORIGIN_EGG;
 }
 
-/** The legend robot on this server hatched from a Legend Egg: robot loot only. */
-bool Legends_IsEggBoss()
+/** The fight of the legend in `slot` hits the shared pool (counters, kill, wave lost). */
+bool Legends_ReportsPool(int slot)
 {
-	return Legends_BossOrigin() == LEGENDS_ORIGIN_EGG;
+	return Legends_OriginReportsPool(g_iBossOrigin[slot]);
 }
 
-/** The fight of the legend on this server hits the shared pool (counters, kill, wave lost). */
-bool Legends_ReportsPool()
+/** The cap of legends out at once is reached (those joining as bots count); `reason` says so. */
+bool Legends_CapReached(char[] reason, int maxlen)
 {
-	return Legends_OriginReportsPool(Legends_BossOrigin());
-}
-
-/** The legend with this userid came from `origin` (every promote; Spawn_Clear clears it with 0, pool). */
-void Admin_MarkOrigin(int userid, int origin)
-{
-	s_iMarkUserId = Legends_MarkUserId(userid, origin);
-	s_iMarkOrigin = origin;
+	int out = Legends_ActiveCount() + Neutral_ComingCount();
+	if (out < Legends_MaxActive())
+	{
+		return false;
+	}
+	Format(reason, maxlen, "%d legends are already out or coming (titan_legends_max_active %d)", out, Legends_MaxActive());
+	return true;
 }
 
 void Admin_Register()
 {
 	RegAdminCmd("sm_spawnlegend", Command_SpawnLegend, ADMFLAG_ROOT, "sm_spawnlegend [legend id, numeral or name] [health] [size] [test]: spawn the awake legend where you aim; health and size (model scale 0.5 to 3.0) change only this spawn, the pool loses the usual robot health (0 or - keeps the default; test: not reported to the pool)");
-	RegAdminCmd("sm_despawnlegend", Command_DespawnLegend, ADMFLAG_ROOT, "Remove the legend robot on this server");
+	RegAdminCmd("sm_despawnlegend", Command_DespawnLegend, ADMFLAG_ROOT, "sm_despawnlegend [legend id, numeral or name, or #userid]: remove that legend on this server, or every one with no argument");
 	RegAdminCmd("sm_legends", Command_Legends, ADMFLAG_ROOT, "List the legends: pool health and who is awake");
 }
 
@@ -155,7 +152,7 @@ static int Admin_NearestRobot(const float point[3])
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!IsClientInGame(client) || !IsFakeClient(client) || !IsPlayerAlive(client)
-			|| GetClientTeam(client) != robotTeam)
+			|| GetClientTeam(client) != robotTeam || Legends_IsLegend(client))
 		{
 			continue;
 		}
@@ -191,6 +188,10 @@ static int Admin_NearestRobot(const float point[3])
 TitanLegendsEgg Legends_SpawnAt(int client, const Legend legend, int origin, bool dryRun, char[] reason, int maxlen)
 {
 	bool egg = origin == LEGENDS_ORIGIN_EGG;
+	if (Legends_CapReached(reason, maxlen))
+	{
+		return TitanLegendsEgg_AlreadyAlive;
+	}
 	float point[3];
 	if (!Admin_AimPoint(client, point))
 	{
@@ -214,7 +215,7 @@ TitanLegendsEgg Legends_SpawnAt(int client, const Legend legend, int origin, boo
 		}
 		if (!Neutral_Start(legend, origin, point, true, reason, maxlen))
 		{
-			return Neutral_IsComing() || g_iBoss != 0 ? TitanLegendsEgg_AlreadyAlive : TitanLegendsEgg_UnknownLegend;
+			return Legends_ActiveCount() + Neutral_ComingCount() >= Legends_MaxActive() ? TitanLegendsEgg_AlreadyAlive : TitanLegendsEgg_UnknownLegend;
 		}
 		return TitanLegendsEgg_Ok;
 	}
@@ -240,8 +241,11 @@ TitanLegendsEgg Legends_SpawnAt(int client, const Legend legend, int origin, boo
 		return TitanLegendsEgg_Ok;
 	}
 	TeleportEntity(robot, point, NULL_VECTOR, view_as<float>({0.0, 0.0, 0.0}));
-	Spawn_Promote(robot, legend);
-	Admin_MarkOrigin(g_iBossUserId, origin);
+	if (!Spawn_Promote(robot, legend, origin))
+	{
+		Legends_CapReached(reason, maxlen);
+		return TitanLegendsEgg_AlreadyAlive;
+	}
 	return TitanLegendsEgg_Ok;
 }
 
@@ -257,9 +261,10 @@ public Action Command_SpawnLegend(int client, int args)
 		ReplyToCommand(client, "[Legends] tf2attributes is not loaded: a legend cannot be built.");
 		return Plugin_Handled;
 	}
-	if (g_iBoss != 0)
+	char reason[128];
+	if (Legends_CapReached(reason, sizeof(reason)))
 	{
-		ReplyToCommand(client, "[Legends] A legend is already on this server. Use sm_despawnlegend first.");
+		ReplyToCommand(client, "[Legends] Cannot bring another legend: %s. Use sm_despawnlegend first.", reason);
 		return Plugin_Handled;
 	}
 	if (!Poll_IsLive())
@@ -328,7 +333,7 @@ public Action Command_SpawnLegend(int client, int args)
 		return Plugin_Handled;
 	}
 
-	char title[128], reason[128], opts[64];
+	char title[128], opts[64];
 	Legends_Title(legend, title, sizeof(title));
 	opts[0] = '\0';
 	if (health > 0)
@@ -359,19 +364,103 @@ public Action Command_SpawnLegend(int client, int args)
 	return Plugin_Handled;
 }
 
+/** Slot of the legend out here an admin named (#userid, id, numeral or part of the name); -1 when none. */
+static int Admin_FindSlot(const char[] query)
+{
+	if (query[0] == '#')
+	{
+		return Legends_SlotOfUserId(StringToInt(query[1]));
+	}
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		if (g_iBoss[slot] != 0 && (StrEqual(query, g_Boss[slot].id, false) || StrEqual(query, g_Boss[slot].numeral, false)))
+		{
+			return slot;
+		}
+	}
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		if (g_iBoss[slot] != 0 && StrContains(g_Boss[slot].name, query, false) != -1)
+		{
+			return slot;
+		}
+	}
+	return -1;
+}
+
+/** Removes the legend in `slot` (no kill reported) and logs it. */
+static void Admin_Despawn(int client, int slot)
+{
+	char title[128];
+	Legends_Title(g_Boss[slot], title, sizeof(title));
+	LogAction(client, -1, "\"%L\" removed legend %s (%s)", client, title, g_Boss[slot].id);
+	Fight_Despawn(slot, "was removed by an admin");
+	ReplyToCommand(client, "[Legends] Removed %s.", title);
+}
+
 public Action Command_DespawnLegend(int client, int args)
 {
-	if (g_iBoss == 0)
+	if (Legends_ActiveCount() == 0)
 	{
 		ReplyToCommand(client, "[Legends] No legend is on this server.");
 		return Plugin_Handled;
 	}
-	char title[128];
-	Legends_Title(g_Boss, title, sizeof(title));
-	LogAction(client, -1, "\"%L\" removed legend %s (%s)", client, title, g_Boss.id);
-	Fight_Despawn("was removed by an admin");
-	ReplyToCommand(client, "[Legends] Removed %s.", title);
+	if (args == 0)
+	{
+		for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+		{
+			if (g_iBoss[slot] != 0)
+			{
+				Admin_Despawn(client, slot);
+			}
+		}
+		return Plugin_Handled;
+	}
+	char query[96];
+	GetCmdArgString(query, sizeof(query));
+	StripQuotes(query);
+	TrimString(query);
+	int slot = Admin_FindSlot(query);
+	if (slot == -1)
+	{
+		ReplyToCommand(client, "[Legends] No legend out on this server matches \"%s\". See sm_legends.", query);
+		return Plugin_Handled;
+	}
+	Admin_Despawn(client, slot);
 	return Plugin_Handled;
+}
+
+/** The legend with this id is out on this server. */
+static bool Admin_IsOut(const char[] id)
+{
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		if (g_iBoss[slot] != 0 && StrEqual(g_Boss[slot].id, id))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** Every legend out on this server: title, id, userid and its robot's health. */
+static void Admin_ListOut(int client)
+{
+	ReplyToCommand(client, "[Legends] %d out on this server (titan_legends_max_active %d, %d joining as bots):",
+		Legends_ActiveCount(), Legends_MaxActive(), Neutral_ComingCount());
+	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
+	{
+		int boss = g_iBoss[slot];
+		if (boss == 0 || !IsClientInGame(boss))
+		{
+			continue;
+		}
+		char title[128];
+		Legends_Title(g_Boss[slot], title, sizeof(title));
+		ReplyToCommand(client, "  %s  id %s  #%d  %d / %d HP%s", title, g_Boss[slot].id, g_iBossUserId[slot],
+			IsPlayerAlive(boss) ? GetClientHealth(boss) : 0, g_iBossRobotHealth[slot],
+			Legends_ReportsPool(slot) ? "" : (Legends_IsEggBoss(slot) ? "  (egg)" : "  (test)"));
+	}
 }
 
 public Action Command_Legends(int client, int args)
@@ -379,6 +468,7 @@ public Action Command_Legends(int client, int args)
 	if (g_iLegendCount == 0)
 	{
 		ReplyToCommand(client, "[Legends] None awake in the last poll (event off, or the API has not answered yet).");
+		Admin_ListOut(client);
 		return Plugin_Handled;
 	}
 	ReplyToCommand(client, "[Legends] %d awake%s:", g_iLegendCount, Poll_IsLive() ? "" : " (the poll is stale)");
@@ -389,7 +479,8 @@ public Action Command_Legends(int client, int args)
 		Titan_FormatNumber(g_Legends[i].health, pool, sizeof(pool));
 		Titan_FormatNumber(g_Legends[i].maxHealth, poolMax, sizeof(poolMax));
 		ReplyToCommand(client, "  %s  id %s  pool %s / %s HP  power %s%s", title, g_Legends[i].id, pool, poolMax,
-			g_Legends[i].power, (g_iBoss != 0 && StrEqual(g_Boss.id, g_Legends[i].id)) ? "  [on this server]" : "");
+			g_Legends[i].power, Admin_IsOut(g_Legends[i].id) ? "  [on this server]" : "");
 	}
+	Admin_ListOut(client);
 	return Plugin_Handled;
 }

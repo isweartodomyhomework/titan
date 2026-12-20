@@ -4,7 +4,7 @@
 // tests/test-titan-legends-egg.sp. Needs <sourcemod> and <titan/legends>
 // (the TitanLegendsEgg results) first.
 
-/** Where the legend on the server came from (admin.sp Admin_MarkOrigin). */
+/** Where a legend came from (g_iBossOrigin of its slot, set at every promote, #1080). */
 #define LEGENDS_ORIGIN_POOL 0 /* the wave, the neutral cadence or sm_spawnlegend: the fight hits the shared pool */
 #define LEGENDS_ORIGIN_TEST 1 /* sm_spawnlegend test: nothing is reported */
 #define LEGENDS_ORIGIN_EGG  2 /* a Legend Egg: no pool, but the robot loot and its limits */
@@ -28,7 +28,9 @@ bool Legends_OriginReportsLoot(int origin)
  * The userid admin.sp keeps marked after a legend from `origin` with `userid`
  * is promoted (0 = none). A pool legend clears the mark: a bot keeps its userid
  * (MvM reuses its robots, AOT respawns them), so an old egg or test mark must
- * not stick to its next, wave legend (#1075).
+ * not stick to its next, wave legend (#1075). Since #1080 each legend's slot
+ * keeps its origin (g_iBossOrigin), set at every promote and reset when it
+ * leaves, so the plugin no longer needs a mark; the rule stays for the tests.
  */
 int Legends_MarkUserId(int userid, int origin)
 {
@@ -52,7 +54,7 @@ bool Legends_EggSlotValid(int slot)
 }
 
 /**
- * Whole seconds left of the server's egg cooldown at `now`; 0 when none.
+ * Whole seconds left of a player's egg cooldown at `now` (#1080: per player); 0 when none.
  * `lastHatch` < 0: no egg hatched yet. `cooldown` <= 0: no cooldown.
  */
 int Legends_EggCooldownLeft(float now, float lastHatch, float cooldown)
@@ -72,9 +74,9 @@ enum struct LegendEggGate
 	bool enabled;
 	/** A fresh poll, tf2attributes, the player alive. */
 	bool ready;
-	/** A legend is out on this server, or its bot is coming. */
-	bool legendOut;
-	/** Seconds left of the egg cooldown. */
+	/** The cap of legends out at once (titan_legends_max_active) is reached, bots coming included (#1080). */
+	bool capReached;
+	/** Seconds left of this player's egg cooldown. */
 	int cooldownLeft;
 	/** An awake legend of the slot that can fight (pool health, class, robot health). */
 	bool legendFound;
@@ -88,7 +90,7 @@ enum struct LegendEggGate
 
 /**
  * The egg's result for this state, in the order players see the refusals:
- * eggs off, not ready, one legend per server, the cooldown, the legend, the
+ * eggs off, not ready, the cap of legends out, the cooldown, the legend, the
  * wave, the place. Every refusal leaves the egg unspent.
  */
 TitanLegendsEgg Legends_EggRefusal(const LegendEggGate gate)
@@ -101,7 +103,7 @@ TitanLegendsEgg Legends_EggRefusal(const LegendEggGate gate)
 	{
 		return TitanLegendsEgg_NotLoaded;
 	}
-	if (gate.legendOut)
+	if (gate.capReached)
 	{
 		return TitanLegendsEgg_AlreadyAlive;
 	}

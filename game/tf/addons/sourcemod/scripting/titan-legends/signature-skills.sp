@@ -1,17 +1,23 @@
 // titan-legends: the signature skills themselves (#867). When each one is cast,
 // its warning, wind-up, cooldown and cap: signature.sp.
 
-static int s_iNukeCountdown;
+/* Per legend slot (#1080): each legend's countdown, marks and spots are its own. */
+static int s_iNukeCountdown[MAX_LEGENDS_ACTIVE];
 
 /** Banner Barrage: rockets land within this of a marked spot. */
 #define SIG_BARRAGE_RADIUS 200.0
 /** Banner Barrage: the marked spots, fixed at the warning so a target can step off. */
-static float s_fBarrageSpots[SIG_TARGETS_MAX][3];
-static int s_iBarrageSpots;
+static float s_fBarrageSpots[MAX_LEGENDS_ACTIVE][SIG_TARGETS_MAX][3];
+static int s_iBarrageSpots[MAX_LEGENDS_ACTIVE];
 
 /** Nuclear Option: a nuke at each of the spots where most targets stand (spots 1200 apart). */
 void Sig_FireNukes(int client)
 {
+	int slot = Legends_SlotOf(client);
+	if (slot == -1)
+	{
+		return;
+	}
 	float spots[SIG_NUKE_MAX][3], spot[3];
 	int count = Sig_Scaled(1, 8, SIG_NUKE_MAX), launched = 0;
 	for (int n = 0; n < count; n++)
@@ -27,8 +33,13 @@ void Sig_FireNukes(int client)
 	if (launched > 0)
 	{
 		// The nuke goes off 6.1 s after launch: 5 … 1 on screen.
-		s_iNukeCountdown = 5;
-		CreateTimer(1.0, Timer_NukeCountdown, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+		// A countdown already running for this legend goes on with the new count.
+		bool running = s_iNukeCountdown[slot] > 0;
+		s_iNukeCountdown[slot] = 5;
+		if (!running)
+		{
+			CreateTimer(1.0, Timer_NukeCountdown, slot, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+		}
 	}
 }
 
@@ -75,15 +86,15 @@ bool Sig_NukeSpot(int client, const float taken[SIG_NUKE_MAX][3], int takenCount
 	return true;
 }
 
-public Action Timer_NukeCountdown(Handle timer)
+public Action Timer_NukeCountdown(Handle timer, int slot)
 {
-	if (s_iNukeCountdown <= 0)
+	if (s_iNukeCountdown[slot] <= 0)
 	{
 		return Plugin_Stop;
 	}
-	PrintCenterTextAll("NUKE in %d s! Get away from the marked spot!", s_iNukeCountdown);
+	PrintCenterTextAll("NUKE in %d s! Get away from the marked spot!", s_iNukeCountdown[slot]);
 	EmitSoundToAll(SIG_SOUND_BEEP);
-	s_iNukeCountdown--;
+	s_iNukeCountdown[slot]--;
 	return Plugin_Continue;
 }
 
@@ -135,8 +146,13 @@ void Sig_DoFireRing(int client)
 /** Hunter's Mark, the wind-up: the nearest targets within range are marked for death. */
 void Sig_MarkTargets(int client)
 {
+	int slot = Legends_SlotOf(client);
+	if (slot == -1)
+	{
+		return;
+	}
 	char title[128];
-	Legends_Title(g_Boss, title, sizeof(title));
+	Legends_Title(g_Boss[slot], title, sizeof(title));
 	int count = Sig_Scaled(1, 6, SIG_TARGETS_MAX);
 	for (int i = 0; i < count; i++)
 	{
@@ -145,7 +161,7 @@ void Sig_MarkTargets(int client)
 		{
 			break;
 		}
-		Sig_Pick(victim);
+		Sig_Pick(slot, victim);
 		TF2_AddCondition(victim, TFCond_MarkedForDeath, g_fSigWindups[Sig_Mark] + 1.0);
 		PrintCenterText(victim, "%s marked you! Get out of his range!", title);
 		EmitSoundToClient(victim, SIG_SOUND_BEEP);
@@ -155,13 +171,18 @@ void Sig_MarkTargets(int client)
 /** Hunter's Mark, the shot: through walls, 40% max health to each marked target still in range. */
 void Sig_DoMarkShots(int client)
 {
+	int slot = Legends_SlotOf(client);
+	if (slot == -1)
+	{
+		return;
+	}
 	float eye[3], target[3];
 	int color[4] = { 255, 64, 64, 255 };
 	GetClientEyePosition(client, eye);
 	EmitSoundToAll(SIG_SOUND_SHOT);
-	for (int i = 0; i < g_iSigTargetCount; i++)
+	for (int i = 0; i < g_iSigTargetCount[slot]; i++)
 	{
-		int victim = GetClientOfUserId(g_iSigTargets[i]);
+		int victim = GetClientOfUserId(g_iSigTargets[slot][i]);
 		if (victim == 0 || !Sig_IsTarget(client, victim))
 		{
 			continue;
@@ -175,7 +196,7 @@ void Sig_DoMarkShots(int client)
 		TE_SendToAll();
 		Sig_Hurt(client, victim, 0.40, DMG_BULLET);
 	}
-	g_iSigTargetCount = 0;
+	g_iSigTargetCount[slot] = 0;
 }
 
 /** Thread Lock: 10% max health and stunned in place for 2 s. */
@@ -202,16 +223,18 @@ void Sig_DoLock(int client)
 /** Backstab Tour, one stab: behind the player who hurt the legend most (else the nearest), 60% max health. */
 void Sig_DoStab(int client)
 {
-	int victim = 0;
-	if (g_iBossDamageOf == g_iBossUserId)
+	int slot = Legends_SlotOf(client);
+	if (slot == -1)
 	{
-		for (int i = 1; i <= MaxClients; i++)
+		return;
+	}
+	int victim = 0;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (Sig_IsTarget(client, i) && !Sig_Picked(slot, i) && g_iBossDamage[slot][i] > 0
+			&& (victim == 0 || g_iBossDamage[slot][i] > g_iBossDamage[slot][victim]))
 		{
-			if (Sig_IsTarget(client, i) && !Sig_Picked(i) && g_iBossDamage[i] > 0
-				&& (victim == 0 || g_iBossDamage[i] > g_iBossDamage[victim]))
-			{
-				victim = i;
-			}
+			victim = i;
 		}
 	}
 	if (victim == 0)
@@ -222,7 +245,7 @@ void Sig_DoStab(int client)
 	{
 		return;
 	}
-	Sig_Pick(victim);
+	Sig_Pick(slot, victim);
 	float spot[3], angles[3], still[3];
 	if (!Sig_BehindSpot(client, victim, spot))
 	{
@@ -276,9 +299,14 @@ bool Sig_BehindSpot(int client, int victim, float spot[3])
 /** Banner Barrage, the wind-up: a marker under each of the nearest targets in range (1, +1 per 6 humans, up to 4). */
 void Sig_MarkBarrage(int client)
 {
+	int slot = Legends_SlotOf(client);
+	if (slot == -1)
+	{
+		return;
+	}
 	char title[128];
-	Legends_Title(g_Boss, title, sizeof(title));
-	s_iBarrageSpots = 0;
+	Legends_Title(g_Boss[slot], title, sizeof(title));
+	s_iBarrageSpots[slot] = 0;
 	int count = Sig_Scaled(1, 6, SIG_TARGETS_MAX);
 	for (int i = 0; i < count; i++)
 	{
@@ -287,10 +315,11 @@ void Sig_MarkBarrage(int client)
 		{
 			break;
 		}
-		Sig_Pick(victim);
-		GetClientAbsOrigin(victim, s_fBarrageSpots[s_iBarrageSpots]);
-		Titan_CreateParticleAt("ping_circle", s_fBarrageSpots[s_iBarrageSpots], g_fSigWindups[Sig_Barrage]);
-		s_iBarrageSpots++;
+		Sig_Pick(slot, victim);
+		int spot = s_iBarrageSpots[slot];
+		GetClientAbsOrigin(victim, s_fBarrageSpots[slot][spot]);
+		Titan_CreateParticleAt("ping_circle", s_fBarrageSpots[slot][spot], g_fSigWindups[Sig_Barrage]);
+		s_iBarrageSpots[slot]++;
 		PrintCenterText(victim, "%s called rockets on your spot! Move!", title);
 		EmitSoundToClient(victim, SIG_SOUND_BEEP);
 	}
@@ -299,11 +328,16 @@ void Sig_MarkBarrage(int client)
 /** Banner Barrage, the strike: each target within SIG_BARRAGE_RADIUS of a marked spot takes 30% max health, once. */
 void Sig_DoBarrage(int client)
 {
-	float target[3];
-	for (int s = 0; s < s_iBarrageSpots; s++)
+	int slot = Legends_SlotOf(client);
+	if (slot == -1)
 	{
-		Titan_CreateParticleAt("ExplosionCore_MidAir", s_fBarrageSpots[s], 2.0);
-		EmitAmbientSound(SIG_SOUND_BLAST, s_fBarrageSpots[s]);
+		return;
+	}
+	float target[3];
+	for (int s = 0; s < s_iBarrageSpots[slot]; s++)
+	{
+		Titan_CreateParticleAt("ExplosionCore_MidAir", s_fBarrageSpots[slot][s], 2.0);
+		EmitAmbientSound(SIG_SOUND_BLAST, s_fBarrageSpots[slot][s]);
 	}
 	for (int victim = 1; victim <= MaxClients; victim++)
 	{
@@ -312,15 +346,15 @@ void Sig_DoBarrage(int client)
 			continue;
 		}
 		GetClientAbsOrigin(victim, target);
-		for (int s = 0; s < s_iBarrageSpots; s++)
+		for (int s = 0; s < s_iBarrageSpots[slot]; s++)
 		{
-			if (GetVectorDistance(target, s_fBarrageSpots[s]) <= SIG_BARRAGE_RADIUS)
+			if (GetVectorDistance(target, s_fBarrageSpots[slot][s]) <= SIG_BARRAGE_RADIUS)
 			{
 				Sig_Hurt(client, victim, 0.30, DMG_BLAST);
 				break;
 			}
 		}
 	}
-	s_iBarrageSpots = 0;
-	g_iSigTargetCount = 0;
+	s_iBarrageSpots[slot] = 0;
+	g_iSigTargetCount[slot] = 0;
 }

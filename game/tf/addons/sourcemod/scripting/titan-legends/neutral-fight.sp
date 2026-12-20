@@ -27,20 +27,25 @@ static const char s_sNeutralBlocked[][] =
 /* Friendly fire was off and the legend turned it on. */
 static bool s_bNeutralFF;
 
-/* Side and camping, per power tick. */
+/* Side and camping of each legend (its slot), per power tick. */
 static bool s_bNeutralSwitching;
-static float s_fNeutralSideAt;
-static float s_fNeutralStillPos[3];
-static int s_iNeutralStillTicks;
-static int s_iNeutralCampTicks;
+static float s_fNeutralSideAt[MAX_LEGENDS_ACTIVE];
+static float s_fNeutralStillPos[MAX_LEGENDS_ACTIVE][3];
+static int s_iNeutralStillTicks[MAX_LEGENDS_ACTIVE];
+static int s_iNeutralCampTicks[MAX_LEGENDS_ACTIVE];
 
-/** Neutral_OnPromoted: side and camping counters start fresh. */
+/** Neutral_OnPromoted: side and camping counters of the legend start fresh. */
 void Neutral_ResetMoves(int client)
 {
-	s_fNeutralSideAt = GetEngineTime();
-	GetClientAbsOrigin(client, s_fNeutralStillPos);
-	s_iNeutralStillTicks = 0;
-	s_iNeutralCampTicks = 0;
+	int slot = Legends_SlotOf(client);
+	if (slot == -1)
+	{
+		return;
+	}
+	s_fNeutralSideAt[slot] = GetEngineTime();
+	GetClientAbsOrigin(client, s_fNeutralStillPos[slot]);
+	s_iNeutralStillTicks[slot] = 0;
+	s_iNeutralCampTicks[slot] = 0;
 }
 
 /* --------------------------- who hurts whom ---------------------------- */
@@ -65,7 +70,7 @@ void Neutral_OnEntityCreated(int entity, const char[] classname)
 
 public Action Neutral_OnBlockedTouch(int entity, int other)
 {
-	if (Neutral_IsActive() && other != 0 && other == g_iBoss)
+	if (other >= 1 && other <= MaxClients && Neutral_IsNeutral(other))
 	{
 		return Plugin_Handled;
 	}
@@ -73,8 +78,9 @@ public Action Neutral_OnBlockedTouch(int entity, int other)
 }
 
 /**
- * Friendly fire is on only for the legend: a hit between two players or
- * buildings of one team that does not involve the legend is blocked.
+ * Friendly fire is on only for the legends: a hit between two players or
+ * buildings of one team that does not involve a legend is blocked; between
+ * two legends of one side too (#1080: legends on different sides may fight).
  */
 public Action Neutral_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
 {
@@ -94,7 +100,7 @@ public Action Neutral_OnTakeDamage(int victim, int &attacker, int &inflictor, fl
 	{
 		return Plugin_Continue;
 	}
-	bool legend = g_iBoss != 0 && (by == g_iBoss || victim == g_iBoss);
+	bool legend = Legends_IsLegend(by) != Legends_IsLegend(victim);
 	int victimTeam = GetEntProp(victim, Prop_Send, "m_iTeamNum");
 	if (Legends_NeutralBlocks(GetClientTeam(by), victimTeam, legend, by == victim))
 	{
@@ -149,7 +155,7 @@ static void Neutral_SetQuietly(ConVar cv, bool value)
  * is "dead" for that moment only, so TF2 does not kill it for switching (the
  * same way boss-mode plugins move a live boss), and the switch is silent.
  */
-static void Neutral_SetSide(int client, int team)
+static void Neutral_SetSide(int client, int slot, int team)
 {
 	if (team < 2 || GetClientTeam(client) == team || !IsPlayerAlive(client))
 	{
@@ -161,14 +167,15 @@ static void Neutral_SetSide(int client, int team)
 	ChangeClientTeam(client, team);
 	SetEntProp(client, Prop_Send, "m_lifeState", life);
 	s_bNeutralSwitching = false;
-	Powers_SetSentryTeam(team);
-	s_fNeutralSideAt = GetEngineTime();
+	Powers_SetSentryTeam(slot, team);
+	s_fNeutralSideAt[slot] = GetEngineTime();
 }
 
-/** Its side switches stay out of chat and the kill feed. */
+/** The side switches of every neutral legend out stay out of chat and the kill feed. */
 public Action Neutral_OnPlayerTeamPre(Event event, const char[] name, bool dontBroadcast)
 {
-	if (s_bNeutralSwitching || (g_iBoss != 0 && event.GetInt("userid") == g_iBossUserId && Neutral_IsActive()))
+	int slot = Legends_SlotOfUserId(event.GetInt("userid"));
+	if (s_bNeutralSwitching || (slot != -1 && g_bBossNeutral[slot]))
 	{
 		event.BroadcastDisabled = true;
 		event.SetBool("silent", true);
@@ -179,39 +186,40 @@ public Action Neutral_OnPlayerTeamPre(Event event, const char[] name, bool dontB
 /** Each power tick: pick the side to fight, and never stand still or camp a spawn. */
 void Neutral_Tick(int client)
 {
-	if (!Neutral_IsActive() || client != g_iBoss)
+	int slot = Legends_SlotOf(client);
+	if (slot == -1 || !g_bBossNeutral[slot])
 	{
 		return;
 	}
 	int team = GetClientTeam(client);
-	int side = Legends_NeutralSide(team, Neutral_NearestTeamSeen(client), GetEngineTime() - s_fNeutralSideAt,
+	int side = Legends_NeutralSide(team, Neutral_NearestTeamSeen(client), GetEngineTime() - s_fNeutralSideAt[slot],
 		NEUTRAL_SIDE_MIN_GAP, NEUTRAL_SIDE_MAX);
 	if (side != team)
 	{
-		Neutral_SetSide(client, side);
+		Neutral_SetSide(client, slot, side);
 	}
 
 	float pos[3];
 	GetClientAbsOrigin(client, pos);
-	if (GetVectorDistance(pos, s_fNeutralStillPos) > NEUTRAL_STILL_UNITS)
+	if (GetVectorDistance(pos, s_fNeutralStillPos[slot]) > NEUTRAL_STILL_UNITS)
 	{
-		s_fNeutralStillPos = pos;
-		s_iNeutralStillTicks = 0;
+		s_fNeutralStillPos[slot] = pos;
+		s_iNeutralStillTicks[slot] = 0;
 	}
 	else
 	{
-		s_iNeutralStillTicks++;
+		s_iNeutralStillTicks[slot]++;
 	}
-	s_iNeutralCampTicks = Neutral_NearSpawn(pos) ? s_iNeutralCampTicks + 1 : 0;
-	if (s_iNeutralStillTicks >= NEUTRAL_STILL_TICKS || s_iNeutralCampTicks >= NEUTRAL_CAMP_TICKS)
+	s_iNeutralCampTicks[slot] = Neutral_NearSpawn(pos) ? s_iNeutralCampTicks[slot] + 1 : 0;
+	if (s_iNeutralStillTicks[slot] >= NEUTRAL_STILL_TICKS || s_iNeutralCampTicks[slot] >= NEUTRAL_CAMP_TICKS)
 	{
-		s_iNeutralStillTicks = 0;
-		s_iNeutralCampTicks = 0;
+		s_iNeutralStillTicks[slot] = 0;
+		s_iNeutralCampTicks[slot] = 0;
 		float spot[3];
 		if (Neutral_FindSpot(client, spot))
 		{
 			TeleportEntity(client, spot, NULL_VECTOR, view_as<float>({ 0.0, 0.0, 0.0 }));
-			s_fNeutralStillPos = spot;
+			s_fNeutralStillPos[slot] = spot;
 		}
 	}
 }
@@ -226,7 +234,7 @@ public bool Neutral_TraceNotSelf(int entity, int contentsMask, any data)
 	return entity != data;
 }
 
-/** Team of the nearest living player in a team the legend can see, 0 when none. */
+/** Team of the nearest living player in a team the legend can see (not another legend), 0 when none. */
 static int Neutral_NearestTeamSeen(int client)
 {
 	float eyes[3], target[3];
@@ -235,7 +243,7 @@ static int Neutral_NearestTeamSeen(int client)
 	float best = NEUTRAL_SIGHT_RANGE;
 	for (int other = 1; other <= MaxClients; other++)
 	{
-		if (other == client || !IsClientInGame(other) || !IsPlayerAlive(other))
+		if (other == client || !IsClientInGame(other) || !IsPlayerAlive(other) || Legends_IsLegend(other))
 		{
 			continue;
 		}

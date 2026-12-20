@@ -256,6 +256,7 @@ No config file: set these in `server.cfg`.
 | Convar | Default | Bounds | Description |
 | --- | --- | --- | --- |
 | `titan_legends_single_wave_interval` | `300` | 0 … ∞ | Seconds after a legend leaves before the next one joins a one-wave MvM mission (0 = one legend per wave) |
+| `titan_legends_max_active` | `3` | 1 … float(MAX_LEGENDS_ACTIVE) | Most legends out at once on this server (#1080): wave, neutral, admin and Legend Egg legends together, bots coming included |
 | `titan_legends_larper_mode` | `-1` | -1 … float(LARPER_MODES - 1) | The Larper's mode for a test: -1 random, 0 normal, 1 mad, 2 death, 3 tryhard |
 | `titan_legends_signatures` | `1` | 0 … 1 | Legends use their signature skill (#867): 1 on, 0 off |
 | `titan_legends_scale_per_human` | `0.5` | 0 … ∞ | Legend robot health added per human in a team, as a share of the roster's robot health (0.5: 1.5x alone, 6x with 10 players) |
@@ -273,5 +274,5 @@ No config file: set these in `server.cfg`.
 | `titan_legends_normal_min_humans` | `6` | 0 … ∞ | Fewest humans on RED and BLU together for a neutral legend to come on a normal server |
 | `titan_legends_normal_modes` | `x1000 class-wars randomizer halloween winter` |  | titan-modes ids (space separated) where the neutral legend also comes; with no mode it always may |
 | `titan_legends_eggs` | `1` | 0 … 1 | Legend Eggs (#1075) can hatch a legend on this server: 1 on, 0 off (refused, the egg is not spent) |
-| `titan_legends_egg_cooldown` | `600` | 0 … ∞ | Seconds after a Legend Egg hatched before the next egg can hatch on this server |
+| `titan_legends_egg_cooldown` | `600` | 0 … ∞ | Seconds after a player's Legend Egg hatched before that player's next egg can hatch |
 | `titan_legends_killfeed` | `2` | 0 … 2 | Legend kill feed (#864): 0 off, 1 its own text and icon in the kill feed, 2 also a chat line of its kills |

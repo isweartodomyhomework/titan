@@ -326,14 +326,16 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   (900 s, shorter with more humans) after the last one left or the map started, the plugin adds
   one TFBot (`tf_bot_add`, on the team with fewer players; a `fill` or `match` bot quota is held
   while it is out) and makes it an awake legend near a control point, flag or cart, away from
-  the spawns. One at a time; not in a titan-modes mode unless its id is in
+  the spawns. The cadence brings one neutral legend at a time (admins and eggs may add more, see
+  "Several legends at once"); not in a titan-modes mode unless its id is in
   `titan_legends_normal_modes`. Both teams fight it: while it is out the server turns
   `mp_friendlyfire` on quietly and blocks every hit between two players or buildings of one
   team that does not involve the legend, so bullets, melee, projectiles, flames, afterburn,
   bleed and sentries of both teams land on it and teammates still cannot hurt each other. It
   hunts both teams: it takes the side opposite the nearest player it can see (at most every
-  4 s; seeing nobody, it changes sides every 20 s), by its team number only, so it never
-  respawns and its sentries follow. A fatal hit from its side of the moment moves it across
+  4 s; seeing nobody, it changes sides every 20 s), through ChangeClientTeam (the silent
+  path of #1079, never a team prop on the bot), so it never respawns and its sentries follow.
+  With several neutral legends out each picks its own side. A fatal hit from its side of the moment moves it across
   first, so TF2 credits a normal kill and assists, and its damage scores on the pool for both
   teams like MvM. It cannot capture, carry or return the intelligence, block a capture, use a
   resupply locker or be healed, and its side never wins through it. Standing still for 20 s,
@@ -346,8 +348,18 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   named) where the admin aims: on a robot server the nearest robot of the robots' side becomes
   it, on a normal server a bot joins and becomes the neutral legend there (whatever the cadence,
   the humans or the map). `test` reports nothing to the API (no counters, kill, lost wave or
-  loot). `sm_despawnlegend` removes the legend on this server (no kill reported); `sm_legends`
-  lists the roster of the last poll with each pool's health.
+  loot). `sm_despawnlegend` with no argument removes every legend on this server, with a legend id or
+  `#userid` only that one (no kill reported); `sm_legends` lists every legend out here and the
+  roster of the last poll with each pool's health.
+- Several legends at once (#1080): every legend has its own slot (`globals.sp`: `g_iBoss[slot]`
+  and the per-legend arrays, `Legends_SlotOf(client)`), so its health, fight, damage share,
+  loot, kill feed, HUD, power, signature, Larper, healing, scale, stats and side are its own.
+  `titan_legends_max_active` (default 3, 1 to 8) is the most out at once, legends whose bot is
+  still joining included; the admin command, the egg and the wave all refuse above it, with the
+  reason. The wave brings one pool legend at a time and the neutral cadence one neutral legend at
+  a time; admin spawns and eggs may add more up to the cap. Legends never hurt, heal or share
+  the pool with each other; two on different sides fight like players. The boss bar follows the
+  legend with the lowest share of its health.
 - Spawn options (#1081, `titan-legends/spawn-options.sp`): `health` (1 to 200,000) and `size`
   (model scale through `SetModelScale`, so the hull grows too; clamped to 0.5 to 3.0) of
   `sm_spawnlegend` change only that spawn; 0 or `-` keeps the default. The robot gets that
@@ -359,7 +371,7 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   and the Horsemann (`monster_resource`, `m_iBossHealthPercentageByte`; one is created when the
   map has none) shows the legend's health over its robot health on its spawn, on every hit and
   every 0.5 s, and empties when it dies or leaves. While a MONOCULUS, Horsemann, Merasmus or MvM
-  tank is alive the bar is theirs. `BossBar_Update(client)` makes it follow that legend (#1080).
+  tank is alive the bar is theirs. With several legends the bar shows the one with the lowest health share and moves to the next when it dies (#1080).
 - Legend Eggs (#1075, `titan-legends/egg.sp`, pure logic in `egg-pure.sp`, natives in
   `include/titan/legends.inc`): seven consumables, "Legend Egg I" to "Legend Egg VII" (Exotic,
   the Horsemann Egg's price), each hatches the legend in that roster slot through the same
@@ -370,9 +382,11 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   wave it is refused ("start the wave first"). On a normal server a bot joins at the aim point
   as the neutral legend; if that bot never comes (`TitanLegends_OnEggFailed`) the egg goes
   back. Refused, not spent, with the reason in chat: eggs off (`titan_legends_eggs 0` or a
-  mode where legends are off), legends not loaded yet, a legend already out on this server
-  (one at a time), the server cooldown (`titan_legends_egg_cooldown`, 600 s from the last
-  hatch, with the seconds left), no legend in that slot, no room at the aim point. A hatched
+  mode where legends are off), legends not loaded yet, the cap of legends out
+  (`titan_legends_max_active`, bots coming included), the player's own cooldown
+  (`titan_legends_egg_cooldown`, 600 s from that player's last hatch, kept per Steam account,
+  with the seconds left; two players' eggs, or two legends of different eggs, never wait for
+  each other), no legend in that slot, no room at the aim point. A hatched
   legend has the origin `egg`: no counters, kill or lost wave reach the pool and its law
   codes score nothing, but robot loot (`legend.loot`, with the API's per-life and daily
   limits) still applies. Chat to all: "<player> hatched Legend I · <name>!". Each check
