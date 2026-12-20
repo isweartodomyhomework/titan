@@ -291,6 +291,12 @@ static void Personal_CopyRagdoll(int from, int to)
 			SetEntPropFloat(to, Prop_Send, floats[i], GetEntPropFloat(from, Prop_Send, floats[i]));
 		}
 	}
+	// The dead player, whose model the client draws: a handle in today's TF2 (m_iPlayerIndex
+	// above is the old name and no longer exists, #50).
+	if (HasEntProp(from, Prop_Send, "m_hPlayer"))
+	{
+		SetEntPropEnt(to, Prop_Send, "m_hPlayer", GetEntPropEnt(from, Prop_Send, "m_hPlayer"));
+	}
 	GetEntPropVector(from, Prop_Send, "m_vecOrigin", vec);
 	TeleportEntity(to, vec, NULL_VECTOR, NULL_VECTOR);
 }

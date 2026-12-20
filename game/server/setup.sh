@@ -263,7 +263,7 @@ own=(titan-mapfetch titan-chattag); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-l
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_restart_wave mvm_jumptowave mvm_speedmode)
 # titantf/titan#593: MvM headshots, Machine Attacks subtitles, next episode (#643), talk timing (#715); !fov; x10 for vsh_ maps.
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes titan-matalk)
-for p in unrestricted_fov addcond pets_tf2 default-dance smugdance; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* ]]; then own+=("$p"); fi; done
+for p in unrestricted_fov addcond pets_tf2 specialragdolls default-dance smugdance; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* ]]; then own+=("$p"); fi; done
 [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)
 [[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware sandbox-noupdater)   # TF2Ware without sv_cheats (titantf/titan#636); Updater stand-in for Sandbox's /build (#970)
 for p in "${own[@]}"; do
