@@ -9,9 +9,9 @@
 // the server writes NovusSession / NovusWave / NovusMissionCompletion).
 //
 // MvM currency stays in game (TF2's own cash); credit/item rewards of waves
-// are economy's (`xp:waveCompleted` …) and never sent from here. Escort, Raid
-// and Demolition runs (run.sp, #1095) pay capped base XP through economy's
-// TitanEconomy_AwardXP.
+// are economy's (`xp:waveCompleted` …) and never sent from here. Escort, Raid,
+// Demolition (run.sp, #1095) and Civilian (#1096) runs pay capped base XP
+// through economy's TitanEconomy_AwardXP.
 //
 // Robots scale to the number of human defenders (scale.sp, #615): health and
 // damage, and below 6 defenders smaller waves and fewer robots alive at once
@@ -19,11 +19,12 @@
 //
 // Players change the mission between waves with !mission (#683), or pick an
 // Escort, Raid or Demolition run there (#1095, titan_mvm_escort / _raid /
-// _demolition).
+// _demolition) or the Civilian run: keep 3 friendly Engineers alive (#1096,
+// titan_mvm_civilian).
 //
 // Modules (titan-mvm/*.sp): globals, mission, catalog, menu, vote, wave,
 // entities, novus, scale-pure, scale, scale-wave, run-pure, run, run-menu,
-// run-route, run-civilian, run-raid.
+// run-route, run-civilian, run-raid, run-engineers.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -43,6 +44,7 @@
 #include <titan/common/chat>
 #include <titan/common/particle>
 #include <titan/events/presentation-gamemodes>
+#include <titan/spots>
 
 #include "titan-mvm/globals.sp"
 #include "titan-mvm/mission.sp"
@@ -61,6 +63,7 @@
 #include "titan-mvm/run-route.sp"
 #include "titan-mvm/run-civilian.sp"
 #include "titan-mvm/run-raid.sp"
+#include "titan-mvm/run-engineers.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-mvm/livetest.sp"

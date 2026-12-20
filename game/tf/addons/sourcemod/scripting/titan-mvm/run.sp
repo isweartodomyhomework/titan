@@ -7,9 +7,10 @@
 //   Escort      walk the Civilian (run-civilian.sp) to the robots' side, leg by leg
 //   Raid        capture the points on the robots' side one after another (run-raid.sp)
 //   Demolition  destroy the robot sentries on the robots' side (run-raid.sp, renowntf/renown#8)
-// It is won at its goal; it is lost when the Civilian dies, the clock runs out or the robots take
-// the wave. A game_round_win shows the result, readying up is held, a HUD line counts down
-// ("Escort won · next mission in 18 s") and then a normal mission loads: a random one of the map,
+//   Civilian    keep 3 friendly Engineers alive until the clock runs out (run-engineers.sp, #1096)
+// It is won at its goal; it is lost when the Civilian or an Engineer dies, the clock runs out
+// (Civilian: that is its win) or the robots take the wave. A game_round_win shows the result,
+// readying up is held, a HUD line counts down ("Escort won · next mission in 18 s") and then a normal mission loads: a random one of the map,
 // or the one voted for meanwhile. A finished run never starts again (run-pure.sp Run_Next).
 //
 // Rewards: base XP through titan-economy (`missionCompleted` for a win, `waveCompleted` for a
@@ -23,6 +24,7 @@
 
 ConVar g_cvRunOn[RUN_KINDS];
 static ConVar g_cvRunSeconds;
+static ConVar g_cvRunCivilianSeconds;
 static ConVar g_cvRunEndSeconds;
 static ConVar g_cvRunWinXp;
 static ConVar g_cvRunStepXp;
@@ -36,6 +38,7 @@ static bool g_bRunWon;
 static int g_iRunSerial;            // a new value stops the old run's timers
 static int g_iRunTicks;
 static float g_fRunEndsAt;          // engine time the clock runs out
+static float g_fRunSeconds;         // seconds on the clock of the live run
 static float g_fRunNextAt;          // engine time the next mission loads
 static int g_iRunPaid[MAXPLAYERS + 1];
 static Handle g_hRunHud;
@@ -50,12 +53,14 @@ void Run_Init()
 	g_cvRunOn[RUN_ESCORT] = CreateConVar("titan_mvm_escort", "1", "Offer the Escort run (walk the Civilian to the robots' side) in the mission menu of mvm_ maps (0 off)", _, true, 0.0, true, 1.0);
 	g_cvRunOn[RUN_RAID] = CreateConVar("titan_mvm_raid", "1", "Offer the Raid run (capture the points on the robots' side) in the mission menu of mvm_ maps (0 off)", _, true, 0.0, true, 1.0);
 	g_cvRunOn[RUN_DEMOLITION] = CreateConVar("titan_mvm_demolition", "1", "Offer the Demolition run (destroy the robot sentries) in the mission menu of mvm_ maps (0 off)", _, true, 0.0, true, 1.0);
+	g_cvRunOn[RUN_CIVILIAN] = CreateConVar("titan_mvm_civilian", "1", "Offer the Civilian run (keep 3 friendly Engineers alive) in the mission menu of mvm_ maps (0 off)", _, true, 0.0, true, 1.0);
 	g_cvRunSeconds = CreateConVar("titan_mvm_run_seconds", "600", "Seconds on the clock of an Escort, Raid or Demolition run", _, true, 120.0, true, 3600.0);
+	g_cvRunCivilianSeconds = CreateConVar("titan_mvm_civilian_seconds", "480", "Seconds the 3 Engineers of a Civilian run must stay alive to win", _, true, 120.0, true, 3600.0);
 	g_cvRunEndSeconds = CreateConVar("titan_mvm_run_end_seconds", "18", "Seconds the result of a run shows before the next mission loads", _, true, 5.0, true, 120.0);
 	g_cvRunWinXp = CreateConVar("titan_mvm_run_win_xp", "500", "Base XP for each defender when a run is won (titan-economy missionCompleted)", _, true, 0.0, true, 5000.0);
-	g_cvRunStepXp = CreateConVar("titan_mvm_run_step_xp", "150", "Base XP for each defender per Escort leg, Raid point or robot sentry (titan-economy waveCompleted)", _, true, 0.0, true, 2000.0);
+	g_cvRunStepXp = CreateConVar("titan_mvm_run_step_xp", "150", "Base XP for each defender per Escort leg, Raid point, robot sentry or quarter of a Civilian run (titan-economy waveCompleted)", _, true, 0.0, true, 2000.0);
 	g_cvRunXpCap = CreateConVar("titan_mvm_run_xp_cap", "1000", "Most base XP one defender gets from one run (0 no cap)", _, true, 0.0, true, 10000.0);
-	g_cvRunHitCap = CreateConVar("titan_mvm_run_hit_cap", "0.08", "Most of its max health one hit may take from the Civilian or a robot sentry, as a share (0 off)", _, true, 0.0, true, 1.0);
+	g_cvRunHitCap = CreateConVar("titan_mvm_run_hit_cap", "0.08", "Most of its max health one hit may take from the Civilian, a Civilian run Engineer or a robot sentry, as a share (0 off)", _, true, 0.0, true, 1.0);
 	g_cvRunModel = CreateConVar("titan_mvm_escort_model", "models/player/civilian/civilian.mdl", "Model of the escorted Civilian (titan content pack). Without this file on the server Escort is not offered");
 	AddCommandListener(Run_OnReady, "tournament_player_readystate");
 	HookEvent("mvm_begin_wave", Event_RunWaveStart, EventHookMode_PostNoCopy);
@@ -73,6 +78,7 @@ void Run_OnMapStart()
 	PrecacheSound(RUN_SOUND_LOST, true);
 	Route_OnMapStart();
 	Raid_OnMapStart();
+	Engineers_OnMapStart();
 }
 
 void Run_OnConfigsExecuted()
@@ -89,12 +95,20 @@ void Run_OnPluginEnd()
 {
 	Run_Reset();
 	Route_Cleanup();
+	Engineers_Cleanup();
 }
 
 void Run_OnDisconnect(int client)
 {
 	g_iRunPaid[client] = 0;
 	Civilian_OnDisconnect(client);
+	Engineers_OnDisconnect(client);
+}
+
+/** Seconds on the clock of a run of `kind`. */
+static float Run_Seconds(int kind)
+{
+	return kind == RUN_CIVILIAN ? g_cvRunCivilianSeconds.FloatValue : g_cvRunSeconds.FloatValue;
 }
 
 /** Back to no run: objectives removed, TF2's endless values back. */
@@ -189,11 +203,12 @@ bool Run_Switch(int client, MissionEntry entry)
 	{
 		Titan_PrintToChatAll("The %s run is set up: ready up to start.", g_sRunNames[kind]);
 	}
-	int minutes = RoundToCeil(g_cvRunSeconds.FloatValue / 60.0);
+	int minutes = RoundToCeil(Run_Seconds(kind) / 60.0);
 	switch (kind)
 	{
 		case RUN_ESCORT: Titan_PrintToChatAll("Walk the Civilian to the robots' side within %d minutes. It walks only with one of you close, and the run is lost if it dies.", minutes);
 		case RUN_RAID: Titan_PrintToChatAll("Capture %d points on the robots' side within %d minutes, one after another.", Run_PointCount(Route_Length()), minutes);
+		case RUN_CIVILIAN: Titan_PrintToChatAll("Keep all %d Engineers alive for %d minutes. They stand at marked spots when the wave starts, and the run is lost the moment one goes down.", RUN_ENGINEERS, minutes);
 		default: Titan_PrintToChatAll("Destroy %d robot sentries on the robots' side within %d minutes.", RUN_TARGETS, minutes);
 	}
 	LogMessage("titan-mvm: %s run armed on %s (route %.0f units)", g_sRunNames[kind], running, Route_Length());
@@ -209,12 +224,19 @@ public void Event_RunWaveStart(Event event, const char[] name, bool dontBroadcas
 	g_RunPhase = Run_Next(g_RunPhase, RunEvent_WaveStart);
 	g_iRunSerial++;
 	g_iRunTicks = 0;
-	g_fRunEndsAt = GetEngineTime() + g_cvRunSeconds.FloatValue;
+	g_fRunSeconds = Run_Seconds(g_iRunKind);
+	g_fRunEndsAt = GetEngineTime() + g_fRunSeconds;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_iRunPaid[client] = 0;
 	}
-	bool started = g_iRunKind == RUN_ESCORT ? Civilian_Start() : Raid_Start(g_iRunKind);
+	bool started = false;
+	switch (g_iRunKind)
+	{
+		case RUN_ESCORT: started = Civilian_Start();
+		case RUN_CIVILIAN: started = Engineers_Start();
+		default: started = Raid_Start(g_iRunKind);
+	}
 	if (!started)
 	{
 		Titan_PrintToChatAll("The %s run could not start on this map; the mission goes on as usual.", g_sRunNames[g_iRunKind]);
@@ -223,7 +245,7 @@ public void Event_RunWaveStart(Event event, const char[] name, bool dontBroadcas
 		return;
 	}
 	EmitSoundToAll(RUN_SOUND_START);
-	LogMessage("titan-mvm: %s run live, %.0f s on the clock, %d defenders", g_sRunNames[g_iRunKind], g_cvRunSeconds.FloatValue, Scale_Defenders());
+	LogMessage("titan-mvm: %s run live, %.0f s on the clock, %d defenders", g_sRunNames[g_iRunKind], g_fRunSeconds, Scale_Defenders());
 	CreateTimer(RUN_TICK, Timer_RunTick, g_iRunSerial, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
 
@@ -237,9 +259,18 @@ public void Event_RunWaveFailed(Event event, const char[] name, bool dontBroadca
 
 public void Event_RunDeath(Event event, const char[] name, bool dontBroadcast)
 {
-	if (g_RunPhase == RunPhase_Live && g_iRunKind == RUN_ESCORT && Civilian_Is(GetClientOfUserId(event.GetInt("userid"))))
+	if (g_RunPhase != RunPhase_Live)
+	{
+		return;
+	}
+	int victim = GetClientOfUserId(event.GetInt("userid"));
+	if (g_iRunKind == RUN_ESCORT && Civilian_Is(victim))
 	{
 		Run_End(false, "the Civilian is down");
+	}
+	else if (g_iRunKind == RUN_CIVILIAN)
+	{
+		Engineers_OnDeath(victim);
 	}
 }
 
@@ -251,20 +282,22 @@ public Action Timer_RunTick(Handle timer, any serial)
 	}
 	Run_KeepEndless();
 	float left = g_fRunEndsAt - GetEngineTime();
-	if (left <= 0.0)
+	if (left <= 0.0 && !Run_WinsOnClock(g_iRunKind))
 	{
 		Run_End(false, "the clock ran out");
 		return Plugin_Stop;
 	}
-	if (g_iRunKind == RUN_ESCORT)
+	switch (g_iRunKind)
 	{
-		Civilian_Tick();
+		case RUN_ESCORT: Civilian_Tick();
+		case RUN_CIVILIAN: Engineers_Tick(g_fRunSeconds - left, g_fRunSeconds);
+		default: Raid_Tick();
 	}
-	else
+	if (g_RunPhase != RunPhase_Live)
 	{
-		Raid_Tick();
+		return Plugin_Stop;
 	}
-	if (g_RunPhase == RunPhase_Live && g_iRunTicks++ % 4 == 0)
+	if (g_iRunTicks++ % 4 == 0)
 	{
 		Run_ShowHud(left);
 	}
@@ -273,15 +306,13 @@ public Action Timer_RunTick(Handle timer, any serial)
 
 static void Run_ShowHud(float left)
 {
-	char clock[16], state[64];
+	char clock[16], state[160];
 	Run_FormatClock(RoundToCeil(left), clock, sizeof(clock));
-	if (g_iRunKind == RUN_ESCORT)
+	switch (g_iRunKind)
 	{
-		Civilian_State(state, sizeof(state));
-	}
-	else
-	{
-		Raid_State(state, sizeof(state));
+		case RUN_ESCORT: Civilian_State(state, sizeof(state));
+		case RUN_CIVILIAN: Engineers_State(state, sizeof(state));
+		default: Raid_State(state, sizeof(state));
 	}
 	SetHudTextParams(-1.0, 0.1, RUN_TICK * 4.0 + 0.3, 255, 200, 60, 255, 0, 0.0, 0.0, 0.0);
 	for (int client = 1; client <= MaxClients; client++)
@@ -293,7 +324,7 @@ static void Run_ShowHud(float left)
 	}
 }
 
-/** run-civilian.sp, run-raid.sp: a leg, point or sentry is done; pays the step XP. */
+/** run-civilian.sp, run-raid.sp, run-engineers.sp: a leg, point, sentry or quarter of the clock is done; pays the step XP. */
 void Run_Step(const char[] text)
 {
 	EmitSoundToAll(RUN_SOUND_STEP);
@@ -430,5 +461,6 @@ static void Run_StopObjective()
 {
 	Civilian_Stop();
 	Raid_Stop();
+	Engineers_Stop();
 	Route_Hide();
 }

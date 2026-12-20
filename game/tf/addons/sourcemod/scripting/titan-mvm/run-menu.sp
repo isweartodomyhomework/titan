@@ -1,7 +1,9 @@
-// titan-mvm: the Escort, Raid and Demolition entries of !mission (#1095). A run is offered only
-// where it can start: its convar is on, the map has a route to the robots' side and, for Escort,
-// the server has the Civilian model (#865: never an Engineer stand-in). Otherwise the entry is not
-// in the menu at all. While a run is set up or going on, the entries stay and say why they wait.
+// titan-mvm: the Escort, Raid, Demolition and Civilian entries of !mission (#1095, #1096). A run is
+// offered only where it can start: its convar is on, the map has a route to the robots' side and,
+// for Escort, the server has the Civilian model (#865: never an Engineer stand-in). Otherwise the
+// entry is not in the menu at all. Civilian needs no route but room for its 3 Engineers; a map
+// without it shows the entry greyed out with the reason. While a run is set up or going on, the
+// entries stay and say why they wait.
 
 /** menu.sp: a run's menu id as a mission entry. False for a normal mission. */
 bool Run_Entry(const char[] id, MissionEntry entry)
@@ -31,6 +33,10 @@ static bool Run_Offered(int kind, char[] why, int maxlen)
 		strcopy(why, maxlen, "no Civilian model on this server");
 		return false;
 	}
+	if (kind == RUN_CIVILIAN)
+	{
+		return Engineers_Room(why, maxlen);
+	}
 	if (Route_Plan() < RUN_ROUTE_MIN)
 	{
 		strcopy(why, maxlen, "no route to the robots' side on this map");
@@ -59,7 +65,7 @@ bool Run_Available(int kind, char[] why, int maxlen)
 	return true;
 }
 
-/** menu.sp: the runs after the difficulty items; a run that cannot run here is left out. */
+/** menu.sp: the runs after the difficulty items; a run that cannot run here is left out (Civilian says why). */
 void Run_MenuItems(Menu menu)
 {
 	char text[96], why[64];
@@ -67,6 +73,7 @@ void Run_MenuItems(Menu menu)
 	{
 		if (!Run_Offered(kind, why, sizeof(why)))
 		{
+			Run_MenuWhyNot(menu, kind, why);
 			continue;
 		}
 		bool ok = Run_Available(kind, why, sizeof(why));
@@ -79,12 +86,25 @@ void Run_MenuItems(Menu menu)
 	}
 }
 
+/** A switched-on Civilian run on a map without room for its Engineers: greyed out, with the reason. */
+static void Run_MenuWhyNot(Menu menu, int kind, const char[] why)
+{
+	if (kind != RUN_CIVILIAN || g_cvRunOn[kind] == null || !g_cvRunOn[kind].BoolValue)
+	{
+		return;
+	}
+	char text[96];
+	FormatEx(text, sizeof(text), "%s run: %s", g_sRunNames[kind], why);
+	menu.AddItem(g_sRunIds[kind], text, ITEMDRAW_DISABLED);
+}
+
 static void Run_Goal(int kind, char[] goal, int maxlen)
 {
 	switch (kind)
 	{
 		case RUN_ESCORT: strcopy(goal, maxlen, "walk the Civilian to the robots' side");
 		case RUN_RAID: strcopy(goal, maxlen, "capture the points on the robots' side");
+		case RUN_CIVILIAN: strcopy(goal, maxlen, "keep 3 friendly Engineers alive");
 		default: strcopy(goal, maxlen, "destroy the robot sentries");
 	}
 }

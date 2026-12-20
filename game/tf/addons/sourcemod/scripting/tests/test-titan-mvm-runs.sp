@@ -1,6 +1,7 @@
 // Tests of the pure rules of titan-mvm's Escort, Raid and Demolition runs (titan-mvm/run-pure.sp,
 // #1095): menu ids, the phases (no restart after the end), the held ready-up, the hit cap, the
-// Civilian's health and Uber, the capture bar, the marks on the route, the XP cap and the HUD lines.
+// Civilian's health and Uber, the capture bar, the marks on the route, the XP cap and the HUD lines,
+// and the Civilian run of #1096 (Engineer health, spots, outcome, quarter steps).
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -36,6 +37,11 @@ public void OnPluginStart()
 	Tests_Run("Run_PointCount", Test_PointCount);
 	Tests_Run("Run_MarkAt", Test_MarkAt);
 	Tests_Run("Run_TargetHealth", Test_TargetHealth);
+	Tests_Run("Run_EngineerHealth", Test_EngineerHealth);
+	Tests_Run("Run_EngineerSpotFits", Test_EngineerSpotFits);
+	Tests_Run("Run_CivilianOutcome", Test_CivilianOutcome);
+	Tests_Run("Run_CivilianSteps", Test_CivilianSteps);
+	Tests_Run("Run_WinsOnClock", Test_WinsOnClock);
 	Tests_Run("Run_Reward", Test_Reward);
 	Tests_Run("Run_FormatClock", Test_FormatClock);
 	Tests_Run("Run_EndLine", Test_EndLine);
@@ -52,6 +58,7 @@ void Test_KindOf()
 	AssertEq("escort", Run_KindOf("@escort"), RUN_ESCORT);
 	AssertEq("raid", Run_KindOf("@raid"), RUN_RAID);
 	AssertEq("demolition", Run_KindOf("@demolition"), RUN_DEMOLITION);
+	AssertEq("civilian", Run_KindOf("@civilian"), RUN_CIVILIAN);
 	AssertEq("any case", Run_KindOf("@Escort"), RUN_ESCORT);
 	AssertEq("a popfile", Run_KindOf("mvm_decoy_advanced"), RUN_NONE);
 	AssertEq("no @", Run_KindOf("escort"), RUN_NONE);
@@ -181,6 +188,59 @@ void Test_TargetHealth()
 	AssertEq("x1000", Run_TargetHealth(2000, 4.0), 8000);
 	AssertEq("no scale yet", Run_TargetHealth(2000, 0.0), 2000);
 	AssertEq("never 0", Run_TargetHealth(0, 1.0), 1);
+}
+
+void Test_EngineerHealth()
+{
+	AssertEq("1 defender", Run_EngineerHealth(1, 1.0), 500);
+	AssertEq("nobody counts as 1", Run_EngineerHealth(0, 1.0), 500);
+	AssertEq("4 defenders", Run_EngineerHealth(4, 1.0), 800);
+	AssertEq("at most 1200", Run_EngineerHealth(10, 1.0), 1200);
+	AssertEq("x1000 damage", Run_EngineerHealth(4, 1.5), 1200);
+	AssertEq("x1000 past the cap", Run_EngineerHealth(10, 2.0), 2400);
+	AssertEq("below 1 changes nothing", Run_EngineerHealth(4, 0.5), 800);
+}
+
+void Test_EngineerSpotFits()
+{
+	AssertTrue("far, apart, near the route", Run_EngineerSpotFits(1500.0, 1.0e9, 300.0, false, true));
+	AssertFalse("seen by a robot", Run_EngineerSpotFits(5000.0, 1.0e9, 300.0, true, true));
+	AssertFalse("seen, small map pass too", Run_EngineerSpotFits(5000.0, 1.0e9, 300.0, true, false));
+	AssertFalse("too close to the robots", Run_EngineerSpotFits(999.0, 1.0e9, 300.0, false, false));
+	AssertTrue("just far enough", Run_EngineerSpotFits(1000.0, 700.0, 800.0, false, true));
+	AssertFalse("strict: too close together", Run_EngineerSpotFits(1500.0, 699.0, 300.0, false, true));
+	AssertFalse("strict: off the route", Run_EngineerSpotFits(1500.0, 1.0e9, 801.0, false, true));
+	AssertTrue("strict: no route on the map", Run_EngineerSpotFits(1500.0, 1.0e9, -1.0, false, true));
+	AssertTrue("small map: off the route", Run_EngineerSpotFits(1500.0, 450.0, 3000.0, false, false));
+	AssertFalse("small map: still apart", Run_EngineerSpotFits(1500.0, 399.0, 300.0, false, false));
+}
+
+void Test_CivilianOutcome()
+{
+	AssertEq("all up, clock running", Run_CivilianOutcome(3, 3, false), 0);
+	AssertEq("all up at the end", Run_CivilianOutcome(3, 3, true), 1);
+	AssertEq("one down", Run_CivilianOutcome(2, 3, false), -1);
+	AssertEq("one down at the end", Run_CivilianOutcome(2, 3, true), -1);
+	AssertEq("none left", Run_CivilianOutcome(0, 3, false), -1);
+}
+
+void Test_CivilianSteps()
+{
+	AssertEq("start", Run_CivilianSteps(0.0, 480.0), 0);
+	AssertEq("before a quarter", Run_CivilianSteps(119.0, 480.0), 0);
+	AssertEq("a quarter", Run_CivilianSteps(120.0, 480.0), 1);
+	AssertEq("half", Run_CivilianSteps(240.0, 480.0), 2);
+	AssertEq("three quarters", Run_CivilianSteps(360.0, 480.0), 3);
+	AssertEq("the end is the win, not a step", Run_CivilianSteps(480.0, 480.0), 3);
+	AssertEq("no clock", Run_CivilianSteps(100.0, 0.0), 0);
+}
+
+void Test_WinsOnClock()
+{
+	AssertTrue("civilian", Run_WinsOnClock(RUN_CIVILIAN));
+	AssertFalse("escort", Run_WinsOnClock(RUN_ESCORT));
+	AssertFalse("raid", Run_WinsOnClock(RUN_RAID));
+	AssertFalse("demolition", Run_WinsOnClock(RUN_DEMOLITION));
 }
 
 void Test_Reward()

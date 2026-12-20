@@ -1,7 +1,9 @@
-// MvM Escort, Raid and Demolition runs (titantf/titan#1095, ported from Renown): the menu
-// entries, the hooks in menu.sp, vote.sp and wave.sp, the convars, the XP reasons and the end of
-// a run. Source pins; the pure rules (phases, hit cap, capture bar, XP cap) are in
-// tests/test-titan-mvm-runs.sp. `bun run game:test`.
+// MvM Escort, Raid and Demolition runs (titantf/titan#1095, ported from
+// Renown) and the Civilian run (titantf/titan#1096): the menu entries, the
+// hooks in menu.sp, vote.sp and wave.sp, the convars, the XP reasons and the
+// end of a run. Source pins; the pure rules (phases, hit cap, capture bar,
+// XP cap, Engineer health and spots) are in tests/test-titan-mvm-runs.sp.
+// `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -24,6 +26,7 @@ const run = read("titan-mvm/run.sp");
 const runMenu = read("titan-mvm/run-menu.sp");
 const civilian = read("titan-mvm/run-civilian.sp");
 const raid = read("titan-mvm/run-raid.sp");
+const engineers = read("titan-mvm/run-engineers.sp");
 const route = read("titan-mvm/run-route.sp");
 const menu = read("titan-mvm/menu.sp");
 const vote = read("titan-mvm/vote.sp");
@@ -36,6 +39,7 @@ const RUN_FILES = [
 	"run-route.sp",
 	"run-civilian.sp",
 	"run-raid.sp",
+	"run-engineers.sp",
 ];
 const MAX_LINES = 500;
 const EM_DASH = "\u2014";
@@ -44,7 +48,9 @@ const CONVARS = [
 	["titan_mvm_escort", "1", "0\\.0", "1\\.0"],
 	["titan_mvm_raid", "1", "0\\.0", "1\\.0"],
 	["titan_mvm_demolition", "1", "0\\.0", "1\\.0"],
+	["titan_mvm_civilian", "1", "0\\.0", "1\\.0"],
 	["titan_mvm_run_seconds", "600", "120\\.0", "3600\\.0"],
+	["titan_mvm_civilian_seconds", "480", "120\\.0", "3600\\.0"],
 	["titan_mvm_run_end_seconds", "18", "5\\.0", "120\\.0"],
 	["titan_mvm_run_win_xp", "500", "0\\.0", "5000\\.0"],
 	["titan_mvm_run_step_xp", "150", "0\\.0", "2000\\.0"],
@@ -115,9 +121,12 @@ describe("MvM runs (#1095)", () => {
 		expect(offered).toContain("!g_cvRunOn[kind].BoolValue");
 		expect(offered).toContain("kind == RUN_ESCORT && !Civilian_HasModel()");
 		expect(offered).toContain("Route_Plan() < RUN_ROUTE_MIN");
-		// Left out of the menu, not shown greyed out.
+		// Left out of the menu, not greyed out (only Civilian says why).
 		expect(body(runMenu, "void Run_MenuItems(Menu menu)")).toContain(
-			"if (!Run_Offered(kind, why, sizeof(why)))\n\t\t{\n\t\t\tcontinue;"
+			"if (!Run_Offered(kind, why, sizeof(why)))\n\t\t{\n\t\t\tRun_MenuWhyNot(menu, kind, why);\n\t\t\tcontinue;"
+		);
+		expect(body(runMenu, "static void Run_MenuWhyNot(Menu menu")).toContain(
+			"kind != RUN_CIVILIAN"
 		);
 		// Typed by hand, the run is refused with the reason.
 		expect(body(runMenu, "bool Run_Available(int kind")).toContain(
@@ -252,5 +261,97 @@ describe("MvM runs (#1095)", () => {
 		const raw = Number(RAW_MAX.exec(route)?.groups?.value);
 		const bytes = Number(REPLY_BYTES.exec(route)?.groups?.value);
 		expect(raw * POINT_BYTES + 3).toBeLessThan(bytes);
+	});
+});
+
+describe("MvM Civilian run (#1096)", () => {
+	test("the Engineers stand at checked nav mesh spots away from the robots", () => {
+		expect(main).toContain("#include <titan/spots>\n");
+		const find = body(engineers, "static int Engineers_Find(");
+		expect(find).toContain(
+			"TitanSpots_NavCandidates(batch, TITAN_SPOTS_NAV_BATCH)"
+		);
+		expect(find).toContain("TitanSpots_Check(batch[i], opt, batch, 0, spot)");
+		expect(find).toContain("opt.objectiveClear = ENGINEERS_OBJECTIVE_CLEAR;");
+		expect(body(engineers, "static int Engineers_Pick(")).toContain(
+			"Run_EngineerSpotFits("
+		);
+		// Living robots count by distance and by sight when the wave starts.
+		const robots = body(engineers, "static float Engineers_FromRobots(");
+		expect(robots).toContain("Route_RobotDistance(spot)");
+		expect(robots).toContain("GetClientEyePosition(client, eye);");
+		expect(robots).toContain("seen = !TR_DidHit();");
+		expect(body(engineers, "bool Engineers_Start()")).toContain(
+			"Engineers_Find(spots, true)"
+		);
+	});
+
+	test("a map without room does not offer the run and says why", () => {
+		expect(body(runMenu, "static bool Run_Offered(int kind")).toContain(
+			"return Engineers_Room(why, maxlen);"
+		);
+		const room = body(engineers, "bool Engineers_Room(char[] why");
+		expect(room).toContain(
+			"no room for 3 Engineers away from the robots on this map"
+		);
+		expect(room).toContain("no nav mesh on this map");
+	});
+
+	test("3 Engineers, start Uber, hit cap and health from the defenders and x1000", () => {
+		expect(pure).toContain("#define RUN_ENGINEERS 3");
+		const start = body(engineers, "bool Engineers_Start()");
+		expect(start).toContain(
+			"Run_EngineerHealth(Scale_Defenders(), Scale_X1000Damage())"
+		);
+		const spawn = body(engineers, "static bool Engineers_Spawn(");
+		expect(spawn).toContain("TF2_SetPlayerClass(bot, TFClass_Engineer");
+		expect(spawn).toContain(
+			"TF2_AddCondition(bot, TFCond_UberchargedCanteen, RUN_START_UBER);"
+		);
+		expect(spawn).toContain(
+			"SDKHook_OnTakeDamageAlive, Engineers_OnTakeDamage"
+		);
+		expect(body(engineers, "public Action Engineers_OnTakeDamage(")).toContain(
+			"Run_CapHit(damage, g_iEngineersHealth, g_cvRunHitCap.FloatValue)"
+		);
+	});
+
+	test("health and place of every Engineer show for everyone", () => {
+		expect(body(engineers, "static void Engineers_Mark(bool all)")).toContain(
+			"Route_Annotate(slot, pos, bot, text, 9999.0);"
+		);
+		expect(body(run, "static void Run_ShowHud(float left)")).toContain(
+			"case RUN_CIVILIAN: Engineers_State(state, sizeof(state));"
+		);
+	});
+
+	test("lost the moment one Engineer dies, won when the clock runs out", () => {
+		expect(body(run, "public void Event_RunDeath(")).toContain(
+			"Engineers_OnDeath(victim);"
+		);
+		expect(body(engineers, "static void Engineers_Down(int slot)")).toContain(
+			"Run_End(false, why);"
+		);
+		expect(engineers).toContain('Run_End(true, "every Engineer made it");');
+		const tick = body(run, "public Action Timer_RunTick(");
+		expect(tick).toContain("left <= 0.0 && !Run_WinsOnClock(g_iRunKind)");
+		expect(tick).toContain(
+			"case RUN_CIVILIAN: Engineers_Tick(g_fRunSeconds - left, g_fRunSeconds);"
+		);
+		expect(body(run, "static void Run_StopObjective()")).toContain(
+			"Engineers_Stop();"
+		);
+		expect(body(run, "void Run_OnDisconnect(int client)")).toContain(
+			"Engineers_OnDisconnect(client);"
+		);
+	});
+
+	test("step XP each quarter of the clock, through the same capped pay", () => {
+		expect(body(engineers, "void Engineers_Tick(")).toContain(
+			"Run_Step(text);"
+		);
+		expect(body(run, "public void Event_RunWaveStart(")).toContain(
+			"case RUN_CIVILIAN: started = Engineers_Start();"
+		);
 	});
 });

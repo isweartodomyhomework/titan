@@ -166,8 +166,8 @@ static bool Route_RobotSpawn(const float red[3], float blu[3])
 	return best >= 0.0;
 }
 
-/** How close the nearest robots' main spawn is to `pos`. */
-static float Route_RobotDistance(const float pos[3])
+/** How close the nearest robots' main spawn is to `pos` (also run-engineers.sp). */
+float Route_RobotDistance(const float pos[3])
 {
 	float nearest = 1.0e9, spawn[3];
 	int entity = -1;
@@ -308,6 +308,22 @@ int Route_IndexAt(float distance)
 		}
 	}
 	return g_iRoutePoints - 1;
+}
+
+/** How close the nearest route point is to `pos`; -1 when the map has no route (run-engineers.sp). */
+float Route_Nearest(const float pos[3])
+{
+	if (g_iRoutePoints == 0)
+	{
+		return -1.0;
+	}
+	float nearest = 1.0e9;
+	for (int i = 0; i < g_iRoutePoints; i++)
+	{
+		float distance = GetVectorDistance(pos, g_fRoute[i]);
+		nearest = distance < nearest ? distance : nearest;
+	}
+	return nearest;
 }
 
 static void Route_Ground(float pos[3])

@@ -1,5 +1,6 @@
 // titan-mvm: the pure rules of the Escort, Raid and Demolition runs (#1095, from Renown's
-// mission_end.inc, escort_vip.inc, escort_courier.inc and raid_capture.inc). No game state here:
+// mission_end.inc, escort_vip.inc, escort_courier.inc and raid_capture.inc) and the Civilian run
+// (#1096, Renown's sidequest engineers.inc and civilian.inc). No game state here:
 // tests/test-titan-mvm-runs.sp includes this file on its own.
 //
 // A run is one mission: armed from !mission, live from the first wave start, over at its win or
@@ -10,7 +11,8 @@
 #define RUN_ESCORT 1
 #define RUN_RAID 2
 #define RUN_DEMOLITION 3
-#define RUN_KINDS 4
+#define RUN_CIVILIAN 4
+#define RUN_KINDS 5
 
 // The Civilian (Renown escort.inc, #285, #87).
 #define RUN_HEALTH_BASE 600
@@ -42,8 +44,20 @@
 #define RUN_TARGET_HEALTH 2000
 #define RUN_TARGET_FROM 0.4         // the first target sits past this share of the route
 
-stock const char g_sRunIds[RUN_KINDS][] = { "", "@escort", "@raid", "@demolition" };
-stock const char g_sRunNames[RUN_KINDS][] = { "", "Escort", "Raid", "Demolition" };
+// Civilian (#1096, Renown sidequest engineers.inc and civilian.inc): keep 3 friendly Engineers
+// alive until the clock runs out. 500 HP and 100 more a defender past the first, at most 1200.
+#define RUN_ENGINEERS 3
+#define RUN_ENGINEER_HEALTH 500
+#define RUN_ENGINEER_PER_DEFENDER 100
+#define RUN_ENGINEER_HEALTH_MAX 1200
+#define RUN_ENGINEER_FROM_ROBOTS 1000.0 // no Engineer this close to a robot or the robots' spawn
+#define RUN_ENGINEER_APART 700.0        // Engineers this far apart where the map has room
+#define RUN_ENGINEER_APART_MIN 400.0    // and at least this far apart anywhere
+#define RUN_ENGINEER_NEAR_ROUTE 800.0   // where the map has room, this close to the robots' route
+#define RUN_CIVILIAN_STEPS 4            // step XP at each quarter of the clock but the last
+
+stock const char g_sRunIds[RUN_KINDS][] = { "", "@escort", "@raid", "@demolition", "@civilian" };
+stock const char g_sRunNames[RUN_KINDS][] = { "", "Escort", "Raid", "Demolition", "Civilian" };
 
 enum RunPhase
 {
@@ -227,6 +241,67 @@ stock int Run_TargetHealth(int base, float healthScale)
 {
 	int health = RoundToCeil(float(base) * (healthScale > 0.0 ? healthScale : 1.0));
 	return health > 0 ? health : 1;
+}
+
+/** A Civilian Engineer's max health: 500 + 100 a defender past the first, at most 1200, times the x1000 damage factor. */
+stock int Run_EngineerHealth(int defenders, float x1000Damage)
+{
+	int health = RUN_ENGINEER_HEALTH + RUN_ENGINEER_PER_DEFENDER * (defenders > 1 ? defenders - 1 : 0);
+	if (health > RUN_ENGINEER_HEALTH_MAX)
+	{
+		health = RUN_ENGINEER_HEALTH_MAX;
+	}
+	if (x1000Damage > 1.0)
+	{
+		health = RoundToCeil(float(health) * x1000Damage);
+	}
+	return health;
+}
+
+/**
+ * Whether an Engineer may stand at a spot `fromRobots` from the nearest robot or robots' spawn,
+ * `apart` from the Engineers placed so far and `fromRoute` from the robots' route (below 0: the
+ * map has no route). Never seen by a living robot. The strict pass also keeps the Engineers
+ * spread out and near the route, where the robots come by; the second pass is for small maps.
+ */
+stock bool Run_EngineerSpotFits(float fromRobots, float apart, float fromRoute, bool seen, bool strict)
+{
+	if (seen || fromRobots < RUN_ENGINEER_FROM_ROBOTS)
+	{
+		return false;
+	}
+	if (!strict)
+	{
+		return apart >= RUN_ENGINEER_APART_MIN;
+	}
+	return apart >= RUN_ENGINEER_APART && fromRoute <= RUN_ENGINEER_NEAR_ROUTE;
+}
+
+/** Civilian: -1 lost (an Engineer is down), 1 won (the clock ran out with all standing), 0 going on. */
+stock int Run_CivilianOutcome(int standing, int wanted, bool clockUp)
+{
+	if (standing < wanted)
+	{
+		return -1;
+	}
+	return clockUp ? 1 : 0;
+}
+
+/** Quarters of the Civilian clock held so far, 0 to 3: each pays the step XP, the win pays the rest. */
+stock int Run_CivilianSteps(float elapsed, float seconds)
+{
+	if (seconds <= 0.0 || elapsed <= 0.0)
+	{
+		return 0;
+	}
+	int steps = RoundToFloor(elapsed / seconds * float(RUN_CIVILIAN_STEPS));
+	return steps < RUN_CIVILIAN_STEPS - 1 ? steps : RUN_CIVILIAN_STEPS - 1;
+}
+
+/** The runs whose clock running out is a win (Civilian), not a loss. */
+stock bool Run_WinsOnClock(int kind)
+{
+	return kind == RUN_CIVILIAN;
 }
 
 /** Base XP to pay now: `want`, but never past `cap` a run (`paid` so far); cap 0 is no cap. */
