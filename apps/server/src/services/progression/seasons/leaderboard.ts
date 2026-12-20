@@ -49,8 +49,9 @@ export const FROZEN_TTL_MS = 10 * 60_000;
 export const frozen = (s: SeasonLean) => s.status === "frozen";
 const ttl = (s: SeasonLean) => (frozen(s) ? FROZEN_TTL_MS : LIVE_TTL_MS);
 
-export const toCountry = (code: string | null | undefined): SeasonCountry | null =>
-	code ? { code, name: countryName(code) } : null;
+export const toCountry = (
+	code: string | null | undefined
+): SeasonCountry | null => (code ? { code, name: countryName(code) } : null);
 
 /* --------------------------------- seasons -------------------------------- */
 

@@ -8,6 +8,8 @@
 !nr|!nrank|Show your national rank|Profile, settings and stats
 !leaderboards|!lb, !leaderboard, !top, !top3, !top5, !top10, !top25, !top50, !top100, !top200, !top500|Show the leaderboards|Profile, settings and stats
 !topnations|!ntop, !nation, !nationtop, !national, !nationaltop, !topn, !topnation|Show the top nations|Profile, settings and stats
+!around|!near|Show the players ranked around you|Profile, settings and stats
+!toptime|!toptimes, !topplaytime, !mostactive|Show the players with the most time played|Profile, settings and stats
 !events|!ev, !evt, !event|Browse events|Profile, settings and stats
 !today|!td|Open the today menu|Profile, settings and stats
 !help|!h, !helpmenu|Open the help menu|Profile, settings and stats

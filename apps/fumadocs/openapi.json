@@ -86846,6 +86846,14 @@
 				"parameters": [
 					{
 						"in": "query",
+						"name": "around",
+						"required": false,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
 						"name": "country",
 						"required": false,
 						"schema": {
@@ -86862,6 +86870,142 @@
 							"type": "integer",
 							"minimum": 0,
 							"maximum": 1000
+						}
+					},
+					{
+						"in": "query",
+						"name": "size",
+						"required": false,
+						"schema": {
+							"default": 6,
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 25
+						}
+					}
+				],
+				"security": [
+					{
+						"gameServer": []
+					}
+				],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/leaderboards/playtime": {
+			"get": {
+				"operationId": "get_api_game_v1_leaderboards_playtime",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hasMore": {
+											"type": "boolean"
+										},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"rank": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 9007199254740991
+													},
+													"seconds": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 9007199254740991
+													},
+													"steamId": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"name",
+													"rank",
+													"seconds",
+													"steamId"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"hasMore",
+										"items"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"game"
+				],
+				"summary": "Most time played this week or all time, 6 a page",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "page",
+						"required": false,
+						"schema": {
+							"default": 0,
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 1000
+						}
+					},
+					{
+						"in": "query",
+						"name": "period",
+						"required": false,
+						"schema": {
+							"default": "week",
+							"type": "string",
+							"enum": [
+								"all",
+								"week"
+							]
 						}
 					},
 					{
@@ -107560,7 +107704,7 @@
 						"schema": {
 							"type": "integer",
 							"minimum": 1,
-							"maximum": 76
+							"maximum": 77
 						}
 					}
 				],
@@ -107635,7 +107779,7 @@
 						"schema": {
 							"type": "integer",
 							"minimum": 1,
-							"maximum": 76
+							"maximum": 77
 						}
 					}
 				],
@@ -147278,6 +147422,327 @@
 				"summary": "Seasons, newest first, and the current one"
 			}
 		},
+		"/api/progression/seasons/{number}/around": {
+			"get": {
+				"operationId": "get_api_progression_seasons_number_around",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"country": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"code": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"code",
+																	"name"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"level": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"player": {
+														"type": "object",
+														"properties": {
+															"avatar": {
+																"type": "string"
+															},
+															"name": {
+																"type": "string"
+															},
+															"nameColor": {
+																"type": "string"
+															},
+															"steamId": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"avatar",
+															"name",
+															"nameColor",
+															"steamId"
+														],
+														"additionalProperties": false
+													},
+													"rank": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"stats": {
+														"type": "object",
+														"properties": {
+															"kills": {
+																"type": "number"
+															},
+															"robotKills": {
+																"type": "number"
+															},
+															"giantsKilled": {
+																"type": "number"
+															},
+															"assists": {
+																"type": "number"
+															},
+															"deaths": {
+																"type": "number"
+															},
+															"damage": {
+																"type": "number"
+															},
+															"headshots": {
+																"type": "number"
+															},
+															"backstabs": {
+																"type": "number"
+															},
+															"critKills": {
+																"type": "number"
+															},
+															"sentryKills": {
+																"type": "number"
+															},
+															"buildingsBuilt": {
+																"type": "number"
+															},
+															"buildingsDestroyed": {
+																"type": "number"
+															},
+															"healing": {
+																"type": "number"
+															},
+															"uberchargesDeployed": {
+																"type": "number"
+															},
+															"revives": {
+																"type": "number"
+															},
+															"captures": {
+																"type": "number"
+															},
+															"creditsCollected": {
+																"type": "number"
+															},
+															"damageTaken": {
+																"type": "number"
+															},
+															"roundsWon": {
+																"type": "number"
+															},
+															"timePlayed": {
+																"type": "number"
+															}
+														},
+														"required": [
+															"kills",
+															"robotKills",
+															"giantsKilled",
+															"assists",
+															"deaths",
+															"damage",
+															"headshots",
+															"backstabs",
+															"critKills",
+															"sentryKills",
+															"buildingsBuilt",
+															"buildingsDestroyed",
+															"healing",
+															"uberchargesDeployed",
+															"revives",
+															"captures",
+															"creditsCollected",
+															"damageTaken",
+															"roundsWon",
+															"timePlayed"
+														],
+														"additionalProperties": false
+													},
+													"value": {
+														"type": "number"
+													},
+													"xp": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													}
+												},
+												"required": [
+													"country",
+													"level",
+													"player",
+													"rank",
+													"stats",
+													"value",
+													"xp"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"items"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SEASON_NOT_FOUND`",
+						"x-error-codes": [
+							"SEASON_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"progression"
+				],
+				"summary": "Me and the players ranked around me on a season board: up to 5 above, me, then below, 10 rows in all (empty when I am not on that board)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "number",
+						"required": true,
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 100000
+						}
+					},
+					{
+						"in": "query",
+						"name": "country",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"pattern": "^[A-Za-z]{2}$"
+						}
+					},
+					{
+						"in": "query",
+						"name": "stat",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"xp",
+								"kills",
+								"robotKills",
+								"giantsKilled",
+								"assists",
+								"deaths",
+								"damage",
+								"headshots",
+								"backstabs",
+								"critKills",
+								"sentryKills",
+								"buildingsBuilt",
+								"buildingsDestroyed",
+								"healing",
+								"uberchargesDeployed",
+								"revives",
+								"captures",
+								"creditsCollected",
+								"damageTaken",
+								"roundsWon",
+								"timePlayed"
+							]
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
 		"/api/progression/seasons/{number}/countries": {
 			"get": {
 				"operationId": "get_api_progression_seasons_number_countries",
@@ -147505,6 +147970,97 @@
 														"minimum": -9007199254740991,
 														"maximum": 9007199254740991
 													},
+													"stats": {
+														"type": "object",
+														"properties": {
+															"kills": {
+																"type": "number"
+															},
+															"robotKills": {
+																"type": "number"
+															},
+															"giantsKilled": {
+																"type": "number"
+															},
+															"assists": {
+																"type": "number"
+															},
+															"deaths": {
+																"type": "number"
+															},
+															"damage": {
+																"type": "number"
+															},
+															"headshots": {
+																"type": "number"
+															},
+															"backstabs": {
+																"type": "number"
+															},
+															"critKills": {
+																"type": "number"
+															},
+															"sentryKills": {
+																"type": "number"
+															},
+															"buildingsBuilt": {
+																"type": "number"
+															},
+															"buildingsDestroyed": {
+																"type": "number"
+															},
+															"healing": {
+																"type": "number"
+															},
+															"uberchargesDeployed": {
+																"type": "number"
+															},
+															"revives": {
+																"type": "number"
+															},
+															"captures": {
+																"type": "number"
+															},
+															"creditsCollected": {
+																"type": "number"
+															},
+															"damageTaken": {
+																"type": "number"
+															},
+															"roundsWon": {
+																"type": "number"
+															},
+															"timePlayed": {
+																"type": "number"
+															}
+														},
+														"required": [
+															"kills",
+															"robotKills",
+															"giantsKilled",
+															"assists",
+															"deaths",
+															"damage",
+															"headshots",
+															"backstabs",
+															"critKills",
+															"sentryKills",
+															"buildingsBuilt",
+															"buildingsDestroyed",
+															"healing",
+															"uberchargesDeployed",
+															"revives",
+															"captures",
+															"creditsCollected",
+															"damageTaken",
+															"roundsWon",
+															"timePlayed"
+														],
+														"additionalProperties": false
+													},
+													"value": {
+														"type": "number"
+													},
 													"xp": {
 														"type": "integer",
 														"minimum": -9007199254740991,
@@ -147516,6 +148072,8 @@
 													"level",
 													"player",
 													"rank",
+													"stats",
+													"value",
 													"xp"
 												],
 												"additionalProperties": false
@@ -147574,13 +148132,40 @@
 												"status"
 											],
 											"additionalProperties": false
+										},
+										"stat": {
+											"type": "string",
+											"enum": [
+												"xp",
+												"kills",
+												"robotKills",
+												"giantsKilled",
+												"assists",
+												"deaths",
+												"damage",
+												"headshots",
+												"backstabs",
+												"critKills",
+												"sentryKills",
+												"buildingsBuilt",
+												"buildingsDestroyed",
+												"healing",
+												"uberchargesDeployed",
+												"revives",
+												"captures",
+												"creditsCollected",
+												"damageTaken",
+												"roundsWon",
+												"timePlayed"
+											]
 										}
 									},
 									"required": [
 										"country",
 										"frozen",
 										"items",
-										"season"
+										"season",
+										"stat"
 									],
 									"additionalProperties": false
 								}
@@ -147657,7 +148242,7 @@
 				"tags": [
 					"progression"
 				],
-				"summary": "Top 100 of a season by season XP (live, or the frozen final standings), globally or in one country",
+				"summary": "Top 100 of a season by season XP (live, or the frozen final standings) or by one season stat (`stat`), globally or in one country",
 				"parameters": [
 					{
 						"in": "path",
@@ -147676,6 +148261,37 @@
 						"schema": {
 							"type": "string",
 							"pattern": "^[A-Za-z]{2}$"
+						}
+					},
+					{
+						"in": "query",
+						"name": "stat",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"xp",
+								"kills",
+								"robotKills",
+								"giantsKilled",
+								"assists",
+								"deaths",
+								"damage",
+								"headshots",
+								"backstabs",
+								"critKills",
+								"sentryKills",
+								"buildingsBuilt",
+								"buildingsDestroyed",
+								"healing",
+								"uberchargesDeployed",
+								"revives",
+								"captures",
+								"creditsCollected",
+								"damageTaken",
+								"roundsWon",
+								"timePlayed"
+							]
 						}
 					}
 				]
@@ -180406,6 +181022,895 @@
 				]
 			}
 		},
+		"/api/stats/leaderboards/overall/around": {
+			"get": {
+				"operationId": "get_api_stats_leaderboards_overall_around",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"assists": {
+														"type": "number"
+													},
+													"battlepassKillingCamp": {
+														"type": "number"
+													},
+													"battlepassTourOfDestruction": {
+														"type": "number"
+													},
+													"credits": {
+														"type": "number"
+													},
+													"deaths": {
+														"type": "number"
+													},
+													"gems": {
+														"type": "number"
+													},
+													"kdr": {
+														"type": "number"
+													},
+													"kills": {
+														"type": "number"
+													},
+													"level": {
+														"type": "number"
+													},
+													"questsCompleted": {
+														"type": "number"
+													},
+													"rank": {
+														"type": "number"
+													},
+													"roundsWon": {
+														"type": "number"
+													},
+													"score": {
+														"type": "number"
+													},
+													"country": {
+														"type": "object",
+														"properties": {
+															"code": {
+																"type": [
+																	"string",
+																	"null"
+																]
+															},
+															"name": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"code",
+															"name"
+														],
+														"additionalProperties": false
+													},
+													"globalRank": {
+														"description": "Region and country boards: the place on the Global board (null beyond 10,000)",
+														"type": [
+															"number",
+															"null"
+														]
+													},
+													"player": {
+														"type": "object",
+														"properties": {
+															"avatar": {
+																"type": "string"
+															},
+															"faction": {
+																"description": "The player's faction tag chip; null or absent when in no faction",
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"color": {
+																				"type": "string"
+																			},
+																			"name": {
+																				"type": "string"
+																			},
+																			"tag": {
+																				"type": "string"
+																			}
+																		},
+																		"required": [
+																			"color",
+																			"name",
+																			"tag"
+																		],
+																		"additionalProperties": false
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"flair": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"backdrop": {
+																				"type": "string"
+																			},
+																			"badge": {
+																				"type": "string"
+																			},
+																			"badgeYear": {
+																				"type": "integer",
+																				"minimum": 2018,
+																				"maximum": 9999
+																			},
+																			"banner": {
+																				"type": "string"
+																			},
+																			"effect": {
+																				"type": "string"
+																			},
+																			"frame": {
+																				"type": "string"
+																			},
+																			"hat": {
+																				"type": "string"
+																			},
+																			"nameStyle": {
+																				"type": "string"
+																			},
+																			"nameplate": {
+																				"type": "string"
+																			}
+																		},
+																		"additionalProperties": false
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"guild": {
+																"description": "The player's guild tag chip; null or absent when in no guild",
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"color": {
+																				"type": "string"
+																			},
+																			"name": {
+																				"type": "string"
+																			},
+																			"tag": {
+																				"type": "string"
+																			}
+																		},
+																		"required": [
+																			"color",
+																			"name",
+																			"tag"
+																		],
+																		"additionalProperties": false
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"name": {
+																"type": "string"
+															},
+															"nameColor": {
+																"type": "string"
+															},
+															"steamId": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"avatar",
+															"name",
+															"nameColor",
+															"steamId"
+														],
+														"additionalProperties": false
+													},
+													"rebirths": {
+														"description": "Rebirths so far (absent without one); `level` counts since the last",
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 9007199254740991
+													}
+												},
+												"required": [
+													"assists",
+													"battlepassKillingCamp",
+													"battlepassTourOfDestruction",
+													"credits",
+													"deaths",
+													"gems",
+													"kdr",
+													"kills",
+													"level",
+													"questsCompleted",
+													"rank",
+													"roundsWon",
+													"score",
+													"country",
+													"player"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"items"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"stats"
+				],
+				"summary": "Players around you on the XP board",
+				"description": "Up to 5 players above the signed-in player, their own row, then the players below: 10 rows, fewer at the top or bottom of the board. Same order and ranks as the overall board in the same scope (?region= or ?country=); empty when the player is not in that scope.",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "country",
+						"required": false,
+						"schema": {
+							"description": "ISO 3166-1 alpha-2 code: rank only this country's players",
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "region",
+						"required": false,
+						"schema": {
+							"description": "Player region id: rank only this region's players",
+							"type": "string",
+							"enum": [
+								"sea",
+								"eu",
+								"na",
+								"sa",
+								"oce",
+								"asia",
+								"mea"
+							]
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/stats/leaderboards/playtime": {
+			"get": {
+				"operationId": "get_api_stats_leaderboards_playtime",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"player": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"avatar": {
+																		"type": "string"
+																	},
+																	"faction": {
+																		"description": "The player's faction tag chip; null or absent when in no faction",
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"color": {
+																						"type": "string"
+																					},
+																					"name": {
+																						"type": "string"
+																					},
+																					"tag": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"color",
+																					"name",
+																					"tag"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"flair": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"backdrop": {
+																						"type": "string"
+																					},
+																					"badge": {
+																						"type": "string"
+																					},
+																					"badgeYear": {
+																						"type": "integer",
+																						"minimum": 2018,
+																						"maximum": 9999
+																					},
+																					"banner": {
+																						"type": "string"
+																					},
+																					"effect": {
+																						"type": "string"
+																					},
+																					"frame": {
+																						"type": "string"
+																					},
+																					"hat": {
+																						"type": "string"
+																					},
+																					"nameStyle": {
+																						"type": "string"
+																					},
+																					"nameplate": {
+																						"type": "string"
+																					}
+																				},
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"guild": {
+																		"description": "The player's guild tag chip; null or absent when in no guild",
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"color": {
+																						"type": "string"
+																					},
+																					"name": {
+																						"type": "string"
+																					},
+																					"tag": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"color",
+																					"name",
+																					"tag"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"nameColor": {
+																		"type": "string"
+																	},
+																	"steamId": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"avatar",
+																	"name",
+																	"nameColor",
+																	"steamId"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "null for a SteamID with no site profile (a legacy row)"
+													},
+													"rank": {
+														"type": "number"
+													},
+													"seconds": {
+														"type": "number",
+														"description": "Seconds on the game servers in the period"
+													},
+													"steamId": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"player",
+													"rank",
+													"seconds",
+													"steamId"
+												],
+												"additionalProperties": false
+											}
+										},
+										"period": {
+											"type": "string",
+											"enum": [
+												"week",
+												"all"
+											]
+										}
+									},
+									"required": [
+										"items",
+										"period"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"stats"
+				],
+				"summary": "Most time played (top 25)",
+				"description": "Seconds connected to the game servers: this week (the last 7 UTC days including today) or all time. More time first, then the lower SteamID. Everyone is ranked (no region or country scope).",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "period",
+						"required": false,
+						"schema": {
+							"default": "week",
+							"description": "week: the last 7 UTC days including today; all: all time",
+							"type": "string",
+							"enum": [
+								"week",
+								"all"
+							]
+						}
+					}
+				]
+			}
+		},
+		"/api/stats/leaderboards/playtime/around": {
+			"get": {
+				"operationId": "get_api_stats_leaderboards_playtime_around",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"player": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"avatar": {
+																		"type": "string"
+																	},
+																	"faction": {
+																		"description": "The player's faction tag chip; null or absent when in no faction",
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"color": {
+																						"type": "string"
+																					},
+																					"name": {
+																						"type": "string"
+																					},
+																					"tag": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"color",
+																					"name",
+																					"tag"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"flair": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"backdrop": {
+																						"type": "string"
+																					},
+																					"badge": {
+																						"type": "string"
+																					},
+																					"badgeYear": {
+																						"type": "integer",
+																						"minimum": 2018,
+																						"maximum": 9999
+																					},
+																					"banner": {
+																						"type": "string"
+																					},
+																					"effect": {
+																						"type": "string"
+																					},
+																					"frame": {
+																						"type": "string"
+																					},
+																					"hat": {
+																						"type": "string"
+																					},
+																					"nameStyle": {
+																						"type": "string"
+																					},
+																					"nameplate": {
+																						"type": "string"
+																					}
+																				},
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"guild": {
+																		"description": "The player's guild tag chip; null or absent when in no guild",
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"color": {
+																						"type": "string"
+																					},
+																					"name": {
+																						"type": "string"
+																					},
+																					"tag": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"color",
+																					"name",
+																					"tag"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"nameColor": {
+																		"type": "string"
+																	},
+																	"steamId": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"avatar",
+																	"name",
+																	"nameColor",
+																	"steamId"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "null for a SteamID with no site profile (a legacy row)"
+													},
+													"rank": {
+														"type": "number"
+													},
+													"seconds": {
+														"type": "number",
+														"description": "Seconds on the game servers in the period"
+													},
+													"steamId": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"player",
+													"rank",
+													"seconds",
+													"steamId"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"items"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"stats"
+				],
+				"summary": "Players around you on the Time played board",
+				"description": "Up to 5 players above the signed-in player, their own row, then the players below: 10 rows, fewer at the top or bottom. Empty when they have not played in the period.",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "period",
+						"required": false,
+						"schema": {
+							"default": "week",
+							"description": "week: the last 7 UTC days including today; all: all time",
+							"type": "string",
+							"enum": [
+								"week",
+								"all"
+							]
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
 		"/api/stats/leaderboards/regions": {
 			"get": {
 				"operationId": "get_api_stats_leaderboards_regions",
@@ -180654,6 +182159,222 @@
 				],
 				"summary": "Region standings",
 				"description": "Every player region with its players, total and average XP and best player. Most total XP first."
+			}
+		},
+		"/api/stats/leaderboards/richest": {
+			"get": {
+				"operationId": "get_api_stats_leaderboards_richest",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"computedAt": {
+											"type": "string",
+											"description": "ISO time the board was worked out"
+										},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"creditsCents": {
+														"type": "number"
+													},
+													"itemsCents": {
+														"type": "number",
+														"description": "Store value of the items owned"
+													},
+													"player": {
+														"type": "object",
+														"properties": {
+															"avatar": {
+																"type": "string"
+															},
+															"faction": {
+																"description": "The player's faction tag chip; null or absent when in no faction",
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"color": {
+																				"type": "string"
+																			},
+																			"name": {
+																				"type": "string"
+																			},
+																			"tag": {
+																				"type": "string"
+																			}
+																		},
+																		"required": [
+																			"color",
+																			"name",
+																			"tag"
+																		],
+																		"additionalProperties": false
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"flair": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"backdrop": {
+																				"type": "string"
+																			},
+																			"badge": {
+																				"type": "string"
+																			},
+																			"badgeYear": {
+																				"type": "integer",
+																				"minimum": 2018,
+																				"maximum": 9999
+																			},
+																			"banner": {
+																				"type": "string"
+																			},
+																			"effect": {
+																				"type": "string"
+																			},
+																			"frame": {
+																				"type": "string"
+																			},
+																			"hat": {
+																				"type": "string"
+																			},
+																			"nameStyle": {
+																				"type": "string"
+																			},
+																			"nameplate": {
+																				"type": "string"
+																			}
+																		},
+																		"additionalProperties": false
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"guild": {
+																"description": "The player's guild tag chip; null or absent when in no guild",
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"color": {
+																				"type": "string"
+																			},
+																			"name": {
+																				"type": "string"
+																			},
+																			"tag": {
+																				"type": "string"
+																			}
+																		},
+																		"required": [
+																			"color",
+																			"name",
+																			"tag"
+																		],
+																		"additionalProperties": false
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"name": {
+																"type": "string"
+															},
+															"nameColor": {
+																"type": "string"
+															},
+															"steamId": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"avatar",
+															"name",
+															"nameColor",
+															"steamId"
+														],
+														"additionalProperties": false
+													},
+													"rank": {
+														"type": "number"
+													},
+													"totalCents": {
+														"type": "number",
+														"description": "Net worth: credits plus items"
+													}
+												},
+												"required": [
+													"creditsCents",
+													"itemsCents",
+													"player",
+													"rank",
+													"totalCents"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"computedAt",
+										"items"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"stats"
+				],
+				"summary": "Richest players (top 25)",
+				"description": "Net worth is the in-game `!networth` figure: credits plus the store value of every item owned, in cents. Players with a private profile or a private inventory are left out. Worked out at most once per 10 minutes."
 			}
 		},
 		"/api/stats/statistics": {
