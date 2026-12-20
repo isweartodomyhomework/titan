@@ -110,3 +110,41 @@ async fn prune_and_scan() {
     assert_eq!(scanned.len(), 1);
     assert_eq!(scanned[0].path, "a/b/keep.vtf");
 }
+
+/// titan#1100: Cancel all while a pack is Comparing (re-hashing what an
+/// earlier, cancelled run left in staging) stops at once, also in the middle
+/// of a file, instead of when every staged file has been hashed.
+#[tokio::test]
+async fn comparing_staged_files_stops_on_cancel() {
+    use sha2::{Digest, Sha256};
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    let staging = dir.path().join("staging");
+    std::fs::create_dir_all(&staging).expect("mkdir");
+    let body = vec![3u8; 3 * 1024 * 1024];
+    std::fs::write(staging.join("big.vpk"), &body).expect("write");
+    let file = manifest::ManifestFile {
+        path: "big.vpk".into(),
+        size: body.len() as u64,
+        sha256: hex::encode(Sha256::digest(&body)),
+        url: String::new(),
+    };
+    let missing = manifest::ManifestFile { path: "gone.vpk".into(), ..file.clone() };
+    let app = tauri::test::mock_app();
+    let files = [file.clone(), missing];
+
+    let pending = not_staged(app.handle(), "mvm", &files, &staging, &CancellationToken::new())
+        .await
+        .expect("compare");
+    assert_eq!(pending.len(), 1, "the staged file is reused");
+    assert_eq!(pending[0].path, "gone.vpk");
+
+    let cancelled = CancellationToken::new();
+    cancelled.cancel();
+    let result = not_staged(app.handle(), "mvm", &files, &staging, &cancelled).await;
+    assert!(matches!(result, Err(AppError::Cancelled)), "{result:?}");
+    // The hash itself stops too (it used to read the whole file and answer
+    // "not staged", so the install went on).
+    let result = is_staged(&staging.join("big.vpk"), &file, &cancelled).await;
+    assert!(matches!(result, Err(AppError::Cancelled)), "{result:?}");
+}

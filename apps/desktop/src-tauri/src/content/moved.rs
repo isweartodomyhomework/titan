@@ -14,7 +14,7 @@ use tauri::{AppHandle, Runtime};
 use tokio_util::sync::CancellationToken;
 
 use super::manifest::{InstallMode, LocalFile, Manifest};
-use super::{fetch_manifest, finish, job_key, run_install, PackPaths, PacksResponse};
+use super::{fetch_manifest, finish, job_key, run_install, until_cancelled, PackPaths, PacksResponse};
 use crate::api;
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
@@ -86,7 +86,9 @@ pub async fn install_moved_packs<R: Runtime>(
     if leaving.is_empty() {
         return Ok(moved);
     }
-    let offered = api::get_json::<PacksResponse>(state, "/content/packs").await?.packs;
+    let offered = until_cancelled(cancel, api::get_json::<PacksResponse>(state, "/content/packs"))
+        .await?
+        .packs;
     let uninstalled = state.settings.read().await.uninstalled_packs.clone();
     for pack in offered {
         let key = pack.key.as_str();
@@ -98,7 +100,7 @@ pub async fn install_moved_packs<R: Runtime>(
         if paths.current().0.exists() {
             continue;
         }
-        let manifest = match fetch_manifest(state, key).await {
+        let manifest = match until_cancelled(cancel, fetch_manifest(state, key)).await {
             Ok(manifest) => manifest,
             // Another pack's bad manifest must not hold this update back.
             Err(e @ (AppError::Invalid(_) | AppError::UnsafePath(_))) => {

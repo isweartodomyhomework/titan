@@ -20,7 +20,7 @@ use super::manifest::{
     PackTarget, STATE_FILE,
 };
 use super::{
-    available_space, download, emit, fetch, is_staged, job_key, local_info, local_state, read_local,
+    available_space, download, emit, fetch, job_key, local_info, local_state, not_staged, read_local,
     remove_dir_if_exists, write_state, InstallReport, PackView, Phase, ProgressEvent, DISK_MARGIN, TICK,
 };
 use crate::error::{AppError, AppResult};
@@ -191,8 +191,10 @@ async fn hash_present<R: Runtime>(
         let path = join_safe(dir, &file.path)?;
         let same_size = tokio::fs::metadata(&path).await.is_ok_and(|m| m.is_file() && m.len() == file.size);
         if same_size {
-            if let Ok((sha256, size)) = download::hash_file(path).await {
-                out.push(LocalFile { path: file.path.clone(), size, sha256 });
+            match download::hash_file(path, cancel).await {
+                Ok((sha256, size)) => out.push(LocalFile { path: file.path.clone(), size, sha256 }),
+                Err(AppError::Cancelled) => return Err(AppError::Cancelled),
+                Err(_) => {}
             }
         }
         let files_done = i as u64 + 1;
@@ -272,12 +274,7 @@ pub async fn install<R: Runtime>(
         && recorded.as_ref().is_some_and(|l| l.tree_hash == manifest.summary.tree_hash);
 
     // Files already fully downloaded by an interrupted run are reused.
-    let mut pending = Vec::new();
-    for file in &plan.download {
-        if !is_staged(&join_safe(&staging, &file.path)?, file).await {
-            pending.push(file.clone());
-        }
-    }
+    let pending = not_staged(app, key, &plan.download, &staging, cancel).await?;
     let bytes_total: u64 = pending.iter().map(|f| f.size).fold(0, u64::saturating_add);
     if !pending.is_empty() {
         tokio::fs::create_dir_all(&staging).await?;

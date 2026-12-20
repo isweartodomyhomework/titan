@@ -314,7 +314,7 @@ async fn install_when<R: Runtime>(
         url: offer.url.clone(),
     };
     let archive_path = paths.staging.join(&archive.path);
-    if !is_staged(&archive_path, &archive).await {
+    if !is_staged(&archive_path, &archive, cancel).await? {
         let pending = std::slice::from_ref(&archive);
         fetch::download_pending(app, state, key, pending, &paths.staging, cancel).await?;
         report.downloaded_files = 1;

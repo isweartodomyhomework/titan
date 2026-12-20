@@ -7,7 +7,10 @@ use tauri::AppHandle;
 use tokio_util::sync::CancellationToken;
 
 use super::manifest::{join_safe, LocalFile, PackTarget, STATE_FILE};
-use super::{download, emit, fetch_manifest, mods, pictures, read_local, PackPaths, Phase, ProgressEvent, VerifyReport};
+use super::{
+    download, emit, fetch_manifest, mods, pictures, read_local, until_cancelled, PackPaths, Phase, ProgressEvent,
+    VerifyReport,
+};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 
@@ -22,7 +25,7 @@ pub async fn run_verify(
     let manifest = if is_mod {
         None
     } else {
-        Some(fetch_manifest(state, key).await?)
+        Some(until_cancelled(cancel, fetch_manifest(state, key)).await?)
     };
     let pictures = manifest
         .as_ref()
@@ -67,9 +70,10 @@ pub async fn run_verify(
         } else {
             join_safe(&target, &file.path)?
         };
-        match download::hash_file(path).await {
+        match download::hash_file(path, cancel).await {
             Ok((sha, size)) if sha == file.sha256 && size == file.size => {}
             Ok(_) => report.corrupted.push(file.path.clone()),
+            Err(AppError::Cancelled) => return Err(AppError::Cancelled),
             Err(_) => report.missing.push(file.path.clone()),
         }
         report.checked += 1;

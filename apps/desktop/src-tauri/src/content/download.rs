@@ -82,23 +82,53 @@ pub fn backoff(attempt: u32, salt: u64) -> Duration {
 
 /// sha256 + size of a file (blocking).
 pub fn hash_file_blocking(path: &Path) -> std::io::Result<(String, u64)> {
-    let mut file = std::fs::File::open(path)?;
+    let (hasher, size) = hash_reader(std::fs::File::open(path)?, None)?;
+    Ok((hex::encode(hasher.finalize()), size))
+}
+
+/// Feeds `reader` into a sha256 in `HASH_BUFFER` chunks. With `cancel`, it
+/// stops between chunks once cancelled (`ErrorKind::Interrupted`), so a
+/// multi-GB file doesn't hold up Cancel all until its last byte (titan#1100).
+fn hash_reader(mut reader: impl Read, cancel: Option<&CancellationToken>) -> std::io::Result<(Sha256, u64)> {
     let mut hasher = Sha256::new();
     let mut buffer = vec![0u8; HASH_BUFFER];
     let mut size = 0u64;
     loop {
-        let n = file.read(&mut buffer)?;
+        if cancel.is_some_and(CancellationToken::is_cancelled) {
+            return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "cancelled"));
+        }
+        let n = reader.read(&mut buffer)?;
         if n == 0 {
             break;
         }
         hasher.update(&buffer[..n]);
         size += n as u64;
     }
+    Ok((hasher, size))
+}
+
+/// `hash_reader` result, with a stop for `cancel` mapped to `Cancelled`.
+fn hash_cancellable(reader: impl Read, cancel: &CancellationToken) -> AppResult<(Sha256, u64)> {
+    hash_reader(reader, Some(cancel)).map_err(|e| {
+        if cancel.is_cancelled() {
+            AppError::Cancelled
+        } else {
+            e.into()
+        }
+    })
+}
+
+/// sha256 + size of a file (blocking), checking `cancel` between 1 MiB chunks.
+pub fn hash_file_blocking_cancellable(path: &Path, cancel: &CancellationToken) -> AppResult<(String, u64)> {
+    let (hasher, size) = hash_cancellable(std::fs::File::open(path)?, cancel)?;
     Ok((hex::encode(hasher.finalize()), size))
 }
 
-pub async fn hash_file(path: PathBuf) -> AppResult<(String, u64)> {
-    Ok(tokio::task::spawn_blocking(move || hash_file_blocking(&path)).await??)
+/// sha256 + size of a file on the blocking pool. Ends with `Cancelled` within
+/// one chunk of `cancel` firing.
+pub async fn hash_file(path: PathBuf, cancel: &CancellationToken) -> AppResult<(String, u64)> {
+    let cancel = cancel.clone();
+    tokio::task::spawn_blocking(move || hash_file_blocking_cancellable(&path, &cancel)).await?
 }
 
 fn part_path(dest: &Path) -> PathBuf {
@@ -170,23 +200,10 @@ async fn try_download(
         Err(_) => 0,
     };
     if offset > 0 {
-        let part_clone = part.clone();
-        let (prefix_hasher, read) = tokio::task::spawn_blocking(move || -> std::io::Result<(Sha256, u64)> {
-            let mut f = std::fs::File::open(&part_clone)?;
-            let mut h = Sha256::new();
-            let mut buf = vec![0u8; HASH_BUFFER];
-            let mut total = 0u64;
-            loop {
-                let n = f.read(&mut buf)?;
-                if n == 0 {
-                    break;
-                }
-                h.update(&buf[..n]);
-                total += n as u64;
-            }
-            Ok((h, total))
-        })
-        .await??;
+        let (part_clone, cancel) = (part.clone(), cancel.clone());
+        let (prefix_hasher, read) =
+            tokio::task::spawn_blocking(move || hash_cancellable(std::fs::File::open(&part_clone)?, &cancel))
+                .await??;
         hasher = prefix_hasher;
         offset = read;
     }
@@ -301,6 +318,46 @@ mod tests {
         assert_eq!(sha, "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824");
         assert_eq!(size, 5);
         assert_eq!(part_path(&path), dir.path().join("a.txt.part"));
+    }
+
+    /// An endless reader that cancels `token` after `after` chunks, like a
+    /// press on Cancel all in the middle of hashing a huge file.
+    struct CancelMidway {
+        token: CancellationToken,
+        reads: usize,
+        after: usize,
+    }
+
+    impl Read for CancelMidway {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            self.reads += 1;
+            if self.reads == self.after {
+                self.token.cancel();
+            }
+            buf.fill(7);
+            Ok(buf.len())
+        }
+    }
+
+    #[test]
+    fn hashing_stops_within_a_chunk_of_cancel() {
+        let token = CancellationToken::new();
+        let mut reader = CancelMidway { token: token.clone(), reads: 0, after: 3 };
+        let result = hash_cancellable(&mut reader, &token).map(|(_, size)| size);
+        assert!(matches!(result, Err(AppError::Cancelled)), "{result:?}");
+        assert_eq!(reader.reads, 3, "no chunk is read after the cancel");
+    }
+
+    #[tokio::test]
+    async fn hash_file_ends_at_once_when_cancelled() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("big.vpk");
+        std::fs::write(&path, vec![1u8; 3 * HASH_BUFFER]).expect("write");
+        let token = CancellationToken::new();
+        let (sha, size) = hash_file(path.clone(), &token).await.expect("hash");
+        assert_eq!((sha, size), hash_file_blocking(&path).expect("hash"));
+        token.cancel();
+        assert!(matches!(hash_file(path, &token).await, Err(AppError::Cancelled)));
     }
 
     #[derive(Clone, Copy)]
