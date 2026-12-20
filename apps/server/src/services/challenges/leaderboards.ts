@@ -138,6 +138,15 @@ export async function challengeLeaderboard(
 }
 
 /**
+ * Completed challenges that finish a set: the reward requirement of an
+ * "any N of M" set (#1057), else every challenge (0 is all, -1 is no set
+ * reward, and 1 is the legacy per-challenge marker, see rules.ts).
+ */
+export function setFinishTarget(requirement: number, total: number): number {
+	return requirement > 1 && requirement < total ? requirement : total;
+}
+
+/**
  * One row per player that has any challenge of the set: completed / total
  * challenges. Ordered like legacy: status asc, progress desc, started asc.
  */
@@ -152,6 +161,7 @@ export async function setLeaderboard(
 		});
 	}
 	const total = await ChallengeModel.countDocuments({ setId: set._id });
+	const target = setFinishTarget(set.rewardRequirement ?? 0, total);
 	// Legacy order (in progress first, then progress desc, started asc), done in
 	// Mongo before the cap so completed / top players are never cut off.
 	const [result] = await UserChallengeModel.aggregate<{
@@ -174,7 +184,7 @@ export async function setLeaderboard(
 				rows: [
 					{
 						$addFields: {
-							finished: { $gte: ["$completed", total] },
+							finished: { $gte: ["$completed", target] },
 						},
 					},
 					{ $sort: { finished: 1, completed: -1, receivedAt: 1, _id: 1 } },
@@ -191,7 +201,7 @@ export async function setLeaderboard(
 			completed: g.completed,
 			percent: percent(g.completed, total),
 			receivedAt: g.receivedAt.toISOString(),
-			status: g.completed >= total ? "completed" : "in_progress",
+			status: g.completed >= target ? "completed" : "in_progress",
 			total,
 			user: users.get(String(g._id)) ?? null,
 		})

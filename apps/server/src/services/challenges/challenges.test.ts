@@ -441,4 +441,29 @@ describe("leaderboards", () => {
 		const started = board.rows.map((r) => r.receivedAt);
 		expect([...started].sort()).toEqual(started);
 	});
+
+	test("an any-N-of-M set row is completed at its requirement", async () => {
+		const { challenges, set } = await makeSet({ challenges: 4 });
+		await ChallengeSetModel.updateOne(
+			{ _id: set._id },
+			{ rewardRequirement: 3 }
+		);
+		const u = newUser(700);
+		await UserChallengeModel.insertMany(
+			challenges.map((ch, j) => ({
+				challengeId: ch._id,
+				progress: 0,
+				receivedAt: new Date(),
+				setId: set._id,
+				status: j < 3 ? "completed" : "active",
+				steamId: u.steamId,
+				userId: u.userId,
+			}))
+		);
+		const board = await setLeaderboard(set._id);
+		expect(board.rows).toHaveLength(1);
+		expect(board.rows[0]?.completed).toBe(3);
+		expect(board.rows[0]?.total).toBe(4);
+		expect(board.rows[0]?.status).toBe("completed");
+	});
 });
