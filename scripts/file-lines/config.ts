@@ -42,6 +42,10 @@ export const EXEMPT: readonly { glob: string; why: string }[] = [
 		why: "MvM mission files (game data), community maps, kept as released by their authors",
 	},
 	{
+		glob: "game/custom/mvm/map-spawns.json",
+		why: "MvM game data table: each map's spawn point names, checked by scripts/game/mvm-spawns.test.ts (Biome's JSON format puts one name per line)",
+	},
+	{
 		glob: "game/custom/mvm/potato-memes/**",
 		why: "MvM mission files (game data) and their GPL-3.0 licence, Potato's Memes vs Machines pack, kept as released (#962)",
 	},
