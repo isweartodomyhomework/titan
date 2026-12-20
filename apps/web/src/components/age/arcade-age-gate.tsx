@@ -1,7 +1,7 @@
 "use client";
 
 import type { AgeStatus } from "@hype/contracts/age";
-import { isAdult, isMinor } from "@hype/contracts/age";
+import { isMinor } from "@hype/contracts/age";
 import { useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
@@ -10,6 +10,9 @@ import type { ReactNode } from "react";
 import { useMe } from "@/hooks/use-me";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import type { Me } from "@/lib/types";
+
+import { arcadeGateView } from "./arcade-gate-view";
+import { ArcadeSignInCard } from "./arcade-sign-in-card";
 
 // Its own chunk: only a signed-in player without the 18+ answer loads it.
 const ArcadeAdultCard = dynamic(() =>
@@ -20,18 +23,30 @@ const ArcadeAdultCard = dynamic(() =>
  * The 18+ gate in front of every page under /arcade, shown once: a signed-in
  * player without the 18+ answer sees the question instead of the page. The
  * provably fair pages stay readable (the gate links to them for the odds).
- * Signed out, the pages show as before; every play needs sign-in and the
- * answer. The layout already answers 404 for under-18 players and while the
- * `arcade` kill switch is off.
+ * Signed out, the pages show as before (every play needs sign-in and the
+ * answer); the Arcade landing adds a sign-in card on top, because the game
+ * sends players to titan.tf/arcade to confirm. The layout already answers 404
+ * for under-18 players and while the `arcade` kill switch is off.
  */
 export function ArcadeAgeGate({ children }: { children: ReactNode }) {
 	const { data: me } = useMe();
 	const pathname = usePathname();
 	const queryClient = useQueryClient();
 	const router = useRouter();
-	const bracket = me?.age?.bracket ?? null;
-	if (!me || isAdult(bracket) || pathname.endsWith("/fair")) {
+	const view = arcadeGateView(me, pathname);
+	if (view === "page") {
 		return children;
+	}
+	if (view === "page-with-sign-in") {
+		return (
+			<>
+				<ArcadeSignInCard />
+				{children}
+			</>
+		);
+	}
+	if (view === "nothing") {
+		return null;
 	}
 	const answered = (age: AgeStatus) => {
 		queryClient.setQueryData<Me | null>(ME_QUERY_KEY, (m) =>
@@ -42,8 +57,5 @@ export function ArcadeAgeGate({ children }: { children: ReactNode }) {
 		}
 		router.refresh();
 	};
-	if (isMinor(bracket)) {
-		return null;
-	}
 	return <ArcadeAdultCard onAnswered={answered} />;
 }
