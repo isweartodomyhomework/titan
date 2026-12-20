@@ -22,7 +22,11 @@
 //   the threshold at 1,900 and 1,250 free still spawned everything.
 //   Particles and props are not refused either, because plugins make them
 //   unchecked: EngiPads kept a refused particle as entity 0, the world, and
-//   killed it with the pad, which crashed the server;
+//   killed it with the pad, which crashed the server. Spell projectiles
+//   (tf_projectile_spell*, tf_projectile_lightningorb) are not refused either:
+//   the spellbook takes the charge before it makes the projectile, so a refused
+//   cast was a lost spell with nothing to see (no skeletons, no Monoculus, #978).
+//   A cast makes only a handful, against the EDICTS_BLOCK_MARGIN of room;
 // - never lets a running map lose its world entity (UTIL_Remove on entity 0).
 //   The game rules go with it and the next frame crashes;
 // - removes dropped weapons and ammo packs while fewer than
@@ -84,6 +88,9 @@ void Edicts_Init()
 		g_smEdRefuse.SetValue(refuse[i], true);
 	}
 	g_smEdRefuse.SetValue("tf_projectile_jar", false);
+	// Spells: the cast is paid before the projectile exists (#978). The
+	// tf_projectile_spell* classes are let through in Detour_EdictsCreate.
+	g_smEdRefuse.SetValue("tf_projectile_lightningorb", false);
 	Edicts_HookCreate();
 }
 
@@ -128,7 +135,8 @@ public MRESReturn Detour_EdictsCreate(Address factory, DHookReturn result, DHook
 	bool refuse;
 	if (!g_smEdRefuse.GetValue(classname, refuse))
 	{
-		refuse = strncmp(classname, "tf_projectile_", 14) == 0;
+		refuse = strncmp(classname, "tf_projectile_", 14) == 0
+			&& strncmp(classname, "tf_projectile_spell", 19) != 0;
 	}
 	if (!refuse)
 	{
