@@ -130,9 +130,14 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 
 	test("no player weapon rebalance from the release: x10 stays the only one", () => {
 		expect(addons).toContain(
-			'"$p"/data/freak_fortress_2/{maps,modifiers}.cfg "$G/tf/addons/sourcemod/data/freak_fortress_2/characters.cfg"'
+			'"$p"/data/freak_fortress_2/{maps,modifiers}.cfg "$G"/tf/addons/sourcemod/data/freak_fortress_2/{characters,loadout}.cfg'
 		);
 		expect(addons).not.toMatch(WEAPON_CFG);
+		// FF2 reads loadout.cfg on every map (#1122): this repo's has no loadout section, so no FF2 weapon changes
+		const loadout = read(`${SM}/data/freak_fortress_2/loadout.cfg`)
+			.split("\n")
+			.filter((line) => line.trim() && !line.trim().startsWith("//"));
+		expect(loadout).toEqual([]);
 		expect(addons).toContain("configs/x10.{default,vshff2}.txt");
 		// tf2x10 checks each file's first key: tf2x10_base_items, then the mod's own name
 		expect(read(`${SM}/configs/x10.default.txt`)).toStartWith(
