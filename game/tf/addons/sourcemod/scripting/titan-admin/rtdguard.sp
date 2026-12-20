@@ -3,10 +3,55 @@
 // `sm_forcertd` (chat `!forcertd`) still applies them. A forced Frozen loops
 // without end when the frozen player is hit and floods the error log, so the
 // command is refused when its perk query names a disabled perk.
+//
+// RTD also finds a perk by its tags and id, so a query that does not spell
+// the token ("freeze" finds Frozen) passed the name check (#135). RTD's own
+// RTD2_CanForcePerk forward gets the perk that the query found: a perk that
+// is not enabled is refused there, whatever the query was. RTD calls it for
+// a player who forces (`!forcertd`, RTD2_Force), not for the server console,
+// so the Pocket RTD item (a random roll from the console) is not touched.
+
+// From RTD 2.5.5 scripting/include/rtd2.inc (RTDPerkProp), without the include:
+// titan-admin also runs where RTD is not loaded, so these natives are optional.
+#define RTDGUARD_PROP_NAME 0
+#define RTDGUARD_PROP_ENABLED 13
+native any RTD2_GetPerkAny(int perk, int prop);
+native void RTD2_GetPerkString(int perk, int prop, char[] buffer, int length);
 
 void RtdGuard_Init()
 {
 	AddCommandListener(RtdGuard_OnForce, "sm_forcertd");
+}
+
+void RtdGuard_AskPluginLoad()
+{
+	MarkNativeAsOptional("RTD2_GetPerkAny");
+	MarkNativeAsOptional("RTD2_GetPerkString");
+}
+
+// RTD 2.5.5 forward: Plugin_Continue lets the force go on, anything else stops it.
+public Action RTD2_CanForcePerk(int client, int target, int perk)
+{
+	if (GetFeatureStatus(FeatureType_Native, "RTD2_GetPerkAny") != FeatureStatus_Available
+		|| RTD2_GetPerkAny(perk, RTDGUARD_PROP_ENABLED))
+	{
+		return Plugin_Continue;
+	}
+	char name[64];
+	if (GetFeatureStatus(FeatureType_Native, "RTD2_GetPerkString") == FeatureStatus_Available)
+	{
+		RTD2_GetPerkString(perk, RTDGUARD_PROP_NAME, name, sizeof(name));
+	}
+	if (name[0] == '\0')
+	{
+		strcopy(name, sizeof(name), "that perk");
+	}
+	if (1 <= client <= MaxClients && IsClientInGame(client))
+	{
+		PrintToChat(client, "%sThe RTD perk \"%s\" is turned off on this server.", TITAN_CHAT_TAG, name);
+	}
+	LogMessage("Refused forcing the disabled RTD perk %s from %L on %L", name, client, target);
+	return Plugin_Handled;
 }
 
 public Action RtdGuard_OnForce(int client, const char[] command, int argc)

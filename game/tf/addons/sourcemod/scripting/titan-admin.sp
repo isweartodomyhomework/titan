@@ -17,7 +17,8 @@
 // - staff actions logged with `LogAction` become `admin.log` (OnLogAction);
 // - Titan+ expiry reminder at round end (legacy role.sp);
 // - admin commands of legacy titan/admin/* and sm_hiddenurl;
-// - `sm_forcertd` cannot force an RTD perk listed in `sm_rtd2_disabled` (#728).
+// - `sm_forcertd` cannot force an RTD perk listed in `sm_rtd2_disabled` (#728),
+//   also when the query finds it by a tag or id (RTD2_CanForcePerk, #135).
 //
 // Persistence only through titan-api (snapshot sections + events). No SQL.
 #pragma semicolon 1
@@ -67,6 +68,12 @@ public Plugin myinfo =
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
+{
+	RtdGuard_AskPluginLoad();
+	return APLRes_Success;
+}
 
 public void OnPluginStart()
 {
