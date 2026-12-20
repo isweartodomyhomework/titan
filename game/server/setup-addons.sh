@@ -22,7 +22,7 @@ addons_fetch() {
 	A_STAC=$(pinned https://github.com/sapphonie/StAC-tf2/releases/download/v6.4.0/stac.zip 470752bd23d3df010eabd7bc4783ebc3c2dac02969e748ef5cbe65e1f911c7b5) || exit 1
 	# TITAN_GAMEMODES=mvm: Attack on Teufort, Mann vs. Machine on normal maps (titantf/titan#612).
 	if [[ $TITAN_GAMEMODES == mvm ]]; then
-		A_AOT=$(pinned https://github.com/AttackonTeufort/AOT/releases/download/v1.5.5/aot-1.5.5.zip 54117d0aa9d831fe03671501702fc757906276da352b7cbb1545ddaf965b6bea) || exit 1
+		A_AOT=$(pinned https://github.com/AttackonTeufort/AOT/releases/download/v1.5.6/aot-1.5.6.zip 5313f37d9ed8cdb774f9fcc633a841ad50808a335c9352cb5b5c99f58a2fbad8) || exit 1
 	fi
 	# TITAN_MODE=x1000: RTD 2.5.5 (Phil25): rtd.smx with its perks and phrases, all from the one release zip.
 	if [[ $TITAN_MODE == x1000 ]]; then
