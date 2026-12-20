@@ -391,6 +391,53 @@ void Slots_Use(int client, int slot, bool roomRetried = false)
 	Slots_Emit(client, slot, 0);
 }
 
+/**
+ * titan-items' inventory "Use" button (forward TitanItems_OnItemUse) on a
+ * consumable (#1149): the item is used from the slot it is equipped in, through
+ * the same gate as !c, so only the rules of that item apply (a Legend Egg's
+ * game mode block, #1125, stays with Legend Eggs). Without this hook nothing
+ * answered the button and every consumable read "cannot be used right now".
+ * A consumable that is in no slot is not used: the player is told how.
+ */
+public Action TitanItems_OnItemUse(int client, const char[] inventoryId, const char[] itemRef, const char[] type, const char[] itemFunction)
+{
+	if (!Cons_IsHuman(client) || StrContains(type, "Consumable", false) == -1)
+	{
+		return Plugin_Continue;
+	}
+	int slot = Slots_Holding(client, itemRef, itemFunction);
+	Cons_Log(client, itemFunction, slot > 0 ? "inventory use" : "inventory use unequipped");
+	if (slot > 0)
+	{
+		Slots_Use(client, slot);
+	}
+	else
+	{
+		Titan_PrintToChat(client, "Equip this consumable in a slot first, then press Use again or type /c with its slot number. Nothing was used.");
+	}
+	return Plugin_Handled;
+}
+
+/** The slot (1..8) that holds this item, matched by item id, else by item function; 0 when none. */
+static int Slots_Holding(int client, const char[] itemRef, const char[] itemFunction)
+{
+	for (int i = 0; i < CONS_SLOTS; i++)
+	{
+		if (itemRef[0] != '\0' && StrEqual(g_sSlotRef[client][i], itemRef, false))
+		{
+			return i + 1;
+		}
+	}
+	for (int i = 0; i < CONS_SLOTS; i++)
+	{
+		if (itemFunction[0] != '\0' && g_sSlotRef[client][i][0] != '\0' && StrEqual(g_sSlotFunction[client][i], itemFunction))
+		{
+			return i + 1;
+		}
+	}
+	return 0;
+}
+
 public Action Timer_SlotsRoomRetry(Handle timer, int data)
 {
 	int client = GetClientOfUserId(data >> 4);
