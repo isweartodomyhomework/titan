@@ -177,13 +177,14 @@ bool Results_ApplyNow(int client, const ConsumePending pending, const char[] eve
 	return true;
 }
 
-/** "<player> has consumed: <item>": a Reanimator's to its team only, a Dud Nuke's as a Nuke (dud.sp). */
+/** "<player> has consumed: <item>": a Reanimator's to its team only, a Dud Nuke's as a Nuke in the Nuke's colour (dud.sp). */
 static void Results_PrintConsumed(int client, const ConsumePending pending)
 {
-	char name[96];
+	char name[96], quality[24];
 	strcopy(name, sizeof(name), pending.name);
-	Dud_PublicName(pending.func, name, sizeof(name));
-	Cons_PrintItemMessage(client, "consumed", pending.quality, name, StrEqual(pending.func, "Item_Reanimate") ? GetClientTeam(client) : 0);
+	strcopy(quality, sizeof(quality), pending.quality);
+	Dud_PublicItem(pending.func, name, sizeof(name), quality, sizeof(quality));
+	Cons_PrintItemMessage(client, "consumed", quality, name, StrEqual(pending.func, "Item_Reanimate") ? GetClientTeam(client) : 0);
 }
 
 /**

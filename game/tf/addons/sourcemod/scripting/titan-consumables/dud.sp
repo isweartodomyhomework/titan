@@ -6,7 +6,7 @@
 // round. Unlike the real Nuke, off in MvM, Attack on Teufort and Dodgeball
 // (Slots_ModeAllows). Uses the Party Popper's stock particle and sound (party.sp).
 // Until it lands everyone is told a Nuke was used, never a Dud Nuke
-// (Dud_PublicName): only the "nuke was a dud" call-out gives the joke away.
+// (Dud_PublicItem): only the "nuke was a dud" call-out gives the joke away.
 
 #define DUD_CONFETTI_SPREAD 120.0
 
@@ -17,15 +17,20 @@ void Dud_Precache()
 	Titan_PrecacheParticle(PARTY_CONFETTI);
 }
 
+/** The live Nuke's rarity (Corrupted); the Dud Nuke is Epic, so its colour would give it away. */
+#define DUD_NUKE_PUBLIC_QUALITY "Corrupted"
+
 /**
- * The item name of the "<player> has consumed: <item>" line of `fn`, in place:
- * a Dud Nuke is called a Nuke, so its name does not spoil the joke.
+ * The item name and rarity of the "<player> has consumed: <item>" line of `fn`,
+ * in place: a Dud Nuke reads as a Nuke in the Nuke's colour, so neither its
+ * name nor its colour spoils the joke.
  */
-void Dud_PublicName(const char[] fn, char[] name, int maxlen)
+void Dud_PublicItem(const char[] fn, char[] name, int nameLen, char[] quality, int qualityLen)
 {
 	if (StrEqual(fn, "Item_DudNuke"))
 	{
-		strcopy(name, maxlen, "Nuke");
+		strcopy(name, nameLen, "Nuke");
+		strcopy(quality, qualityLen, DUD_NUKE_PUBLIC_QUALITY);
 	}
 }
 
