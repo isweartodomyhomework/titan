@@ -11,6 +11,7 @@ import type { Types } from "mongoose";
 
 import { notFound } from "../../../lib/http";
 import { loadProfileCards } from "../../core/user-cards";
+import { syncRoleTitlesSoon } from "../../titles/role-sync-soon";
 
 export interface AdoptInput {
 	note: string;
@@ -119,6 +120,9 @@ export async function adoptSponsoredServer(
 		},
 		{ runValidators: true, upsert: true }
 	);
+	// The Sponsor title follows (#945); a replaced owner loses it with the
+	// 15-minute role title job.
+	syncRoleTitlesSoon(owner.userId);
 	const sponsor = (await registrySponsors([server._id])).get(
 		String(server._id)
 	);
@@ -145,5 +149,6 @@ export async function removeServerSponsor(
 	if (!row) {
 		throw notFound("This server has no sponsor");
 	}
+	syncRoleTitlesSoon(row.userId);
 	return { row, server };
 }

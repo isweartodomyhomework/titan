@@ -111,7 +111,10 @@ describe("definitions", () => {
 			name: "Title: Contributor",
 		});
 		expect(byKey.get("event.host")?.name).toBe("Title: Event host");
-		expect(byKey.has("sponsor")).toBe(false);
+		expect(byKey.get("sponsor")).toMatchObject({
+			function: "F2695C",
+			name: "Title: Sponsor",
+		});
 	});
 
 	test("root and admin wear Admin, mod wears Mod, players nothing", () => {
