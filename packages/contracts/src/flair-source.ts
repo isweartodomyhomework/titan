@@ -43,7 +43,7 @@ export type FlairStat = (typeof FLAIR_STATS)[number];
  * by the server when the player opens their flair (or equips the item) and
  * meets the goal. Earned items are kept for good.
  *
- * - `shop`: bought in the Loadout with credits.
+ * - `shop`: bought in the Shop with credits (its Site look shelf).
  * - `playtime`: free after `hours` hours played on titan servers, in total.
  * - `battlepass`: reach `level` in a battle pass that is running.
  * - `achievement`: reach `goal` in a lifetime number (kills, level, ...).
@@ -154,7 +154,7 @@ export function flairSourceShort(source: FlairSource): string {
 export function flairSourceText(source: FlairSource): string {
 	switch (source.kind) {
 		case "shop":
-			return `Buy it in the Loadout for ${formatFlairCredits(source.cents)}.`;
+			return `Sold in the Shop for ${formatFlairCredits(source.cents)}.`;
 		case "playtime":
 			return `Play ${count(source.hours)} hours on titan servers in total and it is yours, free.`;
 		case "battlepass":

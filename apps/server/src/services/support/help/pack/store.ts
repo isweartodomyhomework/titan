@@ -58,11 +58,11 @@ You can wear one item in each slot. Everything you own is also in the Cosmetics 
 
 ## How to get flair
 
-Locked items say how to get them when you pick them in the Loadout.
+Locked items say how to get them when you pick them in the Loadout. An item sold for credits links straight to its page in the Shop.
 
 | Way | How it works |
 | --- | --- |
-| **Shop** | Buy it with credits from the Loadout. Prices follow the quality, for example $30.00, $60.00 or $150.00 |
+| **Shop** | Buy it with credits on the [Shop's Site look shelf](/shop?category=Site+look), where you can also search for it by name. Prices follow the quality, for example $30.00, $60.00 or $150.00 |
 | **Play time** | Free after enough hours on Titan servers, in total |
 | **Achievements** | Reach a lifetime goal, such as a level or a number of kills or assists |
 | **Contracts** | Finish a number of [contracts](/contracts) in total |
@@ -80,7 +80,7 @@ Related: [Flair docs](https://titan.tf/docs/economy/flair), [Loadout](/loadout).
 		featured: false,
 		legacy: false,
 		number: 138,
-		revised: "2026-12-12T15:30:00.000Z",
+		revised: "2026-12-21T12:00:00.000Z",
 		slug: "store-flair",
 		title: "What is profile flair and how do I get it?",
 	},

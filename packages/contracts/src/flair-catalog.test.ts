@@ -165,7 +165,7 @@ describe("flair catalogue", () => {
 		).toBe("Reach level 100");
 		expect(flairSourceShort({ count: 1, kind: "contract" })).toBe("1 contract");
 		expect(flairSourceText({ cents: 6000, kind: "shop" })).toBe(
-			"Buy it in the Loadout for $60.00 credits."
+			"Sold in the Shop for $60.00 credits."
 		);
 		for (const i of FLAIR) {
 			expect(flairSourceShort(i.source)).not.toContain("—");

@@ -3,8 +3,13 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	DEFAULT_SHOP_FILTERS,
+	listsCatalogue,
+	lookParam,
 	parseShopFilters,
+	SITE_LOOK_CATEGORY,
+	SITE_SHELF_HREF,
 	shopFiltersQuery,
+	siteShopHref,
 } from "./shop-filters";
 
 describe("shop search without a category (#646)", () => {
@@ -28,5 +33,41 @@ describe("shop search without a category (#646)", () => {
 		const back = Object.fromEntries(new URLSearchParams(qs));
 		expect(parseShopFilters(back).category).toBe("Consumable");
 		expect(shopFiltersQuery(DEFAULT_SHOP_FILTERS)).toBe("");
+	});
+});
+
+describe("the Site look shelf (#1140)", () => {
+	test("is a category of its own that never asks the catalogue API", () => {
+		const filters = parseShopFilters({ category: SITE_LOOK_CATEGORY });
+		expect(filters.category).toBe(SITE_LOOK_CATEGORY);
+		expect(listsCatalogue(filters)).toBe(false);
+		expect(listsCatalogue(DEFAULT_SHOP_FILTERS)).toBe(true);
+		expect(listsCatalogue({ category: "Any" })).toBe(true);
+	});
+	test("an item's link opens the shelf with that item, and round-trips", () => {
+		const href = siteShopHref("wardrobe:taunt-kazotsky");
+		expect(href.startsWith("/shop?")).toBe(true);
+		const params = Object.fromEntries(
+			new URL(href, "https://titan.tf").searchParams
+		);
+		const filters = parseShopFilters(params);
+		expect(filters.category).toBe(SITE_LOOK_CATEGORY);
+		expect(lookParam(params)).toBe("wardrobe:taunt-kazotsky");
+		const qs = shopFiltersQuery(filters, lookParam(params));
+		const back = Object.fromEntries(new URLSearchParams(qs));
+		expect(back).toEqual(params);
+	});
+	test("a look param without a category still opens the shelf", () => {
+		expect(parseShopFilters({ look: "flair:hat-party" }).category).toBe(
+			SITE_LOOK_CATEGORY
+		);
+		expect(lookParam({})).toBeNull();
+		expect(lookParam({ look: "" })).toBeNull();
+	});
+	test("the shelf link opens the shelf", () => {
+		const params = Object.fromEntries(
+			new URL(SITE_SHELF_HREF, "https://titan.tf").searchParams
+		);
+		expect(parseShopFilters(params).category).toBe(SITE_LOOK_CATEGORY);
 	});
 });

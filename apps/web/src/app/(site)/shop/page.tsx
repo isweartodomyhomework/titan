@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
 import {
+	listsCatalogue,
+	lookParam,
 	parseShopFilters,
 	shopItemsQuery,
 } from "@/components/commerce/shop-filters";
@@ -22,18 +24,26 @@ export default async function ShopPage({
 }: {
 	searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-	const filters = parseShopFilters(await searchParams);
+	const params = await searchParams;
+	const filters = parseShopFilters(params);
 	// Viewer-independent catalogue (the API marks it cacheFor 30 s): shared
-	// through Next's data cache and rendered into the first HTML.
-	const initialData = await apiGetPublic<Paged<ShopItem>>(
-		"/api/commerce/shop/items",
-		shopItemsQuery(filters),
-		{ revalidate: 30 }
-	).catch(() => undefined);
+	// through Next's data cache and rendered into the first HTML. The Site
+	// look shelf lists code catalogues instead, so it fetches nothing.
+	const initialData = listsCatalogue(filters)
+		? await apiGetPublic<Paged<ShopItem>>(
+				"/api/commerce/shop/items",
+				shopItemsQuery(filters),
+				{ revalidate: 30 }
+			).catch(() => undefined)
+		: undefined;
 	return (
 		<>
 			<JsonLd data={breadcrumbList([{ name: "Shop", path: "/shop" }])} />
-			<ShopView initialData={initialData} initialFilters={filters} />
+			<ShopView
+				initialData={initialData}
+				initialFilters={filters}
+				initialLook={lookParam(params)}
+			/>
 		</>
 	);
 }

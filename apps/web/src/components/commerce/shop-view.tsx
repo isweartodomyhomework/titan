@@ -25,6 +25,7 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { Credits } from "@/components/core/num";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
+import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
@@ -37,11 +38,13 @@ import { ShopChips, shopSummary } from "./shop-chips";
 import {
 	DEFAULT_SHOP_FILTERS,
 	impliedCategory,
+	listsCatalogue,
 	SHOP_ORDERS,
 	type ShopFilters,
 	shopFiltersQuery,
 	shopItemsQuery,
 } from "./shop-filters";
+import { searchSiteShop, siteShopItems } from "./site-shop";
 import type { Paged, ShopItem } from "./types";
 
 /**
@@ -56,14 +59,28 @@ const ItemDialog = dynamic(
 	() => import("./item-dialog").then((m) => m.ItemDialog),
 	{ ssr: false }
 );
+// Site look items (Flair and Wardrobe, #1140): their tiles and dialog are
+// chunks of their own, loaded on the Site look shelf or a search that finds
+// one.
+const SiteShopShelf = dynamic(
+	() => import("./site-shop-shelf").then((m) => m.SiteShopShelf),
+	{ ssr: false }
+);
+const SiteShopDialog = dynamic(
+	() => import("./site-shop-dialog").then((m) => m.SiteShopDialog),
+	{ ssr: false }
+);
 const LEADING_QUESTION = /^\?/;
 
 /** shop.php + load_shop_items.php + load_categories.php. */
 export function ShopView({
 	initialFilters = DEFAULT_SHOP_FILTERS,
 	initialData,
+	initialLook = null,
 }: {
 	initialFilters?: ShopFilters;
+	/** The site look item the URL opens (`?look=flair:hat-party`). */
+	initialLook?: string | null;
 	/**
 	 * Catalogue page for `initialFilters`, fetched by the server page: the
 	 * grid (and the LCP image) is in the first HTML instead of waiting for
@@ -86,6 +103,9 @@ export function ShopView({
 	const [order, setOrder] = useState(initialFilters.order);
 	const [page, setPage] = useState(initialFilters.page);
 	const [inspect, setInspect] = useState<string | null>(null);
+	const [look, setLook] = useState(initialLook);
+	const looked = useOpenedOnce(look !== null);
+	const flags = useFlags();
 	const inspected = useOpenedOnce(inspect !== null);
 	const [favouritesOnly, setFavouritesOnly] = useState(false);
 	const favourites = useShopFavourites();
@@ -110,7 +130,10 @@ export function ShopView({
 	// the page, and a router navigation would re-run the server page and its
 	// catalogue fetch on every filter change (profile-tabs.tsx does the same).
 	useEffect(() => {
-		const qs = shopFiltersQuery({ category, order, page, search: debounced });
+		const qs = shopFiltersQuery(
+			{ category, order, page, search: debounced },
+			look
+		);
 		if (qs === window.location.search.replace(LEADING_QUESTION, "")) {
 			return;
 		}
@@ -119,7 +142,15 @@ export function ShopView({
 			"",
 			`${pathname}${qs ? `?${qs}` : ""}`
 		);
-	}, [category, debounced, order, page, pathname]);
+	}, [category, debounced, look, order, page, pathname]);
+
+	// The Site look shelf lists the site's own items, not the catalogue's; a
+	// search in "Any" shows the site look items it finds above the rest.
+	const onShelf = !listsCatalogue({ category });
+	const siteMatches =
+		!favouritesOnly && (onShelf || (debounced && category === "Any"))
+			? searchSiteShop(debounced, siteShopItems(flags.wardrobe))
+			: [];
 
 	const isInitialView =
 		category === initialFilters.category &&
@@ -127,6 +158,7 @@ export function ShopView({
 		order === initialFilters.order &&
 		page === initialFilters.page;
 	const { data, error, isPending, isPlaceholderData, refetch } = useQuery({
+		enabled: !onShelf,
 		initialData: isInitialView ? initialData : undefined,
 		placeholderData: keepPreviousData,
 		queryFn: () =>
@@ -196,100 +228,127 @@ export function ShopView({
 							category,
 							favouritesOnly,
 							search: debounced,
-							total: data?.total ?? null,
+							total:
+								onShelf && !favouritesOnly
+									? siteMatches.length
+									: (data?.total ?? null),
 						})}
 					</p>
-					<OptionSelect
-						aria-label="Sort items"
-						className="h-7 w-44"
-						onValueChange={(v) => {
-							setOrder(v);
-							setPage(1);
-						}}
-						options={SHOP_ORDERS}
-						value={order}
-					/>
+					{onShelf ? null : (
+						<OptionSelect
+							aria-label="Sort items"
+							className="h-7 w-44"
+							onValueChange={(v) => {
+								setOrder(v);
+								setPage(1);
+							}}
+							options={SHOP_ORDERS}
+							value={order}
+						/>
+					)}
 				</div>
-				<QueryView
-					data={shownState.data}
-					empty={
+				{siteMatches.length > 0 ? (
+					<SiteShopShelf
+						heading={onShelf ? undefined : "Site look"}
+						items={siteMatches}
+						onOpen={setLook}
+					/>
+				) : null}
+				{onShelf && !favouritesOnly ? (
+					siteMatches.length === 0 ? (
 						<Empty className="border border-dashed">
 							<EmptyHeader>
-								<EmptyTitle>
-									{favouritesOnly ? "No favourites yet" : "No items found"}
-								</EmptyTitle>
+								<EmptyTitle>No items found</EmptyTitle>
 								<EmptyDescription>
-									{favouritesOnly
-										? "Tap the heart on any shop item to keep it here."
-										: "No items found of this item type."}
+									No site look item matches “{debounced}”.
 								</EmptyDescription>
 							</EmptyHeader>
 						</Empty>
-					}
-					error={shownState.error}
-					errorTitle="Couldn't load the shop"
-					isEmpty={(shown) => shown.length === 0}
-					label="Loading the shop"
-					loading={shownState.loading}
-					onRetry={shownState.retry}
-					sample={SAMPLE_SHOP_ITEMS}
-				>
-					{(shown) => (
-						<div
-							className={cn(
-								"grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6",
-								isPlaceholderData && !favouritesOnly && "opacity-60"
-							)}
-						>
-							{shown.map((item, index) => (
-								<ItemCard
-									corner={
-										<FavouriteButton
-											className="bg-background/70 backdrop-blur-sm"
-											itemId={item.id}
-										/>
-									}
-									footer={
-										me ? (
-											<Button
-												className="w-full"
-												disabled={
-													credits < item.salePrice || addToCart.isPending
-												}
-												onClick={() => addToCart.mutate(item.id)}
-												size="sm"
-												variant="secondary"
-											>
-												<ShoppingCartIcon />
-												<CreditsIcon className="size-3.5" />
-												<Credits cents={item.salePrice} />
-												<span className="sr-only"> credits</span>
-											</Button>
-										) : (
-											<Button
-												className="w-full"
-												nativeButton={false}
-												render={<a href={steamSignInUrl("/shop")} />}
-												size="sm"
-												variant="outline"
-											>
-												Sign in ·
-												<CreditsIcon className="size-3.5" />
-												<Credits cents={item.salePrice} />
-												<span className="sr-only"> credits</span>
-											</Button>
-										)
-									}
-									item={item}
-									key={item.id}
-									onInspect={() => setInspect(item.id)}
-									priority={index < FIRST_ROW}
-								/>
-							))}
-						</div>
-					)}
-				</QueryView>
-				{!favouritesOnly && data && data.pages > 1 ? (
+					) : null
+				) : (
+					<QueryView
+						data={shownState.data}
+						empty={
+							<Empty className="border border-dashed">
+								<EmptyHeader>
+									<EmptyTitle>
+										{favouritesOnly ? "No favourites yet" : "No items found"}
+									</EmptyTitle>
+									<EmptyDescription>
+										{favouritesOnly
+											? "Tap the heart on any shop item to keep it here."
+											: siteMatches.length > 0
+												? "No other shop item matches your search."
+												: "No items found of this item type."}
+									</EmptyDescription>
+								</EmptyHeader>
+							</Empty>
+						}
+						error={shownState.error}
+						errorTitle="Couldn't load the shop"
+						isEmpty={(shown) => shown.length === 0}
+						label="Loading the shop"
+						loading={shownState.loading}
+						onRetry={shownState.retry}
+						sample={SAMPLE_SHOP_ITEMS}
+					>
+						{(shown) => (
+							<div
+								className={cn(
+									"grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6",
+									isPlaceholderData && !favouritesOnly && "opacity-60"
+								)}
+							>
+								{shown.map((item, index) => (
+									<ItemCard
+										corner={
+											<FavouriteButton
+												className="bg-background/70 backdrop-blur-sm"
+												itemId={item.id}
+											/>
+										}
+										footer={
+											me ? (
+												<Button
+													className="w-full"
+													disabled={
+														credits < item.salePrice || addToCart.isPending
+													}
+													onClick={() => addToCart.mutate(item.id)}
+													size="sm"
+													variant="secondary"
+												>
+													<ShoppingCartIcon />
+													<CreditsIcon className="size-3.5" />
+													<Credits cents={item.salePrice} />
+													<span className="sr-only"> credits</span>
+												</Button>
+											) : (
+												<Button
+													className="w-full"
+													nativeButton={false}
+													render={<a href={steamSignInUrl("/shop")} />}
+													size="sm"
+													variant="outline"
+												>
+													Sign in ·
+													<CreditsIcon className="size-3.5" />
+													<Credits cents={item.salePrice} />
+													<span className="sr-only"> credits</span>
+												</Button>
+											)
+										}
+										item={item}
+										key={item.id}
+										onInspect={() => setInspect(item.id)}
+										priority={index < FIRST_ROW}
+									/>
+								))}
+							</div>
+						)}
+					</QueryView>
+				)}
+				{!(favouritesOnly || onShelf) && data && data.pages > 1 ? (
 					<div className="flex items-center justify-center gap-2 pt-2">
 						<Button
 							disabled={page <= 1}
@@ -323,6 +382,9 @@ export function ShopView({
 					}}
 					onSelect={setInspect}
 				/>
+			) : null}
+			{looked ? (
+				<SiteShopDialog itemRef={look} onClose={() => setLook(null)} />
 			) : null}
 		</PageContainer>
 	);

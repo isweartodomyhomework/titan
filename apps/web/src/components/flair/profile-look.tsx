@@ -11,9 +11,9 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { PlusIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
+import { useWardrobeOwned } from "@/components/commerce/use-site-shop";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { useMe } from "@/hooks/use-me";
-import { toast } from "@/lib/toast";
 
 import {
 	FlairPicture,
@@ -37,6 +37,9 @@ const LookPicker = dynamic(
 	{ ssr: false }
 );
 
+/** The dev preview's Wardrobe: on, nothing owned. */
+const ALL_WARDROBE_LOCKED = { enabled: true, owned: new Set<string>() };
+
 /**
  * The profile look as a plain view (no data fetching), so the dev preview
  * page can draw it from sample data.
@@ -48,7 +51,7 @@ export function ProfileLookView({
 	pending = false,
 	seasonProgress,
 	onEquip,
-	onLocked = (reason) => toast.info(reason),
+	wardrobe = ALL_WARDROBE_LOCKED,
 }: {
 	self: FlairSelf;
 	owned: ReadonlySet<string>;
@@ -57,7 +60,11 @@ export function ProfileLookView({
 	/** Progress toward the open season's items (from GET /api/flair/mine). */
 	seasonProgress?: readonly FlairSeasonProgress[];
 	onEquip: (kind: FlairKind, itemId: string | null) => void;
-	onLocked?: (reason: string) => void;
+	/**
+	 * The Wardrobe's state: its slots show while it is on, and its owned
+	 * items are not locked in the picker.
+	 */
+	wardrobe?: { enabled: boolean; owned: ReadonlySet<string> };
 }) {
 	const [picking, setPicking] = useState<LookSlot | null>(null);
 	const pickerMounted = useOpenedOnce(picking !== null);
@@ -77,48 +84,50 @@ export function ProfileLookView({
 				<section className="rounded-lg bg-tint p-3" key={group.title}>
 					<GroupTitle title={group.title} />
 					<div className="flex flex-wrap gap-2">
-						{group.slots.map((slot) => {
-							const label = slotLabel(slot);
-							if (slot.source === "wardrobe") {
+						{group.slots
+							.filter((slot) => wardrobe.enabled || slot.source === "flair")
+							.map((slot) => {
+								const label = slotLabel(slot);
+								if (slot.source === "wardrobe") {
+									return (
+										<SlotTile
+											ariaLabel={`${label} (empty)`}
+											key={slot.kind}
+											label={label}
+											onClick={() => setPicking(slot)}
+											tip="Sold in the Shop."
+										>
+											<PlusIcon className="size-5 text-muted-foreground" />
+										</SlotTile>
+									);
+								}
+								const id = equipped[slot.kind];
+								const item = id ? findFlairItem(id) : undefined;
 								return (
 									<SlotTile
-										ariaLabel={`${label} (empty)`}
+										ariaLabel={
+											item
+												? `${label}: ${plainText(item.name)}`
+												: `${label} (empty)`
+										}
 										key={slot.kind}
 										label={label}
 										onClick={() => setPicking(slot)}
-										tip="Sold in the Shop's cosmetics."
+										quality={item?.quality}
+										tip={item?.blurb}
 									>
-										<PlusIcon className="size-5 text-muted-foreground" />
+										{item ? (
+											<FlairPicture
+												item={item}
+												kind={slot.kind}
+												owner={self.steamId}
+											/>
+										) : (
+											<PlusIcon className="size-5 text-muted-foreground" />
+										)}
 									</SlotTile>
 								);
-							}
-							const id = equipped[slot.kind];
-							const item = id ? findFlairItem(id) : undefined;
-							return (
-								<SlotTile
-									ariaLabel={
-										item
-											? `${label}: ${plainText(item.name)}`
-											: `${label} (empty)`
-									}
-									key={slot.kind}
-									label={label}
-									onClick={() => setPicking(slot)}
-									quality={item?.quality}
-									tip={item?.blurb}
-								>
-									{item ? (
-										<FlairPicture
-											item={item}
-											kind={slot.kind}
-											owner={self.steamId}
-										/>
-									) : (
-										<PlusIcon className="size-5 text-muted-foreground" />
-									)}
-								</SlotTile>
-							);
-						})}
+							})}
 					</div>
 				</section>
 			))}
@@ -127,12 +136,12 @@ export function ProfileLookView({
 					equipped={equipped}
 					onClose={() => setPicking(null)}
 					onEquip={onEquip}
-					onLocked={onLocked}
 					owned={owned}
 					pending={pending}
 					progress={seasonProgressMap(seasonProgress)}
 					self={self}
 					slot={picking}
+					wardrobeOwned={wardrobe.owned}
 				/>
 			) : null}
 		</>
@@ -152,6 +161,7 @@ function GroupTitle({ title }: { title: string }) {
 export function ProfileLook() {
 	const { data: me } = useMe();
 	const { equip, mine } = useMyFlair();
+	const wardrobe = useWardrobeOwned();
 	const profile = me?.profile;
 	if (mine.isPending || !profile) {
 		return <Skeleton className="h-48 w-full rounded-lg" />;
@@ -176,6 +186,7 @@ export function ProfileLook() {
 				nameColor: profile.nameColor,
 				steamId: profile.steamId,
 			}}
+			wardrobe={wardrobe}
 		/>
 	);
 }

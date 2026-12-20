@@ -22,6 +22,7 @@ import {
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
+import { SITE_SHELF_HREF } from "@/components/commerce/shop-filters";
 import { ItemGridSkeleton } from "@/components/inventory/item-tile";
 import { itemFrame } from "@/components/items/item-image";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -68,10 +69,10 @@ export function BackpackCosmeticsView({
 				</EmptyHeader>
 				<Button
 					nativeButton={false}
-					render={<Link href="/loadout?tab=cosmetics" />}
+					render={<Link href={SITE_SHELF_HREF} />}
 					variant="outline"
 				>
-					Browse cosmetics in your Loadout
+					Browse them in the Shop
 				</Button>
 			</Empty>
 		);

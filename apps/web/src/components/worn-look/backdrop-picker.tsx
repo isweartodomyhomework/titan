@@ -5,7 +5,7 @@
 // dialog on a computer, a sheet of half the screen on a phone. The backdrops
 // are Flair items: owned, worn and earned as in the Loadout.
 
-import type { FlairItem } from "@hype/contracts/flair-catalog";
+import { type FlairItem, flairPriceCents } from "@hype/contracts/flair-catalog";
 import { qualityColor } from "@hype/contracts/items";
 import type { MercSpec } from "@hype/tf-stage";
 import {
@@ -23,9 +23,12 @@ import {
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, LockIcon } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SkeletonBox } from "skullet/react";
 
+import { siteShopHref } from "@/components/commerce/shop-filters";
+import { siteShopRef } from "@/components/commerce/site-shop";
 import { wornId } from "@/components/flair/flair-model";
 import {
 	listedFlairOfKind,
@@ -70,11 +73,9 @@ function useStill(spec: MercSpec | null): string | null {
 	return still;
 }
 
-/** How to get a locked backdrop. */
+/** How to get a locked backdrop: its price in the Shop, or how to earn it. */
 const howToGet = (item: FlairItem, progress: SeasonProgressMap): string =>
-	item.source.kind === "shop"
-		? "Not in the Shop yet."
-		: lockedReason(item, progress.get(item.id));
+	lockedReason(item, progress.get(item.id));
 
 function Tile({
 	item,
@@ -260,10 +261,9 @@ export function BackdropPicker({
 				{[null, ...items].map((choice) => {
 					const id = choice?.id ?? null;
 					const has = choice === null || owned.has(choice.id);
-					const goal =
-						choice && choice.source.kind !== "shop"
-							? lockedLabel(choice, progress.get(choice.id))
-							: "";
+					const goal = choice
+						? lockedLabel(choice, progress.get(choice.id))
+						: "";
 					return (
 						<Tile
 							item={choice}
@@ -297,7 +297,17 @@ export function BackdropPicker({
 			{isWorn ? "Wearing" : "Wear"}
 		</Button>
 	);
-	if (locked) {
+	if (item && locked && flairPriceCents(item) !== null) {
+		// Sold for credits: its Shop entry, where it is bought.
+		action = (
+			<Button
+				nativeButton={false}
+				render={<Link href={siteShopHref(siteShopRef("flair", item.id))} />}
+			>
+				Get it in the Shop
+			</Button>
+		);
+	} else if (locked) {
 		action = (
 			<Button disabled>
 				<LockIcon aria-hidden="true" />

@@ -7,7 +7,14 @@ import { HeartIcon } from "lucide-react";
 
 import { CategoryChips } from "@/components/site/category-chips";
 
-import { SHOP_CATEGORIES } from "./shop-filters";
+import { SHOP_CATEGORIES, SITE_LOOK_CATEGORY } from "./shop-filters";
+
+/** "Any", then the Site look shelf (Flair and Wardrobe items), then the rest. */
+const CHIPS = [
+	SHOP_CATEGORIES[0],
+	SITE_LOOK_CATEGORY,
+	...SHOP_CATEGORIES.slice(1),
+];
 
 /**
  * Category chips, led by a Favourites chip for signed-in players: the shared
@@ -47,7 +54,7 @@ export function ShopChips({
 	) : null;
 	return (
 		<CategoryChips
-			categories={SHOP_CATEGORIES}
+			categories={CHIPS}
 			category={favouritesOnly ? "" : category}
 			className="flex"
 			lead={favourites}
