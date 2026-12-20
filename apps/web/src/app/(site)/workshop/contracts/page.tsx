@@ -19,15 +19,18 @@ import Link from "next/link";
 import { Num } from "@/components/core/num";
 import { BoardControls } from "@/components/player-contracts/board-controls";
 import { JobCard } from "@/components/player-contracts/job-card";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
-		"Contracts designed and paid for by players. Take one in game from the ConTracker and get paid from the author's escrow.",
+		"Contracts designed and paid for by Titan players. Take a job in TF2 from the ConTracker, finish it in time and get paid from the author's escrow.",
+	path: "/workshop/contracts",
 	title: "Player jobs",
-};
+});
 
 const NUMBER_RE = /^\d{1,7}$/;
 
@@ -73,6 +76,12 @@ export default async function PlayerJobsPage({
 	const pager = buttonVariants({ size: "sm", variant: "secondary" });
 	return (
 		<PageContainer className="max-w-7xl">
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Workshop", path: "/workshop" },
+					{ name: "Player jobs", path: "/workshop/contracts" },
+				])}
+			/>
 			<BackLink href="/workshop">Workshop</BackLink>
 			<PageHeader
 				actions={

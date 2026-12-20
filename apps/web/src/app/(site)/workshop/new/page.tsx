@@ -8,9 +8,11 @@ import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { SubmissionForm } from "@/components/workshop/submission-form";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
+	...NOINDEX,
 	description: "Create a new workshop submission.",
 	title: "New Submission",
 };

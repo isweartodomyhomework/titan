@@ -1,14 +1,18 @@
 import type { WorldMapData } from "@hype/contracts/stats";
 import { Button } from "@hype/ui/components/button";
 import type { Metadata } from "next";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { parseWorldMapView, WorldMap } from "@/components/stats/world-map";
 import { apiGetPublicForPage } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-	description: "Distribution of players worldwide.",
+export const metadata: Metadata = pageMetadata({
+	description:
+		"A globe of where Titan's Team Fortress 2 players come from, counted by country for the last 24 hours and for all time, with the location of every game server.",
+	path: "/worldmap",
 	title: "World Map",
-};
+});
 
 /** host:port or ip:port — the legacy `?connect=` parameter was echoed raw (XSS). */
 const CONNECT = /^[a-z0-9.-]{1,253}:\d{1,5}$/i;
@@ -25,6 +29,9 @@ export default async function WorldMapPage({
 	const target = connect && CONNECT.test(connect) ? connect : null;
 	return (
 		<PageContainer className="max-w-7xl">
+			<JsonLd
+				data={breadcrumbList([{ name: "World Map", path: "/worldmap" }])}
+			/>
 			<PageHeader
 				actions={
 					target ? (

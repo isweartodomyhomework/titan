@@ -7,9 +7,11 @@ import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGet } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
+	...NOINDEX,
 	description:
 		"Design a contract, pay its rewards up front and let other players complete it.",
 	title: "Contract Designer",

@@ -12,6 +12,7 @@ import {
 import { PlusIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { FaqAccordion } from "@/components/support/faq-accordion";
@@ -21,11 +22,14 @@ import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { TicketTable } from "@/components/support/ticket-table";
 import { apiGet } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-	description: "Help center, support tickets, reports and applications.",
+export const metadata: Metadata = pageMetadata({
+	description:
+		"Titan support for TF2 players: search the help center, read the most asked questions by topic, report a player or a bug, and open a ticket for staff to answer.",
+	path: "/support",
 	title: "Support",
-};
+});
 
 const SHORTCUTS: {
 	href: Route;
@@ -79,6 +83,7 @@ export default async function SupportPage() {
 	]);
 	return (
 		<PageContainer>
+			<JsonLd data={breadcrumbList([{ name: "Support", path: "/support" }])} />
 			<SupportTabs />
 			<PageHeader
 				description="Search the help center, or open a ticket and our staff will get back to you."

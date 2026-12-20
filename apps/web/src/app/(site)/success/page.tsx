@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-
+import { NOINDEX } from "@/lib/seo";
 import { SuccessMoment } from "./success-moment";
 
-export const metadata: Metadata = { title: "Payment successful" };
+export const metadata: Metadata = { ...NOINDEX, title: "Payment successful" };
 
 /** Polar checkout return page (POLAR_SUCCESS_URL). Fulfilment happens via webhook. */
 export default async function SuccessPage({

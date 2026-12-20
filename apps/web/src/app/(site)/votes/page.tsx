@@ -11,6 +11,7 @@ import { PlusIcon, SearchIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { SubNav } from "@/components/site/sub-nav";
@@ -22,6 +23,7 @@ import type {
 } from "@/components/workshop/types";
 import { VoteCard } from "@/components/workshop/vote-card";
 import { apiGet } from "@/lib/api";
+import { NOINDEX, pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 interface Props {
@@ -34,12 +36,13 @@ export async function generateMetadata({
 	searchParams,
 }: Props): Promise<Metadata> {
 	return isMine((await searchParams).scope)
-		? { description: "Votes you created.", title: "My Votes" }
-		: {
+		? { ...NOINDEX, title: "My Votes" }
+		: pageMetadata({
 				description:
-					"Vote on community questions and shape the future of Titan.",
+					"The Titan voting board: open, closed and featured community questions with the share of votes for each answer. Vote, back an answer with tickets, earn payouts.",
+				path: "/votes",
 				title: "Voting Board",
-			};
+			});
 }
 
 /** The board and your own votes, one tab each (/votes/my redirects here). */
@@ -122,6 +125,9 @@ export default async function VotesPage({ searchParams }: Props) {
 	});
 	return (
 		<PageContainer>
+			<JsonLd
+				data={breadcrumbList([{ name: "Voting Board", path: "/votes" }])}
+			/>
 			<VotesTabs />
 			<PageHeader
 				actions={newVote}

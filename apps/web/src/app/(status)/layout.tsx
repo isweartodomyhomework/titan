@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Logo } from "@/components/site/logo";
+import { NOINDEX } from "@/lib/seo";
+
+/** Status screens (banned, maintenance, setup) stay out of search. */
+export const metadata: Metadata = NOINDEX;
 
 /**
  * Minimal layout for full-page status screens (banned, maintenance,

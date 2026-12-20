@@ -7,8 +7,9 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { NewTicketForm } from "@/components/support/new-ticket-form";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { apiGet } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "New Ticket" };
+export const metadata: Metadata = { ...NOINDEX, title: "New Ticket" };
 
 export default async function NewTicketPage() {
 	const meta = await apiGet<{ ticketCategories: TicketCategoryGroup[] }>(

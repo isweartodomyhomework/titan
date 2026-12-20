@@ -23,11 +23,9 @@ import {
 import { Guides } from "@/components/support/report-guides";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = {
-	description: "Write a report on an existing issue.",
-	title: "Reports",
-};
+export const metadata: Metadata = { ...NOINDEX, title: "Reports" };
 
 export default async function ReportPage({
 	searchParams,

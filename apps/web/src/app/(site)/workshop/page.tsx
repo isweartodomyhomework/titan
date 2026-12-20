@@ -12,6 +12,7 @@ import { BriefcaseIcon, HammerIcon, PlusIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Num } from "@/components/core/num";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import {
 	ON_MEDIA_BADGE,
@@ -27,12 +28,14 @@ import {
 	WorkshopToolbar,
 } from "@/components/workshop/workshop-filters";
 import { apiGet, apiGetPublic } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
-		"Explore and rate creations by players to get them officially accepted into our servers.",
+		"The Titan workshop: items, weapons, maps and missions made by players for the TF2 servers. Rate submissions and follow which ones are accepted into the game.",
+	path: "/workshop",
 	title: "Workshop",
-};
+});
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -91,6 +94,9 @@ export default async function WorkshopPage({
 
 	return (
 		<PageContainer className="max-w-7xl">
+			<JsonLd
+				data={breadcrumbList([{ name: "Workshop", path: "/workshop" }])}
+			/>
 			<PageHeader
 				actions={
 					<>

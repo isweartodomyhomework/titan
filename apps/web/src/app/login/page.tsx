@@ -3,8 +3,9 @@ import Link from "next/link";
 
 import { Logo } from "@/components/site/logo";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { ...NOINDEX, title: "Sign in" };
 
 const ERRORS: Record<string, string> = {
 	banned_user: "This account is banned.",

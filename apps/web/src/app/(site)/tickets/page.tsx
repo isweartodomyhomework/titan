@@ -21,11 +21,9 @@ import { PageLinks, pageParam } from "@/components/support/page-links";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { TicketTable } from "@/components/support/ticket-table";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = {
-	description: "Your support tickets.",
-	title: "Support Tickets",
-};
+export const metadata: Metadata = { ...NOINDEX, title: "Support Tickets" };
 
 export default async function TicketsPage({
 	searchParams,

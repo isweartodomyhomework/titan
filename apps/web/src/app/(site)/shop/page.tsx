@@ -6,12 +6,16 @@ import {
 } from "@/components/commerce/shop-filters";
 import { ShopView } from "@/components/commerce/shop-view";
 import type { Paged, ShopItem } from "@/components/commerce/types";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGetPublic } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-	description: "Buy cosmetics, consumables and more with credits.",
+export const metadata: Metadata = pageMetadata({
+	description:
+		"Spend credits in the Titan shop: name tags, chat and name dyes, battle calls, death cries, taunt reactions and other TF2 server cosmetics and consumables.",
+	path: "/shop",
 	title: "Shop",
-};
+});
 
 export default async function ShopPage({
 	searchParams,
@@ -26,5 +30,10 @@ export default async function ShopPage({
 		shopItemsQuery(filters),
 		{ revalidate: 30 }
 	).catch(() => undefined);
-	return <ShopView initialData={initialData} initialFilters={filters} />;
+	return (
+		<>
+			<JsonLd data={breadcrumbList([{ name: "Shop", path: "/shop" }])} />
+			<ShopView initialData={initialData} initialFilters={filters} />
+		</>
+	);
 }

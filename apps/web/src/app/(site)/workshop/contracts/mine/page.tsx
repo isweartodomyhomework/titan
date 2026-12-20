@@ -8,8 +8,9 @@ import { JobCard } from "@/components/player-contracts/job-card";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "My jobs" };
+export const metadata: Metadata = { ...NOINDEX, title: "My jobs" };
 
 export default async function MyJobsPage() {
 	const mine = await apiGetForPage<PlayerContractMine>(

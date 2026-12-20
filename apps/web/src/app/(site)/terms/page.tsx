@@ -6,12 +6,15 @@ import {
 	LegalDocument,
 	LegalEntityLine,
 } from "@/components/core/legal-document";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
-		"The terms for using titan: accounts, acceptable use, purchases, refunds, bans and liability.",
+		"The terms for using Titan: your account, acceptable use, content you post, purchases and refunds, credits, gems and items, bans, liability and governing law.",
+	path: "/terms",
 	title: "Terms of Service",
-};
+});
 
 const SECTIONS: LegalDocSection[] = [
 	{
@@ -350,18 +353,23 @@ const SECTIONS: LegalDocSection[] = [
 
 export default function TermsPage() {
 	return (
-		<LegalDocument
-			current="/terms"
-			intro={
-				<p>
-					The deal between you and titan: your account, what you may and may not
-					do, what you can buy, how refunds and bans work, and the limits of our
-					liability.
-				</p>
-			}
-			sections={SECTIONS}
-			title="Terms of Service"
-			updated="2026-12-12"
-		/>
+		<>
+			<JsonLd
+				data={breadcrumbList([{ name: "Terms of Service", path: "/terms" }])}
+			/>
+			<LegalDocument
+				current="/terms"
+				intro={
+					<p>
+						The deal between you and titan: your account, what you may and may
+						not do, what you can buy, how refunds and bans work, and the limits
+						of our liability.
+					</p>
+				}
+				sections={SECTIONS}
+				title="Terms of Service"
+				updated="2026-12-12"
+			/>
+		</>
 	);
 }

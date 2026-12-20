@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 
 import { SearchView } from "@/components/core/search-view";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Search" };
+/** Search results stay out of search engines. */
+export const metadata: Metadata = { ...NOINDEX, title: "Search" };
 
 export default async function SearchPage({
 	searchParams,

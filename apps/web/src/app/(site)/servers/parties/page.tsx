@@ -19,6 +19,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LfgTable } from "@/components/chat/lfg-table";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import {
 	ClearListFilters,
@@ -37,13 +38,15 @@ import {
 	paramOf,
 	searchQueryOf,
 } from "@/lib/search-query";
+import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
-		"Parties created in the last 6 hours: find players to team up with on the servers.",
+		"Titan parties from the last 6 hours: TF2 players looking for a team, filtered by game mode and voice chat. Join by adding the party leader as a friend on Steam.",
+	path: "/servers/parties",
 	title: "Parties",
-};
+});
 
 const PARTIES_HREF = "/servers/parties";
 const NEW_PARTY_HREF = "/servers/parties/new";
@@ -229,6 +232,12 @@ export default async function PartiesPage({
 	}
 	return (
 		<PageContainer>
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Play", path: "/servers" },
+					{ name: "Parties", path: "/servers/parties" },
+				])}
+			/>
 			<BackLink href="/servers">Play</BackLink>
 			<PageHeader
 				actions={newParty}

@@ -14,9 +14,10 @@ import type { PartnerCheck } from "@/components/market/types";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGetOrNull } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { title: "New Trade Offer" };
+export const metadata: Metadata = { ...NOINDEX, title: "New Trade Offer" };
 
 function Message({
 	title,

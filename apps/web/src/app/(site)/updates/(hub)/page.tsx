@@ -5,6 +5,7 @@ import { Button } from "@hype/ui/components/button";
 import { RssIcon } from "lucide-react";
 import type { Metadata } from "next";
 
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import {
 	HubDrafts,
@@ -18,6 +19,7 @@ import {
 } from "@/components/updates/hub-params";
 import { HubResults } from "@/components/updates/hub-results";
 import { apiGetPublic } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
 interface Props {
 	searchParams: Promise<RawHubParams>;
@@ -48,15 +50,21 @@ export async function generateMetadata({
 	searchParams,
 }: Props): Promise<Metadata> {
 	const params = readHubParams(await searchParams);
+	// A filter or page has an address of its own; a search is not indexed.
+	const base = pageMetadata({
+		description:
+			"Every Titan update in one timeline: Steam group announcements, blog posts, TF2 server patch notes, events and promos. Filter by type or year, or follow by RSS.",
+		noindex: Boolean(params.q),
+		path: hubHref({ ...params, q: "" }),
+		title: "Updates",
+	});
 	return {
+		...base,
 		alternates: {
-			// A filter or page has an address of its own; a search is not indexed.
-			canonical: hubHref({ ...params, q: "" }),
+			...base.alternates,
 			types: { "application/rss+xml": "/updates/rss.xml" },
 		},
-		description: DESCRIPTION,
-		robots: params.q ? { follow: true, index: false } : undefined,
-		title: params.page > 1 ? `Updates (page ${params.page})` : "Updates",
+		...(params.page > 1 ? { title: `Updates (page ${params.page})` } : {}),
 	};
 }
 
@@ -72,6 +80,7 @@ export default async function UpdatesHubPage({ searchParams }: Props) {
 		params.type === "blog" || params.type === "patch" ? params.type : null;
 	return (
 		<PageContainer>
+			<JsonLd data={breadcrumbList([{ name: "Updates", path: "/updates" }])} />
 			<PageHeader
 				actions={
 					<>

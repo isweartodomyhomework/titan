@@ -1,16 +1,20 @@
 import type { StatisticsSnapshot } from "@hype/contracts/stats";
 import type { Metadata } from "next";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { formatDateTime } from "@/components/stats/format";
 import { type ItemCount, ItemCounter } from "@/components/stats/item-counter";
 import { RefreshStatisticsButton } from "@/components/stats/refresh-button";
 import { StatisticsDashboard } from "@/components/stats/statistics-dashboard";
 import { apiGetPublicForPage, apiGetPublicOrNull } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-	description: "Community, game, server and player statistics.",
+export const metadata: Metadata = pageMetadata({
+	description:
+		"Titan in numbers: unique players and countries, hours played, kills, XP, gems and items, new and returning TF2 players, forum and post activity, updated daily.",
+	path: "/stats",
 	title: "Statistics",
-};
+});
 
 export default async function StatsPage() {
 	const [snapshot, itemCount] = await Promise.all([
@@ -20,6 +24,7 @@ export default async function StatsPage() {
 	]);
 	return (
 		<PageContainer className="max-w-7xl">
+			<JsonLd data={breadcrumbList([{ name: "Statistics", path: "/stats" }])} />
 			<PageHeader
 				actions={<RefreshStatisticsButton />}
 				description={`Updated ${formatDateTime(snapshot.generatedAt)} · regenerated daily at 00:10 UTC. Days and hours are grouped in ${snapshot.timeZone}.`}

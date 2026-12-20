@@ -14,6 +14,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { LibraryIcon, PlusIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
@@ -26,13 +27,15 @@ import { CollectionsToolbar } from "@/components/workshop/collections-toolbar";
 import { FeaturedCollectionsRow } from "@/components/workshop/featured-collections";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
 import { countLabel } from "@/lib/format";
+import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
-		"Lists of workshop submissions put together by players: map packs, cosmetic sets and shortlists.",
+		"Ordered lists of Titan workshop maps, items and missions that players put together, with featured picks first, sorted by top, newest or most favourited.",
+	path: "/workshop/collections",
 	title: "Workshop collections",
-};
+});
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -143,6 +146,12 @@ export default async function CollectionsPage({
 
 	return (
 		<PageContainer className="max-w-7xl">
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Workshop", path: "/workshop" },
+					{ name: "Collections", path: "/workshop/collections" },
+				])}
+			/>
 			<BackLink className="mb-4" href="/workshop">
 				Workshop
 			</BackLink>

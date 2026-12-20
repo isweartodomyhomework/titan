@@ -5,9 +5,10 @@ import { LfgForm } from "@/components/chat/lfg-form";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { title: "New party" };
+export const metadata: Metadata = { ...NOINDEX, title: "New party" };
 
 export default async function NewPartyPage() {
 	const me = await getMe();

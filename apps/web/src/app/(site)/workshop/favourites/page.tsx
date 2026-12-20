@@ -28,9 +28,13 @@ import {
 } from "@/components/workshop/submission-card";
 import { apiGetForPage } from "@/lib/api";
 import { countLabel } from "@/lib/format";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { title: "My workshop favourites" };
+export const metadata: Metadata = {
+	...NOINDEX,
+	title: "My workshop favourites",
+};
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
