@@ -58,19 +58,29 @@ function Builder({ defaults }: { defaults: HudDefaults }) {
 			),
 		[defaults, layout, screen]
 	);
-	// TF2 keeps the game HUD up under the round's win panel and in MvM.
-	const underlay = useMemo(
-		() =>
-			screen === "winpanel" || screen === "mvm"
-				? screenPanels(
-						findScreen("game"),
-						defaults,
-						layout,
-						ratioValue(layout.ratio)
-					)
-				: undefined,
-		[defaults, layout, screen]
-	);
+	// TF2 keeps the game HUD up under the round's win panel and in MvM. A
+	// spectator sees only CSpectatorTargetID: the watched player's name and
+	// health, which TF2 shows in code whatever hudlayout.res says.
+	const underlay = useMemo(() => {
+		if (screen !== "winpanel" && screen !== "mvm" && screen !== "spectator") {
+			return;
+		}
+		const game = screenPanels(
+			findScreen("game"),
+			defaults,
+			layout,
+			ratioValue(layout.ratio)
+		);
+		if (screen !== "spectator") {
+			return game;
+		}
+		return game
+			.filter((element) => element.def.id === "spectatorTargetId")
+			.map((element) => ({
+				...element,
+				style: { ...element.style, visible: true },
+			}));
+	}, [defaults, layout, screen]);
 	if (!state.loaded) {
 		return <HudWaiting />;
 	}
