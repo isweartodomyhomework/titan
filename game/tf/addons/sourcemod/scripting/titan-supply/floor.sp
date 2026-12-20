@@ -47,13 +47,44 @@ static int Floor_CreatePickup(const char[] model, const char[] scale, const char
 	return entity;
 }
 
-static void Floor_Launch(int entity, const float pos[3], bool spin)
+/**
+ * EFL_KILLME: UTIL_Remove() has queued the entity for the end-of-frame delete.
+ * A tf_halloween_pickup that spawns inside solid or over a pit ("Item
+ * tf_halloween_pickup fell out of level") is removed inside DispatchSpawn.
+ */
+#define FLOOR_EFL_KILLME (1 << 0)
+
+/** True once the engine has queued the entity for deletion; touch it no more. */
+static bool Floor_Doomed(int entity)
+{
+	return (GetEntProp(entity, Prop_Data, "m_iEFlags") & FLOOR_EFL_KILLME) != 0;
+}
+
+/**
+ * The legacy flag set (no think, no physics simulation). It overwrote
+ * m_iEFlags and so cleared EFL_KILLME on a pickup that had just fallen out of
+ * the level; the round-end sweep then removed it again, the engine deleted it
+ * twice and the server crashed in CGlobalEntityList::CleanupDeleteList when a
+ * player died in a pit as the round ended (HK x1000, vsh_teul_rc3, #1147).
+ */
+static void Floor_SetFlyFlags(int entity)
+{
+	int killme = GetEntProp(entity, Prop_Data, "m_iEFlags") & FLOOR_EFL_KILLME;
+	SetEntProp(entity, Prop_Data, "m_iEFlags", killme | (1 << 23) | (1 << 22) | (2 << 18));
+}
+
+/** Spawns and throws the pickup; false when it fell out of the level and is already gone. */
+static bool Floor_Launch(int entity, const float pos[3], bool spin)
 {
 	TeleportEntity(entity, pos, NULL_VECTOR, NULL_VECTOR);
 	DispatchSpawn(entity);
+	if (Floor_Doomed(entity))
+	{
+		return false;
+	}
 	ActivateEntity(entity);
 	SetEntityMoveType(entity, MOVETYPE_FLYGRAVITY);
-	SetEntProp(entity, Prop_Data, "m_iEFlags", (1 << 23) | (1 << 22) | (2 << 18));
+	Floor_SetFlyFlags(entity);
 	float vel[3], ang[3];
 	vel[0] = GetRandomFloat(-300.0, 300.0);
 	vel[1] = GetRandomFloat(-300.0, 300.0);
@@ -64,6 +95,7 @@ static void Floor_Launch(int entity, const float pos[3], bool spin)
 	}
 	TeleportEntity(entity, NULL_VECTOR, ang, vel);
 	SetEntProp(entity, Prop_Data, "m_MoveCollide", 1);
+	return true;
 }
 
 static void Floor_KillOnPickup(int entity, float lifetime)
@@ -109,7 +141,10 @@ void Floor_SpawnGems(const float origin[3], int count, int source)
 			return;
 		}
 		g_iLootSource[entity] = source;
-		Floor_Launch(entity, pos, true);
+		if (!Floor_Launch(entity, pos, true))
+		{
+			continue;
+		}
 		Supply_GrowBox(entity, g_GemHoliday[holiday]);
 		SDKHook(entity, SDKHook_Touch, Hook_GemTouch);
 		Floor_KillOnPickup(entity, 30.0);
@@ -147,7 +182,10 @@ void Floor_SpawnBadges(const float origin[3], int count, int source)
 			return;
 		}
 		g_iLootSource[entity] = source;
-		Floor_Launch(entity, pos, true);
+		if (!Floor_Launch(entity, pos, true))
+		{
+			continue;
+		}
 		SetEntProp(entity, Prop_Data, "m_nSkin", GetRandomInt(0, 48));
 		SDKHook(entity, SDKHook_Touch, Hook_BadgeTouch);
 		Floor_KillOnPickup(entity, 30.0);
@@ -181,6 +219,10 @@ void Floor_SpawnXpVial(const float pos[3], int source)
 	vel[1] = GetRandomFloat(-128.0, 128.0);
 	vel[2] = GetRandomFloat(64.0, 256.0);
 	DispatchSpawn(entity);
+	if (Floor_Doomed(entity))
+	{
+		return;
+	}
 	ActivateEntity(entity);
 	SetEntityModel(entity, MDL_XPDROP);
 	SetEntityMoveType(entity, MOVETYPE_STEP);
@@ -219,7 +261,10 @@ void Floor_SpawnCrumpkins(const float origin[3], int count)
 		{
 			return;
 		}
-		Floor_Launch(entity, pos, false);
+		if (!Floor_Launch(entity, pos, false))
+		{
+			continue;
+		}
 		SDKHook(entity, SDKHook_Touch, Hook_CrumpkinTouch);
 		Floor_KillOnPickup(entity, 30.0);
 		Util_LootSound("items/pumpkin_drop.wav", entity);
@@ -276,8 +321,12 @@ void Floor_SpawnGold(const float origin[3], int count, float offset = 20.0)
 		DispatchKeyValueVector(entity, "origin", pos);
 		DispatchKeyValue(entity, "pickup_sound", "vo/null.mp3");
 		DispatchSpawn(entity);
+		if (Floor_Doomed(entity))
+		{
+			continue;
+		}
 		SetEntityMoveType(entity, MOVETYPE_FLYGRAVITY);
-		SetEntProp(entity, Prop_Data, "m_iEFlags", (1 << 23) | (1 << 22) | (2 << 18));
+		Floor_SetFlyFlags(entity);
 		float vel[3];
 		vel[0] = GetRandomFloat(-300.0, 300.0);
 		vel[1] = GetRandomFloat(-300.0, 300.0);
@@ -357,7 +406,7 @@ public void Event_FloorRoundEnd(Event event, const char[] name, bool dontBroadca
 	int entity = -1;
 	while ((entity = FindEntityByClassname(entity, "tf_halloween_pickup")) != -1)
 	{
-		if (Titan_IsValidEnt(entity))
+		if (Titan_IsValidEnt(entity) && !Floor_Doomed(entity))
 		{
 			RemoveEntity(entity);
 		}

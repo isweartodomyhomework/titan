@@ -241,6 +241,13 @@ void Halloween_SpawnCrumpkins(const float pos[3], int count)
 		DispatchKeyValue(entity, "pickup_sound", "items/pumpkin_pickup.wav");
 		TeleportEntity(entity, pos, NULL_VECTOR, NULL_VECTOR);
 		DispatchSpawn(entity);
+		// EFL_KILLME (1 << 0): the crumpkin fell out of the level inside DispatchSpawn and
+		// is already queued for deletion. Overwriting m_iEFlags would clear that mark,
+		// and a second remove makes the engine delete it twice and crash (#1147).
+		if (GetEntProp(entity, Prop_Data, "m_iEFlags") & (1 << 0))
+		{
+			continue;
+		}
 		ActivateEntity(entity);
 		SetEntityMoveType(entity, MOVETYPE_FLYGRAVITY);
 		SetEntProp(entity, Prop_Data, "m_iEFlags", (1 << 23) | (1 << 22) | (2 << 18));
