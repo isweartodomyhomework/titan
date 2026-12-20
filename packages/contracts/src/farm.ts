@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 
+import { arcadePlayField } from "./arcade-play";
 import { FARM_CROP_IDS, FARM_RULES } from "./farm-catalog";
 
 export const farmCropIdSchema = z.enum(FARM_CROP_IDS);
@@ -77,12 +78,17 @@ export const farmStateSchema = z.object({
 export type FarmState = z.infer<typeof farmStateSchema>;
 
 export const farmWaterResultSchema = z.object({
+	/** Per-play reward (#989); null when nothing was paid. */
+	play: arcadePlayField,
 	poured: z.number().int(),
 	state: farmStateSchema,
 });
 export type FarmWaterResult = z.infer<typeof farmWaterResultSchema>;
 
-export const farmPlantResultSchema = z.object({ state: farmStateSchema });
+export const farmPlantResultSchema = z.object({
+	play: arcadePlayField,
+	state: farmStateSchema,
+});
 export type FarmPlantResult = z.infer<typeof farmPlantResultSchema>;
 
 export const farmHarvestSchema = z.object({
@@ -98,6 +104,7 @@ export type FarmHarvest = z.infer<typeof farmHarvestSchema>;
 
 export const farmHarvestResultSchema = z.object({
 	harvest: farmHarvestSchema,
+	play: arcadePlayField,
 	state: farmStateSchema,
 });
 export type FarmHarvestResult = z.infer<typeof farmHarvestResultSchema>;
@@ -113,6 +120,7 @@ export type FarmSeedBuyResult = z.infer<typeof farmSeedBuyResultSchema>;
 
 export const farmCheckInResultSchema = z.object({
 	drips: z.number().int(),
+	play: arcadePlayField,
 	seed: farmCropIdSchema,
 	state: farmStateSchema,
 });
@@ -146,6 +154,7 @@ export type FarmFriends = z.infer<typeof farmFriendsSchema>;
 
 export const farmFriendWaterResultSchema = z.object({
 	friend: farmFriendSchema,
+	play: arcadePlayField,
 	poured: z.number().int(),
 	state: farmStateSchema,
 	thanks: z.number().int(),

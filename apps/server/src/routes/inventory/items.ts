@@ -24,6 +24,7 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { payChestOpens } from "../../services/arcade/play-reward";
 import { fillRandomSlotsFromWebsite } from "../../services/game/items/rolls";
 import { openFragmentOnSite } from "../../services/game/store/fragment-site";
 import {
@@ -314,7 +315,9 @@ export const itemRoutes = new Hono<AppEnv>()
 			if (results.length === 0 && first) {
 				throw new HttpError(400, first.code, first.message, errors);
 			}
-			return c.json({ errors, results });
+			// Per-play XP for the chests that opened (#989), under the daily cap.
+			const play = await payChestOpens(owner.userId, results.length);
+			return c.json({ errors, play, results });
 		}
 	)
 

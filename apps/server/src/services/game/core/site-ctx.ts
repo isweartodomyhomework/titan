@@ -105,19 +105,35 @@ function siteCtx(
 	return ctx;
 }
 
+/**
+ * The site context of the signed-in user inside a transaction the caller
+ * already runs (the arcade games pay their per-play rewards in the play's own
+ * transaction). Null when the user has no profile with a SteamID.
+ */
+export async function siteCtxIn(
+	input: SiteActionInput,
+	session: mongoose.ClientSession
+): Promise<EventCtx | null> {
+	const userId = new mongoose.Types.ObjectId(String(input.userId));
+	const profile = await ProfileModel.findOne({ userId }, null, {
+		session,
+	}).lean<GameProfile>();
+	if (!profile?.steamId) {
+		return null;
+	}
+	return siteCtx(input, profile, session, input.now ?? new Date());
+}
+
 /** Run `fn` as the signed-in user in one transaction. */
 export async function runSiteAction<T>(
 	input: SiteActionInput,
 	fn: (ctx: EventCtx) => Promise<T>
 ): Promise<T> {
-	const userId = new mongoose.Types.ObjectId(String(input.userId));
 	return await withTransaction(async (session) => {
-		const profile = await ProfileModel.findOne({ userId }, null, {
-			session,
-		}).lean<GameProfile>();
-		if (!profile?.steamId) {
+		const ctx = await siteCtxIn(input, session);
+		if (!ctx) {
 			throw new SiteActionError(404, "PROFILE_NOT_FOUND", "No profile");
 		}
-		return await fn(siteCtx(input, profile, session, input.now ?? new Date()));
+		return await fn(ctx);
 	});
 }

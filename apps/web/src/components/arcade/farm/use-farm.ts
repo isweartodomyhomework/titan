@@ -1,5 +1,6 @@
 "use client";
 
+import type { ArcadePlayReward } from "@hype/contracts/arcade-play";
 import { plainText } from "@hype/contracts/colour-codes";
 // Titan Farm data on the client: the farm and friends queries, one mutation
 // per action (each answered with the new farm, which replaces the cache) and
@@ -23,6 +24,7 @@ import {
 	farmCrop,
 } from "@hype/contracts/farm-catalog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { showPlayReward } from "@/components/arcade/play-reward";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
@@ -56,7 +58,10 @@ const failureText = (error: unknown) =>
 		: "The farm could not do that. Try again.";
 
 /** A farm action: the answer's state replaces the cached farm. */
-function useFarmAction<V, R extends { state: FarmState }>(
+function useFarmAction<
+	V,
+	R extends { play?: ArcadePlayReward | null; state: FarmState },
+>(
 	fn: (vars: V) => Promise<R>,
 	onDone: (result: R, vars: V) => void
 ) {
@@ -73,6 +78,7 @@ function useFarmAction<V, R extends { state: FarmState }>(
 			queryClient.setQueryData(FARM_KEY, result.state);
 			invalidateMe();
 			onDone(result, vars);
+			showPlayReward(result.play);
 		},
 	});
 }

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { ArcadeAgeGate } from "@/components/age/arcade-age-gate";
 import { ArcadeBack } from "@/components/arcade/arcade-back";
+import { PlayRewardPop } from "@/components/arcade/play-reward";
 import { getFeatureFlags } from "@/lib/feature-flags";
 import { getMe } from "@/lib/session";
 
@@ -15,6 +16,7 @@ import { getMe } from "@/lib/session";
  * `arcade` kill switch is off and for a player who said they are under 18,
  * and a signed-in player without the 18+ answer is asked once first
  * (ArcadeAgeGate). The API enforces the same (apps/server lib/age-gate.ts).
+ * PlayRewardPop shows what each play paid in XP (#989).
  */
 export default async function ArcadeLayout({
 	children,
@@ -29,6 +31,7 @@ export default async function ArcadeLayout({
 		<div className="relative">
 			<ArcadeBack />
 			<ArcadeAgeGate>{children}</ArcadeAgeGate>
+			<PlayRewardPop />
 		</div>
 	);
 }

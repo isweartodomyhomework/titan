@@ -1,6 +1,7 @@
 // Fort Fortune: each call in its own transaction (the idempotency layer marks
 // its record committed inside it), answered with the new state. Tests pass
 // their own clock and RNG through `FortuneOptions`.
+import type { ArcadePlayAction } from "@hype/contracts/arcade-play";
 import type {
 	FortuneAttackResult,
 	FortuneAttackTargetResult,
@@ -13,8 +14,9 @@ import type {
 } from "@hype/contracts/fortune";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { grantArcadePlay } from "../arcade/play-reward";
 import { checkIn, place, readHits, spin } from "./actions";
-import { peekBoard, type Session, toObjectId } from "./board";
+import { type Board, peekBoard, type Session, toObjectId } from "./board";
 import { attack, raidPick, switchTarget } from "./combat";
 import { FAIR_RNG, type FortuneCtx, type FortuneOptions } from "./context";
 import { fortuneError } from "./errors";
@@ -33,6 +35,18 @@ function tx<T>(
 		})
 	);
 }
+
+/** The per-play reward of a move that went through (#989). */
+const payPlay = (
+	ctx: FortuneCtx,
+	board: Board,
+	action: ArcadePlayAction<"fortune">
+) =>
+	grantArcadePlay(
+		board.userId,
+		{ action, game: "fortune", ref: { id: board._id, type: "FortuneBoard" } },
+		{ now: ctx.now, session: ctx.session }
+	);
 
 /**
  * The player's game. Nothing is created for a player who never played (they
@@ -63,6 +77,7 @@ export const spinFortune = (
 			coins: spun.coins,
 			outcome: spun.outcome,
 			paylines: spun.paylines,
+			play: await payPlay(ctx, spun.board, "spin"),
 			reels: spun.reels,
 			spinId: spun.spinId,
 			state: await fortuneState(ctx, spun.board),
@@ -75,7 +90,11 @@ export const checkInFortune = (
 ): Promise<FortuneCheckInResult> =>
 	tx(options, async (ctx) => {
 		const { board, spins } = await checkIn(ctx, toObjectId(userId));
-		return { spins, state: await fortuneState(ctx, board) };
+		return {
+			play: await payPlay(ctx, board, "checkIn"),
+			spins,
+			state: await fortuneState(ctx, board),
+		};
 	});
 
 export const buildFortune = (
@@ -90,7 +109,11 @@ export const buildFortune = (
 			"build",
 			landmarkId
 		);
-		return { ...result, state: await fortuneState(ctx, board) };
+		return {
+			...result,
+			play: await payPlay(ctx, board, "build"),
+			state: await fortuneState(ctx, board),
+		};
 	});
 
 export const repairFortune = (
@@ -105,7 +128,11 @@ export const repairFortune = (
 			"repair",
 			landmarkId
 		);
-		return { ...result, state: await fortuneState(ctx, board) };
+		return {
+			...result,
+			play: await payPlay(ctx, board, "repair"),
+			state: await fortuneState(ctx, board),
+		};
 	});
 
 export const attackFortune = (
@@ -119,7 +146,11 @@ export const attackFortune = (
 			toObjectId(userId),
 			landmarkId
 		);
-		return { ...result, state: await fortuneState(ctx, board) };
+		return {
+			...result,
+			play: await payPlay(ctx, board, "attack"),
+			state: await fortuneState(ctx, board),
+		};
 	});
 
 export const switchFortuneTarget = (
@@ -143,7 +174,13 @@ export const pickFortuneCrate = (
 ): Promise<FortuneRaidPickResult> =>
 	tx(options, async (ctx) => {
 		const { board, ...result } = await raidPick(ctx, toObjectId(userId), spot);
-		return { ...result, spot, state: await fortuneState(ctx, board) };
+		return {
+			...result,
+			// One reward per raid, on the pick that ends it.
+			play: result.done ? await payPlay(ctx, board, "raid") : null,
+			spot,
+			state: await fortuneState(ctx, board),
+		};
 	});
 
 export const readFortuneHits = (

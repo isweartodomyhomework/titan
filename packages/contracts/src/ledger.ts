@@ -223,6 +223,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"shop.gift.giftcard": { group: "gifts", text: "Sent a gift card" },
 	"shop.gift.plus": { group: "gifts", text: "Sent a Titan+ pass" },
 	"shop.purchase": { group: "shop", text: "Bought from the shop" },
+	"site:levelUp": { group: "rewards", text: "Level up reward" },
 	"social.temperature_of_love": {
 		group: "rewards",
 		text: "Likes on your posts",
@@ -256,6 +257,9 @@ export const LEDGER_REASON_PREFIXES: readonly (readonly [
 	LedgerReasonRule,
 ])[] = [
 	["progression.daily.", { group: "rewards", text: "Daily reward" }],
+	// Per-play arcade rewards (#989): the website's games, and the farm in game.
+	["site:arcade.", { group: "rewards", text: "Arcade play" }],
+	["game:arcade.", { group: "rewards", text: "Arcade play in game" }],
 	["game:casino.", { group: "casino", text: "In-game casino" }],
 	["game:weekly-", { group: "rewards", text: "Weekly play time reward" }],
 	["game:loot:", { group: "rewards", text: "Loot picked up in game" }],

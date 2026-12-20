@@ -1,5 +1,6 @@
 // The website's farm: each action in its own transaction (the idempotency
 // layer marks its record committed inside it), answered with the new state.
+import type { ArcadePlayAction } from "@hype/contracts/arcade-play";
 import type {
 	FarmCheckInResult,
 	FarmFriendWaterResult,
@@ -12,12 +13,13 @@ import type {
 import type { FarmCropId, FarmWaterAmount } from "@hype/contracts/farm-catalog";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { grantArcadePlay } from "../arcade/play-reward";
 import { buySeeds, checkIn, plantCrop, waterCrop } from "./actions";
 import type { FarmCtx } from "./context";
 import { FARM_ERRORS } from "./errors";
 import { waterFriend } from "./friends";
 import { harvestCrop } from "./harvest";
-import { peekPlot, type Session, toObjectId } from "./plot";
+import { type Plot, peekPlot, type Session, toObjectId } from "./plot";
 import { FAIR_RNG, type FarmRng } from "./rolls";
 import { farmState, loadFarmState } from "./state";
 import { paidThisWeek } from "./weekly-pay";
@@ -41,6 +43,18 @@ function webTx<T>(
 	);
 }
 
+/** The per-play reward of a farm action that went through (#989). */
+const payPlay = (
+	ctx: FarmCtx,
+	plot: Plot,
+	action: ArcadePlayAction<"farm">
+) =>
+	grantArcadePlay(
+		plot.userId,
+		{ action, game: "farm", ref: { id: plot._id, type: "FarmPlot" } },
+		{ now: ctx.now, session: ctx.session }
+	);
+
 /** The player's farm (read only: a player who never farmed sees a fresh plot). */
 export async function getFarm(
 	userId: string,
@@ -62,7 +76,10 @@ export const plantFarm = (
 ): Promise<FarmPlantResult> =>
 	webTx(options, async (ctx) => {
 		const plot = await plantCrop(ctx, toObjectId(userId), cropId);
-		return { state: await loadFarmState(plot, ctx.now, ctx.session) };
+		return {
+			play: await payPlay(ctx, plot, "plant"),
+			state: await loadFarmState(plot, ctx.now, ctx.session),
+		};
 	});
 
 export const waterFarm = (
@@ -72,7 +89,11 @@ export const waterFarm = (
 ): Promise<FarmWaterResult> =>
 	webTx(options, async (ctx) => {
 		const { plot, poured } = await waterCrop(ctx, toObjectId(userId), amount);
-		return { poured, state: await loadFarmState(plot, ctx.now, ctx.session) };
+		return {
+			play: await payPlay(ctx, plot, "water"),
+			poured,
+			state: await loadFarmState(plot, ctx.now, ctx.session),
+		};
 	});
 
 export const harvestFarm = (
@@ -81,7 +102,11 @@ export const harvestFarm = (
 ): Promise<FarmHarvestResult> =>
 	webTx(options, async (ctx) => {
 		const { harvest, plot } = await harvestCrop(ctx, toObjectId(userId));
-		return { harvest, state: await loadFarmState(plot, ctx.now, ctx.session) };
+		return {
+			harvest,
+			play: await payPlay(ctx, plot, "harvest"),
+			state: await loadFarmState(plot, ctx.now, ctx.session),
+		};
 	});
 
 export const checkInFarm = (
@@ -92,6 +117,7 @@ export const checkInFarm = (
 		const { drips, plot, seed } = await checkIn(ctx, toObjectId(userId));
 		return {
 			drips,
+			play: await payPlay(ctx, plot, "checkIn"),
 			seed,
 			state: await loadFarmState(plot, ctx.now, ctx.session),
 		};
@@ -134,6 +160,7 @@ export const waterFarmFriend = (
 		);
 		return {
 			friend,
+			play: await payPlay(ctx, giver, "friendWater"),
 			poured,
 			state: await loadFarmState(giver, ctx.now, ctx.session),
 			thanks,

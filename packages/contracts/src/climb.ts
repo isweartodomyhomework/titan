@@ -6,6 +6,7 @@
  */
 import { z } from "zod";
 
+import { arcadePlayField } from "./arcade-play";
 import { CLIMB_LIMITS } from "./climb-replay";
 import type { PlayerRef } from "./stats";
 import { tfClassSchema } from "./tf2-creations/common";
@@ -78,6 +79,8 @@ export const climbFinishResultSchema = z.object({
 	floor: z.number().int().nonnegative(),
 	/** True when this run raised a saved best. */
 	newBest: z.boolean(),
+	/** Per-play reward of the run (#989); null when nothing was paid. */
+	play: arcadePlayField,
 });
 export type ClimbFinishResult = z.infer<typeof climbFinishResultSchema>;
 

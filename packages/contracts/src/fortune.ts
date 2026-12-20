@@ -9,6 +9,7 @@
  */
 import { z } from "zod";
 
+import { arcadePlayField } from "./arcade-play";
 import { arcadeWeekSchema } from "./farm";
 import {
 	FORTUNE_BETS,
@@ -224,6 +225,8 @@ export const fortuneSpinResultSchema = z.object({
 	outcome: fortuneOutcomeSchema,
 	/** Reels (0 to 2) whose faces paid, to light them; empty when nothing paid. */
 	paylines: z.array(z.number().int().min(0).max(2)),
+	/** Per-play reward (#989); null when nothing was paid. */
+	play: arcadePlayField,
 	/** The final faces, left to right, exactly as rolled. */
 	reels: z.tuple([
 		fortuneSymbolSchema,
@@ -243,6 +246,7 @@ export const fortuneBuildResultSchema = z.object({
 	mapComplete: z.boolean(),
 	/** The map that just unlocked. */
 	nextMapId: z.string().nullable(),
+	play: arcadePlayField,
 	/** Only when `mapComplete` (null when the last map is finished again). */
 	reward: z
 		.object({
@@ -277,6 +281,7 @@ export const fortuneAttackResultSchema = z.object({
 	coinsWon: count,
 	damagedAfter: z.boolean(),
 	landmarkId: z.string(),
+	play: arcadePlayField,
 	/** Ubers the target still holds after blocking; null when the hit landed. */
 	shieldsLeft: count.nullable(),
 	stageAfter: count,
@@ -291,6 +296,8 @@ export const fortuneRaidPickResultSchema = z.object({
 	/** True after the last pick. */
 	done: z.boolean(),
 	picksLeft: count,
+	/** Paid on the pick that ends the raid. */
+	play: arcadePlayField,
 	/** All the crates, only when done. */
 	revealed: z.array(fortuneCrateSchema).nullable(),
 	spot: count,
@@ -301,6 +308,7 @@ export const fortuneRaidPickResultSchema = z.object({
 export type FortuneRaidPickResult = z.infer<typeof fortuneRaidPickResultSchema>;
 
 export const fortuneCheckInResultSchema = z.object({
+	play: arcadePlayField,
 	/** Bonus spins added. */
 	spins: count,
 	state: fortuneStateSchema,

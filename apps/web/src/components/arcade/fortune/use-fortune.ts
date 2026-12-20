@@ -18,6 +18,7 @@ import type {
 } from "@hype/contracts/fortune";
 import { type FortuneMap, fortuneMap } from "@hype/contracts/fortune-catalog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { showPlayReward } from "@/components/arcade/play-reward";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -76,7 +77,10 @@ const isStarList = (query: { queryKey: readonly unknown[] }) =>
  * someone's stars (a build, a repair, a hit), so the leaderboard and any open
  * map are fetched again.
  */
-function useFortuneAction<V, R extends { state: FortuneState }>(
+function useFortuneAction<
+	V,
+	R extends { play?: ArcadePlayReward | null; state: FortuneState },
+>(
 	fn: (vars: V, send: FortuneSend) => Promise<R>,
 	onDone?: (result: R, vars: V) => void,
 	movesStars = false
@@ -96,6 +100,7 @@ function useFortuneAction<V, R extends { state: FortuneState }>(
 				queryClient.invalidateQueries({ predicate: isStarList });
 			}
 			onDone?.(result, vars);
+			showPlayReward(result.play);
 		},
 	});
 }

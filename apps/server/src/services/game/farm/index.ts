@@ -8,6 +8,7 @@
 //   `farm.seedFound` notice per find.
 // Time is the server's (`receivedAt`), never the plugin's clock. The read
 // endpoint lives in routes/game/domains/farm.ts.
+import type { ArcadePlayAction } from "@hype/contracts/arcade-play";
 import { farmCrop, isFarmCropId } from "@hype/contracts/farm-catalog";
 import {
 	FARM_SEED_FOUND_NOTICE,
@@ -16,6 +17,7 @@ import {
 	farmWater,
 } from "@hype/game-contract";
 
+import { grantArcadePlay } from "../../arcade/play-reward";
 import { plantCrop, waterCrop } from "../../farm/actions";
 import type { FarmCtx } from "../../farm/context";
 import { addPlaySeconds } from "../../farm/finds";
@@ -23,6 +25,7 @@ import { harvestCrop } from "../../farm/harvest";
 import { FAIR_RNG } from "../../farm/rolls";
 import { actor } from "../casino/common";
 import { type EventCtx, registerEvent } from "../core/registry";
+import type { ObjectId } from "../core/types";
 import { onPlaytime } from "../players-chat";
 import { gameFarmState } from "./state";
 
@@ -43,6 +46,19 @@ export function farmCtxOf(ctx: EventCtx, steamId: string): FarmCtx {
 	};
 }
 
+/** The per-play arcade reward (#989), paid through the event's own kernel. */
+const payPlay = (
+	ctx: EventCtx,
+	player: { userId: ObjectId },
+	plot: { _id: ObjectId },
+	action: ArcadePlayAction<"farm">
+) =>
+	grantArcadePlay(
+		player.userId,
+		{ action, game: "farm", ref: { id: plot._id, type: "FarmPlot" } },
+		{ event: ctx, now: ctx.receivedAt, session: ctx.session }
+	);
+
 const stateAfter = (f: FarmCtx, plot: Parameters<typeof gameFarmState>[0]) =>
 	gameFarmState(plot, f.now, f.session);
 
@@ -62,6 +78,7 @@ export function register(): void {
 		}
 		const f = farmCtxOf(ctx, player.steamId);
 		const plot = await plantCrop(f, player.userId, p.cropId);
+		await payPlay(ctx, player, plot, "plant");
 		return { state: await stateAfter(f, plot) };
 	});
 
@@ -73,6 +90,7 @@ export function register(): void {
 			player.userId,
 			WATER_AMOUNT[p.mode]
 		);
+		await payPlay(ctx, player, plot, "water");
 		return { poured, state: await stateAfter(f, plot) };
 	});
 
@@ -80,6 +98,7 @@ export function register(): void {
 		const player = actor(ctx);
 		const f = farmCtxOf(ctx, player.steamId);
 		const { harvest, plot } = await harvestCrop(f, player.userId);
+		await payPlay(ctx, player, plot, "harvest");
 		return {
 			cappedCents: harvest.cappedCents,
 			creditsCents: harvest.creditsCents,

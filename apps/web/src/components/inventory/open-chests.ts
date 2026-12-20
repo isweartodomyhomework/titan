@@ -1,6 +1,7 @@
 // Opens chests through POST /api/inventory/chests/open in batches the server
 // accepts: picked chests by id, or "Unbox N" as the next N in list order (the
 // page only holds the chests it has drawn, so it cannot name them all).
+import type { ArcadePlayReward } from "@hype/contracts/arcade-play";
 import type { ChestOpenRequest } from "@hype/contracts/inventory";
 import { api } from "@/lib/api-client";
 import type { ChestReel, ChestResult, ItemDef } from "./types";
@@ -16,11 +17,33 @@ export interface OpenedChests {
 	errors: string[];
 	/** Reel tiles of the first chest (none when the roll is skipped). */
 	fillers: ItemDef[];
+	/** The XP the openings paid (#989), added up over the batches. */
+	play: ArcadePlayReward | null;
 }
 
 interface OpenResponse {
 	errors: { message: string }[];
+	play?: ArcadePlayReward | null;
 	results: ChestResult[];
+}
+
+/** Two batches' rewards as one: the amounts add up, the rest is the latest. */
+function addPlay(
+	sum: ArcadePlayReward | null,
+	next: ArcadePlayReward | null | undefined
+): ArcadePlayReward | null {
+	if (!next) {
+		return sum;
+	}
+	if (!sum) {
+		return next;
+	}
+	return {
+		...next,
+		battlepassXp: sum.battlepassXp + next.battlepassXp,
+		levelUps: [...sum.levelUps, ...next.levelUps],
+		xp: sum.xp + next.xp,
+	};
 }
 
 /** The requests of one pick, in order; `failed` = chests that failed so far. */
@@ -57,6 +80,7 @@ export async function openChests(
 		: null;
 	const all: ChestResult[] = [];
 	const errors: string[] = [];
+	let play: ArcadePlayReward | null = null;
 	for (const body of batches(pick, () => errors.length)) {
 		let res: OpenResponse;
 		try {
@@ -70,6 +94,7 @@ export async function openChests(
 			break;
 		}
 		all.push(...res.results);
+		play = addPlay(play, res.play);
 		errors.push(...res.errors.map((e) => e.message));
 		if (
 			"count" in body &&
@@ -78,5 +103,5 @@ export async function openChests(
 			break; // no chests left
 		}
 	}
-	return { all, errors, fillers: reel?.items ?? [] };
+	return { all, errors, fillers: reel?.items ?? [], play };
 }

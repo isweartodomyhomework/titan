@@ -14,6 +14,7 @@ import { Input } from "@hype/ui/components/input";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { PackageOpenIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { showPlayReward } from "@/components/arcade/play-reward";
 import { Num } from "@/components/core/num";
 import { QueryState } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
@@ -62,10 +63,11 @@ export function ChestOpener() {
 			return openChests(pick, "ids" in pick ? pick.ids[0] : items[0]?.id);
 		},
 		onError: toastError,
-		onSuccess: async ({ all, errors, fillers }) => {
+		onSuccess: async ({ all, errors, fillers, play }) => {
 			if (all.length > 0) {
 				setSession({ fillers, results: all });
 			}
+			showPlayReward(play);
 			if (errors.length) {
 				toast.error(
 					`${errors.length} ${errors.length === 1 ? "chest" : "chests"} could not be opened`,

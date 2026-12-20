@@ -1,0 +1,136 @@
+"use client";
+
+/*
+ * What an arcade play paid (#989): the XP, the season pass XP and a level up,
+ * as a small pill at the bottom of the screen for a moment. Each game calls
+ * showPlayReward with the `play` its API answered; the arcade layout mounts
+ * PlayRewardPop once. Plays of one game close together add up in one pill,
+ * and the "daily limit reached" note shows once per game per page view so a
+ * capped player is not told on every click. The pill never takes a click and
+ * sits above dialogs (the chest reel) so it is seen there too.
+ */
+import {
+	ARCADE_PLAY_RULES,
+	type ArcadePlayReward,
+} from "@hype/contracts/arcade-play";
+import { SparklesIcon } from "lucide-react";
+import { useEffect, useSyncExternalStore } from "react";
+
+import { formatNumber } from "@/lib/format";
+
+type Pop = {
+	battlepassXp: number;
+	capped: boolean;
+	game: ArcadePlayReward["game"];
+	id: number;
+	/** The highest level reached, 0 for none. */
+	level: number;
+	xp: number;
+	xpCap: number;
+};
+
+const SHOW_MS = 2800;
+const listeners = new Set<() => void>();
+const cappedShown = new Set<string>();
+let current: Pop | null = null;
+let nextId = 1;
+
+function emit() {
+	for (const listener of listeners) {
+		listener();
+	}
+}
+
+/** The reward of one play, in words (also used by notes that show it inline). */
+export function playRewardText(
+	play: Pick<
+		ArcadePlayReward,
+		"battlepassXp" | "capped" | "game" | "xp" | "xpCap"
+	>
+): string | null {
+	if (play.xp > 0) {
+		const parts = [`+${formatNumber(play.xp)} XP`];
+		if (play.battlepassXp > 0) {
+			parts.push(`+${formatNumber(play.battlepassXp)} season pass XP`);
+		}
+		return `${parts.join(", ")}.`;
+	}
+	if (play.capped) {
+		return `You reached today's ${formatNumber(play.xpCap)} XP limit for ${ARCADE_PLAY_RULES[play.game].label}.`;
+	}
+	return null;
+}
+
+/**
+ * Shows what a play paid; a no-op for a play that paid nothing and on a page
+ * without the pill (outside the arcade), so nothing stale shows up later.
+ */
+export function showPlayReward(play: ArcadePlayReward | null | undefined) {
+	if (!play || listeners.size === 0) {
+		return;
+	}
+	if (play.xp <= 0) {
+		if (!play.capped || cappedShown.has(play.game)) {
+			return;
+		}
+		cappedShown.add(play.game);
+	}
+	const merge = current && current.game === play.game && play.xp > 0;
+	current = {
+		battlepassXp: (merge ? (current?.battlepassXp ?? 0) : 0) + play.battlepassXp,
+		capped: play.capped,
+		game: play.game,
+		id: nextId++,
+		level: Math.max(merge ? (current?.level ?? 0) : 0, ...play.levelUps, 0),
+		xp: (merge ? (current?.xp ?? 0) : 0) + play.xp,
+		xpCap: play.xpCap,
+	};
+	emit();
+}
+
+function subscribe(listener: () => void) {
+	listeners.add(listener);
+	return () => {
+		listeners.delete(listener);
+	};
+}
+
+const read = () => current;
+const readServer = () => null;
+
+/** The pill itself, mounted once by the arcade layout. */
+export function PlayRewardPop() {
+	const pop = useSyncExternalStore(subscribe, read, readServer);
+	useEffect(() => {
+		if (!pop) {
+			return;
+		}
+		const id = pop.id;
+		const timer = window.setTimeout(() => {
+			if (current?.id === id) {
+				current = null;
+				emit();
+			}
+		}, SHOW_MS);
+		return () => window.clearTimeout(timer);
+	}, [pop]);
+	return (
+		<div
+			className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-[60] flex justify-center px-4"
+			role="status"
+		>
+			{pop ? (
+				<p
+					className="motion-safe:fade-in motion-safe:slide-in-from-bottom-2 flex max-w-full items-center gap-2 rounded-full border bg-popover px-4 py-2 font-medium text-popover-foreground text-sm shadow-lg motion-safe:animate-in"
+					key={pop.id}
+				>
+					<SparklesIcon aria-hidden className="size-4 shrink-0 text-primary" />
+					<span>
+						{playRewardText(pop)}
+						{pop.level > 0 ? ` Level ${formatNumber(pop.level)}!` : ""}
+					</span>
+				</p>
+			) : null}
+		</div>
+	);
+}

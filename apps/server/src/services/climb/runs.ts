@@ -22,7 +22,9 @@ import {
 } from "@hype/contracts/climb-replay";
 import { ClimbBestModel, ClimbRunModel, mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
+import { withTransaction } from "@hype/db/lib/tx";
 
+import { grantArcadePlay } from "../arcade/play-reward";
 import {
 	dayClosed,
 	replayRejected,
@@ -154,33 +156,56 @@ export async function finishRun(
 		throw runFinished();
 	}
 	const verdict = judge(run, input.steps, now);
-	const closed = await ClimbRunModel.updateOne(
-		{ _id: run._id, status: "open" },
-		{
-			$set: verdict.ok
-				? {
-						cls: input.cls,
-						coins: verdict.coins,
-						finishedAt: now,
-						floor: verdict.floor,
-						status: "done",
-					}
-				: {
-						cls: input.cls,
-						finishedAt: now,
-						rejectedFor: verdict.reason,
-						status: "rejected",
-					},
-		}
-	);
-	if (closed.modifiedCount === 0) {
-		throw runFinished();
-	}
 	if (!verdict.ok) {
+		const closed = await ClimbRunModel.updateOne(
+			{ _id: run._id, status: "open" },
+			{
+				$set: {
+					cls: input.cls,
+					finishedAt: now,
+					rejectedFor: verdict.reason,
+					status: "rejected",
+				},
+			}
+		);
+		if (closed.modifiedCount === 0) {
+			throw runFinished();
+		}
 		throw verdict.reason === "expired"
 			? runExpired()
 			: replayRejected(verdict.reason);
 	}
+	// The close and the run's XP commit together: a run pays once.
+	const play = await withTransaction(async (session) => {
+		const closed = await ClimbRunModel.updateOne(
+			{ _id: run._id, status: "open" },
+			{
+				$set: {
+					cls: input.cls,
+					coins: verdict.coins,
+					finishedAt: now,
+					floor: verdict.floor,
+					status: "done",
+				},
+			},
+			{ session }
+		);
+		if (closed.modifiedCount === 0) {
+			throw runFinished();
+		}
+		return verdict.floor > 0
+			? await grantArcadePlay(
+					run.userId,
+					{
+						action: "floor",
+						game: "climb",
+						ref: { id: run._id, type: "ClimbRun" },
+						units: verdict.floor,
+					},
+					{ now, session }
+				)
+			: null;
+	});
 	const best = {
 		cls: input.cls,
 		coins: verdict.coins,
@@ -205,5 +230,6 @@ export async function finishRun(
 		death: verdict.death,
 		floor: verdict.floor,
 		newBest: raised.some(Boolean),
+		play,
 	};
 }

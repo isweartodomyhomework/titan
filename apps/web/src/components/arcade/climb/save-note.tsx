@@ -2,6 +2,7 @@
 
 import { CheckIcon, CloudOffIcon, LoaderIcon, LogInIcon } from "lucide-react";
 
+import { playRewardText } from "@/components/arcade/play-reward";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import type { SaveStatus } from "./use-climb-save";
 
@@ -59,6 +60,7 @@ export function SaveNote({
 		);
 	}
 	const { result } = status;
+	const playText = result.play ? playRewardText(result.play) : null;
 	return (
 		<p className={NOTE} role="status">
 			<CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -68,6 +70,7 @@ export function SaveNote({
 					? "."
 					: `: the server's replay counts floor ${result.floor}.`}
 				{result.newBest ? " A new best on the leaderboard." : ""}
+				{playText ? ` ${playText}` : ""}
 			</span>
 		</p>
 	);
