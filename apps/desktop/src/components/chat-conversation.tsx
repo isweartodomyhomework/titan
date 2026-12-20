@@ -267,7 +267,7 @@ export function Conversation({
 			<div className="relative flex min-h-0 flex-1 flex-col">
 				<div
 					aria-label={`${name} messages`}
-					className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-6 pb-2 [mask-image:linear-gradient(to_bottom,transparent,black_24px)]"
+					className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-6 pb-2"
 					onScroll={(event) => {
 						const el = event.currentTarget;
 						const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
