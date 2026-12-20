@@ -46,4 +46,11 @@ export function indexProfileSchema(schema: Schema): void {
 		{ plusUntil: 1, _id: 1 },
 		{ partialFilterExpression: { plusUntil: { $exists: true } } }
 	);
+	// A removed picture upload takes back the "My loadout" avatar that wears
+	// it (#434, services/core/avatar-choice.ts forgetRemovedAvatar): only those
+	// few profiles are indexed, so each removal reads one entry, not them all.
+	schema.index(
+		{ "avatarChoice.upload": 1 },
+		{ partialFilterExpression: { "avatarChoice.kind": "loadout" } }
+	);
 }

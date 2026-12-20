@@ -154,6 +154,22 @@ describe("Titan Plus subscribers", () => {
 	});
 });
 
+describe("Loadout avatar pictures", () => {
+	test("a removed upload finds its wearer through the partial index", async () => {
+		const explained = (await ProfileModel.collection
+			.find({
+				"avatarChoice.kind": "loadout",
+				"avatarChoice.upload": "0123456789abcdef0123456789abcdef",
+			})
+			.explain("queryPlanner")) as {
+			queryPlanner: { winningPlan: unknown };
+		};
+		const plan = JSON.stringify(explained.queryPlanner.winningPlan);
+		expect(plan).toContain("avatarChoice.upload_1");
+		expect(plan).not.toContain("COLLSCAN");
+	});
+});
+
 describe("dropChangedIndexes", () => {
 	test("rebuilds an index whose partial filter changed", async () => {
 		const collection = mongoose.connection.collection("idx_changed");

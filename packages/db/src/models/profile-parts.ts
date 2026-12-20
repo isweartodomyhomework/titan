@@ -116,3 +116,24 @@ export const statsSchema = new Schema(
 	},
 	{ _id: false }
 );
+
+/**
+ * The avatar the player chose in the Loadout (#434), absent until the first
+ * choice (absent is "steam"). `avatar` on the profile holds the picture it
+ * resolves to, so readers need not know about it; `steamAvatar` keeps the
+ * Steam picture meanwhile. Only `apps/server/src/services/core/avatar-choice.ts`
+ * writes it; the Steam sign-in and refresh leave `avatar` alone unless the
+ * kind is "steam". Values: @hype/contracts/avatar-choice.
+ */
+export const avatarChoiceSchema = new Schema(
+	{
+		at: { type: Date },
+		kind: { enum: ["steam", "class", "loadout"], required: true, type: String },
+		/** The class portrait's paint id ("class" only). */
+		paint: { type: String },
+		tfClass: { type: String },
+		/** The picture upload of the look ("loadout" only). */
+		upload: { type: String },
+	},
+	{ _id: false }
+);

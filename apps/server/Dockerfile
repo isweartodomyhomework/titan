@@ -57,7 +57,9 @@ COPY --from=build --chown=root:root /repo/apps/server/dist /app/apps/server/dist
 # The hat-on-avatar picture of the birthday email is drawn from the site art
 # (hat-avatar-render.ts reads apps/web/public next to the server).
 COPY --from=build --chown=root:root /repo/apps/web/public/email/hat-*.png /app/apps/web/public/email/
-COPY --from=build --chown=root:root /repo/apps/web/public/avatars/class/sniper.svg /app/apps/web/public/avatars/class/sniper.svg
+# The class portraits a player can wear as their avatar (#434,
+# services/core/avatar-portrait.ts) use all nine silhouettes.
+COPY --from=build --chown=root:root /repo/apps/web/public/avatars/class/ /app/apps/web/public/avatars/class/
 # varlock resolves .env.schema from the working directory: keep this.
 WORKDIR /app/apps/server
 USER hype

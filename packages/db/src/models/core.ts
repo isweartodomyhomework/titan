@@ -9,6 +9,7 @@ import { gameSettingsSchema } from "./game-settings";
 import { indexLedgerEntrySchema } from "./ledger-indexes";
 import { indexProfileSchema } from "./profile-indexes";
 import {
+	avatarChoiceSchema,
 	birthdaySchema,
 	launcherSettingsSchema,
 	rebirthSchema,
@@ -94,7 +95,8 @@ const profileSchema = new Schema(
 
 		// Streaks / rewards
 		activityStreak: { default: 0, type: Number }, // activity_streak
-		avatar: { default: "", type: String }, // avatar (mirrored to User.image)
+		avatar: { default: "", type: String }, // avatar (mirrored to User.image); the chosen picture (#434)
+		avatarChoice: { required: false, type: avatarChoiceSchema }, // new: Loadout avatar slot (profile-parts.ts)
 		background: { default: "", type: String }, // background
 		bio: { default: "", type: String }, // bio (markdown)
 		birthday: { required: false, type: birthdaySchema }, // new: day + month only (profile-parts.ts)
@@ -184,6 +186,8 @@ const profileSchema = new Schema(
 		// Presence
 		status: { default: "", type: String }, // status ("Web" or game server name)
 		statusText: { default: "", type: String }, // description (settings "status")
+		/** (new) The Steam picture while `avatarChoice` shows another; "" until the first choice. */
+		steamAvatar: { default: "", type: String },
 		steamId: { required: true, type: String, unique: true }, // steamid (legacy stored Steam3 "[U:1:x]") → SteamID64 string
 		tokens: { default: 0, min: 0, type: Number }, // dailytokens
 		tradeUrl: { default: "", type: String }, // tradeurl

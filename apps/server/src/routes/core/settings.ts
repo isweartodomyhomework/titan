@@ -23,6 +23,10 @@ import { describe } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
 import { auth } from "../../services";
 import {
+	steamPictureOf,
+	steamPictureUpdate,
+} from "../../services/core/avatar-choice";
+import {
 	type BirthdayInput,
 	birthdayChange,
 	birthdayInputSchema,
@@ -406,10 +410,15 @@ export const settingsRoutes = new Hono<AppEnv>()
 				throw badRequest("Could not fetch your Steam profile");
 			}
 			const name = cleanPersonaName(summary.personaname);
-			const avatar = summary.avatarfull ?? profile.avatar;
+			// A picture chosen in the Loadout (#434) stays; Steam's waits.
+			const pictures = steamPictureUpdate(
+				profile,
+				summary.avatarfull ?? steamPictureOf(profile)
+			);
+			const avatar = pictures.avatar ?? profile.avatar;
 			await ProfileModel.updateOne(
 				{ _id: profile._id },
-				{ $set: { avatar, name } }
+				{ $set: { ...pictures, name } }
 			);
 			await auth.api.updateUser({
 				body: { image: avatar, name },

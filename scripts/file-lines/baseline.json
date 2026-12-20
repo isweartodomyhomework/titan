@@ -27,7 +27,7 @@
   "game/tf/addons/sourcemod/scripting/titan-api/outbox.sp": 750,
   "game/tf/addons/sourcemod/scripting/titan-api/sync.sp": 1062,
   "packages/auth/src/plugins/steam.ts": 680,
-  "packages/db/src/models/core.ts": 708,
+  "packages/db/src/models/core.ts": 688,
   "packages/db/src/models/servers.ts": 521,
   "packages/db/src/models/workshop.ts": 608,
   "packages/game-contract/src/domains/casino.ts": 732,

@@ -43,6 +43,7 @@ import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { staffActorOf } from "../lib/staff-audit";
 import { logStaffAction } from "../services/admin/logs";
+import { forgetRemovedAvatar } from "../services/core/avatar-choice";
 import {
 	removeMedia,
 	uploadMedia,
@@ -166,6 +167,8 @@ export const mediaUploadRoutes = new Hono<AppEnv>()
 				{ id: user.id, staff: hasRole(user.role, "mod") },
 				id
 			);
+			// A picture worn as the avatar ("My loadout") goes back to Steam.
+			await forgetRemovedAvatar(id);
 			if (removed.byStaff) {
 				await logStaffAction(
 					staffActorOf(c),

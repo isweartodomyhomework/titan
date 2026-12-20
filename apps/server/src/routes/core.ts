@@ -18,6 +18,7 @@ import { isPlus } from "../services/core/settings";
 import { rebirthsOf, shownLevel } from "../services/core/shown-level";
 import { accountDataRoutes } from "./core/account-data";
 import { ageRoutes, ageStatusOf } from "./core/age";
+import { avatarRoutes } from "./core/avatar";
 import { clientErrorRoutes } from "./core/client-errors";
 import { connectionsRoutes } from "./core/connections";
 import { emailSettingsRoutes, emailUnsubscribeRoutes } from "./core/email";
@@ -100,6 +101,7 @@ export const coreRoutes = new Hono<AppEnv>()
 		async (c) => c.json(c.get("user") ? await meDto(c) : null)
 	)
 	.route("/age", ageRoutes)
+	.route("/avatar", avatarRoutes)
 	.route("/notifications", notificationsRoutes)
 	.route("/push-tokens", pushTokenRoutes)
 	.route("/settings/notifications", notificationPrefsRoutes)

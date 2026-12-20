@@ -108,20 +108,20 @@ function webPublicDir(): string {
 	);
 }
 
-const readPublicFile = async (path: string) =>
+export const readPublicFile = async (path: string) =>
 	new Uint8Array(await readFile(join(webPublicDir(), path)));
 
 /* resvg ------------------------------------------------------------------- */
 
 let wasm: Promise<void> | undefined;
-function resvgReady(): Promise<void> {
+export function resvgReady(): Promise<void> {
 	wasm ??= readFile(
 		createRequire(import.meta.url).resolve("@resvg/resvg-wasm/index_bg.wasm")
 	).then((bytes) => initWasm(bytes));
 	return wasm;
 }
 
-function toPng(svg: string): Uint8Array {
+export function toPng(svg: string): Uint8Array {
 	const resvg = new Resvg(svg, {
 		fitTo: { mode: "original" },
 		font: { loadSystemFonts: false },
@@ -155,7 +155,7 @@ export function pictureType(bytes: Uint8Array): string | null {
 const dataUrl = (type: string, bytes: Uint8Array) =>
 	`data:${type};base64,${Buffer.from(bytes).toString("base64")}`;
 
-const SYMBOL = /<symbol[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*?)<\/symbol>/;
+export const SYMBOL = /<symbol[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*?)<\/symbol>/;
 
 /** The default avatar as SVG: the class silhouette on its paint, filling the box. */
 function defaultAvatarSvg(silhouette: string): string {

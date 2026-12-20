@@ -10,11 +10,12 @@ import {
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { PlusIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useWardrobeOwned } from "@/components/commerce/use-site-shop";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { useMe } from "@/hooks/use-me";
 
+import { AvatarSlot } from "./avatar-slot";
 import {
 	FlairPicture,
 	FlairPreview,
@@ -52,6 +53,7 @@ export function ProfileLookView({
 	seasonProgress,
 	onEquip,
 	wardrobe = ALL_WARDROBE_LOCKED,
+	avatarSlot,
 }: {
 	self: FlairSelf;
 	owned: ReadonlySet<string>;
@@ -65,6 +67,8 @@ export function ProfileLookView({
 	 * items are not locked in the picker.
 	 */
 	wardrobe?: { enabled: boolean; owned: ReadonlySet<string> };
+	/** The Avatar slot (avatar-slot.tsx), first in the Avatar group. */
+	avatarSlot?: ReactNode;
 }) {
 	const [picking, setPicking] = useState<LookSlot | null>(null);
 	const pickerMounted = useOpenedOnce(picking !== null);
@@ -84,6 +88,7 @@ export function ProfileLookView({
 				<section className="rounded-lg bg-tint p-3" key={group.title}>
 					<GroupTitle title={group.title} />
 					<div className="flex flex-wrap gap-2">
+						{group.title === "Avatar" ? avatarSlot : null}
 						{group.slots
 							.filter((slot) => wardrobe.enabled || slot.source === "flair")
 							.map((slot) => {
@@ -175,6 +180,13 @@ export function ProfileLook() {
 	}
 	return (
 		<ProfileLookView
+			avatarSlot={
+				<AvatarSlot
+					avatar={profile.avatar}
+					name={profile.name}
+					steamId={profile.steamId}
+				/>
+			}
 			equipped={mine.data.equipped}
 			onEquip={(kind, itemId) => equip.mutate({ itemId, kind })}
 			owned={new Set(mine.data.owned)}

@@ -1,4 +1,4 @@
-import { mongoose, ProfileModel } from "@hype/db";
+import { mongoose, ProfileModel, UserModel } from "@hype/db";
 import { mirrorSteamBan } from "@hype/db/lib/bans";
 
 import type { SteamSignInEvent } from "../plugins/steam";
@@ -18,14 +18,33 @@ export async function ensureProfile({
 	if (summary?.personaname) {
 		set.name = summary.personaname;
 	}
+	// A player who chose another avatar in the Loadout (#434) keeps it: the
+	// Steam picture waits in `steamAvatar`, and the account's image, which the
+	// Steam callback just set to Steam's, goes back to the chosen one.
+	const chosen = await ProfileModel.findOne({
+		avatarChoice: { $exists: true },
+		"avatarChoice.kind": { $ne: "steam" },
+		steamId,
+	})
+		.select({ avatar: 1 })
+		.lean<{ avatar?: string }>();
 	if (summary?.avatarfull) {
-		set.avatar = summary.avatarfull;
+		set.steamAvatar = summary.avatarfull;
+		if (!chosen) {
+			set.avatar = summary.avatarfull;
+		}
+	}
+	if (chosen?.avatar && user.image !== chosen.avatar) {
+		await UserModel.updateOne(
+			{ _id: userId },
+			{ $set: { image: chosen.avatar } }
+		);
 	}
 	const setOnInsert: Record<string, unknown> = { joinedAt: new Date() };
 	if (!set.name) {
 		setOnInsert.name = user.name;
 	}
-	if (!set.avatar && user.image) {
+	if (!(set.avatar || chosen) && user.image) {
 		setOnInsert.avatar = user.image;
 	}
 	if (summary?.loccountrycode) {

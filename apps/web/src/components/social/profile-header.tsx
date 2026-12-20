@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 
 import { BadgeShelf } from "@/components/achievements/shelf";
 import { Flag } from "@/components/core/flag";
+import { AVATAR_PICKER_HREF } from "@/components/flair/look-slots";
 import { PlayerName } from "@/components/flair/player-name";
 import { ProfileBanner } from "@/components/flair/profile-banner";
 import { GuildTag } from "@/components/guilds/guild-tag";
@@ -137,6 +138,13 @@ export function ProfileHeader({
 	const { user } = data;
 	const view = "stats" in data ? data : null;
 	const presence = view?.presence;
+	const face = (
+		<AuthorAvatar
+			author={user}
+			className="size-20 sm:size-24 md:size-32"
+			context="profile"
+		/>
+	);
 	return (
 		// Edge to edge on phones, like X; a rounded banner from md up.
 		<header className="-mx-4 md:mx-0">
@@ -158,11 +166,19 @@ export function ProfileHeader({
 						)}
 					>
 						<StreakFire days={streak}>
-							<AuthorAvatar
-								author={user}
-								className="size-20 sm:size-24 md:size-32"
-								context="profile"
-							/>
+							{view?.isOwner ? (
+								// Your own picture opens the Loadout's avatar picker (#434).
+								<Link
+									aria-label="Change your avatar"
+									className="block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+									href={AVATAR_PICKER_HREF as Route}
+									title="Change your avatar"
+								>
+									{face}
+								</Link>
+							) : (
+								face
+							)}
 						</StreakFire>
 						{presence ? (
 							<span

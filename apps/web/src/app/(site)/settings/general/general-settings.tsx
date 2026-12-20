@@ -5,6 +5,8 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LockIcon, RefreshCwIcon } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CopyButton } from "@/components/core/copy-button";
 import {
@@ -20,6 +22,7 @@ import {
 	useSettings,
 } from "@/components/core/use-settings";
 import { UserAvatar } from "@/components/core/user-chip";
+import { AVATAR_PICKER_HREF } from "@/components/flair/look-slots";
 import { QueryView } from "@/components/site/query-state";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -282,14 +285,24 @@ function SteamCard({ data }: { data: SettingsResponse }) {
 					Update from Steam
 				</Button>
 			}
-			description="Your avatar and display name come from Steam."
+			description="Your display name comes from Steam. Your avatar does too, unless you pick a class portrait or your loadout in the Loadout."
 			id="steam"
 			title="Steam"
 		>
 			<SettingRow label="Avatar & name">
-				<span className="inline-flex items-center gap-2 text-sm">
-					<UserAvatar className="size-8" user={data.identity} />
-					{data.identity.name}
+				<span className="flex flex-wrap items-center gap-3">
+					<span className="inline-flex items-center gap-2 text-sm">
+						<UserAvatar className="size-8" user={data.identity} />
+						{data.identity.name}
+					</span>
+					<Button
+						nativeButton={false}
+						render={<Link href={AVATAR_PICKER_HREF as Route} />}
+						size="sm"
+						variant="outline"
+					>
+						Change avatar
+					</Button>
 				</span>
 			</SettingRow>
 			{ids.map(([label, value]) => (

@@ -156,6 +156,8 @@ export const flushLogDrain = async () => {
 
 /** Where the birthday email's picture is served (routes/core/email-hat.ts). */
 const EMAIL_PICTURE_PATH = "/api/core/email/hat/";
+/** Class portrait avatars (#434): shown by the launcher, the app and other sites. */
+const AVATAR_PORTRAIT_PATH = "/api/core/avatar/class/";
 
 /** Build the Hono app (no side effects besides logger init). */
 export function createApp() {
@@ -220,7 +222,8 @@ export function createApp() {
 		crossOriginResourcePolicy: "same-site",
 	});
 	// The birthday email's picture is embedded by mail apps and webmail on
-	// their own origins, so it alone may be loaded cross-origin.
+	// their own origins, and a class portrait is an avatar like a Steam one,
+	// so these two alone may be loaded cross-origin.
 	const emailPictureHeaders = secureHeaders({
 		contentSecurityPolicy: {
 			defaultSrc: ["'none'"],
@@ -232,7 +235,10 @@ export function createApp() {
 		if (c.req.path === "/api/docs") {
 			return docsHeaders(c, next);
 		}
-		if (c.req.path.startsWith(EMAIL_PICTURE_PATH)) {
+		if (
+			c.req.path.startsWith(EMAIL_PICTURE_PATH) ||
+			c.req.path.startsWith(AVATAR_PORTRAIT_PATH)
+		) {
 			return emailPictureHeaders(c, next);
 		}
 		return apiHeaders(c, next);

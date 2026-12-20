@@ -27379,6 +27379,355 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/core/avatar": {
+			"get": {
+				"operationId": "get_api_core_avatar",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"avatar": {"type":"string"},
+										"kind": {"type":"string","enum":["steam","class","loadout"]},
+										"paint": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": [
+														"team-spirit-red",
+														"team-spirit-blu",
+														"australium-gold",
+														"mann-co-orange",
+														"indubitably-green",
+														"deep-commitment-to-purple",
+														"peculiarly-drab-tincture",
+														"muskelmannbraun"
+													]
+												},
+												{"type":"null"}
+											]
+										},
+										"steamAvatar": {"type":"string"},
+										"tfClass": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["avatar","kind","paint","steamAvatar","tfClass"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PROFILE_NOT_FOUND`",
+						"x-error-codes": ["PROFILE_NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "The avatar you chose in the Loadout, and your Steam picture",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_core_avatar",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"avatar": {"type":"string"},
+										"kind": {"type":"string","enum":["steam","class","loadout"]},
+										"paint": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": [
+														"team-spirit-red",
+														"team-spirit-blu",
+														"australium-gold",
+														"mann-co-orange",
+														"indubitably-green",
+														"deep-commitment-to-purple",
+														"peculiarly-drab-tincture",
+														"muskelmannbraun"
+													]
+												},
+												{"type":"null"}
+											]
+										},
+										"steamAvatar": {"type":"string"},
+										"tfClass": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["avatar","kind","paint","steamAvatar","tfClass"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": ["VALIDATION_ERROR"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PROFILE_NOT_FOUND`; `AVATAR_UPLOAD_NOT_FOUND`",
+						"x-error-codes": ["PROFILE_NOT_FOUND","AVATAR_UPLOAD_NOT_FOUND"]
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`AVATAR_UPLOAD_SHAPE`",
+						"x-error-codes": ["AVATAR_UPLOAD_SHAPE"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Choose your avatar",
+				"description": "\"steam\" shows your Steam picture, \"class\" a class portrait on a TF2 paint (drawn by the server), \"loadout\" a picture of your in-game look that you uploaded first (POST /api/media/uploads, a square still). The picture becomes your avatar everywhere. A \"loadout\" picture that is replaced is removed.",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"oneOf": [
+									{
+										"type": "object",
+										"properties": {"kind":{"type":"string","const":"steam"}},
+										"required": ["kind"]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"kind": {"type":"string","const":"class"},
+											"paint": {
+												"type": "string",
+												"enum": [
+													"team-spirit-red",
+													"team-spirit-blu",
+													"australium-gold",
+													"mann-co-orange",
+													"indubitably-green",
+													"deep-commitment-to-purple",
+													"peculiarly-drab-tincture",
+													"muskelmannbraun"
+												]
+											},
+											"tfClass": {
+												"type": "string",
+												"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]
+											}
+										},
+										"required": ["kind","paint","tfClass"]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"kind": {"type":"string","const":"loadout"},
+											"tfClass": {
+												"type": "string",
+												"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]
+											},
+											"upload": {"type":"string","pattern":"^[0-9a-f]{32}$"}
+										},
+										"required": ["kind","tfClass","upload"]
+									}
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/core/avatar/class/{class}/{file}": {
+			"get": {
+				"operationId": "get_api_core_avatar_class_class_file",
+				"responses": {
+					"200": {"content":{"image/png":{"schema":{"type":"string"}}},"description":"Success"},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "A TF2 class portrait on a TF2 paint, as worn as an avatar",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "class",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]
+						}
+					},
+					{
+						"in": "path",
+						"name": "file",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^(team-spirit-red|team-spirit-blu|australium-gold|mann-co-orange|indubitably-green|deep-commitment-to-purple|peculiarly-drab-tincture|muskelmannbraun)\\.png$"
+						}
+					}
+				]
+			}
+		},
 		"/api/core/bans/appeal": {
 			"post": {
 				"operationId": "post_api_core_bans_appeal",
