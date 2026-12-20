@@ -283,11 +283,7 @@ function PlusFace({ id, live }: { id: string; live: boolean }) {
 					strokeWidth="1.4"
 				>
 					{ROSETTE.map((d) => (
-						<path
-							d={d}
-							key={d}
-							transform={`translate(${STUB_MID - 770} 15)`}
-						/>
+						<path d={d} key={d} transform={`translate(${STUB_MID - 770} 15)`} />
 					))}
 				</g>
 				{PERFORATION.map((y) => (

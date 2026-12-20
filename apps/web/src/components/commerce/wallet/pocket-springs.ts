@@ -85,10 +85,7 @@ export class PocketSprings {
 
 	private paintPocket() {
 		paint(this.pocket);
-		this.stage?.style.setProperty(
-			"--pw-grow",
-			`${this.pocket.y.toFixed(2)}px`
-		);
+		this.stage?.style.setProperty("--pw-grow", `${this.pocket.y.toFixed(2)}px`);
 	}
 
 	/** Where a card sits now, in pixels from its place in the stack. */
