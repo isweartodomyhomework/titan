@@ -236,6 +236,16 @@ textarea,
 	width: 4px;
 	background: var(--brand);
 }
+/*
+ * Out of focus behind a running TF2 (lib/activity.ts, #1101): every running
+ * animation holds still, so the launcher draws nothing while the game plays.
+ * They carry on from where they stopped when the window comes back.
+ */
+:root[data-quiet] *,
+:root[data-quiet] *::before,
+:root[data-quiet] *::after {
+	animation-play-state: paused;
+}
 /* While dragging, the pointer keeps the resize cursor anywhere in the window. */
 :root[data-sidebar-resizing],
 :root[data-sidebar-resizing] * {

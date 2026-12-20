@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { gradeInfo, gradePing } from "../../../web/src/lib/ping/grade";
+import { pollEvery, useActivity } from "./activity";
 import { keys } from "./keys";
 import { useServers } from "./queries";
 import { call } from "./tauri";
@@ -21,10 +22,12 @@ const PING_EVERY = 30_000;
  * Real A2S ping from this PC to each live server (#942), again every 30 s
  * while the window shows. One query for the whole app, so the home card and
  * the titan.tf pages in the window (Servers is the site's Play page, #944)
- * share one measurement.
+ * share one measurement. None while the player is in the game and the
+ * launcher is out of focus (#1101): no packets beside the game's own.
  */
 export function useServerPings(): ReadonlyMap<string, number | null> {
 	const servers = useServers();
+	const refetchInterval = pollEvery(useActivity(), PING_EVERY, false);
 	const addresses = useMemo(
 		() =>
 			[
@@ -39,7 +42,7 @@ export function useServerPings(): ReadonlyMap<string, number | null> {
 		placeholderData: keepPreviousData,
 		queryFn: () => call("ping_servers", { addresses }),
 		queryKey: [...keys.pings, addresses],
-		refetchInterval: PING_EVERY,
+		refetchInterval,
 		staleTime: PING_EVERY,
 	});
 	return useMemo(

@@ -1,0 +1,132 @@
+// Whether anyone is looking at the launcher (#1101). TF2 players keep it open
+// behind the game, so while it is hidden, minimised, or out of focus with TF2
+// running, nothing on the page moves (index.css `data-quiet`, the seasonal
+// particles) and the polled queries ask much less often or not at all.
+// Back in front, the polled queries are asked again at once.
+//
+// Hidden and minimised come from the page's own visibility: Rust tells
+// WebView2 when the window rests (src-tauri/src/rest.rs). Focus comes from the
+// window, TF2 running from Steam's note (game-run.ts).
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+
+import { keys } from "./keys";
+
+/**
+ * `active`: in front, or nothing else runs. `quiet`: out of focus while TF2
+ * runs (often behind it, maybe on a second screen). `hidden`: nobody can see
+ * it (tray, minimised).
+ */
+export type Activity = "active" | "hidden" | "quiet";
+
+export interface Looking {
+	focused: boolean;
+	hidden: boolean;
+	playing: boolean;
+}
+
+export function activityOf({ focused, hidden, playing }: Looking): Activity {
+	if (hidden) {
+		return "hidden";
+	}
+	return !focused && playing ? "quiet" : "active";
+}
+
+/**
+ * A query's `refetchInterval` for `activity`: `base` in front; `quiet` (at
+ * least `base`) or `false` (no polling) while out of sight behind TF2; none
+ * while hidden.
+ */
+export function pollEvery(
+	activity: Activity,
+	base: number,
+	quiet: number | false
+): number | false {
+	if (activity === "hidden") {
+		return false;
+	}
+	if (activity === "quiet") {
+		return quiet === false ? false : Math.max(base, quiet);
+	}
+	return base;
+}
+
+const inBrowser = typeof document !== "undefined";
+let tf2Running = false;
+let current: Activity = "active";
+const subscribers = new Set<() => void>();
+
+function look(): Activity {
+	if (!inBrowser) {
+		return "active";
+	}
+	return activityOf({
+		focused: document.hasFocus(),
+		hidden: document.visibilityState === "hidden",
+		playing: tf2Running,
+	});
+}
+
+function update() {
+	const next = look();
+	if (next !== current) {
+		current = next;
+		for (const notify of subscribers) {
+			notify();
+		}
+	}
+}
+
+/** Steam's note on TF2, from the one game-run poll (game-run.ts). */
+export function setPlaying(next: boolean) {
+	tf2Running = next;
+	update();
+}
+
+function subscribe(notify: () => void) {
+	if (subscribers.size === 0) {
+		window.addEventListener("focus", update);
+		window.addEventListener("blur", update);
+		document.addEventListener("visibilitychange", update);
+		current = look();
+	}
+	subscribers.add(notify);
+	return () => {
+		subscribers.delete(notify);
+		if (subscribers.size === 0) {
+			window.removeEventListener("focus", update);
+			window.removeEventListener("blur", update);
+			document.removeEventListener("visibilitychange", update);
+		}
+	};
+}
+
+const snapshot = () => current;
+
+export const useActivity = (): Activity =>
+	useSyncExternalStore(subscribe, snapshot);
+
+/** Polled queries asked again when the launcher comes back in front. */
+const POLLED = [keys.gameRun, keys.servers, keys.liveEvents, keys.tf2Running];
+
+/**
+ * Mount once at the app root: marks the page quiet (index.css stops every
+ * animation) and, back in front, asks the polled queries again.
+ */
+export function useQuietPage() {
+	const activity = useActivity();
+	const client = useQueryClient();
+	const was = useRef(activity);
+	useEffect(() => {
+		document.documentElement.toggleAttribute(
+			"data-quiet",
+			activity !== "active"
+		);
+		if (activity === "active" && was.current !== "active") {
+			for (const queryKey of POLLED) {
+				client.invalidateQueries({ queryKey }).catch(() => undefined);
+			}
+		}
+		was.current = activity;
+	}, [activity, client]);
+}

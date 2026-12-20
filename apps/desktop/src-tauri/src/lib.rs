@@ -20,6 +20,8 @@
 //! - `portable` the portable launcher: data next to the exe (#961)
 //! - `mac_name` macOS: the app folder takes the new name after an update
 //! - `window_chrome` caption that blends into the app (Orchard's approach)
+//! - `rest`     pages stop drawing while the window is hidden or minimized (#1101)
+//! - `low_priority` hashing and unpacking below normal priority (#1101)
 //! - `tray`, `updater`, `settings`, `commands` (settings / detection / app info)
 
 pub mod account;
@@ -38,12 +40,14 @@ pub mod fsutil;
 pub mod launcher;
 pub mod live;
 pub mod live_events;
+pub mod low_priority;
 pub mod mac_name;
 pub mod menu;
 pub mod nav_layout;
 pub mod ping;
 pub mod play;
 pub mod portable;
+pub mod rest;
 pub mod settings;
 pub mod site_api;
 pub mod site_view;
@@ -95,6 +99,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(live::LiveSlot::default());
     app.manage(chat::ChatStreamSlot::default());
     app.manage(updater::UpdaterSlot::default());
+    app.manage(rest::Rest::default());
 
     tray::init(app.handle(), &favorites)?;
     match window_chrome::main_window(app.handle()) {
@@ -193,6 +198,10 @@ pub fn run() {
                     api.prevent_close();
                     let _ = window.hide();
                 }
+            }
+            // Hidden to the tray, minimized, shown or restored (#1101).
+            if matches!(event, WindowEvent::Resized(_) | WindowEvent::Focused(_) | WindowEvent::CloseRequested { .. }) {
+                rest::sync(window);
             }
         })
         .invoke_handler(tauri::generate_handler![

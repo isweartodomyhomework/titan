@@ -168,7 +168,7 @@ async fn scan_disk(
     cancel: CancellationToken,
     progress: impl Fn(u64, u64) + Send + 'static,
 ) -> AppResult<Vec<LocalFile>> {
-    tokio::task::spawn_blocking(move || -> AppResult<Vec<LocalFile>> {
+    crate::low_priority::spawn(move || -> AppResult<Vec<LocalFile>> {
         let mut out = Vec::new();
         if !dir.is_dir() {
             return Ok(out);

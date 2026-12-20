@@ -380,7 +380,7 @@ async fn unpack_staged<R: Runtime>(
 ) -> AppResult<Vec<LocalFile>> {
     emit(app, ProgressEvent::new(m.key, Phase::Staging));
     let (app, cancel) = (app.clone(), cancel.clone());
-    tokio::task::spawn_blocking(move || unpack_blocking(&app, m, &archive, &dest, &cancel)).await?
+    crate::low_priority::spawn(move || unpack_blocking(&app, m, &archive, &dest, &cancel)).await?
 }
 
 fn unpack_blocking<R: Runtime>(

@@ -7,8 +7,10 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { toast } from "sonner";
 
+import { pollEvery, setPlaying, useActivity } from "./activity";
 import { keys } from "./keys";
 import { useCommand, useGame } from "./queries";
 import { call, errorMessage } from "./tauri";
@@ -29,6 +31,8 @@ export interface GameCommands {
 }
 
 const POLL_MS = 2000;
+/** Out of focus while TF2 runs (#1101): coming back in front asks at once. */
+const QUIET_POLL_MS = 15_000;
 /** TF2 saves its settings on the way out; past this it isn't closing. */
 const CLOSE_MS = 20_000;
 const STOP = ["stop-tf2"];
@@ -67,17 +71,28 @@ async function stopAndWait(client: QueryClient) {
 	throw new Error("TF2 is still open. Close it in the game.");
 }
 
+/**
+ * Mount once at the app root: the one poll of whether TF2 runs (the PLAY
+ * buttons only read it), slower while nobody looks (activity.ts).
+ */
+export function useGameRunWatch() {
+	const activity = useActivity();
+	const run = useQuery({
+		queryFn: readRun,
+		queryKey: keys.gameRun,
+		refetchInterval: pollEvery(activity, POLL_MS, QUIET_POLL_MS),
+		staleTime: 0,
+	});
+	const running = run.data?.running ?? false;
+	useEffect(() => setPlaying(running), [running]);
+}
+
 /** Everything the PLAY button needs, shared by the sidebar and Home. */
 export function usePlay() {
 	const client = useQueryClient();
 	const game = useGame();
 	const launch = useCommand("launch_tf2");
-	const run = useQuery({
-		queryFn: readRun,
-		queryKey: keys.gameRun,
-		refetchInterval: POLL_MS,
-		staleTime: 0,
-	});
+	const run = useQuery({ queryFn: readRun, queryKey: keys.gameRun });
 	const stop = useMutation({
 		mutationFn: () => stopAndWait(client),
 		mutationKey: STOP,

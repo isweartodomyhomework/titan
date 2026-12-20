@@ -12,11 +12,14 @@ import { ChannelList } from "../components/chat-channel-list";
 import { Conversation } from "../components/chat-conversation";
 import { PageBody } from "../components/page";
 import { SignInPrompt } from "../components/sign-in-prompt";
+import { pollEvery, useActivity } from "../lib/activity";
 import { failedMessages } from "../lib/chat-store";
 import { keys, useAccount } from "../lib/queries";
 import { call, errorMessage } from "../lib/tauri";
 
 const CHANNELS_POLL_MS = 15_000;
+/** Out of focus while TF2 runs (lib/activity.ts, #1101). */
+const CHANNELS_QUIET_POLL_MS = 2 * 60_000;
 
 /**
  * Both panes side by side once the page is 560 px wide (the smallest
@@ -70,11 +73,16 @@ export function ChatPage() {
 	const account = useAccount();
 	const me = account.data;
 	const [selected, setSelected] = useState<string | null>(null);
+	const channelsPoll = pollEvery(
+		useActivity(),
+		CHANNELS_POLL_MS,
+		CHANNELS_QUIET_POLL_MS
+	);
 	const channels = useQuery({
 		enabled: Boolean(me),
 		queryFn: () => call("chat_channels"),
 		queryKey: keys.chatChannels,
-		refetchInterval: CHANNELS_POLL_MS,
+		refetchInterval: channelsPoll,
 	});
 
 	// A failed line belongs to the player who wrote it.

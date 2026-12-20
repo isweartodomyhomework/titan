@@ -43,7 +43,7 @@ fn md5_blocking(path: &Path) -> std::io::Result<(String, u64)> {
 /// Whether `path` holds exactly `file`.
 pub async fn is_file(path: &Path, file: &ModFile) -> bool {
     let path = path.to_path_buf();
-    let found = tokio::task::spawn_blocking(move || md5_blocking(&path)).await;
+    let found = crate::low_priority::spawn(move || md5_blocking(&path)).await;
     matches!(found, Ok(Ok((md5, size))) if md5 == file.md5 && size == file.size)
 }
 

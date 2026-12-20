@@ -196,7 +196,8 @@ impl Job {
 async fn prepare<R: Runtime>(app: &AppHandle<R>, job: Job) -> AppResult<Prepared> {
     emit(app, ProgressEvent::new(&job.key, Phase::Staging));
     let app = app.clone();
-    tokio::task::spawn_blocking(move || {
+    // Unpacking: below normal priority, like hashing (#1101).
+    crate::low_priority::spawn(move || {
         let last = Cell::new(Instant::now());
         job.prepare(&|files_done, files_total| {
             if last.get().elapsed() < TICK && files_done < files_total {

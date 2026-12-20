@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
+import { pollEvery, useActivity } from "./activity";
 import { keys } from "./keys";
 import { useLivePoll } from "./live";
 import { call, errorMessage, onEvent } from "./tauri";
@@ -31,15 +32,23 @@ export const useHuds = () =>
 		queryKey: keys.huds,
 		retry: false,
 	});
-/** Asked every 2 s while a HUD waits for TF2 to close. */
-export const useTf2Running = (enabled: boolean) =>
-	useQuery({
+/** Out of sight behind TF2 (activity.ts, #1101): these ask this often. */
+const QUIET_POLL_MS = 5 * 60_000;
+
+/**
+ * Asked every 2 s while a HUD waits for TF2 to close; every 10 s while the
+ * player is in the game, and again the moment they come back.
+ */
+export function useTf2Running(enabled: boolean) {
+	const refetchInterval = pollEvery(useActivity(), 2000, 10_000);
+	return useQuery({
 		enabled,
 		queryFn: () => call("tf2_running"),
 		queryKey: keys.tf2Running,
-		refetchInterval: 2000,
+		refetchInterval,
 		staleTime: 0,
 	});
+}
 /** Old Titan 2 DLC in tf/custom; scanned only once TF2 is found. */
 export const useLegacy = (enabled: boolean) =>
 	useQuery({
@@ -48,9 +57,17 @@ export const useLegacy = (enabled: boolean) =>
 		queryKey: keys.legacy,
 		retry: false,
 	});
-/** Polled every 30 s only while the live stream is not open; `servers` hints refresh it. */
+/**
+ * Polled every 30 s only while the live stream is not open; `servers` hints
+ * refresh it. Every 5 minutes at most while the player is in the game.
+ */
 export function useServers() {
-	const refetchInterval = useLivePoll(30_000);
+	const activity = useActivity();
+	const refetchInterval = pollEvery(
+		activity,
+		useLivePoll(30_000),
+		QUIET_POLL_MS
+	);
 	return useQuery({
 		queryFn: () => call("list_servers"),
 		queryKey: keys.servers,
@@ -58,17 +75,20 @@ export function useServers() {
 	});
 }
 /**
- * Today's legend, raid and community goal (#892), every 30 s. Not
- * `useLivePoll`: the live stream sends no hints for these feeds, so it would
- * slow them to the 5-minute safety net.
+ * Today's legend, raid and community goal (#892), every 30 s (every 5
+ * minutes while the player is in the game). Not `useLivePoll`: the live
+ * stream sends no hints for these feeds, so it would slow them to the
+ * 5-minute safety net.
  */
-export const useLiveEvents = () =>
-	useQuery({
+export function useLiveEvents() {
+	const refetchInterval = pollEvery(useActivity(), 30_000, QUIET_POLL_MS);
+	return useQuery({
 		queryFn: () => call("live_events"),
 		queryKey: keys.liveEvents,
-		refetchInterval: 30_000,
+		refetchInterval,
 		retry: false,
 	});
+}
 export const useAccount = () =>
 	useQuery({ queryFn: () => call("get_account"), queryKey: keys.account });
 export const useAppInfo = () =>

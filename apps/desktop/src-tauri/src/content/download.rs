@@ -128,7 +128,7 @@ pub fn hash_file_blocking_cancellable(path: &Path, cancel: &CancellationToken) -
 /// one chunk of `cancel` firing.
 pub async fn hash_file(path: PathBuf, cancel: &CancellationToken) -> AppResult<(String, u64)> {
     let cancel = cancel.clone();
-    tokio::task::spawn_blocking(move || hash_file_blocking_cancellable(&path, &cancel)).await?
+    crate::low_priority::spawn(move || hash_file_blocking_cancellable(&path, &cancel)).await?
 }
 
 fn part_path(dest: &Path) -> PathBuf {
@@ -202,7 +202,7 @@ async fn try_download(
     if offset > 0 {
         let (part_clone, cancel) = (part.clone(), cancel.clone());
         let (prefix_hasher, read) =
-            tokio::task::spawn_blocking(move || hash_cancellable(std::fs::File::open(&part_clone)?, &cancel))
+            crate::low_priority::spawn(move || hash_cancellable(std::fs::File::open(&part_clone)?, &cancel))
                 .await??;
         hasher = prefix_hasher;
         offset = read;

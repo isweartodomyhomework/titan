@@ -1,8 +1,8 @@
 // One open chat channel, the way the website's use-channel-feed.ts runs it:
 // the first read, then the live stream (chat-stream.ts) for new messages,
-// deletions and joins/leaves; polling (every 3 s, every minute while hidden)
-// only while the stream is down; paging back through history. Mount it
-// keyed by the channel id.
+// deletions and joins/leaves; polling (every 3 s, every minute while hidden
+// or behind a running TF2) only while the stream is down; paging back
+// through history. Mount it keyed by the channel id.
 import type {
 	ChatAuthor,
 	ChatMessage,
@@ -11,6 +11,7 @@ import type {
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useActivity } from "./activity";
 import { HIDDEN_POLL_MS, laterId, POLL_MS, unseen } from "./chat";
 import type { StreamStatus } from "./chat-stream";
 import { listenToChannel } from "./chat-transport";
@@ -120,6 +121,7 @@ export function useChatFeed(channel: string) {
 		});
 	}, []);
 
+	const activity = useActivity();
 	const poll = useQuery({
 		enabled: ready && status === "fallback",
 		gcTime: 0,
@@ -130,7 +132,8 @@ export function useChatFeed(channel: string) {
 				eventsAfter: cursor.current.eventsAfter,
 			}),
 		queryKey: ["chat", "poll", channel],
-		refetchInterval: () => (document.hidden ? HIDDEN_POLL_MS : POLL_MS),
+		// Hidden, or out of focus while TF2 runs (activity.ts, #1101).
+		refetchInterval: activity === "active" ? POLL_MS : HIDDEN_POLL_MS,
 		refetchIntervalInBackground: true,
 		retry: false,
 		staleTime: 0,

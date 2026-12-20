@@ -6,6 +6,7 @@
 // through it.
 import { type CSSProperties, useMemo } from "react";
 
+import { useActivity } from "../lib/activity";
 import { makeParticles, type Season } from "../lib/season";
 import { useSeasonalEffects } from "../lib/season-effects";
 
@@ -52,8 +53,15 @@ function Fall({ season }: { season: Season }) {
 	);
 }
 
-/** Mount once, next to the app: shows the season of the day or a Preview. */
+/**
+ * Mount once, next to the app: shows the season of the day or a Preview.
+ * Gone while nobody looks (hidden, or out of focus behind a running TF2,
+ * #1101): 40 moving layers are drawn every frame of the screen's rate.
+ */
 export function SeasonParticles() {
 	const { shown } = useSeasonalEffects();
-	return shown ? <Fall key={shown.id} season={shown} /> : null;
+	const activity = useActivity();
+	return shown && activity === "active" ? (
+		<Fall key={shown.id} season={shown} />
+	) : null;
 }

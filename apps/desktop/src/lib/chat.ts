@@ -7,7 +7,7 @@ import { shownImage } from "./images";
 export const CHAT_MAX = 500;
 /** Poll interval while the stream is down, the same as the website. */
 export const POLL_MS = 3000;
-/** Poll interval while it is hidden or minimised. */
+/** Poll interval while it is hidden, minimised or behind a running TF2. */
 export const HIDDEN_POLL_MS = 60_000;
 /** Lines closer than this from one author share one group (the website's GROUP_GAP_MS). */
 const GROUP_MS = 5 * 60_000;

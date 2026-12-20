@@ -61,6 +61,11 @@ impl Revealed {
     pub fn claim(&self) -> bool {
         !self.0.swap(true, Ordering::SeqCst)
     }
+
+    /// Whether the window has been shown (`rest` waits for it).
+    pub fn done(&self) -> bool {
+        self.0.load(Ordering::SeqCst)
+    }
 }
 
 /// The launcher's window. Not `get_webview_window`: that finds nothing while
@@ -79,6 +84,7 @@ pub fn reveal_once<R: Runtime>(window: &Window<R>) -> bool {
         if let Err(e) = window.show() {
             log::warn!("cannot show the main window: {e}");
         }
+        crate::rest::sync(window);
     }
     first
 }
