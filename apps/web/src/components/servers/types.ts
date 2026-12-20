@@ -47,6 +47,14 @@ export interface ServerState {
 	totalWaves: number;
 }
 
+/** A server's sponsor: the player who pays for it (#672, #956). */
+export interface ServerSponsor {
+	avatar: string;
+	/** Display name; "" when unset (show the SteamID then). */
+	name: string;
+	steamId: string;
+}
+
 export interface ServerView {
 	address: string;
 	alias: string;
@@ -74,6 +82,11 @@ export interface ServerView {
 	/** Bumped on every visible change of this server. */
 	revision: number;
 	serverId: string;
+	/**
+	 * The player who sponsors this server (#956); null when nobody does.
+	 * Only on the full server list and the server page.
+	 */
+	sponsor?: ServerSponsor | null;
 	state: ServerState | null;
 	tags: string[];
 	/** When this server's visible state last changed. */

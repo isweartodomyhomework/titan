@@ -11,6 +11,8 @@ import {
 } from "bun:test";
 import type { RegistrySponsor } from "@hype/contracts/staff-sponsored-servers";
 
+import { listedServerSponsors } from "../../../services/servers/sponsored/listed";
+
 import {
 	buildApp,
 	connect,
@@ -156,5 +158,37 @@ describe("registry list", () => {
 		const byId = new Map(items.map((i) => [i.id, i.sponsor]));
 		expect(byId.get(String(sponsored._id))?.ownerName).toBe("Requester");
 		expect(byId.get(String(plain._id))).toBeNull();
+	});
+});
+
+describe("server list sponsor (#956)", () => {
+	test("shows the owner until the paid time ends or staff remove it", async () => {
+		const server = await newServer();
+		const other = await GameServerModel.create({
+			address: "203.0.113.72:27015",
+			region: "SEA",
+		});
+		const ids = [server._id, other._id];
+		expect((await listedServerSponsors(ids)).size).toBe(0);
+
+		const res = await send(root, "PUT", path(server._id), {
+			ownerId: String(PLAYER_ID),
+			paidUntil: "2027-03-01T00:00:00.000Z",
+		});
+		expect(res.status).toBe(200);
+
+		const now = Date.parse("2027-02-01T00:00:00.000Z");
+		const listed = await listedServerSponsors(ids, now);
+		expect(listed.get(String(server._id))).toMatchObject({
+			name: "Requester",
+			steamId: PLAYER_STEAM,
+		});
+		expect(listed.has(String(other._id))).toBe(false);
+
+		const later = Date.parse("2027-03-02T00:00:00.000Z");
+		expect((await listedServerSponsors(ids, later)).size).toBe(0);
+
+		expect((await send(root, "DELETE", path(server._id))).status).toBe(200);
+		expect((await listedServerSponsors(ids, now)).size).toBe(0);
 	});
 });

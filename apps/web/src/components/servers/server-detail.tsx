@@ -16,6 +16,7 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
+import { StarIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { Flag } from "@/components/core/flag";
@@ -33,8 +34,24 @@ import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { NowAndNext } from "./server-now-next";
 import { LineChart } from "./sparkline-chart";
 import { chartTimeLabel } from "./sparkline-geometry";
-import type { ServerView, StatsResponse } from "./types";
+import type { ServerSponsor, ServerView, StatsResponse } from "./types";
 import { regionName, titleCase } from "./utils";
+
+/** "★ Sponsored by <player>": who pays for this server (#956). */
+function SponsorLine({ sponsor }: { sponsor: ServerSponsor }) {
+	return (
+		<span className="inline-flex items-center gap-1">
+			<StarIcon aria-hidden className="size-3.5 fill-brand text-brand" />
+			Sponsored by{" "}
+			<PlayerLink
+				className="font-medium text-foreground hover:underline"
+				steamId={sponsor.steamId}
+			>
+				{sponsor.name || sponsor.steamId}
+			</PlayerLink>
+		</span>
+	);
+}
 
 export interface ServerDetailResponse {
 	server: ServerView;
@@ -142,9 +159,15 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 					</Badge>
 				}
 				description={
-					<span className="font-mono">
-						<Flag className="mr-1.5" code={server.flagId || server.countryId} />
-						{server.countryId} #{server.id} · {server.address}
+					<span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+						<span className="font-mono">
+							<Flag
+								className="mr-1.5"
+								code={server.flagId || server.countryId}
+							/>
+							{server.countryId} #{server.id} · {server.address}
+						</span>
+						{server.sponsor ? <SponsorLine sponsor={server.sponsor} /> : null}
 					</span>
 				}
 				title={s?.hostname ?? server.address}
