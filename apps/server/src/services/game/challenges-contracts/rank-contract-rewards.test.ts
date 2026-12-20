@@ -113,8 +113,8 @@ describe("rank name tags", () => {
 	test("made once, untradable and out of the shop", async () => {
 		const first = await ensureRankNameTags();
 		const again = await ensureRankNameTags();
-		const ids = (tags: Map<string, unknown>) =>
-			[...tags].map(([key, id]) => `${key}:${String(id)}`);
+		const ids = (made: Map<string, unknown>) =>
+			[...made].map(([key, id]) => `${key}:${String(id)}`);
 		expect(ids(again)).toEqual(ids(first));
 		const tags = await StoreItemModel.find({
 			type: "Limited Name Tag",

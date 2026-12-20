@@ -18,6 +18,7 @@ pub mod manifest;
 pub mod mods;
 mod moved;
 pub mod pictures;
+mod staged;
 mod verify;
 
 use std::collections::HashSet;
@@ -30,6 +31,7 @@ use tauri::{AppHandle, Emitter, Runtime, State};
 use tokio_util::sync::CancellationToken;
 
 pub use self::files::PackFile;
+use self::staged::{is_staged, not_staged, until_cancelled};
 use self::manifest::{
     is_valid_key, join_safe, pack_dir_name, InstallMode, LocalFile, LocalPack, Manifest, PackStatus, PackSummary,
     PackTarget, PACK_PREFIX, STATE_FILE,
@@ -663,60 +665,6 @@ async fn run_install<R: Runtime>(
         moved,
         turned_off: Vec::new(),
     })
-}
-
-/// Runs `work` until it ends or `cancel` fires, whichever is first (network
-/// calls that have no cancel of their own).
-async fn until_cancelled<T>(
-    cancel: &CancellationToken,
-    work: impl std::future::Future<Output = AppResult<T>>,
-) -> AppResult<T> {
-    tokio::select! {
-        result = work => result,
-        () = cancel.cancelled() => Err(AppError::Cancelled),
-    }
-}
-
-/// True when `dst` already holds exactly `file` (size + sha256). Hashing
-/// stops with `Cancelled` as soon as `cancel` fires.
-async fn is_staged(dst: &Path, file: &manifest::ManifestFile, cancel: &CancellationToken) -> AppResult<bool> {
-    match tokio::fs::metadata(dst).await {
-        Ok(meta) if meta.len() == file.size => match download::hash_file(dst.to_path_buf(), cancel).await {
-            Ok((sha, _)) => Ok(sha == file.sha256),
-            Err(AppError::Cancelled) => Err(AppError::Cancelled),
-            Err(_) => Ok(false),
-        },
-        _ => Ok(false),
-    }
-}
-
-/// The files of `files` that `staging` doesn't already hold from an
-/// interrupted run. Re-hashing those can take a while (a cancelled 1.4 GB
-/// pack), so this reports progress as Comparing and stops on cancel.
-async fn not_staged<R: Runtime>(
-    app: &AppHandle<R>,
-    key: &str,
-    files: &[manifest::ManifestFile],
-    staging: &Path,
-    cancel: &CancellationToken,
-) -> AppResult<Vec<manifest::ManifestFile>> {
-    let files_total = files.len() as u64;
-    let mut pending = Vec::new();
-    let mut last = Instant::now();
-    for (i, file) in files.iter().enumerate() {
-        if cancel.is_cancelled() {
-            return Err(AppError::Cancelled);
-        }
-        if !is_staged(&join_safe(staging, &file.path)?, file, cancel).await? {
-            pending.push(file.clone());
-        }
-        let files_done = i as u64 + 1;
-        if last.elapsed() >= TICK || files_done == files_total {
-            emit(app, ProgressEvent { files_done, files_total, ..ProgressEvent::new(key, Phase::Planning) });
-            last = Instant::now();
-        }
-    }
-    Ok(pending)
 }
 
 /// Hard-links (or copies) every kept file into staging and verifies its

@@ -49,7 +49,7 @@ export function SoundScrubber({
 }) {
 	/** Seconds the drag is at, while the pointer is down. */
 	const [dragAt, setDragAt] = useState<number | null>(null);
-	const held = useRef(false);
+	const held = useRef<boolean>(false);
 	const disabled = duration <= 0;
 	const at = dragAt ?? position ?? 0;
 	const share = disabled ? 0 : Math.min(1, at / duration);
