@@ -4,7 +4,8 @@ Team Fortress 2 HUD textures by Valve Corporation. Team Fortress 2 and its
 art are trademarks or copyrights of Valve Corporation. titan.tf is a free
 fan site and is not affiliated with or endorsed by Valve.
 
-Source: the Team Fortress 2 game files, tf/tf2_textures_dir.vpk, converted
+Source: the Team Fortress 2 game files, tf/tf2_textures_dir.vpk (and
+tf/tf2_misc_dir.vpk), converted
 from VTF to WebP. The panel backgrounds are drawn from their mask and
 gradient with the edge and shadow their VMT sets, as the game draws them.
 All files are under materials/vgui unless another folder is named.
@@ -39,6 +40,24 @@ resist-blu            materials/effects/defense_buff_bullet_blue
 point-*               materials/sprites/obj_icons/icon_obj_*
 sprites/*             materials/sprites/spotlight, laser, laserbeam (from
                       hl2/hl2_textures_dir.vpk, DXT1, kept pixel for pixel)
+color-panel-red, -blu-more-opaque, -red-more-opaque
+                      hud/color_panel_*
+tournament-panel-*    hud/tournament_panel_brown, _tan, _blu
+camera                hud/ico_camera
+freezecam-black-bg    hud/freezecam_black_bg (hud/gradient_black under the
+                      edge of hud/freezecam_panel_nemesis_mask)
+leaderboard/*         hud/leaderboard_class_*
+class-sel/*           class_sel_sm_*_inactive (and _blu, the picked class)
+glyph/*               glyph_*
+button/*              button_alert, button_streaming, button_quests_pda,
+                      button_motd
+characters/*          materials/console/characters/*
+team/door-*, sign-*,
+tv                    materials/models/vgui/class_objects, the team menu's
+                      door, sign and television model texture; the random
+                      door's leaf is that atlas's random door, its sign
+                      card the colour of the wiki's File:Changeteam.png
+maps/corridor         materials/models/vgui/class_wall, the team menu's wall
 
 Maps: screenshots from the Official Team Fortress Wiki
 (wiki.teamfortress.com), scaled to 1600 by 900.

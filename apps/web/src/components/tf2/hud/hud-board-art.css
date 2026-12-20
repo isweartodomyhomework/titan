@@ -144,55 +144,104 @@
 	overflow: hidden;
 }
 
-.hb-table__row .hb-coin {
-	height: 80%;
+/* The scoreboard's class column: TF2's leaderboard icon, square in its row. */
+.hb-table__class {
+	justify-content: center;
+}
+
+.hb-table__class > span {
+	position: relative;
 }
 
 .hb-table__row.is-you {
 	background: rgb(235 226 202 / 0.12);
 }
 
-/* Your own numbers under the scoreboard. */
-.hb-stats {
-	gap: calc(var(--u) * 12);
+/* A label placed inside a drawing, in its own box. */
+.hb-label {
+	display: flex;
+	align-items: center;
+	white-space: nowrap;
 }
 
-/* The win panel's two team scores, clear of the winner's line below. */
-.hb-scores {
-	gap: calc(var(--u) * 2);
-	align-items: flex-start;
+/*
+ * The team doors: the button is the door leaf, so the frame and the sign
+ * above it reach past the box, as TF2's door model does.
+ */
+.hb-door-frame {
+	position: absolute;
+	top: -4.37%;
+	left: -12.9%;
+	width: 126.1%;
+	height: 105%;
 }
 
-.hb-scores > .hb-plate {
-	flex: 1 1 0;
-	height: 88%;
+.hb-door-sign {
+	position: absolute;
+	top: -16.45%;
+	left: 0;
+	width: 100%;
+	height: 10.65%;
 }
 
-/* The class select row's buttons and the team doors. */
-.hb-classbtn {
-	background: rgb(46 43 41 / 0.7);
-	border-radius: calc(var(--u) * 3);
+/* A button's hotkey, south-west in its box. */
+.hb-hotkey {
+	position: absolute;
+	bottom: calc(var(--u) * 2);
+	left: calc(var(--u) * 4);
+	display: flex;
 }
 
-.hb-classbtn .hb-coin {
-	height: 80%;
+/* The main menu's buttons: a plate in TanDark, Find a Game's green or quit's red. */
+.hb-menubtn {
+	display: flex;
+	align-items: center;
+	border-radius: calc(var(--u) * 1);
 }
 
-/* The question mark is a round coin, so its width sets its height. */
-.hb-classbtn .hb-coin--random {
-	width: 80%;
-	height: auto;
+.hb-menubtn--label {
+	padding-left: calc(var(--u) * 25);
+	white-space: nowrap;
 }
 
-.hb-door {
-	justify-content: center;
-	border: calc(var(--u) * 2) solid rgb(0 0 0 / 0.35);
+/* The menu's side panels: a dark plate, its title, then a darker inner box. */
+.hb-sidepanel.hb-plate {
+	padding: 0;
 }
 
-/* The spectate television: a dark screen in its frame. */
-.hb-tv {
-	border: calc(var(--u) * 3) solid rgb(235 226 202 / 0.6);
-	border-radius: calc(var(--u) * 6);
+.hb-sidepanel__inner {
+	position: absolute;
+	inset: calc(var(--u) * 24) calc(var(--u) * 3) calc(var(--u) * 6);
+	display: flex;
+	overflow: hidden;
+	background: rgb(0 0 0 / 0.35);
+	border-radius: calc(var(--u) * 2);
+}
+
+.hb-price {
+	align-self: flex-end;
+	padding: 0 calc(var(--u) * 3);
+}
+
+.hb-friends {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: calc(var(--u) * 4);
+	align-content: start;
+	width: 100%;
+}
+
+.hb-friends .hb-img--avatar {
+	position: relative;
+	flex: none;
+	width: calc(var(--u) * 14);
+	height: calc(var(--u) * 14);
+	font-size: calc(var(--u) * 8);
+}
+
+.hb-xp > .hb-bar {
+	width: 100%;
+	height: 100%;
 }
 
 /* The main menu's square buttons and top bar. */

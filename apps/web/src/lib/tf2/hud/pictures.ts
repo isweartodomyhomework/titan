@@ -80,7 +80,15 @@ export function panelPicture(
 }
 
 /** Images TF2 stretches from their middle: the corners keep their size. */
-const CORNERED = new Set(["color-panel-brown"]);
+const CORNERED = new Set([
+	"color-panel-blu-more-opaque",
+	"color-panel-brown",
+	"color-panel-red",
+	"color-panel-red-more-opaque",
+	"tournament-panel-blu",
+	"tournament-panel-brown",
+	"tournament-panel-tan",
+]);
 
 export function isCornered(name: string): boolean {
 	return CORNERED.has(name);

@@ -112,5 +112,5 @@ export const TEAM_SCREEN: ScreenDef = {
 	],
 	id: "team",
 	name: "Team menu",
-	set: "upward",
+	set: "corridor",
 };

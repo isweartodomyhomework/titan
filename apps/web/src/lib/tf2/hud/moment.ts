@@ -113,8 +113,6 @@ const playing =
 const MOMENTS: Readonly<Record<string, Shows>> = {
 	// Picking your first class: TF2 offers Cancel only once you have one.
 	"classes:cancel": false,
-	"classes:you": true,
-	"classes:youBg": true,
 	"freezecam:killer.nemesis": false,
 	"freezecam:screenshot": true,
 	"freezecam:weapon": true,
@@ -164,7 +162,18 @@ const MOMENTS: Readonly<Record<string, Shows>> = {
 	"game:uber.resist": false,
 	"game:voice": false,
 	"game:weaponSelection": false,
+	// The main menu before you join a server: TF2 shows the in-game buttons,
+	// promo codes and notifications only when they apply, and your rank.
+	"menu:backToReplays": false,
+	"menu:callVote": false,
 	"menu:disconnect": false,
+	"menu:mute": false,
+	"menu:notificationsButton": false,
+	"menu:promoCodes": false,
+	"menu:rank": true,
+	"menu:reportPlayer": false,
+	"menu:requestCoach": false,
+	"menu:resume": false,
 	"menu:vr": false,
 	"mvm:boss": false,
 	"mvm:credits": true,

@@ -16,11 +16,20 @@ import { barFill, isBar, PLAYERS } from "@/lib/tf2/hud/samples";
 import type { ArtProps } from "./context";
 import { GAME_ART } from "./game-art";
 import { Bar, Coin } from "./kit";
+import { MENU_ART } from "./menu-art";
 import { Picture } from "./pictures";
+import { ROUND_ART } from "./round-art";
 import { SCREEN_ART } from "./screen-art";
+import { SELECT_ART } from "./select-art";
 import { PanelText } from "./text";
 
-const ART = { ...GAME_ART, ...SCREEN_ART };
+const ART = {
+	...GAME_ART,
+	...SCREEN_ART,
+	...ROUND_ART,
+	...SELECT_ART,
+	...MENU_ART,
+};
 
 type Shape = "avatar" | "coin" | "line" | "plate";
 
