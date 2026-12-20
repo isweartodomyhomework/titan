@@ -10,8 +10,9 @@ import { normalizeQuality } from "@/lib/items";
 import { type DropFilters, HOW_CHIPS, QUALITY_OPTIONS } from "./drop-text";
 
 /**
- * The filters of the list: the kind of drop as chips, and the lowest quality
- * to show. Without a quality the feed lists notable rows only. The page
+ * The filters of the list: the kind of drop as chips (gifts, giveaway prizes
+ * and staff grants are "Gifts"), and the lowest quality to show. Without a
+ * quality the feed lists notable rows only. The page
  * keeps the state in the URL (`/drops?how=unbox&quality=Rare`), so a view
  * can be shared.
  */
@@ -64,7 +65,7 @@ export function DropsFilters({
 					}
 					options={[
 						{
-							label: `Notable: ${NOTABLE_MIN_QUALITY} and better, every unbox`,
+							label: `Notable: ${NOTABLE_MIN_QUALITY} and better, every unbox and gift`,
 							value: "",
 						},
 						...QUALITY_OPTIONS.map((quality, rank) => ({

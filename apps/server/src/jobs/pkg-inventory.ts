@@ -1,6 +1,7 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
 import { returnBankedItems } from "../services/inventory";
 import { ensureCardSeries } from "../services/inventory/card-series";
+import { backfillGiftDrops } from "../services/inventory/gift-drops-backfill";
 import { backfillItemOrigins } from "../services/inventory/item-origin-backfill";
 import { ensureReleasedItems } from "../services/inventory/released-items";
 import { defineJob, type Job } from "./types";
@@ -80,9 +81,28 @@ export const backfillItemOriginsJob = defineJob({
 	schedule: "41 * * * *",
 });
 
+/**
+ * Gifts in the drops feed (#1061): writes the feed rows of the last 90 days'
+ * gifts, giveaway prizes and staff grants, given before the feed showed
+ * them, read off the item history. Runs until it finishes once (a marker in
+ * `data_migrations`); after that every run is a single read.
+ */
+export const backfillGiftDropsJob = defineJob({
+	name: "gift-drops-backfill",
+	async run(ctx) {
+		const result = await backfillGiftDrops({ signal: ctx.signal });
+		if (result) {
+			ctx.log("wrote the drops feed rows of earlier gifts", { ...result });
+		}
+		return result ?? { done: true };
+	},
+	schedule: "47 * * * *",
+});
+
 export const inventoryJobs: Job[] = [
 	returnBankedItemsJob,
 	ensureCardSeriesJob,
 	ensureReleasedItemsJob,
 	backfillItemOriginsJob,
+	backfillGiftDropsJob,
 ];

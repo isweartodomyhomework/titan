@@ -7,20 +7,16 @@ import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 
 import { Num } from "@/components/core/num";
+import { GiftBadge } from "@/components/items/gift-badge";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useFeatureSwitches } from "@/hooks/use-feature-switches";
 
-import {
-	HistoryPlayerChip,
-	QualityChip,
-	qualityVar,
-	Sentence,
-} from "../history/history-parts";
+import { QualityChip, qualityVar, Sentence } from "../history/history-parts";
 import { itemHref } from "../history/item-href";
-import { dropParts } from "./drop-text";
+import { dropStory } from "./drop-text";
 
 /**
  * "#12,045" linking to the copy's history; nothing for a row of several
@@ -65,14 +61,12 @@ export function SerialLink({
 	);
 }
 
-/** Who received it and how: "Dana unboxed from Supply Chest on Dodgeball #1". */
+/**
+ * Who received it and how: "Dana unboxed from Supply Chest on Dodgeball #1",
+ * "Dana gifted Frying Pan to Alex".
+ */
 export function DropStory({ row }: { row: DropRow }) {
-	return (
-		<>
-			<HistoryPlayerChip player={row.player} />{" "}
-			<Sentence parts={dropParts(row)} />
-		</>
-	);
+	return <Sentence parts={dropStory(row)} />;
 }
 
 /** One row of the river, on a wash of the item's quality colour. */
@@ -95,7 +89,7 @@ export function DropRowItem({
 			style={qualityVar(item.quality)}
 		>
 			<div
-				className="item-frame row-span-2 flex size-14 shrink-0 items-center justify-center self-start p-1.5 sm:row-span-1 sm:self-center"
+				className="item-frame relative row-span-2 flex size-14 shrink-0 items-center justify-center self-start p-1.5 sm:row-span-1 sm:self-center"
 				{...itemFrame(item.quality)}
 			>
 				<ItemImg
@@ -105,6 +99,7 @@ export function DropRowItem({
 					quality={item.quality}
 					size={56}
 				/>
+				{row.gift ? <GiftBadge gift={row.gift} /> : null}
 			</div>
 			<div className="min-w-0 flex-1 space-y-0.5">
 				<p className="flex flex-wrap items-center gap-x-2 gap-y-1">

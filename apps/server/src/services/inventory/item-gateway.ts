@@ -18,7 +18,7 @@
 // field lists ITEM_COPY_FIELDS / BANK_COPY_FIELDS (packages/db items model).
 import { InventoryItemModel, ITEM_COPY_FIELDS, mongoose } from "@hype/db";
 
-import { recordDrops } from "./item-drops";
+import { recordDrops, recordGiftDrops } from "./item-drops";
 import {
 	type ItemCause,
 	type ItemEnd,
@@ -85,7 +85,8 @@ export interface CopyGrant {
  * Create `quantity` rows (one copy each) per grant, each with a new serial,
  * its own item level (rolled here by the server from the definition's range,
  * never from a caller value; ./levels.ts) and its first history entry;
- * drops, unboxes, crafts and rewards also get one drops-feed row per grant.
+ * drops, unboxes, crafts, rewards, shop gifts and staff grants also get one
+ * drops-feed row per grant.
  * Returns the new row ids per grant.
  */
 export async function createCopies(
@@ -150,6 +151,13 @@ export async function createCopies(
 		}
 	}
 	await recordDrops(drops, cause, session);
+	// Shop gifts and staff grants show in the feed as gifts (#1061).
+	if (origin && cause.feed !== false) {
+		await recordGiftDrops(
+			drops.map((drop) => ({ ...drop, origin })),
+			session
+		);
+	}
 	return ids;
 }
 

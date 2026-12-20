@@ -6,8 +6,10 @@ import { DROPS_PAGE_SIZE, type DropRow } from "@hype/contracts/item-history";
 import { partsToText } from "../history/event-text";
 import {
 	dropParts,
+	dropStory,
 	dropsApiQuery,
 	dropsHref,
+	HOW_CHIPS,
 	mergeById,
 	newerThan,
 	parseDropFilters,
@@ -18,6 +20,7 @@ const item = { id: "i", image: "", name: "Hat", quality: "Rare", type: "Hat" };
 const row = (facts: Partial<DropRow>): DropRow => ({
 	activity: null,
 	at: "2026-12-01T00:00:00.000Z",
+	gift: null,
 	how: "drop",
 	id: "a",
 	item,
@@ -58,6 +61,62 @@ describe("drops feed wording", () => {
 			"contract reward"
 		);
 		expect(text({ activity: "something-new", how: "reward" })).toBe("reward");
+	});
+});
+
+describe("gifts in the drops feed (#1061)", () => {
+	const giver = {
+		avatar: "",
+		name: "Alex",
+		nameColor: "",
+		steamId: "76561198000000002",
+	};
+	const story = (gift: DropRow["gift"]) =>
+		partsToText(dropStory(row({ gift, how: "gift" })));
+	const at = "2026-12-01T00:00:00.000Z";
+
+	test("a gift names the giver, the item and the recipient", () => {
+		expect(story({ at, giver, kind: "gift", via: "shop" })).toBe(
+			"Alex gifted Hat to Dana"
+		);
+		expect(story({ at, giver, kind: "gift", via: "secret-santa" })).toBe(
+			"Alex gifted Hat to Dana for Secret Santa"
+		);
+		expect(story({ at, giver, kind: "gift", via: "birthday" })).toBe(
+			"Alex gifted Hat to Dana for their birthday"
+		);
+	});
+
+	test("a giver the API does not name is left out", () => {
+		expect(story({ at, giver: null, kind: "gift", via: "shop" })).toBe(
+			"Dana received Hat as a gift"
+		);
+		expect(story({ at, giver: null, kind: "giveaway", via: "giveaway" })).toBe(
+			"Dana won Hat in a giveaway"
+		);
+	});
+
+	test("a giveaway prize and a staff grant have their own wording", () => {
+		expect(story({ at, giver, kind: "giveaway", via: "giveaway" })).toBe(
+			"Dana won Hat in a giveaway by Alex"
+		);
+		expect(story({ at, giver: null, kind: "staff-grant", via: "staff" })).toBe(
+			"Dana received Hat as a staff grant"
+		);
+	});
+
+	test("other rows lead with the player", () => {
+		const unbox = row({ how: "unbox", source: { ...item, name: "Chest" } });
+		expect(partsToText(dropStory(unbox))).toBe("Dana unboxed from Chest");
+	});
+
+	test("Gifts is a filter of its own, kept in the URL", () => {
+		expect(HOW_CHIPS.map((chip) => chip.value)).toContain("gift");
+		expect(parseDropFilters({ how: "gift" })).toEqual({
+			how: "gift",
+			quality: null,
+		});
+		expect(dropsHref({ how: "gift", quality: null })).toBe("/drops?how=gift");
 	});
 });
 

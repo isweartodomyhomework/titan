@@ -1,7 +1,8 @@
 // Read side of the drops feed (GET /api/items/drops and /summary). Public
 // and viewer-independent, so it can be cached: players with a private
 // profile or inventory are masked for everybody and banned players' rows are
-// left out.
+// left out. A gift row (#1061) is left out entirely while its recipient or
+// its named giver is private, so a private player's giving never shows.
 import {
 	DROP_HOWS,
 	DROPS_BEST_LIMIT,
@@ -10,6 +11,7 @@ import {
 	type DropsPage,
 	type DropsQuery,
 	type DropsSummary,
+	FOUND_HOWS,
 	NOTABLE_MIN_QUALITY,
 	qualityRankOf,
 } from "@hype/contracts/item-history";
@@ -33,10 +35,15 @@ import {
 	PRIVACY_FIELDS,
 	type PrivacySettings,
 } from "./history-players";
+import { giftViews, type OriginRead } from "./item-gifts";
 import { sortSpec } from "./sort";
 
 type ObjectId = mongoose.Types.ObjectId;
-type DropDoc = ItemDrop & { _id: ObjectId; createdAt: Date };
+type DropDoc = Omit<ItemDrop, "gift"> & {
+	_id: ObjectId;
+	createdAt: Date;
+	gift?: OriginRead | null;
+};
 
 const CACHE_PREFIX = "items:drops:";
 const BANNED_TTL_MS = 60_000;
@@ -62,18 +69,32 @@ export function bannedUserIds(): Promise<ObjectId[]> {
 	});
 }
 
+/** The giver a gift row names: none for a staff grant (staff stay unnamed). */
+const giverOf = (d: DropDoc) =>
+	d.gift && d.gift.kind !== "staff-grant" ? d.gift.giverId : null;
+
 async function toRows(docs: DropDoc[]): Promise<DropRow[]> {
-	const [players, items] = await Promise.all([
+	const [players, items, gifts] = await Promise.all([
 		loadHistoryPlayers(
-			docs.map((d) => d.userId),
+			docs.flatMap((d) => [d.userId, giverOf(d)]),
 			null
 		),
 		loadHistoryItems(docs.flatMap((d) => [d.itemId, d.sourceItemId])),
+		giftViews(
+			docs.map((d) => d.gift ?? null),
+			null
+		),
 	]);
-	return docs.flatMap((d) => {
+	return docs.flatMap((d, i) => {
 		const item = items.get(String(d.itemId));
 		const player = players.get(d.userId);
 		if (!(item && player)) {
+			return [];
+		}
+		if (
+			d.gift &&
+			(players.isPrivate(d.userId) || players.isPrivate(giverOf(d)))
+		) {
 			return [];
 		}
 		const { description: _description, ...view } = item;
@@ -82,6 +103,7 @@ async function toRows(docs: DropDoc[]): Promise<DropRow[]> {
 			{
 				activity: d.activity ?? null,
 				at: createdIsoOf(d),
+				gift: gifts[i] ?? null,
 				how: d.how,
 				id: String(d._id),
 				item: view,
@@ -113,9 +135,10 @@ const EMPTY: DropsPage = { items: [], nextCursor: null };
 
 /**
  * The river, newest first. Without `quality` only notable rows are listed
- * (NOTABLE_MIN_QUALITY and above, plus every unbox); with it, every row of
- * that quality or higher. Each filter is a list of point values, so the
- * { notable, how, qualityRank, _id } index answers any mix in _id order.
+ * (NOTABLE_MIN_QUALITY and above, plus every unbox and every gift); with it,
+ * every row of that quality or higher. Each filter is a list of point
+ * values, so the { notable, how, qualityRank, _id } index answers any mix in
+ * _id order.
  */
 export async function listDrops(
 	query: DropsQuery,
@@ -188,13 +211,16 @@ export async function computeDropsSummary(now: Date): Promise<DropsSummary> {
 	const since = new Date(now.getTime() - DAY_MS);
 	const banned = await bannedUserIds();
 	const visible = banned.length > 0 ? { userId: { $nin: banned } } : {};
+	// Counts and the rarest are of items found by luck or play: no gifts.
+	const found = { $in: [...FOUND_HOWS] };
 	const [counts, best, servers] = await Promise.all([
 		ItemDropModel.aggregate<{ _id: number; count: number }>([
-			{ $match: { createdAt: { $gte: dayStart }, ...visible } },
+			{ $match: { createdAt: { $gte: dayStart }, how: found, ...visible } },
 			{ $group: { _id: "$qualityRank", count: { $sum: "$quantity" } } },
 		]),
 		ItemDropModel.find({
 			createdAt: { $gte: since },
+			how: found,
 			notable: true,
 			...visible,
 		})

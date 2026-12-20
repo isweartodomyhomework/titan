@@ -2,6 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import type { DropRow, DropsPage } from "@hype/contracts/item-history";
+import { giftTitle } from "@hype/contracts/item-origin";
 import { ITEM_QUALITIES, qualityColor } from "@hype/contracts/items";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -9,6 +10,7 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
 import { DROPS_PATH } from "@/components/items/drops/drop-text";
+import { GiftBadge } from "@/components/items/gift-badge";
 import { ItemThumb } from "@/components/items/item-thumb";
 import { ItemHover } from "@/components/items/preview/item-hover";
 import { fromBasic } from "@/components/items/preview/preview-from";
@@ -34,11 +36,12 @@ type Scope = "everyone" | "mine";
 
 /**
  * The newest rows of the drops feed (GET /api/items/drops, `DropsPage`).
- * Everyone: the feed's default view (notable rows), as on /drops. Mine:
- * `player=<my SteamID64>` and the lowest quality, so every one of my drops
- * counts, not only the notable ones. The /drops page reads pages with an
- * infinite query under ["items", "drops", how, quality], so this plain read
- * has a key of its own under ["items", "drops", "widget"].
+ * Everyone: the feed's default view (notable rows, every gift among them),
+ * as on /drops. Mine: `player=<my SteamID64>` and the lowest quality, so
+ * every one of my drops and gifts counts, not only the notable ones. The
+ * /drops page reads pages with an infinite query under ["items", "drops",
+ * how, quality], so this plain read has a key of its own under ["items",
+ * "drops", "widget"].
  */
 function useRecentDrops(player: string | null) {
 	return useQuery({
@@ -55,11 +58,14 @@ function useRecentDrops(player: string | null) {
 
 /**
  * One drop: the item's picture, its name in its quality colour, who and when.
- * Hovering the picture or the name (or focusing the row, or a long press)
- * opens the item preview card; a click opens /drops.
+ * A gift (#1061) carries the gift badge, as on item tiles, and says who gave
+ * it ("Gift from Dana", "Giveaway prize", "Staff grant"). Hovering the
+ * picture or the name (or focusing the row, or a long press) opens the item
+ * preview card; a click opens /drops.
  */
 function DropLine({ row }: { row: DropRow }) {
 	const { item, player } = row;
+	const given = row.gift ? ` · ${giftTitle(row.gift)}` : "";
 	return (
 		<li>
 			<Link
@@ -70,7 +76,14 @@ function DropLine({ row }: { row: DropRow }) {
 					item={fromBasic(item)}
 					render={
 						<span className="flex min-w-0 flex-1 items-center gap-3">
-							<ItemThumb image={item.image} quality={item.quality} size={36} />
+							<span className="relative shrink-0">
+								<ItemThumb
+									image={item.image}
+									quality={item.quality}
+									size={36}
+								/>
+								{row.gift ? <GiftBadge gift={row.gift} /> : null}
+							</span>
 							<span className="min-w-0 flex-1">
 								<span
 									className="block truncate font-semibold text-sm"
@@ -82,8 +95,8 @@ function DropLine({ row }: { row: DropRow }) {
 								<span className="block truncate text-muted-foreground text-xs">
 									<span className={cn(player.private && "italic")}>
 										{player.name}
-									</span>{" "}
-									· <RelativeTime date={row.at} />
+									</span>
+									{given} · <RelativeTime date={row.at} />
 								</span>
 							</span>
 						</span>
@@ -130,7 +143,8 @@ function ScopeSwitch({
 
 /**
  * Recent drops: the latest items players found by luck or play (drops,
- * unboxes, crafts and rewards), from the /drops feed. Signed in, a switch
+ * unboxes, crafts and rewards) or were given (gifts, giveaway prizes and
+ * staff grants), from the /drops feed. Signed in, a switch
  * shows only your own. Every row opens /drops.
  */
 export function DropsWidget() {

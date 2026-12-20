@@ -7,6 +7,11 @@ import {
 	DROPS_PAGE_SIZE,
 	type DropHow,
 } from "@hype/contracts/item-history-limits";
+import type {
+	ItemGiftVia,
+	ItemGiftView,
+	ItemGiver,
+} from "@hype/contracts/item-origin";
 import {
 	ITEM_QUALITIES,
 	type ItemQuality,
@@ -38,6 +43,7 @@ const CRAFT_OF: Record<string, string> = {
 const HOW_TEXT: Record<DropHow, (row: DropRow) => string> = {
 	craft: (row) => CRAFT_OF[row.activity ?? ""] ?? "crafted",
 	drop: () => "dropped",
+	gift: () => "received as a gift",
 	reward: (row) => REWARD_OF[row.activity ?? ""] ?? "reward",
 	unbox: () => "unboxed",
 };
@@ -58,6 +64,51 @@ export function dropParts(row: DropRow): Part[] {
 	return parts;
 }
 
+/** The occasion of a gift parcel. */
+const GIFT_FOR: Partial<Record<ItemGiftVia, string>> = {
+	birthday: " for their birthday",
+	"secret-santa": " for Secret Santa",
+};
+
+/** A giver as a sentence part: the API only names a giver who is public. */
+const giverPart = (giver: ItemGiver): Part => ({
+	player: { ...giver, private: false },
+});
+
+/**
+ * A gift row (#1061): "Dana gifted Frying Pan to Alex for Secret Santa",
+ * "Alex won Frying Pan in a giveaway by Dana", "Alex received Frying Pan as
+ * a staff grant". A giver the API does not name (unknown, or a staff
+ * member) is left out of the sentence.
+ */
+function giftParts(row: DropRow, gift: ItemGiftView): Part[] {
+	const player: Part = { player: row.player };
+	const item: Part = { item: row.item };
+	const giver = gift.giver ? giverPart(gift.giver) : null;
+	if (gift.kind === "staff-grant") {
+		return [player, " received ", item, " as a staff grant"];
+	}
+	if (gift.kind === "giveaway") {
+		const won: Part[] = [player, " won ", item, " in a giveaway"];
+		return giver ? [...won, " by ", giver] : won;
+	}
+	const parts: Part[] = giver
+		? [giver, " gifted ", item, " to ", player]
+		: [player, " received ", item, " as a gift"];
+	const occasion = gift.via ? GIFT_FOR[gift.via] : undefined;
+	return occasion ? [...parts, occasion] : parts;
+}
+
+/**
+ * The whole sentence of a row: "Dana unboxed from Supply Chest", or a gift's
+ * own wording ("Dana gifted Frying Pan to Alex").
+ */
+export function dropStory(row: DropRow): Part[] {
+	return row.gift
+		? giftParts(row, row.gift)
+		: [{ player: row.player }, " ", ...dropParts(row)];
+}
+
 /* --------------------------------- filters -------------------------------- */
 
 /** The feed's two API reads (the server page and the browser ask alike). */
@@ -76,6 +127,7 @@ export const HOW_CHIPS: readonly { label: string; value: DropHow | null }[] = [
 	{ label: "Unboxes", value: "unbox" },
 	{ label: "Crafts", value: "craft" },
 	{ label: "Rewards", value: "reward" },
+	{ label: "Gifts", value: "gift" },
 ];
 
 type RawParam = string | string[] | undefined;

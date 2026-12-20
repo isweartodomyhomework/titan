@@ -25,6 +25,7 @@ export {
 	DROPS_POLL_MS,
 	DROPS_SERVERS_LIMIT,
 	type DropHow,
+	FOUND_HOWS,
 	formatSerial,
 	HISTORY_PAGE_MAX,
 	HISTORY_PAGE_SIZE,
@@ -279,7 +280,11 @@ export type RecentHistory = z.infer<typeof recentHistorySchema>;
 
 /* ---------------------------------- drops --------------------------------- */
 
-/** Which origins are feed rows, and as what. Purchases, gifts, trades and staff grants are not drops. */
+/**
+ * Which origins are feed rows found by luck or play, and as what. Purchases,
+ * trades and refunds are not in the feed; gifts and staff grants are `gift`
+ * rows, written from the copy's gift origin (#1061), not from this map.
+ */
 export const DROP_HOW_BY_ORIGIN: Partial<Record<ItemOrigin, DropHow>> = {
 	chest: "unbox",
 	craft: "craft",
@@ -297,8 +302,10 @@ export const qualityRankOf = (quality: string | null | undefined): number =>
 		)
 	);
 
+/** Notable: NOTABLE_MIN_QUALITY and above, every unbox and every gift (#1061). */
 export const isNotableDrop = (how: DropHow, quality: string): boolean =>
 	how === "unbox" ||
+	how === "gift" ||
 	qualityRankOf(quality) >= qualityRankOf(NOTABLE_MIN_QUALITY);
 
 export const dropServerSchema = z.object({
@@ -312,9 +319,15 @@ export const dropRowSchema = z.object({
 	/** What the player was doing: `contract`, `quest`, `card-set`… */
 	activity: z.string().nullable(),
 	at: z.string(),
+	/**
+	 * Set on `gift` rows: a gift, a giveaway prize or a staff grant. `player`
+	 * received it; the giver is named unless it is a staff grant (#1061).
+	 */
+	gift: itemGiftSchema.nullable(),
 	how: z.enum(DROP_HOWS),
 	id: z.string(),
 	item: historyItemSchema,
+	/** Who received it. */
 	player: historyPlayerSchema,
 	quantity: z.number(),
 	/** Set when the row is one copy: links to its history. */
@@ -333,6 +346,7 @@ export const dropsPageSchema = z.object({
 export type DropsPage = z.infer<typeof dropsPageSchema>;
 
 export const dropsQuerySchema = z.object({
+	/** One kind of row; `gift` lists gifts, giveaway prizes and staff grants. */
 	how: z.enum(DROP_HOWS).optional(),
 	/** Store item id. */
 	item: z.string().optional(),
@@ -345,6 +359,7 @@ export const dropsQuerySchema = z.object({
 });
 export type DropsQuery = z.infer<typeof dropsQuerySchema>;
 
+/** Counts only items found by luck or play (FOUND_HOWS): gifts are left out. */
 export const dropsSummarySchema = z.object({
 	/** The rarest rows of the last 24 hours. */
 	best: z.array(dropRowSchema),

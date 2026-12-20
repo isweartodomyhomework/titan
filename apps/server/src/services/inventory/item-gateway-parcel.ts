@@ -10,6 +10,7 @@
 // item level, the shop price paid…), so a copy comes out as it went in.
 import { InventoryItemModel, ITEM_COPY_FIELDS, type mongoose } from "@hype/db";
 
+import { recordGiftDrops } from "./item-drops";
 import { type InventoryRowLean, pickCopyData } from "./item-gateway";
 import { type ItemRef, recordItemEvents } from "./item-history";
 import { originOfParcel, type StoredItemOrigin } from "./item-origin";
@@ -137,4 +138,18 @@ export async function unwrapFromParcel(
 		})),
 		{ session }
 	);
+	// A delivered gift shows in the drops feed (#1061).
+	if (gift) {
+		await recordGiftDrops(
+			copies.map((copy, i) => ({
+				itemId: copy.itemId,
+				origin: gift,
+				quantity: copy.quantity ?? 1,
+				serials: serials.slice(i, i + 1),
+				steamId: to.steamId,
+				userId: to.userId,
+			})),
+			session
+		);
+	}
 }

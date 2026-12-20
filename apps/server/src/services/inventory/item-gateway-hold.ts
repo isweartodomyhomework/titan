@@ -20,6 +20,7 @@ import {
 	mongoose,
 } from "@hype/db";
 
+import { recordGiftDrops } from "./item-drops";
 import { type InventoryRowLean, pickCopyData } from "./item-gateway";
 import {
 	type ItemEventInput,
@@ -345,6 +346,7 @@ async function leaveHold(
 				).map((d) => String(d._id))
 			: []
 	);
+	const givens = rows.map((row) => origin?.(row, now) ?? null);
 	const docs = rows.map((row, i) => {
 		const sameOwner = !to || String(to.userId) === String(row.userId);
 		const source = row.sourceInventoryItemId;
@@ -353,7 +355,7 @@ async function leaveHold(
 			// Two held rows of one source (never expected) must not share an id.
 			taken.add(String(source));
 		}
-		const given = origin?.(row, now);
+		const given = givens[i];
 		return {
 			_id: reuse ? source : new mongoose.Types.ObjectId(),
 			favourite: false,
@@ -368,6 +370,25 @@ async function leaveHold(
 		};
 	});
 	await InventoryItemModel.insertMany(docs, { session });
+	// A giveaway prize shows in the drops feed as a gift (#1061).
+	await recordGiftDrops(
+		docs.flatMap((doc, i) => {
+			const given = givens[i];
+			return given
+				? [
+						{
+							itemId: doc.itemId,
+							origin: given,
+							quantity: 1,
+							serials: serials.slice(i, i + 1),
+							steamId: doc.steamId,
+							userId: doc.userId,
+						},
+					]
+				: [];
+		}),
+		session
+	);
 	return rows.map((row, i) => ({
 		fromUserId: row.userId,
 		inventoryId: (docs[i] as { _id: ObjectId })._id,

@@ -26,8 +26,9 @@ import { DropsSummaryPanel } from "./drops-summary";
 const SUMMARY_POLL_MS = 60_000;
 
 /**
- * `/drops`: what players found by luck or play. `page` and `summary` are
- * the server's reads for the filters of the URL it rendered (`served`).
+ * `/drops`: what players found by luck or play, and what they were given.
+ * `page` and `summary` are the server's reads for the filters of the URL it
+ * rendered (`served`).
  * A filter change rewrites the URL in place and the list reads its own
  * first page, so the summary and the scroll position stay where they are.
  * The serial lookup opens /item/<serial>, a 404 while the API holds item
@@ -64,7 +65,7 @@ export function DropsView({
 		<PageContainer className="space-y-5">
 			<PageHeader
 				className="pb-0"
-				description={`Items players found by luck or play: drops on the servers, unboxes, crafts and rewards. Rows stay for ${DROP_FEED_DAYS} days.`}
+				description={`Items players found by luck or play, and what they were given: drops on the servers, unboxes, crafts, rewards, gifts, giveaway prizes and staff grants. Rows stay for ${DROP_FEED_DAYS} days.`}
 				title="Recent drops"
 			/>
 			<DropsSummaryPanel summary={summary} />

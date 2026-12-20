@@ -6,11 +6,12 @@
 // below refuse every update and delete.
 //
 // ItemCounter hands out serials (a running number, one numbering for the
-// site). ItemDrop is the public feed of items players received by luck or
-// play: a 90 day window (TTL index), not a record of ownership.
+// site). ItemDrop is the public feed of items players received by luck, by
+// play or as a gift: a 90 day window (TTL index), not a record of ownership.
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
+import { itemOriginSchema } from "./items";
 
 const { ObjectId } = Schema.Types;
 
@@ -165,9 +166,16 @@ const itemCounterSchema = new Schema(
 export const ItemCounterModel = defineModel("ItemCounter", itemCounterSchema);
 
 /* -------------------------------------------------------------------------- */
-/* ItemDrop: the public feed (drops, unboxes, crafts, rewards)                 */
+/* ItemDrop: the public feed (drops, unboxes, crafts, rewards, gifts)          */
 /* -------------------------------------------------------------------------- */
-export const ITEM_DROP_HOWS = ["drop", "unbox", "craft", "reward"] as const;
+/** contracts DROP_HOWS; `gift` is a gift, a giveaway prize or a staff grant (#1061). */
+export const ITEM_DROP_HOWS = [
+	"drop",
+	"unbox",
+	"craft",
+	"reward",
+	"gift",
+] as const;
 export type ItemDropHow = (typeof ITEM_DROP_HOWS)[number];
 
 /** Feed rows are removed this long after they were written. */
@@ -177,6 +185,8 @@ const itemDropSchema = new Schema(
 	{
 		/** What the player was doing (`contract`, `quest`, `card-set`…). */
 		activity: { type: String },
+		/** On `gift` rows: who gave it and how (the copy's origin, itemOriginSchema). */
+		gift: { default: undefined, type: itemOriginSchema },
 		how: { enum: ITEM_DROP_HOWS, required: true, type: String },
 		itemId: { ref: "StoreItem", required: true, type: ObjectId },
 		/** Copied from the threshold at write time (contracts `isNotableDrop`). */

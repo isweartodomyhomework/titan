@@ -2,6 +2,7 @@
 // movements of any copy of a store item. Reads only; the log is written by
 // ./item-history.ts.
 import {
+	FOUND_HOWS,
 	type HistoryEvent,
 	type HistoryItem,
 	type HistoryOwner,
@@ -267,6 +268,8 @@ export async function recentHistory(
 							Math.floor(weekAgo.getTime() / 1000)
 						),
 					},
+					// Copies found by luck or play; gifts are not finds (#1061).
+					how: { $in: [...FOUND_HOWS] },
 					itemId,
 					...(banned.length ? { userId: { $nin: banned } } : {}),
 				},

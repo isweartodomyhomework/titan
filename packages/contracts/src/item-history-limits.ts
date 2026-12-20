@@ -45,17 +45,32 @@ export const OWNERS_LIMIT = 50;
 
 /* ---------------------------------- drops --------------------------------- */
 
-/** How a player newly received an item by luck or play. */
-export const DROP_HOWS = ["drop", "unbox", "craft", "reward"] as const;
+/**
+ * How a player newly received an item: by luck or play (drop, unbox, craft,
+ * reward), or `gift`: somebody gave it (a gift, a giveaway prize or a staff
+ * grant, #1061; the row says which, see ./item-origin).
+ */
+export const DROP_HOWS = ["drop", "unbox", "craft", "reward", "gift"] as const;
 export type DropHow = (typeof DROP_HOWS)[number];
+
+/**
+ * The kinds found by luck or play: the summary ("found today", the best of
+ * the day, the luckiest servers) counts only these, not gifts.
+ */
+export const FOUND_HOWS = [
+	"drop",
+	"unbox",
+	"craft",
+	"reward",
+] as const satisfies readonly DropHow[];
 
 /** The feed keeps rows this long (TTL index on `createdAt`). */
 export const DROP_FEED_DAYS = 90;
 
 /**
  * The one threshold of "notable": this quality and above, plus anything that
- * came out of a chest. The public feed shows notable rows unless the reader
- * picks a minimum quality.
+ * came out of a chest and every gift. The public feed shows notable rows
+ * unless the reader picks a minimum quality.
  */
 export const NOTABLE_MIN_QUALITY: ItemQuality = "Rare";
 

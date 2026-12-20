@@ -27,6 +27,7 @@ const SAMPLE_HOWS: readonly DropRow["how"][] = ["drop", "unbox", "craft"];
 const SAMPLE_DROPS: DropRow[] = Array.from({ length: 6 }, (_, n) => ({
 	activity: n % 2 === 0 ? "contract" : null,
 	at: "2026-12-01T12:00:00.000Z",
+	gift: null,
 	how: sampleOf(SAMPLE_HOWS, n),
 	id: `sample-${n}`,
 	item: sampleOf(SAMPLE_HISTORY_ITEMS, n),
@@ -56,6 +57,17 @@ function DropList({
 	);
 }
 
+/** What this filter lists, said when it lists nothing. */
+function emptyText(filters: DropFilters): string {
+	if (filters.quality) {
+		return `No item of ${filters.quality} quality or better came this way in the last ${DROP_FEED_DAYS} days.`;
+	}
+	if (filters.how === "gift") {
+		return `Gifts, giveaway prizes and staff grants of the last ${DROP_FEED_DAYS} days show here, whatever their quality.`;
+	}
+	return `This view lists ${NOTABLE_MIN_QUALITY} and better items, everything that comes out of a chest and every gift, from the last ${DROP_FEED_DAYS} days.`;
+}
+
 /** Why the list is empty for this filter, and the way to a wider one. */
 function EmptyRiver({
 	filters,
@@ -65,15 +77,17 @@ function EmptyRiver({
 	onFilters: (next: DropFilters) => void;
 }) {
 	const narrowed = filters.how !== null || filters.quality !== null;
+	// Gifts show whatever their quality: "every quality" would change nothing.
+	const everyQuality =
+		filters.quality === "Common" ||
+		(filters.how === "gift" && filters.quality === null);
 	return (
 		<div className="space-y-3 rounded-3xl bg-card p-6 text-center">
 			<p className="font-semibold">
 				{narrowed ? "Nothing matches these filters" : "Nothing notable yet"}
 			</p>
 			<p className="mx-auto max-w-prose text-muted-foreground text-sm">
-				{filters.quality
-					? `No item of ${filters.quality} quality or better was found this way in the last ${DROP_FEED_DAYS} days.`
-					: `This view lists ${NOTABLE_MIN_QUALITY} and better items, and everything that comes out of a chest, from the last ${DROP_FEED_DAYS} days.`}
+				{emptyText(filters)}
 			</p>
 			<div className="flex flex-wrap justify-center gap-2">
 				{filters.how ? (
@@ -85,7 +99,7 @@ function EmptyRiver({
 						Show every kind
 					</Button>
 				) : null}
-				{filters.quality === "Common" ? null : (
+				{everyQuality ? null : (
 					<Button
 						onClick={() => onFilters({ ...filters, quality: "Common" })}
 						size="sm"

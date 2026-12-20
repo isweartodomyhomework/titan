@@ -46,7 +46,7 @@ export async function dropsMetadata(
 	await loadDrops(filters, reads);
 	return {
 		description:
-			"Items players found by luck or play on titan.tf: drops on the servers, unboxes, crafts and rewards.",
+			"Items players found by luck or play on titan.tf, and what they were given: drops on the servers, unboxes, crafts, rewards, gifts, giveaway prizes and staff grants.",
 		title: "Recent drops",
 	};
 }
