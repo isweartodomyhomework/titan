@@ -53,6 +53,7 @@ import {
 	HandshakeIcon,
 	HeartHandshakeIcon,
 	HistoryIcon,
+	InfoIcon,
 	LayersIcon,
 	LibraryIcon,
 	LifeBuoyIcon,
@@ -131,6 +132,7 @@ const MENU_ICONS: Record<MenuId, (props: { className?: string }) => ReactNode> =
 	};
 
 const LINK_ICONS: Record<string, LucideIcon> = {
+	"/about": InfoIcon,
 	"/apply": UserPlusIcon,
 	"/arcade": Gamepad2Icon,
 	"/arcade/breakthesafe": VaultIcon,
