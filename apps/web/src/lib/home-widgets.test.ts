@@ -6,13 +6,12 @@ import type { NavLayout } from "@hype/contracts/nav-layout";
 import {
 	arrangeWidgets,
 	DEFAULT_HOME_WIDGETS,
+	HOME_EVENT_WIDGETS,
 	HOME_WIDGET_IDS,
 	HOME_WIDGETS_SECTION,
-	type HomeWidgetId,
 	isDefaultWidgets,
 	moveWidget,
 	newerLayout,
-	panelOrder,
 	resetWidgets,
 	toggleWidget,
 } from "./home-widgets";
@@ -34,16 +33,79 @@ describe("arrangeWidgets", () => {
 		expect(isDefaultWidgets(null)).toBe(true);
 	});
 
-	test("every widget shows by default, Secret Santa and the season first", () => {
+	test("every widget shows by default, the event cards first", () => {
 		const { hidden, shown } = arrangeWidgets(null);
 		expect(hidden).toEqual([]);
 		expect(shown).toEqual([...HOME_WIDGET_IDS]);
-		expect(shown.slice(0, 4)).toEqual(["santa", "season", "hunt", "advent"]);
+		expect(shown.slice(0, 5)).toEqual([
+			"boss",
+			"santa",
+			"season",
+			"hunt",
+			"advent",
+		]);
+		expect(shown.slice(0, 5)).toEqual([...HOME_EVENT_WIDGETS]);
+	});
+
+	test("a reset goes back to the event cards first", () => {
+		expect(arrangeWidgets(resetWidgets(T1)).all.slice(0, 2)).toEqual([
+			"boss",
+			"santa",
+		]);
+	});
+
+	test("a player who reordered keeps their order", () => {
+		const mine = [...HOME_WIDGET_IDS].reverse();
+		expect(arrangeWidgets(saved(mine)).all).toEqual(mine);
+	});
+
+	test("a save made before the new top group keeps the Boss fight where it was", () => {
+		// The default order of 19 Dec, saved by a player who hid one widget.
+		const before = [
+			"santa",
+			"season",
+			"hunt",
+			"advent",
+			"events",
+			"servers",
+			"supply",
+			"tracked",
+			"countdown",
+			"friends",
+			"drops",
+			"farm",
+			"boss",
+			"guild",
+			"titles",
+			"news",
+			"renown",
+		];
+		const { all, hidden } = arrangeWidgets(saved(before, ["farm"]));
+		expect(all as string[]).toEqual(before.filter((id) => id !== "countdown"));
+		expect(hidden).toEqual(["farm"]);
+	});
+
+	test("the Season countdown card is gone, also from a save that names it", () => {
+		expect(arrangeWidgets(null).all).not.toContain("countdown");
+		const layout = saved(
+			["events", "countdown", "season", "boss"],
+			["countdown"]
+		);
+		const { all, hidden, shown } = arrangeWidgets(layout);
+		expect(all).not.toContain("countdown");
+		expect(hidden).toEqual([]);
+		expect(shown).toHaveLength(HOME_WIDGET_IDS.length);
+		expect(all.indexOf("santa")).toBe(all.indexOf("season") - 1);
+		expect(all.indexOf("boss")).toBeGreaterThan(all.indexOf("season"));
+		// An edit keeps the retired id in the save, still hidden.
+		const next = toggleWidget(layout, "events", T1);
+		expect(next.sections[0]?.order).toContain("countdown");
+		expect(next.sections[0]?.hidden).toContain("countdown");
 	});
 
 	test("a save from before the new cards keeps its order and gains them", () => {
-		// The 14 widgets of the first release, the season moved last, two hidden.
-		const before: HomeWidgetId[] = [
+		// The widgets of the first release, the season moved last, two hidden.
+		const before = [
 			"events",
 			"servers",
 			"supply",
@@ -62,7 +124,9 @@ describe("arrangeWidgets", () => {
 		const { all, hidden, shown } = arrangeWidgets(
 			saved(before, ["farm", "titles"])
 		);
-		expect(all.filter((id) => before.includes(id))).toEqual(before);
+		expect((all as string[]).filter((id) => before.includes(id))).toEqual(
+			before.filter((id) => id !== "countdown")
+		);
 		expect(all.slice(-4)).toEqual(["santa", "season", "hunt", "advent"]);
 		expect(shown).toContain("santa");
 		expect(shown).toContain("hunt");
@@ -105,21 +169,28 @@ describe("edits", () => {
 		expect(on.updatedAt).toBe(T1.toISOString());
 	});
 
+	test("toggling from the default keeps the Boss fight first", () => {
+		const off = toggleWidget(null, "farm", T0);
+		expect(arrangeWidgets(off).all.slice(0, 5)).toEqual([
+			...HOME_EVENT_WIDGETS,
+		]);
+	});
+
 	test("move puts a widget at an index, up and down", () => {
 		const up = moveWidget(null, "advent", 0, T0);
-		expect(arrangeWidgets(up).all.slice(0, 2)).toEqual(["advent", "santa"]);
+		expect(arrangeWidgets(up).all.slice(0, 2)).toEqual(["advent", "boss"]);
 		const down = moveWidget(null, "santa", 2, T0);
 		expect(arrangeWidgets(down).all.slice(0, 3)).toEqual([
+			"boss",
 			"season",
-			"hunt",
 			"santa",
 		]);
 		expect(arrangeWidgets(down).shown[2]).toBe("santa");
 	});
 
 	test("move out of range or onto itself changes nothing", () => {
-		expect(moveWidget(null, "santa", 0, T0)).toBeNull();
-		expect(moveWidget(null, "santa", 99, T0)).toBeNull();
+		expect(moveWidget(null, "boss", 0, T0)).toBeNull();
+		expect(moveWidget(null, "boss", 99, T0)).toBeNull();
 	});
 
 	test("reset is the default set again, with its own time", () => {
@@ -134,40 +205,5 @@ describe("edits", () => {
 		expect(newerLayout(a, null)).toBe(a);
 		expect(newerLayout(undefined, a)).toBe(a);
 		expect(newerLayout(null, undefined)).toBeNull();
-	});
-});
-
-describe("panelOrder", () => {
-	const { shown } = arrangeWidgets(null);
-
-	test("while a legend is awake, the Boss fight card goes first", () => {
-		const order = panelOrder(null, shown, true);
-		expect(order[0]).toBe("boss");
-		expect(order.filter((id) => id !== "boss")).toEqual(
-			shown.filter((id) => id !== "boss")
-		);
-		expect(order).toHaveLength(shown.length);
-	});
-
-	test("with no legend awake, the order is the saved one", () => {
-		expect(panelOrder(null, shown, false)).toEqual(shown);
-	});
-
-	test("after a reset the awake legend goes first again", () => {
-		expect(panelOrder(resetWidgets(T1), shown, true)[0]).toBe("boss");
-	});
-
-	test("a player who arranged the panel keeps their order", () => {
-		const layout = saved([...HOME_WIDGET_IDS]);
-		const mine = arrangeWidgets(layout).shown;
-		expect(panelOrder(layout, mine, true)).toEqual(mine);
-	});
-
-	test("a hidden Boss fight card stays hidden", () => {
-		const layout = toggleWidget(null, "boss", T0);
-		const mine = arrangeWidgets(layout).shown;
-		expect(panelOrder(layout, mine, true)).not.toContain("boss");
-		const noBoss = shown.filter((id) => id !== "boss");
-		expect(panelOrder(null, noBoss, true)).toEqual(noBoss);
 	});
 });

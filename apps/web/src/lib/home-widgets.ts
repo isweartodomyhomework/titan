@@ -10,17 +10,53 @@
 // order, so a later default-hidden widget stays hidden for everyone. Ids this
 // client does not know (a newer client's) are kept in the saved order but not
 // shown. Reset is a save with no sections, so it keeps its time.
+//
+// Retired ids: "countdown" (the Season countdown card, merged into the
+// Season card in #996) is no longer a widget. A save that still names it
+// keeps the id as an unknown one: not shown, and nothing else moves.
 import type { NavLayout } from "@hype/contracts/nav-layout";
 import { mergeOrder, sectionOf } from "@hype/contracts/nav-layout-merge";
 
 export const HOME_WIDGETS_SECTION = "widgets";
 
+/**
+ * The event cards, the top group of the default panel (#996): the Boss fight
+ * (live health bar), Secret Santa, the season, the legend hunt and the advent
+ * calendar. A new event card goes in this list, so it lands in the top group.
+ */
+export const HOME_EVENT_WIDGETS = [
+	"boss",
+	"santa",
+	"season",
+	"hunt",
+	"advent",
+] as const;
+
 export const HOME_WIDGET_IDS = [
-	// Secret Santa and the season first (Jia Wei's review, 19 Dec), then the
-	// legend hunt and the advent calendar, the cards that sat above the
-	// widgets. In a save from before they existed, mergeOrder puts "santa"
-	// just before "season" and the other two just after it, wherever the
-	// player moved the season, so their order stays.
+	...HOME_EVENT_WIDGETS,
+	"events",
+	"servers",
+	"supply",
+	"tracked",
+	"friends",
+	"drops",
+	"farm",
+	"guild",
+	"titles",
+	"news",
+	"renown",
+] as const;
+
+/**
+ * Where a widget a save does not have yet goes in that save (mergeOrder puts
+ * it after the widget before it here). This is the order saves were made in,
+ * with the Boss fight still among the other widgets: moving it to the top of
+ * the defaults must not move Secret Santa next to it in an older save. So
+ * Secret Santa still goes just before the season, and the legend hunt and the
+ * advent calendar just after it, wherever the player moved the season. A new
+ * event card goes after "advent" here too.
+ */
+const SAVED_SLOT_ORDER: readonly HomeWidgetId[] = [
 	"santa",
 	"season",
 	"hunt",
@@ -29,7 +65,6 @@ export const HOME_WIDGET_IDS = [
 	"servers",
 	"supply",
 	"tracked",
-	"countdown",
 	"friends",
 	"drops",
 	"farm",
@@ -38,7 +73,7 @@ export const HOME_WIDGET_IDS = [
 	"titles",
 	"news",
 	"renown",
-] as const;
+];
 
 export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number];
 
@@ -46,7 +81,6 @@ export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number];
 export const HOME_WIDGET_TITLES: Record<HomeWidgetId, string> = {
 	advent: "Advent calendar",
 	boss: "Boss fight",
-	countdown: "Season countdown",
 	drops: "Recent drops",
 	events: "Live and upcoming events",
 	farm: "Farm",
@@ -83,12 +117,15 @@ export interface ArrangedWidgets {
 	shown: HomeWidgetId[];
 }
 
-/** The saved order with every id in it, unknown ones kept in place. */
+/**
+ * The saved order with every id in it, unknown ones kept in place; the
+ * default order when the player never arranged the panel (or reset it).
+ */
 function fullOrder(layout: NavLayout | null): string[] {
-	return mergeOrder(
-		HOME_WIDGET_IDS,
-		sectionOf(layout, HOME_WIDGETS_SECTION)?.order
-	);
+	const section = sectionOf(layout, HOME_WIDGETS_SECTION);
+	return section
+		? mergeOrder(SAVED_SLOT_ORDER, section.order)
+		: [...HOME_WIDGET_IDS];
 }
 
 function hiddenSet(layout: NavLayout | null): Set<string> {
@@ -111,25 +148,6 @@ export function arrangeWidgets(layout: NavLayout | null): ArrangedWidgets {
 		hidden: all.filter((id) => hide.has(id)),
 		shown: all.filter((id) => !hide.has(id)),
 	};
-}
-
-/**
- * The shown widgets in the order the panel draws them (#861): while a legend
- * is awake, the Boss fight card goes first for a player who never arranged
- * the panel (no saved widgets section; a reset counts as never). A player who
- * moved or hid widgets keeps their own order. The Customise list keeps the
- * saved order, so its moves stay right.
- */
-export function panelOrder(
-	layout: NavLayout | null,
-	shown: readonly HomeWidgetId[],
-	legendAwake: boolean
-): HomeWidgetId[] {
-	const arranged = sectionOf(layout, HOME_WIDGETS_SECTION) !== undefined;
-	if (!legendAwake || arranged || !shown.includes("boss")) {
-		return [...shown];
-	}
-	return ["boss", ...shown.filter((id) => id !== "boss")];
 }
 
 /** The layout with the widgets section written out in full, stamped `now`. */

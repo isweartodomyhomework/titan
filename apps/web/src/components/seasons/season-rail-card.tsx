@@ -69,18 +69,12 @@ function MyStanding({
 		<div className="flex items-center gap-3">
 			<LevelBadge level={standing.level} size="md" />
 			<div className="min-w-0 flex-1 space-y-1.5">
-				<div className="flex items-baseline justify-between gap-2">
-					<p className="font-bold text-sm">
-						Level <LevelNum value={standing.level} />
-						<span className="ml-1.5 font-semibold text-white/60 text-xs">
-							{tierFor(standing.level).name}
-						</span>
-					</p>
-					<p className="shrink-0 font-semibold text-white/80 text-xs">
-						#<Num value={standing.rank} />
-						<span className="sr-only"> worldwide</span>
-					</p>
-				</div>
+				<p className="font-bold text-sm">
+					Level <LevelNum value={standing.level} />
+					<span className="ml-1.5 font-semibold text-white/60 text-xs">
+						{tierFor(standing.level).name}
+					</span>
+				</p>
 				<SloshGauge
 					className="season-gauge"
 					label={`Level ${formatNumberFull(standing.level)} progress`}
@@ -91,6 +85,64 @@ function MyStanding({
 				</p>
 			</div>
 		</div>
+	);
+}
+
+/**
+ * The viewer's place in the season (the old Season countdown card's line,
+ * #996), or why there is none: signed out, the read failed, or no XP yet.
+ */
+function MyRank({
+	error,
+	frozen,
+	loaded,
+	signedIn,
+	standing,
+}: {
+	error: boolean;
+	frozen: boolean;
+	loaded: boolean;
+	signedIn: boolean;
+	standing: SeasonHeroStanding | null;
+}) {
+	if (!signedIn) {
+		return (
+			<p className="text-[13px] text-white/80">
+				<Link
+					className="font-semibold text-white underline-offset-2 hover:underline"
+					href="/login"
+				>
+					Sign in
+				</Link>{" "}
+				to see your rank.
+			</p>
+		);
+	}
+	if (error) {
+		return (
+			<p className="text-[13px] text-white/80">Could not load your rank.</p>
+		);
+	}
+	if (standing) {
+		return (
+			<p className="font-semibold text-sm">
+				{frozen ? "Your final rank" : "Your rank"}{" "}
+				<b className="font-display font-extrabold text-lg tabular-nums">
+					#<Num value={standing.rank} />
+				</b>
+				<span className="sr-only"> worldwide</span>
+			</p>
+		);
+	}
+	if (!loaded) {
+		return null;
+	}
+	return (
+		<p className="text-[13px] text-white/80">
+			{frozen
+				? "You had no XP this season."
+				: "No rank yet. Every bit of XP you earn this season counts: play on any Titan server to start climbing."}
+		</p>
 	);
 }
 
@@ -118,8 +170,9 @@ function Leaders({ rows }: { rows: SeasonLeaderboardRow[] }) {
 
 /**
  * Home page card: the current season as on the Seasons page, small. Its
- * banner, name and time left on the season's night stage, the viewer's
- * level, bar and place when signed in, then the season's leaders. A new
+ * banner, name and time left (days and hours, big) on the season's night
+ * stage, the viewer's rank, level and bar, then the season's leaders. It
+ * took in the Season countdown card (#996). A new
  * season shows on its own: everything comes from the seasons API. `compact`
  * is the phone's form in the page flow. Nothing renders without a season.
  */
@@ -173,20 +226,19 @@ export function SeasonRailCard({
 			<SeasonStage
 				compact={compact}
 				headingId={headingId}
+				left={frozen ? null : left}
 				season={season}
-				when={frozen ? "Final standings" : `Ends in ${left}`}
 			>
-				{standing ? (
-					<div className="relative z-10 mt-4">
-						<MyStanding frozen={frozen} standing={standing} />
-					</div>
-				) : null}
-				{signedIn && mine.isSuccess && !standing && !frozen ? (
-					<p className="relative z-10 mt-3 text-[13px] text-white/80">
-						Every bit of XP you earn this season counts. Play on any Titan
-						server to start climbing.
-					</p>
-				) : null}
+				<div className="relative z-10 mt-4 space-y-3">
+					<MyRank
+						error={mine.isError}
+						frozen={frozen}
+						loaded={mine.isSuccess}
+						signedIn={signedIn}
+						standing={standing}
+					/>
+					{standing ? <MyStanding frozen={frozen} standing={standing} /> : null}
+				</div>
 			</SeasonStage>
 			<div className={compact ? "p-3" : "p-4"}>
 				<div className="mb-2.5 flex items-baseline justify-between gap-3">
@@ -229,20 +281,21 @@ function LeadersBody({
 /**
  * The season's night stage, small: the Seasons hero's glow (or the
  * Christmas Season's candle glow and snow), its banner, number, name and
- * time left. `children` is the viewer's standing under it.
+ * the time left in big type (days and hours), or "Final standings" once it
+ * ended (`left` null). `children` is the viewer's standing under it.
  */
 function SeasonStage({
 	children,
 	compact,
 	headingId,
+	left,
 	season,
-	when,
 }: {
 	children: ReactNode;
 	compact: boolean;
 	headingId: string;
+	left: string | null;
 	season: SeasonDto;
-	when: string;
 }) {
 	const theme = seasonTheme(season);
 	const xmas = theme.motif === "xmas";
@@ -291,13 +344,28 @@ function SeasonStage({
 				>
 					{theme.name}
 				</h2>
-				<p
-					className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 font-semibold text-xs backdrop-blur-sm"
-					suppressHydrationWarning
-				>
-					<ClockIcon aria-hidden="true" className="size-3.5" />
-					{when}
-				</p>
+				{left ? (
+					<p className="pt-1">
+						<span
+							className={cn(
+								"block font-display font-extrabold tabular-nums leading-none",
+								compact ? "text-3xl" : "text-4xl"
+							)}
+							suppressHydrationWarning
+						>
+							{left}
+						</span>
+						<span className="mt-1 flex items-center gap-1.5 font-semibold text-white/75 text-xs">
+							<ClockIcon aria-hidden="true" className="size-3.5" />
+							left in the season
+						</span>
+					</p>
+				) : (
+					<p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 font-semibold text-xs backdrop-blur-sm">
+						<ClockIcon aria-hidden="true" className="size-3.5" />
+						Final standings
+					</p>
+				)}
 			</div>
 			{children}
 		</div>

@@ -36,13 +36,6 @@ export const HOME_WIDGET_VIEWS: Record<HomeWidgetId, ComponentType> = {
 		loading: loadingOf("boss"),
 		ssr: false,
 	}),
-	countdown: dynamic(
-		() => import("./widgets/countdown").then((m) => m.CountdownWidget),
-		{
-			loading: loadingOf("countdown"),
-			ssr: false,
-		}
-	),
 	drops: dynamic(() => import("./widgets/drops").then((m) => m.DropsWidget), {
 		loading: loadingOf("drops"),
 		ssr: false,
