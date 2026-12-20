@@ -41,15 +41,17 @@ export function ItemThumb({
 }) {
 	const frame = itemFrame(quality);
 	const small = size < 48;
+	// In pixels of the tile itself: a percentage padding would be taken from
+	// the row's width and squeeze the picture out of a small tile.
+	const padding = Math.round(size * (small ? 0.06 : 0.1));
 	return (
 		<span
 			className={cn(
-				"item-frame relative grid shrink-0 place-items-center overflow-hidden",
-				small ? "p-[6%]" : "p-[10%]",
+				"item-frame relative flex shrink-0 items-center justify-center overflow-hidden",
 				className
 			)}
 			data-quality={frame["data-quality"]}
-			style={{ ...frame.style, height: size, width: size }}
+			style={{ ...frame.style, height: size, padding, width: size }}
 		>
 			<ItemImg
 				alt={alt}
