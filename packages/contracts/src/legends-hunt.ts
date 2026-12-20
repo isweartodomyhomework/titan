@@ -166,7 +166,8 @@ export const LEGEND_SIGNATURES: Partial<Record<LegendPower, LegendSignature>> =
 			name: "Banner Barrage",
 			perFight: 5,
 			text: "Plants his banner and marks the spot under the nearest players within 1500 units (1, plus 1 per 6 players on the server, up to 4). 2.5 s later rockets rain on each marked spot: everyone still within 200 units of one takes 30% of their max health.",
-			warning: "plants his banner and calls in rockets! Get off the marked spots!",
+			warning:
+				"plants his banner and calls in rockets! Get off the marked spots!",
 			windupSeconds: 2.5,
 		},
 		mimic: {

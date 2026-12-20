@@ -70,11 +70,7 @@ function DropLine({ row }: { row: DropRow }) {
 					item={fromBasic(item)}
 					render={
 						<span className="flex min-w-0 flex-1 items-center gap-3">
-							<ItemThumb
-								image={item.image}
-								quality={item.quality}
-								size={36}
-							/>
+							<ItemThumb image={item.image} quality={item.quality} size={36} />
 							<span className="min-w-0 flex-1">
 								<span
 									className="block truncate font-semibold text-sm"

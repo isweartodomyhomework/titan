@@ -87524,6 +87524,17 @@
 							"maxLength": 128,
 							"pattern": "^[A-Za-z0-9_.-]*$"
 						}
+					},
+					{
+						"in": "query",
+						"name": "objective",
+						"required": false,
+						"schema": {
+							"default": "",
+							"type": "string",
+							"maxLength": 16,
+							"pattern": "^[a-z]*$"
+						}
 					}
 				],
 				"security": [
