@@ -77,6 +77,28 @@ addons_fetch() {
 		M_GG_GD=$(pinned "$u/gamedata/tf2gungame.txt" 22f9b85622a3c211ba8f1cab6399375381324f7412eea6231a6204b60ec189d1) || exit 1
 		M_GG_TR=$(pinned "$u/translations/tfgungame.phrases.txt" 090f0c19eb19bf1531054409e1ea27cd62fdc858c51c115687e84ce1bac68ffb) || exit 1
 	fi
+	addons_dances fetch
+}
+
+# default-dance and smugdance in TITAN_HUB_PLUGINS (titantf/titan#916, built by setup.sh from plugins/): the server
+# needs their models and music in tf/ as well. The Titan Core pack's files, pinned in dances.sha256. fetch: root
+# downloads and checks them into the vendor cache; install: tf2 copies them into tf/.
+addons_dances() {
+	local h=" $TITAN_HUB_PLUGINS " sum p f
+	while read -r -u 3 sum p; do
+		[[ -z $sum || $sum == '#'* ]] && continue
+		if [[ $p == */tf2_fdd/* ]]; then [[ $h == *" default-dance "* ]] || continue; else [[ $h == *" smugdance "* ]] || continue; fi
+		[[ $sum =~ ^[0-9a-f]{64}$ && $p =~ ^(models|materials|sound)/[A-Za-z0-9_./-]+$ && $p != *..* ]] \
+			|| { say "dances.sha256: bad line for $p"; exit 2; }
+		f=$VENDOR_CACHE/dances/$p
+		if [[ $1 == install ]]; then as_tf2 mkdir -p "$TF/${p%/*}"; tf2_install "$f" "$TF/$p"; continue; fi
+		echo "$sum  $f" | sha256sum -c --quiet - >/dev/null 2>&1 && continue
+		mkdir -p "${f%/*}"
+		curl -fsSL --retry 3 -o "$f.dl" "https://downloads.titan.tf/content/core/$p" && echo "$sum  $f.dl" | sha256sum -c --quiet - >/dev/null 2>&1 \
+			|| { rm -f "$f.dl"; say "download or sha256 FAILED: $p"; exit 1; }
+		mv -f "$f.dl" "$f"
+	done 3<"$G/server/dances.sha256"
+	if [[ $1 == fetch && -d $VENDOR_CACHE/dances ]]; then chmod -R a+rX "$VENDOR_CACHE/dances"; fi
 }
 
 addons_install() {
@@ -194,6 +216,7 @@ addons_install() {
 			|| { say "steamtools-noop compile FAILED (see $LOG)"; exit 1; }
 		tf2_install "$x/steamtools-noop.smx" "$SM/plugins/disabled/"
 	fi
+	addons_dances install
 	# titan's wording and colours for votes, nominate, rtv and menus (titantf/titan#682), over the stock phrase
 	# files on every run. setup.sh copies SourceMod's own translations after this, only where a file is missing.
 	as_tf2 mkdir -p "$SM/translations"

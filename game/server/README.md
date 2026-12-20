@@ -453,7 +453,7 @@ tf_econ_data idlesystem supersprayhandler preventnsfwsprays tf_tauntem
 
 `fc` is the bunny hop. The titan plugins read the AFK state from `idlesystem`; without it nobody counts as
 AFK. `blockweapons_ma` stays in `plugins/disabled/`: the Machine Attacks map configs load it. `default-dance`
-and `smugdance` need their models and sounds in `tf/` too, the same files as on the FastDL.
+and `smugdance` are built from this repo (below); setup-addons.sh puts their models and music into `tf/` too.
 Left out there: `stuckdetector` (knows only maps named `machine_attacks`), `comcycle2` (same as `comcycle`),
 `sm_crashhelper` (Accelerator sends the crash reports), `TF2MvMBotControl` (its own notes say it can crash) and
 `weddings` (needs MySQL: its tables cannot be made in a local SQLite file).
@@ -465,6 +465,12 @@ server; titan-players registers `!fov` itself where this plugin is not loaded (t
 So is `addcond` (`plugins/addcond.sp`): the old build threw when anything but a player touched a trigger.
 And `pets_tf2` (`plugins/pets_tf2.sp`, titantf/titan#123), ported from the recovered titan source: the old build
 kept entity indexes, so after a round restart or a map change it could kill or drag along a map entity.
+And the dances (titantf/titan#916): `default-dance` (`!defaultdance`, `!dd`, `plugins/default-dance.sp`, from the
+AlliedModders thread's source) and `smugdance` (`!smug`, `plugins/smugdance.sp`, from moonlydays/TF2_SmugDance, MIT).
+They need neither tf2attributes (the old Default Dance could not load on the 64-bit servers) nor TF2Items, and
+`plugins/dance/look.sp` puts the player's look back after the dance: an `!mm` skin shows the dance model while
+dancing and comes back after. Their files are in the Titan Core pack and on the FastDL, each plugin adds its own
+to the downloads list, and setup-addons.sh installs them into `tf/` from `dances.sha256`.
 
 Left out on purpose: `updater`, `UpdateCheck` and `auto_steam_update` (download and run code; setup.sh
 and tf2-update.sh do updates), `sbpp_*` (titan-admin owns bans), `discord*` and `calladmin` (webhook
@@ -478,7 +484,7 @@ retired servers, `chat-processor`, `default_prefix`, `ignore` (needs chat-proces
 `achievement_mod` (unlocks Steam achievements), `spraytracenomenu` (`supersprayhandler` has
 `sm_spraytrace`) and `plugin_mangler` (admin tool only).
 
-TF2Items (`GiveItem`, `default-dance`, `smugdance`) is in the pinned runtime (`docs/game/VENDOR.md`).
+TF2Items (`GiveItem`) is in the pinned runtime (`docs/game/VENDOR.md`).
 `engipads` requires the old core's library `titan`, which `titan-law` registers too. setup.sh
 installs `game/tf/addons/sourcemod/data/*.cfg` (`projectile_replacer` stops on a map without its cfg).
 
