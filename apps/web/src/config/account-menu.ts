@@ -1,4 +1,5 @@
 import { DOCS_URL } from "@/components/core/docs-link";
+import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 
 /**
  * Every page without a place in the rail (config/nav.ts keeps its rows
@@ -46,7 +47,8 @@ export const ACCOUNT_MENU_HREFS: {
 	{
 		// We are Titan, Sponsored servers and Creator sponsorship are pages
 		// of the Community tab, the HUD builder a tab of Studio (#742, 18 Dec).
-		hrefs: ["/history", "/apply", "/brand"],
+		// Universe is the old guide on universe.titan.tf (#479).
+		hrefs: ["/history", EXTERNAL_LINKS.universe, "/apply", "/brand"],
 		id: "titan",
 		title: "More from Titan",
 	},

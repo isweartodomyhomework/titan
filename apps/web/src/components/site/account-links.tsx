@@ -54,6 +54,7 @@ import {
 	HeartHandshakeIcon,
 	HistoryIcon,
 	LayersIcon,
+	LibraryIcon,
 	LifeBuoyIcon,
 	Link2Icon,
 	LockIcon,
@@ -100,6 +101,7 @@ import { isNavVisible, type NavLink } from "@/config/nav";
 import { accountMenus } from "@/config/site-links";
 import { useFlags } from "@/hooks/use-flags";
 import { openCustomise } from "@/hooks/use-nav-layout";
+import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 import { openNavHref } from "@/lib/open-nav-href";
 
 import { LogoMark } from "./logo";
@@ -154,6 +156,7 @@ const LINK_ICONS: Record<string, LucideIcon> = {
 	"/gems/history": HistoryIcon,
 	"/gifts": GiftIcon,
 	"/help": CircleHelpIcon,
+	"/history": HistoryIcon,
 	"/inventory": PackageIcon,
 	"/inventory/cards": LayersIcon,
 	"/inventory/search": SearchIcon,
@@ -191,6 +194,7 @@ const LINK_ICONS: Record<string, LucideIcon> = {
 	"/updates": NewspaperIcon,
 	"/worldmap": GlobeIcon,
 	[DOCS_URL]: BookOpenIcon,
+	[EXTERNAL_LINKS.universe]: LibraryIcon,
 };
 
 /** Desktop: the menu row that turns the rail into its Customise mode. */

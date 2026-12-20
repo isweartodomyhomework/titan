@@ -110,7 +110,15 @@ describe("site navigation", () => {
 
 	test("More from Titan keeps what is left; the HUD builder is a tab of Studio", () => {
 		const titan = ACCOUNT_MENU_HREFS.find((menu) => menu.id === "titan");
-		expect(titan?.hrefs).toEqual(["/history", "/apply", "/brand"]);
+		expect(titan?.hrefs).toEqual([
+			"/history",
+			"https://universe.titan.tf",
+			"/apply",
+			"/brand",
+		]);
+		// Universe (#479) is our own host: it loads in this tab.
+		const universe = findNavLink("https://universe.titan.tf");
+		expect([universe?.title, universe?.external]).toEqual(["Universe", true]);
 		const studio = navGroups
 			.flatMap((group) => group.items)
 			.find((item) => item.href === STUDIO_HREF);

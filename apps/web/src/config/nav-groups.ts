@@ -9,6 +9,7 @@ import {
 	HammerIcon,
 	HouseIcon,
 	ImagesIcon,
+	LibraryIcon,
 	MedalIcon,
 	MegaphoneIcon,
 	MessageSquareIcon,
@@ -24,6 +25,8 @@ import {
 	TrophyIcon,
 	UsersIcon,
 } from "lucide-react";
+
+import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 
 import { siteNavGroups } from "./nav-groups-site";
 import type { NavGroup } from "./nav-types";
@@ -230,6 +233,15 @@ export const navGroups: NavGroup[] = [
 				icon: ImagesIcon,
 				keywords: ["gallery", "screenshots", "pictures", "weare", "artwork"],
 				title: "We are Titan",
+			},
+			{
+				// The Titan Universe guide on universe.titan.tf (GitBook): a row
+				// of More from Titan in the account menu ("Explore" signed out).
+				external: true,
+				href: EXTERNAL_LINKS.universe,
+				icon: LibraryIcon,
+				keywords: ["wiki", "guide", "game modes", "gamemodes", "lore"],
+				title: "Universe",
 			},
 		],
 		title: "Community",
