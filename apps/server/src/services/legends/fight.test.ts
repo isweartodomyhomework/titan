@@ -158,7 +158,9 @@ describe("orders", () => {
 			.then((rows) => rows.map((r) => r.status).sort());
 		expect(statuses).toEqual(["filled", "missed", "missed"]);
 		// Filled and missed orders both reach the site feed, once each, and so
-		// does the heal of each missed order (#1002).
+		// does the heal of each missed order (#1002). On a sabotage day (picked
+		// from the random boss id) the sabotage posts come too, so the heals are
+		// picked out by their own words.
 		const titles = await PostModel.find({ kind: "news" })
 			.lean()
 			.then((rows) =>
@@ -174,7 +176,7 @@ describe("orders", () => {
 			"Order missed",
 			"Order missed",
 		]);
-		const heals = titles.filter((t) => !t.startsWith("Order "));
+		const heals = titles.filter((t) => t.includes(" healed "));
 		expect(heals).toHaveLength(2);
 		expect(
 			heals.every((t) => t.includes(" healed 10,000 HP: missed order ("))
