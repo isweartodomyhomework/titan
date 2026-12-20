@@ -8,8 +8,9 @@
 // (MvM moved to renown.tf, and no plugin fires the boss codes;
 // scripts/game/rank-contracts.test.ts checks every code), and the legacy
 // parameter grammar (`soldier!SELF`, `onelife;N`: one point per streak past N
-// kills in one life). Rewards pay through the legacy Display items: credits
-// in dollars, XP and gems in units.
+// kills in one life). Rewards pay through the legacy Display items (credits
+// in dollars, XP and gems in units), the level-up chests and, from Grand
+// Quest up, a name tag only that rank gives (./rank-contract-rewards.ts).
 import type { ClassTier } from "@hype/contracts/contract-ranks";
 
 export interface RankTaskSeed {
@@ -19,17 +20,69 @@ export interface RankTaskSeed {
 	parameters?: string;
 }
 
+/** Level-up chests a rank pays, by rarity. */
+export interface RankChests {
+	epic?: number;
+	legendary?: number;
+	rare?: number;
+}
+
+/** The name tags only a rank gives (./rank-contract-rewards.ts). */
+export type RankNameTag = "grand" | "year10" | "year100";
+
+export interface RankRewards {
+	chests: RankChests;
+	credits: number;
+	gems: number;
+	nameTag?: RankNameTag;
+	xp: number;
+}
+
 export interface RankContractSeed {
 	description: string;
 	name: string;
 	/** Restock: chance per slot (%), copies on the board, days an offer stays. */
 	offer: { chance: number; copies: number; days: number };
-	rewards: { credits: number; gems?: number; xp: number };
+	rewards: RankRewards;
 	tasks: RankTaskSeed[];
 	tier: ClassTier;
 }
 
 export const RANK_CONTRACT_AUTHOR = "Titan Guild";
+
+/**
+ * What each rank pays (#749), the same for both contracts of a rank. Sized
+ * by the play time a rank takes (about 12, 30, 60, 100, 200 and 500 hours at
+ * 125 to 150 kills an hour) against what quests pay for the same hours: a
+ * rank pays more gems, credits and XP per hour than the rank below it, and
+ * every rank beats quests (one quest per 3 hours: 100 gems, 2,000 XP).
+ */
+export const RANK_REWARDS: Readonly<Record<ClassTier, RankRewards>> = {
+	grand: {
+		chests: { legendary: 1 },
+		credits: 1500,
+		gems: 7000,
+		nameTag: "grand",
+		xp: 300_000,
+	},
+	s: { chests: { rare: 1 }, credits: 100, gems: 500, xp: 20_000 },
+	ss: { chests: { epic: 1 }, credits: 300, gems: 1500, xp: 60_000 },
+	sss: { chests: { epic: 2 }, credits: 750, gems: 3500, xp: 140_000 },
+	year10: {
+		chests: { legendary: 2 },
+		credits: 4000,
+		gems: 15_000,
+		nameTag: "year10",
+		xp: 700_000,
+	},
+	year100: {
+		chests: { legendary: 3 },
+		credits: 12_000,
+		gems: 35_000,
+		nameTag: "year100",
+		xp: 2_000_000,
+	},
+};
 
 const CLASSES = [
 	"scout",
@@ -74,7 +127,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 			"Prove you belong on the upper floor: a week of steady fighting.",
 		name: "Mountain Pass Bounty",
 		offer: { chance: 100, copies: 10, days: 7 },
-		rewards: { credits: 25, xp: 5000 },
+		rewards: RANK_REWARDS.s,
 		tasks: [
 			task("kill", 1500, "Get 1,500 kills"),
 			task("capture_point", 60, "Capture 60 control points"),
@@ -86,7 +139,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 		description: "Keep the line standing while everyone else falls.",
 		name: "Iron Wall",
 		offer: { chance: 100, copies: 10, days: 7 },
-		rewards: { credits: 25, xp: 5000 },
+		rewards: RANK_REWARDS.s,
 		tasks: [
 			task("heal", 250_000, "Heal 250,000 health"),
 			task("deploy_ubercharge", 120, "Deploy 120 ÜberCharges"),
@@ -98,7 +151,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 		description: "Two blades, no rest: fight from the ground and the air.",
 		name: "Twin Blades",
 		offer: { chance: 100, copies: 6, days: 7 },
-		rewards: { credits: 50, xp: 10_000 },
+		rewards: RANK_REWARDS.ss,
 		tasks: [
 			task("kill", 4000, "Get 4,000 kills"),
 			task("kill_airborne", 200, "Kill 200 enemies in mid-air"),
@@ -111,7 +164,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 		description: "Break every fort they build and take their ground.",
 		name: "Siege of the Long Wall",
 		offer: { chance: 100, copies: 6, days: 7 },
-		rewards: { credits: 50, xp: 10_000 },
+		rewards: RANK_REWARDS.ss,
 		tasks: [
 			task("damage", 2_500_000, "Deal 2,500,000 damage"),
 			task("destroy_building", 400, "Destroy 400 buildings"),
@@ -123,7 +176,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 		description: "Nobody stops you. Not for long, and not often.",
 		name: "Crimson Tide",
 		offer: { chance: 75, copies: 4, days: 7 },
-		rewards: { credits: 100, xp: 20_000 },
+		rewards: RANK_REWARDS.sss,
 		tasks: [
 			task("kill", 8000, "Get 8,000 kills"),
 			streaks(40, 9),
@@ -136,7 +189,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 		description: "No fort holds against you and no push gets past you.",
 		name: "Siegebreaker",
 		offer: { chance: 75, copies: 4, days: 7 },
-		rewards: { credits: 100, xp: 20_000 },
+		rewards: RANK_REWARDS.sss,
 		tasks: [
 			task("destroy_building", 1000, "Destroy 1,000 buildings"),
 			task("capture_point", 500, "Capture 500 control points"),
@@ -150,7 +203,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 			"Master all nine. The Guild takes no specialists at this rank.",
 		name: "The Nine Disciplines",
 		offer: { chance: 50, copies: 2, days: 7 },
-		rewards: { credits: 250, gems: 25, xp: 50_000 },
+		rewards: RANK_REWARDS.grand,
 		tasks: [...killsAsEachClass(800), task("win_round", 400, "Win 400 rounds")],
 		tier: "grand",
 	},
@@ -158,7 +211,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 		description: "A month on the road, every map and every mode.",
 		name: "The Grand Tour",
 		offer: { chance: 50, copies: 2, days: 7 },
-		rewards: { credits: 250, gems: 25, xp: 50_000 },
+		rewards: RANK_REWARDS.grand,
 		tasks: [
 			task("kill", 12_000, "Get 12,000 kills"),
 			task("capture_point", 800, "Capture 800 control points"),
@@ -173,7 +226,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 			"The job nobody has finished in ten years. Two months, no shortcuts.",
 		name: "The Decade Hunt",
 		offer: { chance: 25, copies: 1, days: 7 },
-		rewards: { credits: 500, gems: 50, xp: 100_000 },
+		rewards: RANK_REWARDS.year10,
 		tasks: [
 			task("kill", 25_000, "Get 25,000 kills"),
 			task("dominate", 600, "Dominate 600 players"),
@@ -187,7 +240,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 		description: "Keep a whole army alive for two months straight.",
 		name: "The Unbroken Line",
 		offer: { chance: 25, copies: 1, days: 7 },
-		rewards: { credits: 500, gems: 50, xp: 100_000 },
+		rewards: RANK_REWARDS.year10,
 		tasks: [
 			task("heal", 4_000_000, "Heal 4,000,000 health"),
 			task("deploy_ubercharge", 2000, "Deploy 2,000 ÜberCharges"),
@@ -201,7 +254,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 			"The oldest job on the board. Many took it. Nobody came back with it done.",
 		name: "The Hundred Year Hunt",
 		offer: { chance: 10, copies: 1, days: 7 },
-		rewards: { credits: 1000, gems: 100, xp: 250_000 },
+		rewards: RANK_REWARDS.year100,
 		tasks: [
 			task("kill", 60_000, "Get 60,000 kills"),
 			streaks(250, 19),
@@ -216,7 +269,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 		description: "Every class, to the end. A legend in all nine.",
 		name: "Century of the Nine",
 		offer: { chance: 10, copies: 1, days: 7 },
-		rewards: { credits: 1000, gems: 100, xp: 250_000 },
+		rewards: RANK_REWARDS.year100,
 		tasks: [
 			...killsAsEachClass(5000),
 			task("win_round", 3000, "Win 3,000 rounds"),

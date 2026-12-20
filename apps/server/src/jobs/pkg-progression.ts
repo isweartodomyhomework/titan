@@ -1,4 +1,5 @@
 // Work package: progression — extra scheduled jobs owned by this package (append here).
+import { upgradeRankRewardsOnce } from "../services/game/challenges-contracts/rank-contract-rewards";
 import { seedRankContractsOnce } from "../services/game/challenges-contracts/rank-contracts-seed";
 import { seedSideContractsOnce } from "../services/game/challenges-contracts/side-contracts-seed";
 import { playerContractsLifecycleJob } from "../services/player-contracts/jobs";
@@ -70,6 +71,27 @@ export const seedRankContractsJob = defineJob({
 });
 
 /**
+ * Class contracts pay by the hours a rank takes (#749): moves the ladder
+ * contracts that still pay the first ladder's rewards to the new ones (more
+ * credits, XP and gems, level-up chests, a name tag from Grand Quest up).
+ * Contracts staff changed are left alone and logged. After a full run it is a
+ * no-op; a database that lacks a chest item changes nothing and waits.
+ */
+export const upgradeRankRewardsJob = defineJob({
+	name: "upgrade-rank-rewards",
+	async run(ctx) {
+		const report = await upgradeRankRewardsOnce();
+		if (!report) {
+			return { done: true };
+		}
+		const result = { ...report, done: report.lacking.length === 0 };
+		ctx.log("class contract rewards upgraded", result);
+		return result;
+	},
+	schedule: "8 * * * *", // hourly until it has run once
+});
+
+/**
  * The starting side contracts (one per class, plus Orange and MvM) are
  * written once per database and stocked at once, the same way as the class
  * ladder. Contracts that already exist are left as staff left them; a run
@@ -132,6 +154,7 @@ export const seasonRolloverJob = defineJob({
 export const progressionJobs: Job[] = [
 	restockContractsJob,
 	seedRankContractsJob,
+	upgradeRankRewardsJob,
 	seedSideContractsJob,
 	playerContractsLifecycleJob,
 	seasonRolloverJob,

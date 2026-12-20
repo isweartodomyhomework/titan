@@ -289,6 +289,14 @@ describe("seedRankContracts", () => {
 			{ legacyId: 2301, name: "Credits", quality: "Mythic", type: "Display" },
 			{ legacyId: 2302, name: "XP", quality: "Mythic", type: "Display" },
 			{ legacyId: 2303, name: "Gems", quality: "Mythic", type: "Display" },
+			{ legacyId: 2516, name: "Chest", quality: "Rare", type: "Miscellaneous" },
+			{ legacyId: 2517, name: "Chest", quality: "Epic", type: "Miscellaneous" },
+			{
+				legacyId: 2518,
+				name: "Chest",
+				quality: "Legendary",
+				type: "Miscellaneous",
+			},
 		]);
 
 	test("creates two contracts per rank once, then leaves them alone", async () => {
@@ -311,8 +319,9 @@ describe("seedRankContracts", () => {
 		const rewards = await GameContractRewardModel.find({
 			contractId: hunt?._id,
 		}).lean();
+		// Credits, XP, gems, 3 Legendary chests and the Centurion name tag.
 		expect(rewards.map((r) => r.quantity).sort((a, b) => a - b)).toEqual([
-			100, 1000, 250_000,
+			1, 3, 12_000, 35_000, 2_000_000,
 		]);
 		const nine = await ContractModel.findOne({
 			name: "The Nine Disciplines",

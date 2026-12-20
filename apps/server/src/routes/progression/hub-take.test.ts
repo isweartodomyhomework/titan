@@ -300,6 +300,14 @@ describe("job seed-rank-contracts", () => {
 			{ legacyId: 2301, name: "Credits", quality: "Mythic", type: "Display" },
 			{ legacyId: 2302, name: "XP", quality: "Mythic", type: "Display" },
 			{ legacyId: 2303, name: "Gems", quality: "Mythic", type: "Display" },
+			{ legacyId: 2516, name: "Chest", quality: "Rare", type: "Miscellaneous" },
+			{ legacyId: 2517, name: "Chest", quality: "Epic", type: "Miscellaneous" },
+			{
+				legacyId: 2518,
+				name: "Chest",
+				quality: "Legendary",
+				type: "Miscellaneous",
+			},
 		]);
 		const codes = [
 			...new Set(RANK_CONTRACTS.flatMap((c) => c.tasks.map((t) => t.module))),

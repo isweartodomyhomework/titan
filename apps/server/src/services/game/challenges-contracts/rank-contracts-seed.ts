@@ -1,6 +1,6 @@
 // Seeds the class contract ladder's starting contracts (./rank-contracts-data.ts):
 // the contract, its game meta (class, rank, 5 stars, the rank's default time
-// limit), task templates and rewards. Idempotent by name and rank: a contract
+// limit), task templates and rewards (./rank-contract-rewards.ts). Idempotent by name and rank: a contract
 // that exists is left as staff left it. A contract whose objective module or
 // reward item is missing from this database is skipped and reported, never
 // half written. `seedRankContractsOnce` (job `seed-rank-contracts`) runs it
@@ -12,17 +12,20 @@ import {
 	GameContractRewardModel,
 	LawModuleModel,
 	mongoose,
-	StoreItemModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { taskFilter } from "../../progression/contract-templates";
 import {
+	ensureRankNameTags,
+	rankRewardItems,
+	rankRewardRows,
+} from "./rank-contract-rewards";
+import {
 	RANK_CONTRACT_AUTHOR,
 	RANK_CONTRACTS,
 	type RankContractSeed,
 } from "./rank-contracts-data";
-import { LEGACY_REWARD_IDS } from "./rewards";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -42,44 +45,31 @@ async function lookups() {
 	const codes = [
 		...new Set(RANK_CONTRACTS.flatMap((c) => c.tasks.map((t) => t.module))),
 	];
-	const [modules, items] = await Promise.all([
+	const [modules, items, tags] = await Promise.all([
 		LawModuleModel.find({ code: { $in: codes } }, { code: 1 }).lean(),
-		StoreItemModel.find(
-			{ legacyId: { $in: Object.values(LEGACY_REWARD_IDS) } },
-			{ legacyId: 1 }
-		).lean(),
+		rankRewardItems(),
+		ensureRankNameTags(),
 	]);
 	return {
-		items: new Map(items.map((i) => [Number(i.legacyId), i._id as Id])),
+		items,
 		modules: new Map(modules.map((m) => [String(m.code), m._id as Id])),
+		tags,
 	};
 }
 
 type Lookups = Awaited<ReturnType<typeof lookups>>;
 
-function rewardRows(seed: RankContractSeed, items: Lookups["items"]) {
-	const wanted: [number, number][] = [
-		[LEGACY_REWARD_IDS.credits, seed.rewards.credits],
-		[LEGACY_REWARD_IDS.xp, seed.rewards.xp],
-		[LEGACY_REWARD_IDS.gems, seed.rewards.gems ?? 0],
-	];
-	return wanted
-		.filter(([, quantity]) => quantity > 0)
-		.map(([legacyId, quantity]) => ({
-			itemId: items.get(legacyId),
-			legacyId,
-			quantity,
-		}));
-}
+const rewardRows = (seed: RankContractSeed, found: Lookups) =>
+	rankRewardRows(seed.rewards, found.items, found.tags);
 
 function missingFor(seed: RankContractSeed, found: Lookups): string[] {
 	const modules = seed.tasks
 		.map((t) => t.module)
 		.filter((code) => !found.modules.has(code))
 		.map((code) => `LAW module "${code}"`);
-	const items = rewardRows(seed, found.items)
+	const items = rewardRows(seed, found)
 		.filter((r) => !r.itemId)
-		.map((r) => `reward item ${r.legacyId}`);
+		.map((r) => `reward ${r.label}`);
 	return [...new Set([...modules, ...items])];
 }
 
@@ -166,7 +156,7 @@ async function create(
 			{ session }
 		);
 		await GameContractRewardModel.insertMany(
-			rewardRows(seed, found.items).map((r) => ({
+			rewardRows(seed, found).map((r) => ({
 				contractId,
 				itemId: r.itemId,
 				quantity: r.quantity,
