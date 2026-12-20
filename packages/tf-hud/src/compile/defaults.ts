@@ -22,6 +22,7 @@ const KEYS = [
 	"visible",
 	"font",
 	"fgcolor",
+	"bgcolor_override",
 	"textAlignment",
 	"image",
 	"zpos",
@@ -107,8 +108,8 @@ function read(
 		(LABEL.test(keys("ControlName") ?? "") ? LABEL_FONT : undefined);
 	const face = fontName && scheme.font(ref.file, fontName);
 	const colour = values.fgcolor && scheme.colour(ref.file, values.fgcolor);
-	const fill = keys("bgcolor_override");
-	const background = fill && scheme.colour(ref.file, fill);
+	const background =
+		values.bgcolor_override && scheme.colour(ref.file, values.bgcolor_override);
 	const shadow =
 		def.shadow &&
 		read(base, scheme, { file: ref.file, panel: def.shadow }, SHADOW);
