@@ -18,14 +18,13 @@ import { ApiError, api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
+import { ADVENT_QUERY_KEY, fetchAdvent } from "./advent-query";
 import { Collected, TodayBar } from "./collected";
 import { rewardListText } from "./copy";
 import { DoorPanel } from "./door-panel";
 import { RevealCard, type Revealed } from "./reveal";
 import { lastShownDay, NextDoor, RulesPanel } from "./rules-panel";
 import { AdventScene, placedDoor } from "./scene";
-
-export const ADVENT_QUERY_KEY = ["advent"] as const;
 
 /** Ask again while play time can still change what the viewer may open. */
 function waitingForPlay(state: AdventState | undefined): boolean {
@@ -209,7 +208,7 @@ function AdventView({
 export function AdventCalendar({ initial }: { initial: AdventState | null }) {
 	const query = useQuery({
 		initialData: initial ?? undefined,
-		queryFn: () => api.get<AdventState>("/api/advent"),
+		queryFn: fetchAdvent,
 		queryKey: ADVENT_QUERY_KEY,
 		refetchInterval: livePoll<AdventState>((data) =>
 			waitingForPlay(data) ? ADVENT_REFRESH_SECONDS * 1000 : false

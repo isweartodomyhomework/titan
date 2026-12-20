@@ -1,15 +1,291 @@
 "use client";
 
-import { AdventBand } from "@/components/xmas/advent/advent-band";
+import type {
+	AdventCalendarView,
+	AdventDoor,
+	AdventViewer,
+} from "@hype/contracts/advent";
+import { adventMinutes } from "@hype/contracts/advent-rules";
+import { cn } from "@hype/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { FlameIcon, GiftIcon } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
 
+import {
+	currentStreak,
+	lastDoorLine,
+	nextDoorDay,
+	streakText,
+	tileLook,
+} from "@/components/xmas/advent/advent-card-model";
+import {
+	AdventMiniDoors,
+	adventDoorHref,
+	TILE_TONE,
+} from "@/components/xmas/advent/advent-mini-doors";
+import {
+	ADVENT_QUERY_KEY,
+	fetchAdvent,
+} from "@/components/xmas/advent/advent-query";
+import { PLAY_MINUTES, rewardListText } from "@/components/xmas/advent/copy";
+import { Countdown } from "@/components/xmas/shared/countdown";
+import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
+
+import {
+	WidgetButton,
+	WidgetCard,
+	WidgetLink,
+	WidgetStatus,
+} from "../widget-card";
 import { useWidgetSeed } from "../widget-seed";
 
+/** The words under "Door 20" in today's row, and its state pill. */
+function todayParts(door: AdventDoor, viewer: AdventViewer) {
+	if (door.state === "opened") {
+		return {
+			line: door.reward?.length ? rewardListText(door.reward) : "Opened today.",
+			status: <WidgetStatus tone="soon">Opened</WidgetStatus>,
+		};
+	}
+	if (door.state === "ready") {
+		return {
+			line: `Your ${PLAY_MINUTES} minutes are in. Open it on the calendar.`,
+			status: <WidgetStatus tone="ready">Ready</WidgetStatus>,
+		};
+	}
+	const played = Math.min(
+		PLAY_MINUTES,
+		adventMinutes(viewer.playedTodaySeconds)
+	);
+	return {
+		line: `${played} of ${PLAY_MINUTES} minutes played today`,
+		status: <WidgetStatus tone="soon">Today</WidgetStatus>,
+	};
+}
+
+/** Today's door: its tile, state, reward or play time, and Open when ready. */
+function TodayRow({
+	door,
+	viewer,
+}: {
+	door: AdventDoor;
+	viewer: AdventViewer;
+}) {
+	const { line, status } = todayParts(door, viewer);
+	const played = Math.min(
+		PLAY_MINUTES,
+		adventMinutes(viewer.playedTodaySeconds)
+	);
+	return (
+		<div className="flex items-center gap-3">
+			<span
+				aria-hidden="true"
+				className={cn(
+					"grid size-10 shrink-0 place-items-center rounded-lg font-display font-extrabold text-lg tabular-nums",
+					TILE_TONE[tileLook(door, true)]
+				)}
+			>
+				{door.day}
+			</span>
+			<div className="min-w-0 flex-1">
+				<p className="flex items-center gap-1.5 font-semibold text-sm">
+					Door {door.day} {status}
+				</p>
+				<p className="truncate text-muted-foreground text-xs">{line}</p>
+				{door.state === "today" ? (
+					<div
+						aria-label="Play time today"
+						aria-valuemax={PLAY_MINUTES}
+						aria-valuemin={0}
+						aria-valuenow={played}
+						className="mt-1 h-1.5 overflow-hidden rounded-full bg-foreground/[0.08]"
+						role="progressbar"
+					>
+						<div
+							className="h-full rounded-full bg-[#f0a53a]"
+							style={{ width: `${(played / PLAY_MINUTES) * 100}%` }}
+						/>
+					</div>
+				) : null}
+			</div>
+			{door.state === "ready" ? (
+				<WidgetButton
+					href={adventDoorHref(door.day)}
+					label={`Open door ${door.day}`}
+				>
+					Open
+				</WidgetButton>
+			) : null}
+		</div>
+	);
+}
+
+function Stat({
+	children,
+	icon,
+	label,
+}: {
+	children: ReactNode;
+	icon: ReactNode;
+	label: string;
+}) {
+	return (
+		<div className="rounded-xl bg-foreground/[0.04] p-2.5">
+			<dt className="flex items-center gap-1 font-semibold text-[10px] text-muted-foreground uppercase tracking-wider">
+				{icon}
+				{label}
+			</dt>
+			{children}
+		</div>
+	);
+}
+
+/** The next reward: today's door while it is shut, else the next door's clock. */
+function NextReward({
+	calendar,
+	onDue,
+	todayDoor,
+	viewer,
+}: {
+	calendar: AdventCalendarView;
+	onDue: () => void;
+	todayDoor: AdventDoor | undefined;
+	viewer: AdventViewer;
+}) {
+	if (todayDoor && todayDoor.state !== "opened") {
+		const left =
+			PLAY_MINUTES -
+			Math.min(PLAY_MINUTES, adventMinutes(viewer.playedTodaySeconds));
+		return (
+			<>
+				<dd className="font-semibold text-sm">Door {todayDoor.day}</dd>
+				<dd className="text-muted-foreground text-xs">
+					{todayDoor.state === "ready"
+						? "Ready now"
+						: `${left} minutes of play to go`}
+				</dd>
+			</>
+		);
+	}
+	const next = nextDoorDay(calendar);
+	if (next === null || !calendar.nextDoorAt) {
+		return (
+			<>
+				<dd className="font-semibold text-sm">All doors are out</dd>
+				<dd className="text-muted-foreground text-xs">
+					That was the last one.
+				</dd>
+			</>
+		);
+	}
+	return (
+		<>
+			<dd className="font-semibold text-sm">Door {next}</dd>
+			<dd className="text-muted-foreground text-xs tabular-nums">
+				opens in <Countdown onDone={onDue} to={calendar.nextDoorAt} />
+			</dd>
+		</>
+	);
+}
+
+/** Streak, next reward, a snowed-in door to dig out and the last door's Titan+. */
+function ViewerPart({
+	calendar,
+	onDue,
+	viewer,
+}: {
+	calendar: AdventCalendarView;
+	onDue: () => void;
+	viewer: AdventViewer;
+}) {
+	const todayDoor = calendar.doors.find((d) => d.day === calendar.today);
+	const streak = currentStreak(calendar.doors, calendar.today);
+	const todayOpen = todayDoor?.state === "opened";
+	let keep = "Open today's door to start one.";
+	if (todayOpen) {
+		keep = "Today's door included.";
+	} else if (streak > 0) {
+		keep = "Open today's door to keep it.";
+	}
+	const dig = calendar.doors.find((d) => d.snowReady);
+	const lastDoor = lastDoorLine(calendar);
+	return (
+		<>
+			{todayDoor ? <TodayRow door={todayDoor} viewer={viewer} /> : null}
+			<dl className="grid grid-cols-2 gap-2">
+				<Stat
+					icon={<FlameIcon aria-hidden="true" className="size-3" />}
+					label="Streak"
+				>
+					<dd className="font-semibold text-sm">{streakText(streak)}</dd>
+					<dd className="text-muted-foreground text-xs">{keep}</dd>
+				</Stat>
+				<Stat
+					icon={<GiftIcon aria-hidden="true" className="size-3" />}
+					label="Next reward"
+				>
+					<NextReward
+						calendar={calendar}
+						onDue={onDue}
+						todayDoor={todayDoor}
+						viewer={viewer}
+					/>
+				</Stat>
+			</dl>
+			{dig ? (
+				<p className="text-xs">
+					<Link
+						className="font-semibold text-brand-text hover:underline"
+						href={adventDoorHref(dig.day)}
+					>
+						Door {dig.day} is ready to dig out of the snow.
+					</Link>
+				</p>
+			) : null}
+			{lastDoor ? (
+				<p className="text-muted-foreground text-xs">{lastDoor}</p>
+			) : null}
+		</>
+	);
+}
+
 /**
- * The advent calendar's row (minutes played today for the current door): the
- * card that sat above the widgets, now one of them (#927). Draws nothing
- * while no calendar runs.
+ * The Advent card (#996): today's door (open or opened), the current streak,
+ * the next reward and the 25 doors, each a link to the calendar page.
+ * Signed out it shows only the doors. Starts from the page's own read
+ * (widget seed) and shares the calendar page's query, so a door opened there
+ * shows here. Draws nothing unless the calendar is open (1 to 25 December),
+ * and nothing for a banned account.
  */
 export function AdventWidget() {
 	const { advent } = useWidgetSeed();
-	return <AdventBand state={advent} />;
+	const query = useQuery({
+		initialData: advent ?? undefined,
+		queryFn: fetchAdvent,
+		queryKey: ADVENT_QUERY_KEY,
+		retry: false,
+		staleTime: 30_000,
+	});
+	const calendar = query.data?.calendar ?? null;
+	const viewer = query.data?.viewer ?? null;
+	if (calendar?.phase !== "open" || viewer?.banned) {
+		return null;
+	}
+	const onDue = () => {
+		window.setTimeout(() => query.refetch(), 1500);
+	};
+	return (
+		<WidgetCard
+			action={<WidgetLink href="/advent">Open calendar</WidgetLink>}
+			title={HOME_WIDGET_TITLES.advent}
+		>
+			<div className="space-y-3">
+				{viewer ? (
+					<ViewerPart calendar={calendar} onDue={onDue} viewer={viewer} />
+				) : null}
+				<AdventMiniDoors calendar={calendar} viewer={viewer} />
+			</div>
+		</WidgetCard>
+	);
 }
