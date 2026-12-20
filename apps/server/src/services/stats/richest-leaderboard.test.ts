@@ -5,7 +5,14 @@ import { describe, expect, test } from "bun:test";
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
 
 import { netWorth } from "../game/economy/reads";
-import { byNetWorth, computeRichest } from "./richest-leaderboard";
+import {
+	allItemValues,
+	byNetWorth,
+	computeRichest,
+	RICHEST_REFRESH_MS,
+	readRichest,
+	refreshRichest,
+} from "./richest-leaderboard";
 import {
 	makeProfile,
 	ObjectId,
@@ -100,5 +107,49 @@ describe("richest", () => {
 
 		const board = await computeRichest();
 		expect(board.items.map((r) => r.player.name)).toEqual(["open"]);
+	});
+
+	test("item value adds up every row of every priced item", async () => {
+		await seedStore();
+		const hats = await makeProfile({ credits: 0, name: "hats" });
+		const keys = await makeProfile({ credits: 0, name: "keys" });
+		await give(hats.userId, HAT, 2);
+		await give(hats.userId, HAT, 1);
+		await give(hats.userId, KEY, 4);
+		await give(hats.userId, FREE, 50);
+		await give(keys.userId, KEY, 1);
+
+		const values = await allItemValues();
+		expect(values.get(String(hats.userId))).toBe(3 * 1500 + 4 * 250);
+		expect(values.get(String(keys.userId))).toBe(250);
+		expect(values.size).toBe(2);
+	});
+
+	test("the job stores the board and works it out again after an hour", async () => {
+		await seedStore();
+		const now = new Date("2026-12-20T15:00:00.000Z");
+		expect(await readRichest(now)).toEqual({
+			computedAt: now.toISOString(),
+			items: [],
+		});
+		await makeProfile({ credits: 700, name: "saver" });
+
+		expect(await refreshRichest(now)).toMatchObject({
+			refreshed: true,
+			rows: 1,
+		});
+		const stored = await readRichest(now);
+		expect(stored.computedAt).toBe(now.toISOString());
+		expect(stored.items.map((r) => r.player.name)).toEqual(["saver"]);
+
+		await makeProfile({ credits: 900, name: "late" });
+		const soon = new Date(now.getTime() + RICHEST_REFRESH_MS - 1);
+		expect((await refreshRichest(soon)).refreshed).toBe(false);
+		expect((await readRichest(soon)).items).toHaveLength(1);
+
+		const later = new Date(now.getTime() + RICHEST_REFRESH_MS);
+		expect((await refreshRichest(later)).refreshed).toBe(true);
+		const names = (await readRichest(later)).items.map((r) => r.player.name);
+		expect(names).toEqual(["late", "saver"]);
 	});
 });

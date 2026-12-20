@@ -1,26 +1,32 @@
 // Richest board (#107): players by net worth, the in-game `!networth` figure
 // (credits plus the store value of every item they own, in cents).
 //
-// Working out everyone's net worth would price every inventory in the game,
-// so the board reads a bounded set of candidates:
+// The item side prices every inventory in the game, which is far too slow for
+// a request (6.4M inventory rows on 20 Dec 2026: the first version joined each
+// row to its store item and ran past the 60 s request limit). So the board is
+// worked out by the `richest-board` job (jobs/pkg-stats.ts) at most once an
+// hour, stored as a statistics snapshot, and the route only reads that.
+//
+// Item value of every player: one small aggregate per priced store item over
+// the {itemId, userId, quantity} index, summed per player here, with no join.
+// Candidates are then:
 // - the CANDIDATES players with the most credits (Profile {credits} sort), and
-// - the CANDIDATES players whose items are worth the most (one aggregate over
-//   the priced inventory rows, the same item pricing as `!networth`).
+// - the CANDIDATES players whose items are worth the most.
 // A player outside both lists has less credits than the last of the first
 // list and less item value than the last of the second, so the board is exact
 // as long as the 25th net worth is at least the sum of those two edges; with
 // 500 a side that holds by a wide margin. Each shown figure is then
 // `netWorth()` itself (services/game/economy/reads.ts), so the board and
-// `!networth` never disagree.
+// `!networth` agree when the board is worked out.
 //
 // Players who keep their profile or their inventory private are left out.
-// The board is worked out at most once per 10 minutes. Profile has no
-// {credits} index: the credits side is one top-k sort of the profiles.
+// Profile has no {credits} index: the credits side is one top-k sort.
 import type { RichestLeaderboard, RichestRow } from "@hype/contracts/stats";
 import {
 	InventoryItemModel,
 	mongoose,
 	ProfileModel,
+	StatisticsSnapshotModel,
 	StoreItemModel,
 } from "@hype/db";
 
@@ -32,8 +38,12 @@ import {
 	playerRef,
 } from "./player-ref";
 
-/** The board is worked out at most once per this long (the route caches it). */
-export const RICHEST_CACHE_MS = 10 * 60_000;
+/** The route serves the stored board from memory for this long. */
+export const RICHEST_CACHE_MS = 60_000;
+/** The stored board is worked out again once it is this old. */
+export const RICHEST_REFRESH_MS = 60 * 60_000;
+/** Key of the stored board in statistics_snapshots. */
+export const RICHEST_SNAPSHOT_KEY = "leaderboard-richest";
 /** Candidates read from each side (most credits, most item value). */
 export const CANDIDATES = 500;
 /** Rows on the board. */
@@ -51,58 +61,41 @@ type UserId = mongoose.Types.ObjectId;
 
 const toObjectId = (id: string): UserId => new mongoose.Types.ObjectId(id);
 
-/**
- * Store value (cents, before rounding) of the items of each user, the most
- * first. The pricing is `!networth`'s: quantity per item times the store
- * price (no price = 0). `match` narrows the rows read.
- */
-async function itemValues(
-	match: Record<string, unknown>,
-	limit?: number
-): Promise<Map<string, number>> {
-	const pipeline: mongoose.PipelineStage[] = [
-		{ $match: match },
-		{
-			$group: {
-				_id: { item: "$itemId", user: "$userId" },
-				quantity: { $sum: "$quantity" },
-			},
-		},
-		{
-			$lookup: {
-				as: "item",
-				foreignField: "_id",
-				from: "store_items",
-				localField: "_id.item",
-			},
-		},
-		{ $unwind: "$item" },
-		{
-			$group: {
-				_id: "$_id.user",
-				cents: {
-					$sum: { $multiply: ["$quantity", { $ifNull: ["$item.price", 0] }] },
-				},
-			},
-		},
-		{ $sort: { cents: -1, _id: 1 } },
-	];
-	if (limit !== undefined) {
-		pipeline.push({ $limit: limit });
-	}
-	const rows = await InventoryItemModel.aggregate<{
-		_id: UserId;
-		cents: number;
-	}>(pipeline).allowDiskUse(true);
-	return new Map(rows.map((r) => [String(r._id), r.cents]));
+/** One player's quantity of one store item (all their rows of it). */
+interface ItemOwner {
+	_id: UserId;
+	quantity: number;
 }
 
-/** Ids of the store items that have a price (the rest add nothing). */
-async function pricedItemIds(): Promise<UserId[]> {
-	const items = await StoreItemModel.find({ price: { $gt: 0 } }, { _id: 1 })
-		.sort({ price: 1, _id: 1 })
-		.lean<{ _id: UserId }[]>();
-	return items.map((i) => i._id);
+/**
+ * Store value (cents, before rounding) of the items of every player, by user
+ * id. The pricing is `!networth`'s: quantity per item times the store price;
+ * items with no price add nothing and are not read.
+ */
+export async function allItemValues(
+	signal?: AbortSignal
+): Promise<Map<string, number>> {
+	const items = await StoreItemModel.find(
+		{ price: { $gt: 0 } },
+		{ _id: 1, price: 1 }
+	)
+		.sort({ _id: 1 })
+		.lean<{ _id: UserId; price: number }[]>();
+	const values = new Map<string, number>();
+	for (const item of items) {
+		signal?.throwIfAborted();
+		const owners = InventoryItemModel.aggregate([
+			{ $match: { itemId: item._id } },
+			{ $group: { _id: "$userId", quantity: { $sum: "$quantity" } } },
+		])
+			.allowDiskUse(true)
+			.cursor<ItemOwner>({ batchSize: 5000 });
+		for await (const owner of owners) {
+			const id = String(owner._id);
+			values.set(id, (values.get(id) ?? 0) + owner.quantity * item.price);
+		}
+	}
+	return values;
 }
 
 interface Candidate {
@@ -125,10 +118,26 @@ export function byNetWorth(
 	return a.steamId < b.steamId ? -1 : 1;
 }
 
+/** User ids with the most item value first (then the lower id). */
+function mostItemValue(values: Map<string, number>, count: number): string[] {
+	return [...values.entries()]
+		.sort((a, b) => {
+			if (a[1] !== b[1]) {
+				return b[1] - a[1];
+			}
+			return a[0] < b[0] ? -1 : 1;
+		})
+		.slice(0, count)
+		.map(([id]) => id);
+}
+
 /** The candidates (see the top of the file) with their credits and item value. */
-async function candidates(): Promise<Candidate[]> {
-	const priced = await pricedItemIds();
-	const [byCredits, byItems] = await Promise.all([
+async function candidates(signal?: AbortSignal): Promise<Candidate[]> {
+	const values = await allItemValues(signal);
+	// Read before the privacy filter, so twice the candidates: the private
+	// ones are dropped below.
+	const richInItems = mostItemValue(values, CANDIDATES * 2);
+	const [byCredits, itemOwners] = await Promise.all([
 		ProfileModel.find({ ...PUBLIC_WEALTH, credits: { $gt: 0 } })
 			.sort([
 				["credits", -1],
@@ -137,53 +146,39 @@ async function candidates(): Promise<Candidate[]> {
 			.limit(CANDIDATES)
 			.select({ ...PLAYER_PROJECTION, credits: 1 })
 			.lean<ProfileLean[]>(),
-		priced.length > 0
-			? itemValues({ itemId: { $in: priced } }, CANDIDATES * 2)
-			: new Map<string, number>(),
+		richInItems.length > 0
+			? ProfileModel.find({
+					...PUBLIC_WEALTH,
+					userId: { $in: richInItems.map((id) => toObjectId(id)) },
+				})
+					.select({ ...PLAYER_PROJECTION, credits: 1 })
+					.lean<ProfileLean[]>()
+			: [],
 	]);
-	// The item list is read before the privacy filter, so it takes twice the
-	// candidates: the private ones are dropped here.
-	const itemOwners = await ProfileModel.find({
-		...PUBLIC_WEALTH,
-		userId: { $in: [...byItems.keys()].map((id) => toObjectId(id)) },
-	})
-		.select({ ...PLAYER_PROJECTION, credits: 1 })
-		.lean<ProfileLean[]>();
 	const kept = itemOwners
 		.sort(
 			(a, b) =>
-				(byItems.get(String(b.userId)) ?? 0) -
-				(byItems.get(String(a.userId)) ?? 0)
+				(values.get(String(b.userId)) ?? 0) -
+				(values.get(String(a.userId)) ?? 0)
 		)
 		.slice(0, CANDIDATES);
 	const all = new Map<string, ProfileLean>();
 	for (const p of [...byCredits, ...kept]) {
 		all.set(String(p.userId), p);
 	}
-	// Item value of the credit-side players the item list did not cover.
-	const missing = [...all.keys()].filter((id) => !byItems.has(id));
-	const more =
-		missing.length > 0 && priced.length > 0
-			? await itemValues({
-					itemId: { $in: priced },
-					userId: { $in: missing.map((id) => toObjectId(id)) },
-				})
-			: new Map<string, number>();
-	return [...all.values()].map((profile) => {
-		const id = String(profile.userId);
-		return {
-			credits: profile.credits ?? 0,
-			items: byItems.get(id) ?? more.get(id) ?? 0,
-			profile,
-		};
-	});
+	return [...all.values()].map((profile) => ({
+		credits: profile.credits ?? 0,
+		items: values.get(String(profile.userId)) ?? 0,
+		profile,
+	}));
 }
 
-/** Works the board out (uncached). */
+/** Works the board out (uncached; the `richest-board` job runs it). */
 export async function computeRichest(
-	now = new Date()
+	now = new Date(),
+	signal?: AbortSignal
 ): Promise<RichestLeaderboard> {
-	const best = (await candidates())
+	const best = (await candidates(signal))
 		.map((c) => ({
 			profile: c.profile,
 			steamId: c.profile.steamId,
@@ -223,4 +218,50 @@ export async function computeRichest(
 		top.map((r) => ({ player: r.row.player, profile: r.profile }))
 	);
 	return { computedAt: now.toISOString(), items: top.map((r) => r.row) };
+}
+
+/** A stored board younger than RICHEST_REFRESH_MS is kept. */
+const isFresh = (at: Date, now: Date): boolean =>
+	now.getTime() - at.getTime() < RICHEST_REFRESH_MS;
+
+/**
+ * The `richest-board` job: works the board out and stores it, unless the
+ * stored one is younger than RICHEST_REFRESH_MS. Re-runs are harmless.
+ */
+export async function refreshRichest(
+	now = new Date(),
+	signal?: AbortSignal
+): Promise<{ durationMs: number; refreshed: boolean; rows: number }> {
+	const held = await StatisticsSnapshotModel.findOne(
+		{ key: RICHEST_SNAPSHOT_KEY },
+		{ generatedAt: 1 }
+	).lean();
+	if (held && isFresh(held.generatedAt, now)) {
+		return { durationMs: 0, refreshed: false, rows: 0 };
+	}
+	const started = Date.now();
+	const board = await computeRichest(now, signal);
+	const durationMs = Date.now() - started;
+	await StatisticsSnapshotModel.updateOne(
+		{ key: RICHEST_SNAPSHOT_KEY },
+		{ $set: { data: board, durationMs, generatedAt: now } },
+		{ upsert: true }
+	);
+	return { durationMs, refreshed: true, rows: board.items.length };
+}
+
+/**
+ * The stored board. Before the job's first run it is empty (the job runs at
+ * each API start when nothing is stored, so only for a few minutes, once).
+ */
+export async function readRichest(
+	now = new Date()
+): Promise<RichestLeaderboard> {
+	const held = await StatisticsSnapshotModel.findOne(
+		{ key: RICHEST_SNAPSHOT_KEY },
+		{ data: 1 }
+	).lean();
+	return held
+		? (held.data as RichestLeaderboard)
+		: { computedAt: now.toISOString(), items: [] };
 }

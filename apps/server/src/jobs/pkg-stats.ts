@@ -1,6 +1,7 @@
 // Work package: stats — extra scheduled jobs owned by this package (append here).
 import { ENV } from "../env.server";
 import { parseRetentionMode } from "../services/retention/switch";
+import { refreshRichest } from "../services/stats/richest-leaderboard";
 import { runSampleCompression } from "../services/stats/sample-rollup";
 import { saveServerStats } from "../services/stats/server-stat";
 import { refreshStatisticsSnapshot } from "../services/stats/statistics";
@@ -62,4 +63,29 @@ const statsRollup = defineJob({
 	timeoutMs: 20 * 60_000,
 });
 
-export const statsJobs: Job[] = [statsSnapshot, saveServerStat, statsRollup];
+/**
+ * The Richest board (#107): prices every inventory in the game, so it runs
+ * here and not in a request. Each run works the board out only when the
+ * stored one is an hour old, so the 15 minute schedule and the run at each
+ * API start add nothing while it is fresh.
+ */
+const richestBoard = defineJob({
+	name: "richest-board",
+	async run(ctx) {
+		const result = await refreshRichest(new Date(), ctx.signal);
+		if (result.refreshed) {
+			ctx.log("richest board worked out", { ...result });
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "*/15 * * * *",
+	timeoutMs: 15 * 60_000,
+});
+
+export const statsJobs: Job[] = [
+	statsSnapshot,
+	saveServerStat,
+	statsRollup,
+	richestBoard,
+];

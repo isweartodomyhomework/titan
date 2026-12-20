@@ -7,7 +7,7 @@ import { apiGetPublic } from "@/lib/api";
 import { orNotFound } from "@/lib/page-read";
 
 const API = "/api/stats/leaderboards/richest";
-/** The API works the board out at most once per 10 minutes and serves it with a 60 s cache. */
+/** The API works the board out once an hour and serves it with a 60 s cache. */
 const REVALIDATE = 60;
 
 export const metadata: Metadata = {
@@ -23,7 +23,7 @@ export default async function RichestLeaderboardPage() {
 	return (
 		<>
 			<PageHeader
-				description="Top 25 players by net worth: credits plus the store value of every item they own, the same figure as !networth in game. Players with a private profile or inventory are not listed. Updated every 10 minutes."
+				description="Top 25 players by net worth: credits plus the store value of every item they own, the same figure as !networth in game. Players with a private profile or inventory are not listed. Updated every hour."
 				title="Richest"
 			/>
 			<RichestPodium rows={data.items} />

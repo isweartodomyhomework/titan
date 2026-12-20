@@ -23,8 +23,8 @@ import {
 	playtimeRows,
 } from "../../services/stats/playtime-leaderboard";
 import {
-	computeRichest,
 	RICHEST_CACHE_MS,
+	readRichest,
 } from "../../services/stats/richest-leaderboard";
 import {
 	playtimeAroundResponse,
@@ -108,7 +108,7 @@ export const timeAndWealthRoutes = new Hono<AppEnv>()
 		"/richest",
 		describe({
 			description:
-				"Net worth is the in-game `!networth` figure: credits plus the store value of every item owned, in cents. Players with a private profile or a private inventory are left out. Worked out at most once per 10 minutes.",
+				"Net worth is the in-game `!networth` figure: credits plus the store value of every item owned, in cents. Players with a private profile or a private inventory are left out. Worked out once an hour.",
 			response: richestResponse,
 			summary: "Richest players (top 25)",
 			tags: ["stats"],
@@ -118,7 +118,8 @@ export const timeAndWealthRoutes = new Hono<AppEnv>()
 				"lb:richest",
 				RICHEST_CACHE_MS,
 				async () => {
-					const board = await computeRichest();
+					// Worked out by the richest-board job (jobs/pkg-stats.ts).
+					const board = await readRichest();
 					await withNameTags(board.items);
 					return board;
 				}

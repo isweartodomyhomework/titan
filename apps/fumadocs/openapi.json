@@ -182427,7 +182427,7 @@
 					"stats"
 				],
 				"summary": "Richest players (top 25)",
-				"description": "Net worth is the in-game `!networth` figure: credits plus the store value of every item owned, in cents. Players with a private profile or a private inventory are left out. Worked out at most once per 10 minutes."
+				"description": "Net worth is the in-game `!networth` figure: credits plus the store value of every item owned, in cents. Players with a private profile or a private inventory are left out. Worked out once an hour."
 			}
 		},
 		"/api/stats/statistics": {
