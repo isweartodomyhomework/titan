@@ -183,6 +183,10 @@ export const PLAYER_SETTINGS = [
 			type: "integer" as const,
 			unit: "" as const,
 		},
+		flag("bunnyHop", "Bunny Hop", true, {
+			description:
+				"Keep your speed when you jump again as you land, on servers with bunny hopping such as Deathrun. In game: !bhop.",
+		}),
 	]),
 	...rows("hud", GAME, [
 		flag("targetHud", "Target Hud", true),

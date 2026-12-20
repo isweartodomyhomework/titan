@@ -9,6 +9,7 @@ export const gameSettingsSchema = new Schema(
 		autoConvert: { default: false, type: Boolean }, // autoconvert
 		botChat: { default: true, type: Boolean }, // botchat
 		challengeNotifications: { default: true, type: Boolean }, // challengenotifications
+		bunnyHop: { default: true, type: Boolean }, // (new) bunny hopping on servers that have it (!bhop)
 		chatBubbles: { default: true, type: Boolean }, // (new) other players' chat bubbles shown
 		chatPrefix: { default: "", type: String }, // chatprefix (legacy code referenced a non-existent column; kept for the game plugin)
 		connectNotifications: { default: true, type: Boolean }, // connectnotifications

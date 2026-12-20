@@ -30,6 +30,7 @@ const small = z.number().int().min(0).max(1000);
 export const GAME_SETTINGS_SHAPE = {
 	autoConvert: flag,
 	botChat: flag,
+	bunnyHop: flag,
 	challengeNotifications: flag,
 	chatBubbles: flag,
 	chatPrefix: z.string().max(32),

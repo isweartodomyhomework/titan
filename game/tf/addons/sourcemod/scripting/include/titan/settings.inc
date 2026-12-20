@@ -158,6 +158,7 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "helpMenu", "Today Feed", 0, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0 },
 	{ "snow", "Snow/Fog", 0, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0 },
 	{ "fov", "Field of View", 0, TitanSetting_Integer, TitanAccess_Everyone, 0, false, 0, 130, 5, "", 0, 0 },
+	{ "bunnyHop", "Bunny Hop", 0, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0 },
 	{ "targetHud", "Target Hud", 1, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0 },
 	{ "targetHudSpawn", "Target Hud on Spawn", 1, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0 },
 	{ "levelHud", "Level Hud", 1, TitanSetting_Choice, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 6 },

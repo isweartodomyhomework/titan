@@ -58,6 +58,7 @@
 #include "titan-players/weekly.sp"
 #include "titan-players/settings.sp"
 #include "titan-players/fov.sp"
+#include "titan-players/bhop.sp"
 #include "titan-players/profile.sp"
 #include "titan-players/board_profile.sp"
 #include "titan-players/rank.sp"
@@ -95,6 +96,7 @@ public void OnPluginStart()
 	Discord_Init();
 	Settings_Init();
 	Fov_Init();
+	Bhop_Init();
 	Profile_Init();
 	Rank_Init();
 	Around_Init();
@@ -163,6 +165,7 @@ public void OnMapStart()
 	Playtime_OnMapStart();
 	Notifications_OnMapStart();
 	Plus_OnMapStart();
+	Bhop_OnMapStart();
 }
 
 public void OnClientPutInServer(int client)
@@ -171,6 +174,7 @@ public void OnClientPutInServer(int client)
 	Ads_OnClientPutInServer(client);
 	Idle_OnClientPutInServer(client);
 	Fov_OnClientPutInServer(client);
+	Bhop_OnClientPutInServer(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -191,6 +195,7 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cache_Load(client);
 	Fov_Load(client);
+	Bhop_Load(client);
 	Name_OnPlayerLoaded(client);
 	Discord_OnPlayerLoaded(client, fromCache);
 	if (!fromCache)
@@ -212,6 +217,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	if (StrEqual(section, "settings"))
 	{
 		Fov_Load(client);
+		Bhop_Load(client);
 	}
 }
 

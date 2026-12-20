@@ -84,6 +84,8 @@ export const gameSettingsSchema = z
 		botChat: z.boolean(),
 		// Show other players' chat bubbles above their heads (Chat Bubble items)
 		chatBubbles: z.boolean(),
+		// Bunny hopping on servers that have it (!bhop)
+		bunnyHop: z.boolean(),
 		// Teammates' voice commands in chat
 		voiceChat: z.boolean(),
 		// Center panel

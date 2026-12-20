@@ -316,6 +316,10 @@ static void Settings_Select(int client, const char[] key)
 		Setting_Set(client, "installed", value != 0 ? 0 : 1);
 	}
 	Setting_Set(client, key, value);
+	if (StrEqual(key, "bunnyHop"))
+	{
+		Bhop_Set(client, value != 0);
+	}
 }
 
 public int Menu_SettingsPage(Menu menu, MenuAction action, int client, int item)
