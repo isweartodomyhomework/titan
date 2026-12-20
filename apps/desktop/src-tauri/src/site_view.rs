@@ -3,9 +3,14 @@
 //! and the rest need no second copy here. The site refuses frames, and a
 //! frame could not share the sign-in safely, so it is a native child webview.
 //!
-//! - It is signed in with the launcher's session: the session cookie is set
-//!   for the site's own host only, in a private profile that never reaches
-//!   the disk (`incognito`).
+//! - It is signed in with the launcher's session (#1136), in a private
+//!   profile that never reaches the disk (`incognito`). The launcher asks the
+//!   site for a one-time code for its session and opens the page through
+//!   `/api/auth/launcher/web?code=…`, which sets the session cookie with the
+//!   site's own answer, so the page's cookie store has it like any browser
+//!   would ([`hand_off_url`]). Setting the cookie from here instead was not
+//!   dependable: the system's cookie call gives no answer, and pages opened
+//!   signed out. Signing out forgets it ([`signed_out`]).
 //! - It has no launcher commands: `capabilities/main.json` grants them to the
 //!   `main` webview alone.
 //! - It only shows the site. Links elsewhere open in the browser, `steam://`
@@ -14,11 +19,14 @@
 //! - Windows and macOS. On Linux the page opens in the browser: placing a
 //!   webview inside the window is not dependable there.
 
+use std::time::Duration;
+
 use serde::Deserialize;
 use tauri::{AppHandle, State};
 use url::Url;
 
 use crate::account::site_url;
+use crate::api;
 use crate::error::{AppError, AppResult};
 use crate::launcher::validate_address;
 use crate::state::{AppState, Session};
@@ -45,6 +53,13 @@ const SIGN_IN_PATH: &str = "/api/auth/steam/sign-in";
 /// Tells the site it is shown in the launcher (`apps/web/src/lib/launcher-shell.ts`).
 const SHELL_COOKIE: &str = "titan_shell=launcher";
 const THEME_COOKIE: &str = "titan_theme";
+/// The site's one-time code for the launcher's session
+/// (`packages/auth/src/plugins/launcher-web.ts`), under `/api`.
+const WEB_CODE_PATH: &str = "/auth/launcher/web-code";
+/// Where the page trades that code for the session cookie.
+const HAND_OFF_PATH: &str = "/api/auth/launcher/web";
+/// The page opens signed out rather than wait longer for a code.
+const WEB_CODE_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Pages the site shows in frames (`EMBED_FRAME_HOSTS` in
 /// `apps/web/src/lib/csp.ts`) and Cloudflare's check. macOS asks about frames
@@ -132,25 +147,75 @@ fn steam_step(target: &Url) -> Step {
 }
 
 /// The cookies the page starts with, as `Set-Cookie` lines for the site's
-/// host only. The session is left out when another site issued it.
-pub fn start_cookies(origin: &Url, session: Option<&Session>, dark: bool) -> Vec<String> {
+/// host only. Not the session: the site sets that itself ([`hand_off_url`]).
+pub fn start_cookies(origin: &Url, dark: bool) -> Vec<String> {
     let host = origin.host_str().unwrap_or_default();
     let secure = if origin.scheme() == "https" { "; Secure" } else { "" };
-    let mut lines = vec![
+    vec![
         format!("{SHELL_COOKIE}; Domain={host}; Path=/; SameSite=Lax{secure}"),
         format!("{}; Domain={host}; Path=/; SameSite=Lax{secure}", theme_pair(dark)),
-    ];
+    ]
+}
+
+/// The launcher's session for the site at `origin` (its `*.session_token`
+/// pair), or none when signed out or when another site issued it.
+pub fn session_pair(origin: &Url, session: Option<&Session>) -> Option<String> {
     let same_site = |s: &&Session| Url::parse(&s.origin).is_ok_and(|o| o.origin() == origin.origin());
-    if let Some(session) = session.filter(same_site) {
-        let token = session
+    session.filter(same_site).and_then(|session| {
+        session
             .cookie
             .split("; ")
-            .find(|pair| pair.split('=').next().is_some_and(|name| name.ends_with(".session_token")));
-        if let Some(pair) = token {
-            lines.push(format!("{pair}; Domain={host}; Path=/; HttpOnly; SameSite=Lax{secure}"));
-        }
+            .find(|pair| pair.split('=').next().is_some_and(|name| name.ends_with(".session_token")))
+            .map(str::to_owned)
+    })
+}
+
+/// Whether the page has to be signed in first: the launcher is signed in and
+/// the open page (if any) holds another session or none.
+pub fn needs_hand_off(session: Option<&str>, held: Option<&str>) -> bool {
+    session.is_some() && session != held
+}
+
+/// The site's sign-in for the launcher's page: uses up `code`, sets the
+/// session cookie and goes on to `page`. Only the path and query go along;
+/// the page's `#part` stays on this address and the browser keeps it across
+/// the redirect.
+pub fn hand_off_url(origin: &Url, code: &str, page: &Url) -> AppResult<Url> {
+    if code.len() != 48 || !code.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        return Err(AppError::invalid("not a sign-in code"));
     }
-    lines
+    if page.origin() != origin.origin() {
+        return Err(AppError::invalid("not a titan.tf page"));
+    }
+    let mut url = origin.join(HAND_OFF_PATH).map_err(|_| AppError::invalid("not a site address"))?;
+    let next = match page.query() {
+        Some(query) => format!("{}?{query}", page.path()),
+        None => page.path().to_owned(),
+    };
+    url.query_pairs_mut().append_pair("code", code).append_pair("next", &next);
+    url.set_fragment(page.fragment());
+    Ok(url)
+}
+
+#[derive(Deserialize)]
+struct WebCode {
+    code: String,
+}
+
+/// A one-time code for the launcher's session, from the site.
+async fn web_code(state: &AppState) -> AppResult<String> {
+    let (url, origin) = {
+        let settings = state.settings.read().await;
+        (settings.api_url(WEB_CODE_PATH), settings.site_origin())
+    };
+    let request = api::authed(state, &origin, state.http.post(url))
+        .await
+        .timeout(WEB_CODE_TIMEOUT)
+        .header("origin", crate::auth::DEEP_LINK_ORIGIN)
+        .json(&serde_json::json!({}));
+    let response = api::check(request.send().await?).await?;
+    let answer: WebCode = api::read_json_limited(response, 4096).await?;
+    Ok(answer.code)
 }
 
 fn theme_pair(dark: bool) -> String {
@@ -171,8 +236,28 @@ pub async fn site_view_open(
     let page = site_url(&origin, &path)?;
     let origin = Url::parse(&origin).map_err(|_| AppError::invalid("not a site address"))?;
     let background = parse_colorref(&background).ok_or_else(|| AppError::invalid("background must be #rrggbb"))?;
-    let cookies = start_cookies(&origin, state.session.read().await.as_ref(), dark);
-    native::open(&app, &origin, page, &cookies, area.check()?, background)
+    let area = area.check()?;
+    let cookies = start_cookies(&origin, dark);
+    let session = session_pair(&origin, state.session.read().await.as_ref());
+    let held = native::held(&app);
+    if !needs_hand_off(session.as_deref(), held.as_deref()) {
+        return native::open(&app, &origin, page, session, &cookies, area, background);
+    }
+    match web_code(&state).await.and_then(|code| hand_off_url(&origin, &code, &page)) {
+        Ok(entry) => native::open(&app, &origin, entry, session, &cookies, area, background),
+        Err(e) => {
+            log::warn!("the titan.tf page opens signed out: no sign-in code ({e})");
+            native::open(&app, &origin, page, None, &cookies, area, background)
+        }
+    }
+}
+
+/// The launcher signed out: the open page forgets the session too.
+pub fn signed_out(app: &AppHandle, origin: &str) {
+    match Url::parse(origin) {
+        Ok(origin) => native::signed_out(app, &origin),
+        Err(_) => log::warn!("cannot sign the titan.tf page out: not a site address"),
+    }
 }
 
 /// Moves the page with the launcher's layout; `None` hides it while a menu or
@@ -242,9 +327,13 @@ mod native {
         Err(AppError::invalid("titan.tf pages open in the browser on this system"))
     }
 
-    pub fn open(_: &AppHandle, _: &Url, _: Url, _: &[String], _: Area, _: u32) -> AppResult<()> {
+    pub fn open(_: &AppHandle, _: &Url, _: Url, _: Option<String>, _: &[String], _: Area, _: u32) -> AppResult<()> {
         unsupported()
     }
+    pub fn held(_: &AppHandle) -> Option<String> {
+        None
+    }
+    pub fn signed_out(_: &AppHandle, _: &Url) {}
     pub fn place(_: &AppHandle, _: Option<Area>) -> AppResult<()> {
         Ok(())
     }
@@ -337,24 +426,73 @@ mod tests {
     }
 
     #[test]
+    fn the_page_starts_with_the_shell_and_theme_cookies_only() {
+        assert_eq!(
+            start_cookies(&url("https://titan.tf"), true),
+            [
+                "titan_shell=launcher; Domain=titan.tf; Path=/; SameSite=Lax; Secure",
+                "titan_theme=dark; Domain=titan.tf; Path=/; SameSite=Lax; Secure",
+            ]
+        );
+        let local = start_cookies(&url("http://localhost:3001"), false);
+        assert_eq!(local[1], "titan_theme=light; Domain=localhost; Path=/; SameSite=Lax");
+    }
+
+    #[test]
     fn the_session_goes_only_to_the_site_that_issued_it() {
         let session = Session {
             origin: "https://titan.tf".into(),
             cookie: "__Secure-hype.session_token=abc.sig%3D; __Secure-hype.session_data=cached".into(),
         };
-        let lines = start_cookies(&url("https://titan.tf"), Some(&session), true);
         assert_eq!(
-            lines,
-            [
-                "titan_shell=launcher; Domain=titan.tf; Path=/; SameSite=Lax; Secure",
-                "titan_theme=dark; Domain=titan.tf; Path=/; SameSite=Lax; Secure",
-                "__Secure-hype.session_token=abc.sig%3D; Domain=titan.tf; Path=/; HttpOnly; SameSite=Lax; Secure",
-            ]
+            session_pair(&url("https://titan.tf"), Some(&session)).as_deref(),
+            Some("__Secure-hype.session_token=abc.sig%3D")
         );
-        let elsewhere = start_cookies(&url("http://localhost:3001"), Some(&session), false);
-        assert_eq!(elsewhere.len(), 2, "no session for another site");
-        assert_eq!(elsewhere[1], "titan_theme=light; Domain=localhost; Path=/; SameSite=Lax");
-        assert_eq!(start_cookies(&url("https://titan.tf"), None, true).len(), 2);
+        assert_eq!(session_pair(&url("http://localhost:3001"), Some(&session)), None, "another site");
+        assert_eq!(session_pair(&url("https://titan.tf"), None), None, "signed out");
+        let cached_only = Session { cookie: "__Secure-hype.session_data=cached".into(), ..session };
+        assert_eq!(session_pair(&url("https://titan.tf"), Some(&cached_only)), None);
+    }
+
+    #[test]
+    fn the_page_is_signed_in_once_per_session() {
+        assert!(needs_hand_off(Some("s=1"), None), "a new page");
+        assert!(needs_hand_off(Some("s=2"), Some("s=1")), "signed in again as someone else");
+        assert!(!needs_hand_off(Some("s=1"), Some("s=1")), "already signed in");
+        assert!(!needs_hand_off(None, Some("s=1")), "signed out");
+        assert!(!needs_hand_off(None, None));
+    }
+
+    #[test]
+    fn the_sign_in_link_carries_a_one_time_code_and_the_page_only() {
+        let origin = url("https://titan.tf");
+        let code = "a".repeat(24) + &"Z9".repeat(12);
+        let link = hand_off_url(&origin, &code, &url("https://titan.tf/play?mode=mvm&x=a%26b#lobby")).expect("link");
+        assert_eq!(link.origin(), origin.origin());
+        assert_eq!(link.path(), "/api/auth/launcher/web");
+        let pairs: Vec<(String, String)> = link.query_pairs().map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
+        assert_eq!(
+            pairs,
+            [("code".to_owned(), code.clone()), ("next".to_owned(), "/play?mode=mvm&x=a%26b".to_owned())]
+        );
+        assert_eq!(link.fragment(), Some("lobby"));
+        assert!(!link.as_str().contains("session_token"));
+        // The link stays a page of the site, so the webview follows it.
+        assert_eq!(step(&origin, &link, false), Step::Stay);
+        let home = hand_off_url(&origin, &code, &url("https://titan.tf/")).expect("home");
+        assert_eq!(home.query(), Some(format!("code={code}&next=%2F").as_str()));
+    }
+
+    #[test]
+    fn a_bad_code_or_another_sites_page_makes_no_link() {
+        let origin = url("https://titan.tf");
+        let page = url("https://titan.tf/play");
+        let long = "a".repeat(49);
+        let sneaky = format!("{}&next=//x", "a".repeat(38));
+        for bad in ["", "short", long.as_str(), sneaky.as_str(), &"é".repeat(24)[..]] {
+            assert!(hand_off_url(&origin, bad, &page).is_err(), "{bad}");
+        }
+        assert!(hand_off_url(&origin, &"a".repeat(48), &url("https://evil.example/play")).is_err());
     }
 
     #[test]

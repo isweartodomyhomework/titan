@@ -374,6 +374,8 @@ describe("OpenAPI", () => {
 		for (const [path, method] of [
 			["/api/auth/steam/exchange", "post"],
 			["/api/auth/steam/desktop/exchange", "post"],
+			["/api/auth/launcher/web-code", "post"],
+			["/api/auth/launcher/web", "get"],
 			["/api/auth/steam/sign-in", "get"],
 			["/api/auth/sign-out", "post"],
 			["/api/auth/get-session", "get"],

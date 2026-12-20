@@ -20,6 +20,7 @@ import {
 import { onSteamSignIn as prepareSteamUser } from "./lib/profile";
 import { ac, roles } from "./lib/roles";
 import { type FirstSignInHook, steamSignInHandler } from "./lib/sign-in";
+import { launcherWeb } from "./plugins/launcher-web";
 import { nativeRedirectGuard, steam } from "./plugins/steam";
 
 export interface AuthConfig {
@@ -335,11 +336,15 @@ export function createAuth(
 				],
 			}),
 			expo(),
+			// The launcher's titan.tf pages, signed in with its session (#1136).
+			launcherWeb(),
 			// Last: strips any `?cookie=` session hand-off from custom-scheme redirects.
 			nativeRedirectGuard(),
 		],
 		rateLimit: {
 			customRules: {
+				"/launcher/web": { max: 30, window: 60 },
+				"/launcher/web-code": { max: 30, window: 60 },
 				"/sign-in/steam": { max: 10, window: 60 },
 				"/steam/callback": { max: 20, window: 60 },
 				"/steam/desktop/exchange": { max: 10, window: 60 },

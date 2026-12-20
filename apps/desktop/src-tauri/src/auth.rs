@@ -383,9 +383,12 @@ pub async fn get_account(state: State<'_, AppState>) -> AppResult<Option<Account
     }
 }
 
-/// Forgets the local session (memory and keyring) and tells the UI.
+/// Forgets the local session (memory, keyring and the titan.tf page inside
+/// the window) and tells the UI.
 pub(crate) async fn forget_session(app: &AppHandle, state: &AppState) -> AppResult<()> {
     *state.session.write().await = None;
+    let origin = state.settings.read().await.site_origin();
+    crate::site_view::signed_out(app, &origin);
     store::delete().await?;
     let _ = app.emit(EVENT_AUTH_CHANGED, false);
     Ok(())

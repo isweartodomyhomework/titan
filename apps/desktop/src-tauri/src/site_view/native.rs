@@ -9,7 +9,7 @@ use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Rect, Web
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
-use super::{step, theme_pair, Area, Step, EVENT_CONNECT, EVENT_FAILED, EVENT_LOADING, EVENT_SIGN_IN, EVENT_TITLE};
+use super::{step, theme_pair, Area, Step, EVENT_CONNECT, EVENT_FAILED, EVENT_LOADING, EVENT_SIGN_IN, EVENT_TITLE, HAND_OFF_PATH};
 use crate::error::{AppError, AppResult};
 
 const LABEL: &str = super::VIEW_LABEL;
@@ -18,6 +18,55 @@ const LABEL: &str = super::VIEW_LABEL;
 /// another site now is a redirect, not the player's click, so it never opens
 /// the browser by itself (#677).
 static OPENING: AtomicBool = AtomicBool::new(false);
+
+/// The launcher session the open page was signed in with (#1136), so moving
+/// to another page does not sign it in again. Each new view starts with an
+/// empty private profile, and so with none.
+static HELD: Mutex<Option<String>> = Mutex::new(None);
+
+fn hold(session: Option<String>) {
+    match HELD.lock() {
+        Ok(mut held) => *held = session,
+        Err(poisoned) => *poisoned.into_inner() = session,
+    }
+}
+
+/// The session the open page holds; none when no page is open.
+pub fn held(app: &AppHandle) -> Option<String> {
+    if app.get_webview(LABEL).is_none() {
+        return None;
+    }
+    HELD.lock().ok().and_then(|held| held.clone())
+}
+
+/// Removes the session cookies from the page's profile.
+fn forget_session(view: &Webview, origin: &Url) {
+    let host = origin.host_str().unwrap_or_default();
+    for name in ["hype.session_token", "__Secure-hype.session_token"] {
+        match cookie(&format!("{name}=; Domain={host}; Path=/")) {
+            Ok(old) => {
+                if let Err(e) = view.delete_cookie(old) {
+                    log::debug!("no old session to remove: {e}");
+                }
+            }
+            Err(e) => log::debug!("no old session to remove: {e}"),
+        }
+    }
+}
+
+/// The launcher signed out: the open page's session goes too. Its cookies
+/// are removed and the view is closed, so its private profile (cookies and
+/// the page's own storage) goes with it; the launcher opens a fresh, signed
+/// out one on `auth://changed`.
+pub fn signed_out(app: &AppHandle, origin: &Url) {
+    hold(None);
+    if let Some(view) = app.get_webview(LABEL) {
+        forget_session(&view, origin);
+        if let Err(e) = view.close() {
+            log::warn!("cannot close the signed-out titan.tf page: {e}");
+        }
+    }
+}
 
 /// A page the launcher opened went elsewhere before it showed. On Windows only
 /// the page itself asks, so the page has failed; on macOS a frame inside it
@@ -178,6 +227,12 @@ fn create(app: &AppHandle, origin: &Url, area: Area, background: u32) -> AppResu
                 let started = page.event() == PageLoadEvent::Started;
                 if !started {
                     OPENING.store(false, Ordering::SeqCst);
+                    // Still on the sign-in link: it never reached the site (an
+                    // error page), so the next page tries again.
+                    if page.url().path() == HAND_OFF_PATH {
+                        log::warn!("the titan.tf sign-in for the page did not finish");
+                        hold(None);
+                    }
                     if let Some(script) = crate::ping::last_script() {
                         send_if_site(&webview, &script);
                     }
@@ -194,13 +249,24 @@ fn create(app: &AppHandle, origin: &Url, area: Area, background: u32) -> AppResu
             let _ = webview.app_handle().emit(EVENT_TITLE, title);
         });
     let at = rect(area);
+    hold(None);
     let view = window.add_child(builder, at.position, at.size)?;
     // The page shows itself once it has something to show (`place`).
     view.hide()?;
     Ok(view)
 }
 
-pub fn open(app: &AppHandle, origin: &Url, page: Url, cookies: &[String], area: Area, background: u32) -> AppResult<()> {
+/// Opens `page`, the site's sign-in link when `session` is new to the page
+/// (`site_view_open`). `session`: what the page holds once it is there.
+pub fn open(
+    app: &AppHandle,
+    origin: &Url,
+    page: Url,
+    session: Option<String>,
+    cookies: &[String],
+    area: Area,
+    background: u32,
+) -> AppResult<()> {
     let view = match app.get_webview(LABEL) {
         Some(view) => {
             view.set_bounds(rect(area))?;
@@ -209,17 +275,16 @@ pub fn open(app: &AppHandle, origin: &Url, page: Url, cookies: &[String], area: 
         None => create(app, origin, area, background)?,
     };
     // Signed out since the last page: the old session goes first.
-    let host = origin.host_str().unwrap_or_default();
-    for name in ["hype.session_token", "__Secure-hype.session_token"] {
-        if let Err(e) = view.delete_cookie(cookie(&format!("{name}=; Domain={host}; Path=/"))?) {
-            log::debug!("no old session to remove: {e}");
-        }
+    if session.is_none() {
+        hold(None);
+        forget_session(&view, origin);
     }
     for line in cookies {
         view.set_cookie(cookie(line)?)?;
     }
     OPENING.store(true, Ordering::SeqCst);
     view.navigate(page)?;
+    hold(session);
     Ok(())
 }
 
@@ -260,7 +325,8 @@ pub fn reload(app: &AppHandle) -> AppResult<()> {
 pub fn open_in_browser(app: &AppHandle, origin: &str) -> AppResult<()> {
     let url = view(app)?.url()?;
     let site = Url::parse(origin).map_err(|_| AppError::invalid("not a site address"))?;
-    if url.origin() != site.origin() {
+    // Still on the sign-in link: its one-time code stays in this view.
+    if url.origin() != site.origin() || url.path() == HAND_OFF_PATH {
         return Err(AppError::invalid("the page is still loading"));
     }
     browse(app, &url)
@@ -280,6 +346,7 @@ pub fn send_script(app: &AppHandle, script: &str) {
 }
 
 pub fn close(app: &AppHandle) -> AppResult<()> {
+    hold(None);
     if let Some(view) = app.get_webview(LABEL) {
         view.close()?;
     }
