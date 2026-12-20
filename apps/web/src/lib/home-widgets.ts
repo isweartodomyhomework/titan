@@ -93,7 +93,7 @@ export const HOME_WIDGET_TITLES: Record<HomeWidgetId, string> = {
 	season: "Season",
 	servers: "Servers now",
 	supply: "Supply Store today",
-	titles: "Titles leaderboard",
+	titles: "Title holders",
 	tracked: "Tracked contracts",
 };
 

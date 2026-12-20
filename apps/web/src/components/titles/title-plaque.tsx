@@ -161,9 +161,11 @@ export function TitlePlaque({
 		<article
 			aria-label={card.label}
 			className={cn(
-				"flex flex-col gap-3 rounded-2xl bg-card p-4",
+				"flex scroll-mt-24 flex-col gap-3 rounded-2xl bg-card p-4",
 				titleToneClass(card.tone)
 			)}
+			// The home page's title holders link here (/titles#<id>).
+			id={card.id}
 		>
 			<header className="flex items-center gap-3">
 				<span className="title-fill title-medal size-11">

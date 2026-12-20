@@ -32,6 +32,8 @@ export const SeasonRailCard = dynamic(() =>
 	import("@/components/seasons/season-rail-card").then((m) => m.SeasonRailCard)
 );
 
-export const TitlesBoardCard = dynamic(() =>
-	import("@/components/titles/titles-board-card").then((m) => m.TitlesBoardCard)
+export const TitleHoldersCard = dynamic(() =>
+	import("@/components/titles/title-holders-card").then(
+		(m) => m.TitleHoldersCard
+	)
 );

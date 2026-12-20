@@ -5,9 +5,14 @@
 //   GET  /                        public  holders now, the running races, your own numbers
 //   GET  /players/:steamId        public  a player's titles now and their history
 //   GET  /board?limit=            public  players ranked by titles earned, your own place
+//   GET  /holders?limit=&holders= public  who holds each title right now, since when
 //   POST /admin/:id/revoke        admin   take a title away from its holder { reason }
 import { hasRole } from "@hype/auth";
 import { staffReasonSchema } from "@hype/contracts/admin";
+import {
+	titleHoldersQuerySchema,
+	titleHoldersSchema,
+} from "@hype/contracts/title-holders";
 import {
 	playerTitlesSchema,
 	titleRevokeResultSchema,
@@ -31,6 +36,7 @@ import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { staffActorOf } from "../lib/staff-audit";
 import { titlesBoard } from "../services/titles/board";
+import { titleHolders } from "../services/titles/holders-list";
 import { playerTitles, titlesPage } from "../services/titles/page";
 import { revokeTitle } from "../services/titles/revoke";
 
@@ -99,6 +105,21 @@ export const titlesRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { limit } = c.req.valid("query");
 			return c.json(await titlesBoard(limit, c.get("user")?.id ?? null));
+		}
+	)
+	/** GET /api/titles/holders?limit=&holders= → TitleHolders. */
+	.get(
+		"/holders",
+		describe({
+			response: titleHoldersSchema,
+			summary:
+				"Who holds each title right now and since when: earned titles first, then region owners and titles of the day",
+			tags: ["titles"],
+		}),
+		validate("query", titleHoldersQuerySchema),
+		async (c) => {
+			const { holders, limit } = c.req.valid("query");
+			return c.json(await titleHolders(limit, holders));
 		}
 	)
 	/** GET /api/titles/players/:steamId → { current, history }. */

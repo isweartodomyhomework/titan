@@ -24,7 +24,7 @@ import { AdventBand } from "@/components/xmas/advent/advent-band";
 import { apiGet, apiGetOrNull } from "@/lib/api";
 import { getLegendsHunt } from "@/lib/legends-hunt";
 import { getMe } from "@/lib/session";
-import { SantaRailCard } from "./home-cards-lazy";
+import { SantaRailCard, TitleHoldersCard } from "./home-cards-lazy";
 import { HomeRail } from "./home-rail";
 import { LiveDot, liveTotals } from "./live-servers";
 
@@ -197,6 +197,10 @@ export async function Timeline({
 				    (the whole column is in the header's Panel drawer). */}
 					<IfWidgetShown id="santa">
 						<SantaRailCard className="mx-4 mb-2 xl:hidden" compact />
+					</IfWidgetShown>
+					{/* The right column's title holders, short, in the page flow. */}
+					<IfWidgetShown id="titles">
+						<TitleHoldersCard className="mx-4 mb-2 xl:hidden" compact />
 					</IfWidgetShown>
 					<ActivityFeed
 						initial={initial ?? undefined}

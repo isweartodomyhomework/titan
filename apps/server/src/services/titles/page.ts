@@ -64,8 +64,8 @@ interface HolderProfile {
 }
 
 /** Holder profiles by user id; a private one maps to null. */
-async function holderPlayers(
-	rows: TitleRow[]
+export async function holderPlayers(
+	rows: readonly { userId: string | null }[]
 ): Promise<Map<string, TitlePlayer | null>> {
 	const ids = [...new Set(rows.flatMap((r) => (r.userId ? [r.userId] : [])))];
 	if (ids.length === 0) {

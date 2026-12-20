@@ -1,8 +1,8 @@
 "use client";
 
-import { TitlesBoardCard } from "@/components/titles/titles-board-card";
+import { TitleHoldersCard } from "@/components/titles/title-holders-card";
 
-/** The titles leaderboard (#744), the card that was in this column before. */
+/** Who holds each title right now (#744). */
 export function TitlesWidget() {
-	return <TitlesBoardCard />;
+	return <TitleHoldersCard />;
 }
