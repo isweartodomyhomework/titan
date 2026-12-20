@@ -1,11 +1,11 @@
 name: FastDL content
 
-# New game content for players' downloads (titantf/titan#60): maps, materials, models, sound and particles go
+# New game content for players' downloads (titantf/titan#60): maps, materials, models, sound, particles and scripts go
 # to the titan-fastdl bucket behind https://zeus.titan.tf/tf/ within a minute or two of a content release.
 # Game files stay out of git (scripts/hygiene/valve-assets.test.ts), so content comes as a release asset:
 #   gh release create content-<yyyymmdd>-<name> content.zip --repo titantf/titan --prerelease \
 #     --title "Content: <name>" --notes "<what it is, who made it>"
-# content.zip holds a tf folder layout (maps/, materials/, models/, sound/, particles/ at its top or under tf/).
+# content.zip holds a tf folder layout (maps/, materials/, models/, sound/, particles/, scripts/ at its top or under tf/).
 # Own or licensed files only, never Valve's. The upload adds new files and never replaces or deletes one
 # (scripts/game/fastdl-sync.ts --apply): give changed content a new file name, as clients and caches keep a file
 # under its name. A file whose name is taken with other content is left alone, with a warning on the run.

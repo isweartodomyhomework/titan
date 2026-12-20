@@ -6,7 +6,14 @@ import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { file as bunFile, spawn } from "bun";
 
-export const FOLDERS = ["maps", "materials", "models", "sound", "particles"];
+export const FOLDERS = [
+	"maps",
+	"materials",
+	"models",
+	"sound",
+	"particles",
+	"scripts",
+];
 
 const SKIP_NAME_RE = /^\.|\.bz2$|\.ztmp$|\.filepart$|\.sync-conflict-|~$/iu;
 const UNSAFE_PATH_RE = /\\|(?:^|\/)\.\.?(?:\/|$)|\/\/|^\/|\/$/u;

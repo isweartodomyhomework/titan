@@ -54,6 +54,7 @@
 #include "titan-mvm/wave.sp"
 #include "titan-mvm/entities.sp"
 #include "titan-mvm/novus.sp"
+#include "titan-mvm/upgrade-files.sp"
 #include "titan-mvm/scale-pure.sp"
 #include "titan-mvm/scale.sp"
 #include "titan-mvm/scale-wave.sp"
@@ -131,6 +132,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Novus_OnMapStart();
+	UpgradeFiles_OnMapStart();
 	Mission_LoadRandom();
 	Scale_Reset();
 	Scale_Update();
