@@ -1,9 +1,10 @@
 import type { SiteAlerts } from "@hype/contracts/admin";
+import { INGAME_HEADER } from "@hype/contracts/ingame";
 // The provider module itself: a server component importing the sidebar
 // barrel (a "use client" module) would ship every sidebar part with the shell.
 import { SidebarProvider } from "@hype/ui/components/sidebar/provider";
 import { cn } from "@hype/ui/lib/utils";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 import { SiteAlertFloat } from "@/components/admin/site-alert";
 import { PresenceHeartbeat } from "@/components/core/presence-heartbeat";
@@ -66,10 +67,18 @@ export default async function SiteLayout({
 }: {
 	children: ReactNode;
 }) {
-	const [alerts, cookieStore] = await Promise.all([loadAlerts(), cookies()]);
+	const [alerts, cookieStore, headerStore] = await Promise.all([
+		loadAlerts(),
+		cookies(),
+		headers(),
+	]);
 	const savedNav = parseNav(cookieStore.get(NAV_COOKIE)?.value);
 	const launcher = inLauncher(cookieStore);
 	const railKeptOpen = cookieStore.get(RAIL_OPEN_COOKIE)?.value === "1";
+	// The game's MOTD panel (src/proxy.ts, @hype/contracts/ingame) never plays
+	// the seasonal music: players hear the game, not a carol, when they join
+	// (#1102). Without SeasonalMusic the music toggles hide there too.
+	const ingame = headerStore.get(INGAME_HEADER) === "1";
 	return (
 		<SkulletShell>
 			<NavLayoutProvider saved={savedNav}>
@@ -108,8 +117,8 @@ export default async function SiteLayout({
 						<LookSync />
 						<SeenBadges />
 						<SeasonalLayer />
-						{/* The launcher keeps its own sound settings. */}
-						{launcher ? null : <SeasonalMusic />}
+						{/* The launcher keeps its own sound settings; the game panel has none. */}
+						{launcher || ingame ? null : <SeasonalMusic />}
 					</div>
 					{launcher ? null : (
 						<>
