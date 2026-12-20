@@ -7,6 +7,12 @@
 //   3. the website list `GET /server/content` (legacy `file` table; paged,
 //      cached 24 h by titan-api), re-fetched when bootstrap `content.rev`
 //      changes and kept in memory so later maps apply it without the API.
+//   Before those, the default Titan content configs/titan/content-defaults.txt
+//      ("<sha256>  <path>" per line, titantf/titan#53): emotes, trails and the
+//      voice-like sounds every player downloads on join. game/server/
+//      setup-defaults.sh puts the files in tf/custom/titan-defaults; listed
+//      files the server lacks are skipped. Not precached here (the plugins
+//      precache what they use), so the model precache table is untouched.
 
 #define CONTENT_CACHE_SECONDS 86400
 #define CONTENT_MAX_PAGES 100
@@ -32,6 +38,7 @@ void Content_Init()
 
 void Content_OnMapStart()
 {
+	Content_LoadDefaults();
 	Content_LoadDefaultList();
 	Content_LoadDownloadsSimple();
 	Content_ApplyList(g_ContentFiles);
@@ -72,6 +79,47 @@ static void Content_Precache(const char[] type, const char[] path)
 	{
 		PrecacheModel(path, true);
 	}
+}
+
+/** Default Titan content (#53): each listed file the server has goes in the downloads table. */
+static void Content_LoadDefaults()
+{
+	char file[PLATFORM_MAX_PATH];
+	BuildPath(Path_SM, file, sizeof(file), "configs/titan/content-defaults.txt");
+	File handle = OpenFile(file, "r");
+	if (handle == null)
+	{
+		LogError("Missing %s (default Titan content list).", file);
+		return;
+	}
+	char line[PLATFORM_MAX_PATH + 72], path[PLATFORM_MAX_PATH];
+	int listed, added;
+	while (handle.ReadLine(line, sizeof(line)))
+	{
+		TrimString(line);
+		if (line[0] == '\0' || (line[0] == '/' && line[1] == '/'))
+		{
+			continue;
+		}
+		// "<64 hex sha256><two spaces><path under tf/>", as sha256sum writes it
+		if (strlen(line) <= 66 || line[64] != ' ' || line[65] != ' ')
+		{
+			continue;
+		}
+		strcopy(path, sizeof(path), line[66]);
+		if (StrContains(path, "..") != -1)
+		{
+			continue;
+		}
+		listed++;
+		if (FileExists(path, true))
+		{
+			AddFileToDownloadsTable(path);
+			added++;
+		}
+	}
+	delete handle;
+	LogMessage("content-defaults: %d of %d files in the downloads table", added, listed);
 }
 
 static void Content_LoadDefaultList()

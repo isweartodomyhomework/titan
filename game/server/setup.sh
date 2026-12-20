@@ -244,10 +244,10 @@ if [[ $TITAN_MODE == x1000 ]]; then
 	X_SMX=$(pinned "$u/tf2attributes.smx" 4f0ceeaf8318c493a7430c3f8c707f5b98d6dfe931c3734262d1b2ffb88d1b4d) || exit 1
 	X_GD=$(pinned "$u/tf2.attributes.txt" be6c3c62b2bda83da2c33ecde00a111572591d3386fe51e59c7f2283078dda22) || exit 1
 fi
-# RTD 2.5.5 and WarioWare v6 (game/server/setup-addons.sh): downloads here, installs in step 4.
+# RTD 2.5.5 and WarioWare v6 (game/server/setup-addons.sh): downloads here, installs in step 4. Default Titan content (setup-defaults.sh, #53).
 # shellcheck source=game/server/setup-addons.sh
-. "$G/server/setup-addons.sh"
-addons_supply; addons_fetch
+. "$G/server/setup-addons.sh"; . "$G/server/setup-defaults.sh"
+addons_supply; addons_fetch; defaults_fetch; defaults_install
 
 # ------------------------------------------------------------------ 4. plugins
 BUILD=$R/build
@@ -342,7 +342,7 @@ done
 # data the titan plugins read (never api.cfg / secrets.cfg: those hold the key, see the key slot below)
 tf2_install "$G"/tf/addons/sourcemod/gamedata/*.txt "$SM/gamedata/"   # over the archive's: their old offsets crash the server
 tf2_install "$G"/tf/addons/sourcemod/data/*.cfg "$SM/data/"   # projectile_replacer/_particles (hub plugins)
-tf2_install "$G/tf/addons/sourcemod/configs/titan/bootstrap.default.json" "$G/tf/addons/sourcemod/configs/titan/precache.default.txt" "$SM/configs/titan/"; tf2_install "$G"/tf/addons/sourcemod/configs/titan/modes/*.ini "$SM/configs/titan/modes/"   # titan-modes
+tf2_install "$G/tf/addons/sourcemod/configs/titan/bootstrap.default.json" "$G/tf/addons/sourcemod/configs/titan/precache.default.txt" "$G/tf/addons/sourcemod/configs/titan/content-defaults.txt" "$SM/configs/titan/"; tf2_install "$G"/tf/addons/sourcemod/configs/titan/modes/*.ini "$SM/configs/titan/modes/"   # titan-modes
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/translations/." "$SM/translations/" 2>/dev/null || true
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/configs/." "$SM/configs/" 2>/dev/null || true   # stock defaults only where missing
 # SourceMod's gamedata updater stays off, forced on every run: it put git7265 gamedata on the git7255 x1000

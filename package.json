@@ -56,6 +56,7 @@
     "fix": "ultracite fix",
     "game:collisions": "bun scripts/game/collisions.ts",
     "game:compile": "scripts/game/compile.sh",
+    "game:content-defaults": "bun scripts/game/content-defaults.ts",
     "game:deps": "bun scripts/game/plugin-deps.ts",
     "game:fastdl": "bun scripts/game/fastdl-sync.ts",
     "game:gen-docs": "bun run --cwd packages/game-contract docs:gen",
