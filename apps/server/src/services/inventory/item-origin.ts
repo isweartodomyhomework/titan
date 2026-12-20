@@ -3,7 +3,11 @@
 // created, unwrapped from a parcel or won in a giveaway, and the backfill
 // (./item-origin-backfill.ts) reads the same rules off the item history, so
 // both agree. The origin is then carried with the copy (ITEM_COPY_FIELDS).
-import type { ItemGiftKind, ItemGiftVia } from "@hype/contracts/item-origin";
+import {
+	ITEM_GIFT_VIAS,
+	type ItemGiftKind,
+	type ItemGiftVia,
+} from "@hype/contracts/item-origin";
 import { mongoose } from "@hype/db";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -31,16 +35,23 @@ const make = (
 	via,
 });
 
+const GIFT_VIAS = new Set<string>(ITEM_GIFT_VIAS);
+
+/** A stored `via` when it names a way of giving, else null. */
+const giftViaOf = (via: string | null | undefined): ItemGiftVia | null =>
+	via && GIFT_VIAS.has(via) ? (via as ItemGiftVia) : null;
+
 /**
- * A new copy's origin from the cause that created it: a shop gift (the
- * buyer gave it) or a staff grant. Null for drops, purchases, rewards…
+ * A new copy's origin from the cause that created it: a gift (the giver is
+ * the actor: a shop gift unless `giftVia` names another way, #1106) or a
+ * staff grant. Null for drops, purchases, rewards…
  */
 export function originOfCause(
-	cause: { actorId?: Id; origin: string },
+	cause: { actorId?: Id; giftVia?: string | null; origin: string },
 	at: Date
 ): StoredItemOrigin | null {
 	if (cause.origin === "gift") {
-		return make("gift", "shop", cause.actorId, at);
+		return make("gift", giftViaOf(cause.giftVia) ?? "shop", cause.actorId, at);
 	}
 	if (cause.origin === "staff") {
 		return make("staff-grant", "staff", cause.actorId, at);
@@ -103,7 +114,11 @@ const HISTORY_PARCEL_VIAS: Record<string, ItemGiftVia> = {
 function originOfEntry(entry: OriginHistoryEntry): StoredItemOrigin | null {
 	if (entry.event === "created" && entry.origin) {
 		return originOfCause(
-			{ actorId: entry.actorId ?? undefined, origin: entry.origin },
+			{
+				actorId: entry.actorId ?? undefined,
+				giftVia: entry.via,
+				origin: entry.origin,
+			},
 			entry.at
 		);
 	}

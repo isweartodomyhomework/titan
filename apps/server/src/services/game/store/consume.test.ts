@@ -45,6 +45,11 @@ import {
 
 let app: App;
 
+/** A copy's gift origin as the test reads it (#1106). */
+interface OriginRow {
+	origin?: { giverId?: unknown; kind: string; via?: string } | null;
+}
+
 // Cold runs build indexes and replica-set transactions; keep each test well clear of 5 s.
 setDefaultTimeout(30_000);
 
@@ -194,6 +199,22 @@ describe("store.consume", () => {
 		expect(
 			await InventoryItemModel.countDocuments({ userId: pb?.userId })
 		).toBe(2);
+		// What B got is A's gift (#1106); what A got is A's own drop.
+		const pa = await profileOf(A);
+		const giver = String(pa?.userId);
+		const origins = async (userId: unknown) => {
+			const rows = await InventoryItemModel.find({ userId }).lean<
+				OriginRow[]
+			>();
+			return rows.map(({ origin: o }) =>
+				o ? [o.kind, o.via, String(o.giverId)].join(":") : null
+			);
+		};
+		expect((await origins(pb?.userId)).sort()).toEqual([
+			`gift:basket-of-eggs:${giver}`,
+			`gift:stack-of-chests:${giver}`,
+		]);
+		expect(await origins(pa?.userId)).toEqual([null, null]);
 		expect(
 			responses[0]?.body?.notices?.filter(
 				(n) => n.kind === "store.gift" && n.steamId === B

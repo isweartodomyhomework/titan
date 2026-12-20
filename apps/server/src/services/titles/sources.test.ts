@@ -82,6 +82,31 @@ describe("Gift Giver", () => {
 		expect(rows[0]?.reachedAt?.toISOString()).toBe(at(9).toISOString());
 		expect(rows[1]?.reachedAt?.toISOString()).toBe(at(12).toISOString());
 	});
+
+	test("item gifts, giveaway prizes and Polar gift cards count; staff grants do not (#1106)", async () => {
+		const [a, b, c, r1, r2, r3] = await t.makePlayers(6);
+		// a: a shop gift, a basket egg and a gift card: three players.
+		await t.gift(a, r1, at(10));
+		await t.itemGift(a, r2, at(11));
+		await t.giftCard(a, r3, at(12));
+		// The shop gift's own gift row is the same pair: it counts once.
+		await t.itemGift(a, r1, at(10), { via: "shop" });
+		// b: a staff grant is no gift; a giveaway prize is.
+		await t.itemGift(b, r1, at(9), { kind: "staff-grant", via: "staff" });
+		await t.itemGift(b, r2, at(9), { kind: "giveaway", via: "giveaway" });
+		// c: a card for themselves, a refunded card, an egg to themselves.
+		await t.giftCard(c, null, at(9));
+		await t.giftCard(c, r1, at(9), "refunded");
+		await t.itemGift(c, c, at(9));
+		// Another day.
+		await t.itemGift(c, r2, DAY_AFTER);
+		await t.giftCard(c, r3, DAY_BEFORE);
+
+		expect(await board("gift-giver")).toEqual([
+			[a.id, 3, true],
+			[b.id, 1, false],
+		]);
+	});
 });
 
 describe("Fast Learner and Clock Puncher (counted per day, no moment)", () => {

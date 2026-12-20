@@ -77,7 +77,7 @@ type DailyDef = Omit<TitleDef, "label" | "period">;
  */
 const DAILY = [
 	{
-		how: "Gift Titan Plus, gift cards or a shopping cart to the most different players.",
+		how: "Gift Titan Plus, gift cards, items, supply orders, eggs or chests to the most different players.",
 		icon: "gift",
 		id: "gift-giver",
 		minimum: 3,

@@ -12,7 +12,7 @@ Each daily title goes to the player who did the most of something the day before
 
 | Title | How to win | Minimum |
 | --- | --- | --- |
-| Gift Giver | Gift Titan+, gift cards or a shopping cart to the most different players | 3 players |
+| Gift Giver | Gift Titan+, gift cards, a shopping cart, a supply order, or items from your Basket of Eggs or Stack of Chests to the most different players (staff grants do not count) | 3 players |
 | Fast Learner | Earn the most XP in game (XP packs and the collection book do not count) | 5,000 XP |
 | Clock Puncher | Play the longest on a team (AFK counts, spectating does not) | 2 hours |
 | Contract Killer | Complete the most contracts | 3 contracts |

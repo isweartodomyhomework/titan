@@ -1,5 +1,6 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
 import { returnBankedItems } from "../services/inventory";
+import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
 import { ensureCardSeries } from "../services/inventory/card-series";
 import { fixAreaConsumableDurations } from "../services/inventory/consumable-durations";
 import { backfillGiftDrops } from "../services/inventory/gift-drops-backfill";
@@ -105,10 +106,32 @@ export const backfillGiftDropsJob = defineJob({
 	schedule: "47 * * * *",
 });
 
+/**
+ * Basket of Eggs and Stack of Chests gifts (#1106): the items a player handed
+ * to others before they counted as gifts become the giver's gifts (history,
+ * gift badge, drops feed), read off the found-items inbox. Every changed
+ * document is backed up first. Runs until it finishes once (a marker in
+ * `data_migrations`); after that every run is a single read.
+ */
+export const backfillBasketGiftsJob = defineJob({
+	name: "basket-gift-backfill",
+	async run(ctx) {
+		const result = await backfillBasketGifts({ signal: ctx.signal });
+		if (result) {
+			ctx.log("made earlier egg and chest grants the giver's gifts", {
+				...result,
+			});
+		}
+		return result ?? { done: true };
+	},
+	schedule: "53 * * * *",
+});
+
 export const inventoryJobs: Job[] = [
 	returnBankedItemsJob,
 	ensureCardSeriesJob,
 	ensureReleasedItemsJob,
 	backfillItemOriginsJob,
 	backfillGiftDropsJob,
+	backfillBasketGiftsJob,
 ];

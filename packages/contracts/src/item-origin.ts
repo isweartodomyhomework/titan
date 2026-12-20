@@ -1,8 +1,9 @@
 // Where an owned copy came from when somebody gave it (#1053): a gift (the
-// shop's Gift button, Secret Santa, a birthday gift), a giveaway prize or a
-// staff grant. The server keeps it on the copy (InventoryItem.origin) and it
-// travels with the copy like its serial: through trades, the market, game
-// holds and parcels. The drops feed (#1061) reads the same kinds.
+// shop's Gift button, a supply order for someone else, Secret Santa, a
+// birthday gift, another player's Basket of Eggs or Stack of Chests, #1106),
+// a giveaway prize or a staff grant. The server keeps it on the copy
+// (InventoryItem.origin) and it travels with the copy like its serial:
+// through trades, the market, game holds and parcels. The drops feed (#1061) reads the same kinds.
 // zod-free: item tiles import the labels.
 
 /** What kind of giving brought the copy to its owner. */
@@ -16,6 +17,9 @@ export const ITEM_GIFT_VIAS = [
 	"birthday",
 	"giveaway",
 	"staff",
+	"supply",
+	"basket-of-eggs",
+	"stack-of-chests",
 ] as const;
 export type ItemGiftVia = (typeof ITEM_GIFT_VIAS)[number];
 

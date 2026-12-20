@@ -108561,7 +108561,10 @@
 																					"secret-santa",
 																					"birthday",
 																					"giveaway",
-																					"staff"
+																					"staff",
+																					"supply",
+																					"basket-of-eggs",
+																					"stack-of-chests"
 																				]
 																			},
 																			{
@@ -108966,7 +108969,10 @@
 																					"secret-santa",
 																					"birthday",
 																					"giveaway",
-																					"staff"
+																					"staff",
+																					"supply",
+																					"basket-of-eggs",
+																					"stack-of-chests"
 																				]
 																			},
 																			{
@@ -109624,7 +109630,10 @@
 																		"secret-santa",
 																		"birthday",
 																		"giveaway",
-																		"staff"
+																		"staff",
+																		"supply",
+																		"basket-of-eggs",
+																		"stack-of-chests"
 																	]
 																},
 																{

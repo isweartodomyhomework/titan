@@ -10,6 +10,7 @@
 // `recorded: false` ("earlier history was not recorded"), then the movement
 // itself. A row that is an old stack (quantity above 1) is followed as one
 // row; units inside it are not tracked.
+import type { ItemGiftVia } from "@hype/contracts/item-origin";
 import {
 	ITEM_SERIAL_COUNTER,
 	ItemCounterModel,
@@ -44,10 +45,12 @@ export interface CauseServer {
 export interface ItemCause {
 	/** What the player was doing (`contract`, `quest`, `card-set`…), for the drops feed. */
 	activity?: string;
-	/** Staff member of a staff grant, or the buyer of a shop gift. */
+	/** Staff member of a staff grant, or the giver of a gift. */
 	actorId?: Id;
 	/** False keeps the copies off the public drops feed (titles, #945). */
 	feed?: boolean;
+	/** How a gift (`origin: "gift"`) was given; a shop gift when absent (#1106). */
+	giftVia?: ItemGiftVia;
 	origin: ItemHistoryOrigin;
 	/** The order, game event, chest row… that caused it. */
 	ref?: ItemRef;
@@ -218,6 +221,9 @@ export async function recordCreated(
 			...(cause.sourceItemId ? { sourceItemId: oid(cause.sourceItemId) } : {}),
 			toUserId: oid(row.userId),
 			userIds: playersOf(row.userId, cause.actorId),
+			...(cause.origin === "gift" && cause.giftVia
+				? { via: cause.giftVia }
+				: {}),
 		})),
 		{ session }
 	);

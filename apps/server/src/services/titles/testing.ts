@@ -8,8 +8,10 @@ import {
 	ForumCommentLikeModel,
 	ForumCommentModel,
 	GamePlaytimeDayModel,
+	ItemDropModel,
 	MarketListingModel,
 	mongoose,
+	PaymentOrderModel,
 	PostLikeModel,
 	PostModel,
 	ProfileModel,
@@ -93,6 +95,45 @@ export const gift = (from: TestPlayer, to: TestPlayer, at: Date) =>
 		requestId: crypto.randomUUID(),
 		total: 100,
 		updatedAt: at,
+		userId: from.userId,
+	});
+
+/**
+ * An item that reached `to` as `from`'s gift (#1106): the drops feed's gift
+ * row, as a basket egg, a supply order or a birthday gift writes it.
+ */
+export const itemGift = (
+	from: TestPlayer,
+	to: TestPlayer,
+	at: Date,
+	given: { kind?: string; via?: string } = {}
+) =>
+	ItemDropModel.collection.insertOne({
+		createdAt: at,
+		gift: {
+			at,
+			giverId: from.userId,
+			kind: given.kind ?? "gift",
+			via: given.via ?? "basket-of-eggs",
+		},
+		how: "gift",
+		itemId: oid(),
+		userId: to.userId,
+	});
+
+/** A gift card bought through Polar for `to` (null: for yourself). */
+export const giftCard = (
+	from: TestPlayer,
+	to: TestPlayer | null,
+	at: Date,
+	status = "fulfilled"
+) =>
+	PaymentOrderModel.collection.insertOne({
+		fulfilledAt: at,
+		fulfilment: to ? { recipientId: to.id } : {},
+		polarOrderId: crypto.randomUUID(),
+		slug: "giftcard",
+		status,
 		userId: from.userId,
 	});
 

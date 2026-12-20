@@ -64,10 +64,13 @@ export function dropParts(row: DropRow): Part[] {
 	return parts;
 }
 
-/** The occasion of a gift parcel. */
+/** The occasion of a gift parcel, or how the gift was given (#1106). */
 const GIFT_FOR: Partial<Record<ItemGiftVia, string>> = {
+	"basket-of-eggs": " from a Basket of Eggs",
 	birthday: " for their birthday",
 	"secret-santa": " for Secret Santa",
+	"stack-of-chests": " from a Stack of Chests",
+	supply: " with a supply order",
 };
 
 /** A giver as a sentence part: the API only names a giver who is public. */

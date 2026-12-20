@@ -247,6 +247,19 @@ describe("rules", () => {
 		expect(
 			only({ actorId: buyer, event: "created", origin: "gift" })
 		).toMatchObject({ giverId: buyer, kind: "gift", via: "shop" });
+		// How it was given rides on the entry (#1106); a via that names no
+		// way of giving is a shop gift.
+		expect(
+			only({
+				actorId: buyer,
+				event: "created",
+				origin: "gift",
+				via: "basket-of-eggs",
+			})
+		).toMatchObject({ giverId: buyer, kind: "gift", via: "basket-of-eggs" });
+		expect(
+			only({ actorId: buyer, event: "created", origin: "gift", via: "x" })
+		).toMatchObject({ kind: "gift", via: "shop" });
 		expect(
 			only({ actorId: buyer, event: "created", origin: "staff" })
 		).toMatchObject({ kind: "staff-grant", via: "staff" });

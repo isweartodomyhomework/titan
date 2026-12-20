@@ -7,7 +7,7 @@ import { type InferSchemaType, type Model, Schema } from "mongoose";
 import { defineModel } from "../lib/model";
 import { UserChallengeModel } from "./challenges";
 import { CoinflipModel } from "./coinflip";
-import { ShopPurchaseModel } from "./commerce";
+import { PaymentOrderModel, ShopPurchaseModel } from "./commerce";
 import { ForumCommentLikeModel } from "./forum";
 import { XpDayModel } from "./game-economy";
 import { GamePlaytimeDayModel } from "./game-players-chat";
@@ -91,6 +91,9 @@ raceIndex(
 	{ createdAt: 1 },
 	{ partialFilterExpression: { recipientId: { $exists: true } } }
 );
+// Gift Giver: gift cards bought through Polar, fulfilled in one day (#1106).
+// Item gifts are read off the drops feed, whose window index has createdAt.
+raceIndex(PaymentOrderModel, { slug: 1, fulfilledAt: 1 });
 // Fast Learner and the region owners: the XP rows of one day or one week.
 raceIndex(XpDayModel, { date: 1 });
 // Clock Puncher: the playtime rows of one day.

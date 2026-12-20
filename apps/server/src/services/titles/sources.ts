@@ -13,7 +13,9 @@ import {
 	ForumCommentLikeModel,
 	ForumCommentModel,
 	GamePlaytimeDayModel,
+	ItemDropModel,
 	MarketListingModel,
+	PaymentOrderModel,
 	PostLikeModel,
 	PostModel,
 	ShopPurchaseModel,
@@ -128,7 +130,16 @@ const countPer = (who: string, at: string): Stage[] => [
 const run = async (model: Aggregable, pipeline: Stage[]): Promise<RawScore[]> =>
 	toScores(await aggregate<Row>(model, pipeline));
 
-/** Gifts: shop purchases delivered to another player (Titan Plus, gift cards, a gifted cart). */
+/**
+ * Gifts (#1106), every way one player gives another something: shop
+ * purchases delivered to another player (Titan Plus, gift cards, a gifted
+ * cart or supply order), items that arrived as that player's gift or
+ * giveaway prize (the drops feed's gift rows: shop and supply gifts, a
+ * birthday gift, Secret Santa, another player's Basket of Eggs or Stack of
+ * Chests) and gift cards bought through Polar for another player. Staff
+ * grants are not gifts. One gift seen twice (a shop gift is a purchase and
+ * a gift row) is one pair, so it counts once.
+ */
 const giftGiver: Source = {
 	by: "userId",
 	load: (period) =>
@@ -137,6 +148,60 @@ const giftGiver: Source = {
 				$match: {
 					createdAt: within(period),
 					recipientId: { $exists: true },
+				},
+			},
+			{ $project: { createdAt: 1, recipientId: 1, userId: 1 } },
+			{
+				$unionWith: {
+					coll: ItemDropModel.collection.name,
+					pipeline: [
+						{
+							$match: {
+								createdAt: within(period),
+								"gift.giverId": { $exists: true },
+								"gift.kind": { $in: ["gift", "giveaway"] },
+								how: "gift",
+							},
+						},
+						{
+							$project: {
+								_id: 0,
+								createdAt: 1,
+								recipientId: "$userId",
+								userId: "$gift.giverId",
+							},
+						},
+					],
+				},
+			},
+			{
+				$unionWith: {
+					coll: PaymentOrderModel.collection.name,
+					pipeline: [
+						{
+							$match: {
+								fulfilledAt: within(period),
+								"fulfilment.recipientId": { $type: "string" },
+								slug: "giftcard",
+								status: { $nin: ["failed", "refunded"] },
+							},
+						},
+						{
+							$project: {
+								_id: 0,
+								createdAt: "$fulfilledAt",
+								recipientId: {
+									$convert: {
+										input: "$fulfilment.recipientId",
+										onError: null,
+										onNull: null,
+										to: "objectId",
+									},
+								},
+								userId: 1,
+							},
+						},
+					],
 				},
 			},
 			...distinctOthers("userId", "recipientId", "createdAt"),

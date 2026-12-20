@@ -1,9 +1,11 @@
 // Why a game event created an item: maps the reward kernel's `reason` to the
 // cause the item history and the drops feed record, and names the server
 // and map the event came from.
+import type { ItemGiftVia } from "@hype/contracts/item-origin";
 import { GameInstallModel } from "@hype/db";
 
 import type { CauseServer, ItemCause } from "../../inventory";
+import type { FoundVia } from "./found";
 import type { EventCtx } from "./registry";
 import type { ObjectId } from "./types";
 
@@ -66,14 +68,31 @@ export function causeServer(ctx: EventCtx): Promise<CauseServer> {
 	return server;
 }
 
-/** The cause of an item the reward kernel grants for `reason`. */
+/** Grant reasons that hand items to other players, by how they gave them. */
+const GIFT_VIA_BY_REASON: ReadonlyMap<string, ItemGiftVia> = new Map([
+	["Item_BasketOfEggs", "basket-of-eggs"],
+	["Item_StackOfChests", "stack-of-chests"],
+]);
+
+/**
+ * The cause of an item the reward kernel grants for `reason`. An item that
+ * `found` says another player gave (a Basket of Eggs or Stack of Chests
+ * used by someone else, #1106) is that player's gift: the copy carries the
+ * gift origin and the drops feed shows it as a gift, not as a drop.
+ */
 export async function gameItemCause(
 	ctx: EventCtx,
 	reason: string,
-	sourceItemId?: ObjectId | string
+	sourceItemId?: ObjectId | string,
+	found?: FoundVia
 ): Promise<ItemCause> {
+	const giverId = found?.method === "gift" ? found.from?.userId : null;
+	const via = GIFT_VIA_BY_REASON.get(reason);
 	return {
 		...classifyGameReason(reason),
+		...(giverId && via
+			? { actorId: giverId, giftVia: via, origin: "gift" as const }
+			: {}),
 		ref: { id: ctx.gameEventId, type: "GameEvent" },
 		server: await causeServer(ctx),
 		...(sourceItemId ? { sourceItemId } : {}),

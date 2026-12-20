@@ -19,7 +19,7 @@ import { credit } from "@hype/db/lib/wallet";
 
 import { logEvent } from "../../../lib/request-log";
 import { notify } from "../../core/notifications";
-import { grantItems } from "../../inventory";
+import { grantItems, type ItemCause } from "../../inventory";
 import { SELL_GEM_CREDIT_CENTS } from "../constants";
 import { dayKey } from "../daily-sales-pick";
 import { CommerceError } from "../errors";
@@ -185,6 +185,13 @@ export async function deliverOrder(
 		);
 	}
 	const paidPrice = unitPaidCents(order);
+	const ref = { id: String(order._id), type: "SupplyOrder" };
+	// An order for another player is the buyer's gift (#1106): the copies
+	// carry the gift origin and the drops feed shows them as a gift.
+	const cause: ItemCause =
+		String(order.recipientId) === String(order.buyerId)
+			? { origin: "shop", ref }
+			: { actorId: order.buyerId, giftVia: "supply", origin: "gift", ref };
 	const inventoryIds: ObjectId[] = [];
 	for (const line of order.items) {
 		// biome-ignore lint/performance/noAwaitInLoops: writes share one transaction session
@@ -193,13 +200,7 @@ export async function deliverOrder(
 			line.itemId,
 			line.quantity,
 			session,
-			{
-				cause: {
-					origin: "shop",
-					ref: { id: String(order._id), type: "SupplyOrder" },
-				},
-				paidPrice,
-			}
+			{ cause, paidPrice }
 		);
 		inventoryIds.push(...ids);
 	}

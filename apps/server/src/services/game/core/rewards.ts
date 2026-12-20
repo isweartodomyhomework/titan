@@ -356,7 +356,12 @@ async function grantItemReward(
 		throw new GameRejection("INVALID_REWARD", "Invalid item quantity");
 	}
 	const itemId = await resolveItem(reward.itemRef, ctx);
-	const cause = await gameItemCause(ctx, opts.reason, opts.sourceItemId);
+	const cause = await gameItemCause(
+		ctx,
+		opts.reason,
+		opts.sourceItemId,
+		reward.found
+	);
 	const ids = await grantItems(user, itemId, reward.qty, ctx.session, {
 		cause,
 	});
