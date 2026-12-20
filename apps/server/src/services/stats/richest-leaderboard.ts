@@ -90,6 +90,7 @@ export async function allItemValues(
 		])
 			.allowDiskUse(true)
 			.cursor<ItemOwner>({ batchSize: 5000 });
+		// biome-ignore lint/performance/noAwaitInLoops: one item at a time keeps the 6.4M-row scan light on prod
 		for await (const owner of owners) {
 			const id = String(owner._id);
 			values.set(id, (values.get(id) ?? 0) + owner.quantity * item.price);

@@ -149,11 +149,6 @@ export function Holder({
 	);
 }
 
-/** Holders not named: private profiles and those past the list. */
-export function hiddenHolders(row: TitleHoldersRow): number {
-	return Math.max(0, row.count - row.holders.length);
-}
-
 /** For a row with no public holder: who holds it, without a name. */
 export function UnnamedHolders({ count }: { count: number }) {
 	return (
@@ -180,7 +175,7 @@ export function Since({ iso }: { iso: string }) {
  * (face and name), how many more hold it, and since when.
  */
 export function TitleHolderLine({ row }: { row: TitleHoldersRow }) {
-	const first = row.holders[0];
+	const [first] = row.holders;
 	const more = row.count - (first ? 1 : 0);
 	return (
 		<li className="flex items-center gap-3 py-1.5">

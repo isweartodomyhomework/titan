@@ -14,7 +14,6 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { TITLES_PATH } from "@/components/titles/query";
 import {
 	Holder,
-	hiddenHolders,
 	Since,
 	TitleMark,
 	TitleName,
@@ -38,6 +37,10 @@ const KIND_LABEL: Record<TitleHolderKind, string> = {
 
 const playersWord = (count: number) =>
 	count === 1 ? "1 player" : `${count} players`;
+
+/** Holders not named: private profiles and those past the list. */
+const hiddenHolders = (row: TitleHoldersRow) =>
+	Math.max(0, row.count - row.holders.length);
 
 function HolderRow({ row }: { row: TitleHoldersRow }) {
 	const hidden = hiddenHolders(row);

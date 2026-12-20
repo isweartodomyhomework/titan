@@ -129,7 +129,7 @@ describe("GET /api/titles/holders", () => {
 			["daily", "gift-giver", 1],
 			["daily", "fast-learner", 1],
 		]);
-		const slayer = list.rows[2];
+		const [, , slayer, region, gift] = list.rows;
 		expect(slayer?.name).toBe("Legend Slayer");
 		expect(slayer?.itemId).toBeString();
 		expect(slayer?.color).toBe("E7B53B");
@@ -138,10 +138,9 @@ describe("GET /api/titles/holders", () => {
 			b.steamId,
 			a.steamId,
 		]);
-		const gift = list.rows[4];
 		expect(gift?.holders).toEqual([]);
 		expect(gift?.until).toBeString();
-		expect(list.rows[3]?.holders[0]?.player.steamId).toBe(c.steamId);
+		expect(region?.holders[0]?.player.steamId).toBe(c.steamId);
 		expect(JSON.stringify(list)).not.toContain(hidden.steamId);
 
 		const short = await holdersFor("?limit=3&holders=1");
