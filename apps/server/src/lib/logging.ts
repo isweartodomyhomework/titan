@@ -17,9 +17,13 @@ import { markRequestLogFinished } from "./request-log";
 const IPV6 =
 	/(?<![\w:.])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?|::(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{1,4}|::(?:ffff:)?\d{1,3}(?:\.\d{1,3}){3})(?![\w:])/gi;
 
-/** Credentials in query strings: Steam trade URL tokens, API keys, OAuth codes. */
+/**
+ * Credentials in query strings: Steam trade URL tokens, API keys, OAuth codes.
+ * Also their URL-encoded form (`%3Fcode%3D…%26state%3D…`), as in the sign-in
+ * bounce `/login?callbackURL=/api/auth/callback/discord?code=…` (#786).
+ */
 const QUERY_SECRET =
-	/([?&](?:access_token|api_?key|code|key|password|secret|sig|signature|state|token)=)[^&\s"'#]+/gi;
+	/((?:[?&]|%3F|%26)(?:access_token|api_?key|code|key|password|secret|sig|signature|state|token)(?:=|%3D))(?:(?!%26)[^&\s"'#])+/gi;
 
 const QUERY_SECRET_ONE = new RegExp(QUERY_SECRET.source, "i");
 

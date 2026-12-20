@@ -278,6 +278,8 @@ describe("production redaction", () => {
 			mail: "steam@example.com",
 			probe: {
 				apiUrl: "https://x/?key=ABCDEF123456&page=2",
+				bounce:
+					"/login?callbackURL=%2Fapi%2Fauth%2Fcallback%2Fdiscord%3Fcode%3DdiscordCode123%26state%3DstateValue456",
 				ipv6: "2001:db8:85a3::8a2e:370:7334",
 				mapped: "::ffff:198.51.100.4",
 				tradeUrl:
@@ -291,7 +293,9 @@ describe("production redaction", () => {
 		for (const secret of [
 			"8a2e:370:7334",
 			"ABCDEF123456",
+			"discordCode123",
 			"e2eDemo",
+			"stateValue456",
 			"203.0.113.77",
 			"steam@example.com",
 			"198.51.100.4",
@@ -300,6 +304,7 @@ describe("production redaction", () => {
 		}
 		expect(text).toContain("2001:db8:85a3::/48");
 		expect(text).toContain("key=[REDACTED]&page=2");
+		expect(text).toContain("%3Fcode%3D[REDACTED]%26state%3D[REDACTED]");
 		expect(text).toContain("2026-10-25T02:21:19.000Z");
 	});
 

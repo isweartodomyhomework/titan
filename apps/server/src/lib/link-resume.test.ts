@@ -222,4 +222,26 @@ describe("Discord link callback in another browser (#786)", () => {
 		expect(errorOf(res)).toBe("state_mismatch");
 		expect(await discordOwner("1006")).toBeNull();
 	});
+
+	test("the same player's game MOTD session is refused and links nothing", async () => {
+		const { state } = await startLink();
+		const ctx = await auth.$context;
+		const session = await ctx.internalAdapter.createSession(
+			owner.id,
+			true,
+			{
+				expiresAt: new Date(Date.now() + 2 * 3600 * 1000),
+				scope: "game-motd",
+			},
+			true
+		);
+		const signature = createHmac("sha256", ENV.BETTER_AUTH_SECRET)
+			.update(session.token)
+			.digest("base64");
+		const motd = `hype.session_token=${encodeURIComponent(`${session.token}.${signature}`)}`;
+		// The MOTD scope check in app.ts must stay ahead of withLinkResume.
+		const res = await callback("1007", state, motd);
+		expect(res.status).toBe(403);
+		expect(await discordOwner("1007")).toBeNull();
+	});
 });
