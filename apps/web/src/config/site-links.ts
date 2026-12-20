@@ -47,8 +47,9 @@ const resolve = (hrefs: readonly string[]): NavLink[] =>
 /**
  * The links of the old site footer (help, news and the rules, by catalog
  * href). The site has no page footer since #759: each of them opens from the
- * account menu ("Explore" signed out), either in one of its submenus or in
- * the small links at its foot (`menuFootLinks`).
+ * account menu's submenus ("Explore" signed out) or the rail (the Community
+ * tab, Downloads). The menu's foot holds only the build and the owner line
+ * (#1054).
  */
 export const SITE_FOOTER_COLUMNS: {
 	hrefs: readonly string[];
@@ -114,17 +115,3 @@ export const siteFooterColumns: { links: NavLink[]; title: string }[] =
 		links: resolve(column.hrefs),
 		title: column.title,
 	}));
-
-const IN_MENUS = new Set<string>(ACCOUNT_MENU_HREFS.flatMap((m) => m.hrefs));
-
-/**
- * The old footer's links that no submenu lists (updates, events, downloads
- * and the like, which also have their place in the rail): the account menu
- * and "Explore" end with them as a line of small links (menu-fine-print.tsx).
- */
-export const menuFootLinks: NavLink[] = siteFooterColumns
-	.flatMap((column) => column.links)
-	.filter((link) => !IN_MENUS.has(link.href))
-	.map((link) =>
-		MENU_TITLES[link.href] ? { ...link, title: MENU_TITLES[link.href] } : link
-	);

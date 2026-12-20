@@ -80,12 +80,14 @@ export function ExpPackGrid() {
 			{(shop) => (
 				<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
 					{moment.layer}
+					{/* On sale (#311) the card shows the % OFF ribbon (ItemCard)
+					    and the button the sale price, the full price struck through. */}
 					{shop.exppacks.map((item) => (
 						<ItemCard
 							footer={
 								<Button
 									className="w-full"
-									disabled={!me || gems < item.price || buy.isPending}
+									disabled={!me || gems < item.salePrice || buy.isPending}
 									onClick={(e) => {
 										buyButton.current = e.currentTarget;
 										buy.mutate(item.id);
@@ -93,7 +95,16 @@ export function ExpPackGrid() {
 									size="sm"
 									variant="secondary"
 								>
-									<Num value={item.price} /> gems
+									{item.salePrice < item.price ? (
+										<>
+											<s className="text-muted-foreground">
+												<span className="sr-only">Was </span>
+												<Num value={item.price} />
+											</s>
+											<span className="sr-only">, now </span>
+										</>
+									) : null}
+									<Num value={item.salePrice} /> gems
 								</Button>
 							}
 							item={item}

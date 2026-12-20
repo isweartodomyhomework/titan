@@ -132,7 +132,7 @@ export function buyCheatCode(
 	});
 }
 
-/** buy_exppack.php: EXP pack paid in gems (only real EXP packs — legacy allowed any item). */
+/** buy_exppack.php: EXP pack paid in gems at the sale price (only real EXP packs; legacy allowed any item). */
 export function buyExpPack(
 	userId: Id,
 	itemRef: string,
@@ -151,7 +151,8 @@ export function buyExpPack(
 		return executePurchase(buyer, req, {
 			currency: "gems",
 			kind: "exppack",
-			lines: [{ item, price: item.price ?? 0 }],
+			// A shop sale discounts EXP packs too (#311).
+			lines: [{ item, price: salePrice(item.price ?? 0, item.sale) }],
 			reason: "shop.exppack",
 			recipient: null,
 		});

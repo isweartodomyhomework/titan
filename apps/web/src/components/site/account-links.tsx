@@ -60,6 +60,7 @@ import {
 	LockIcon,
 	type LucideIcon,
 	MapIcon,
+	MessageCircleIcon,
 	MessagesSquareIcon,
 	MonitorSmartphoneIcon,
 	NewspaperIcon,
@@ -105,10 +106,10 @@ import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 import { openNavHref } from "@/lib/open-nav-href";
 
 import { LogoMark } from "./logo";
-import { MenuFinePrint, SheetFinePrint } from "./menu-fine-print";
+import { MenuFinePrint } from "./menu-fine-print";
 import { RAIL_MENU, useRailAnchor } from "./nav-row";
 import { StudioMenuItem, StudioSheetLink } from "./studio-row";
-import { ThemePill, ThemeSubmenu } from "./theme-options";
+import { ThemePill, ThemeSnowRow, ThemeSubmenu } from "./theme-options";
 
 export type MenuId = (typeof accountMenus)[number]["id"];
 type Viewer = { role?: string | null } | null;
@@ -195,6 +196,8 @@ const LINK_ICONS: Record<string, LucideIcon> = {
 	"/worldmap": GlobeIcon,
 	[DOCS_URL]: BookOpenIcon,
 	[EXTERNAL_LINKS.universe]: LibraryIcon,
+	[EXTERNAL_LINKS.discord]: MessageCircleIcon,
+	[EXTERNAL_LINKS.steamGroup]: UsersIcon,
 };
 
 /** Desktop: the menu row that turns the rail into its Customise mode. */
@@ -371,7 +374,7 @@ function SheetLink({
  * Signed out there is no account menu, so every page off the rail (Studio,
  * help, titan, rules and legal) opens from "Explore" under the theme switch, at the foot of the rail
  * (a dropdown with submenus) and in the phone drawer (a sheet with sections).
- * Both end with what the site footer held (menu-fine-print.tsx, #759).
+ * Both end with the build and the owner line (menu-fine-print.tsx, #1054).
  */
 export function HelpMenu({ style }: { style?: CSSProperties }) {
 	const { isMobile } = useSidebar();
@@ -412,11 +415,14 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 						/>
 					</div>
 					<AccountSections onNavigate={() => setOpen(false)} viewer={null} />
-					<div className="flex items-center justify-between gap-2 rounded-2xl bg-muted/70 p-2.5">
-						<span className="font-medium text-sm">Theme</span>
-						<ThemePill />
+					<div className="flex flex-col gap-2.5 rounded-2xl bg-muted/70 p-2.5">
+						<div className="flex items-center justify-between gap-2">
+							<span className="font-medium text-sm">Theme</span>
+							<ThemePill />
+						</div>
+						<ThemeSnowRow />
 					</div>
-					<SheetFinePrint onNavigate={() => setOpen(false)} viewer={null} />
+					<MenuFinePrint className="px-1 pt-1" />
 				</DialogContent>
 			</Dialog>
 		);
@@ -435,7 +441,7 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 				<CustomiseRow />
 				<ThemeSubmenu rowClassName={MENU_ROW} tileClassName={MENU_TILE} />
 				<DropdownMenuSeparator className="mx-2 my-1 bg-transparent" />
-				<MenuFinePrint viewer={null} />
+				<MenuFinePrint className="px-1.5 pt-0.5 pb-1.5" />
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

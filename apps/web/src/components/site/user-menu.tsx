@@ -52,10 +52,10 @@ import {
 } from "./account-links";
 import { BalanceTiles } from "./balances";
 import { useSetAccent } from "./look-sync";
-import { MenuFinePrint, SheetFinePrint } from "./menu-fine-print";
+import { MenuFinePrint } from "./menu-fine-print";
 import { RAIL_MENU, useRailAnchor } from "./nav-row";
 import { StudioMenuItem, StudioSheetLink } from "./studio-row";
-import { ThemePill, ThemeSubmenu } from "./theme-options";
+import { ThemePill, ThemeSnowRow, ThemeSubmenu } from "./theme-options";
 
 /** A gap between the menu's groups: space, not a rule. */
 const GAP = "mx-2 my-1 bg-transparent";
@@ -305,10 +305,9 @@ function AccountDropdown({
 					</span>
 					Sign out
 				</DropdownMenuItem>
-				{/* What the site footer held before #759: the other pages, the
-				    Titan+ line and the build. */}
+				{/* The build, then the owner line (#1054). */}
 				<DropdownMenuSeparator className={GAP} />
-				<MenuFinePrint viewer={me.user} />
+				<MenuFinePrint className="px-1.5 pt-0.5 pb-1.5" />
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
@@ -367,6 +366,7 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 						<span className="font-medium text-sm">Theme</span>
 						<ThemePill />
 					</div>
+					<ThemeSnowRow />
 					<div className="flex flex-col gap-2">
 						<span className="font-medium text-sm">Accent colour</span>
 						<div className="grid grid-cols-6 justify-items-center gap-y-2">
@@ -402,7 +402,7 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 					<LogOutIcon aria-hidden="true" className="size-4" />
 					Sign out
 				</button>
-				<SheetFinePrint onNavigate={close} viewer={me.user} />
+				<MenuFinePrint className="px-1 pt-1" />
 			</DialogContent>
 		</Dialog>
 	);

@@ -1,23 +1,41 @@
 import { describe, expect, test } from "bun:test";
 
+import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
+
 import { ACCOUNT_MENU_HREFS } from "./account-menu";
-import { menuFootLinks, SITE_FOOTER_COLUMNS } from "./site-links";
+import { MAIN_TAB_HREFS } from "./main-tabs";
+import { primaryNav } from "./nav";
+import { SITE_FOOTER_COLUMNS } from "./site-links";
 
-describe("the old site footer's links (#759)", () => {
+describe("the old site footer's links (#759, #1054)", () => {
 	const inMenus = ACCOUNT_MENU_HREFS.flatMap((menu) => menu.hrefs);
-	const atFoot = menuFootLinks.map((link) => link.href);
+	const onRail = new Set<string>([
+		...MAIN_TAB_HREFS,
+		...primaryNav.map((item) => item.href as string),
+	]);
 
-	test("each opens from the account menu: a submenu or its foot", () => {
+	test("each opens from an account submenu or the rail", () => {
 		const footer = SITE_FOOTER_COLUMNS.flatMap((column) => column.hrefs);
 		const lost = footer.filter(
-			(href) => !(inMenus.includes(href) || atFoot.includes(href))
+			(href) => !(inMenus.includes(href) || onRail.has(href))
 		);
 		expect(lost).toEqual([]);
+		for (const href of [
+			"/updates",
+			"/return-of-the-legends",
+			"/events",
+			"/weare",
+			"/servers/sponsored",
+			"/sponsorship",
+			"/downloads",
+		]) {
+			expect(onRail.has(href)).toBe(true);
+		}
 	});
 
-	test("the foot repeats no submenu row", () => {
-		expect(atFoot.filter((href) => inMenus.includes(href))).toEqual([]);
-		expect(atFoot).toContain("/updates");
-		expect(atFoot).toContain("/downloads");
+	test("Discord and the Steam group are rows of More from Titan", () => {
+		const titan = ACCOUNT_MENU_HREFS.find((menu) => menu.id === "titan");
+		expect(titan?.hrefs).toContain(EXTERNAL_LINKS.discord);
+		expect(titan?.hrefs).toContain(EXTERNAL_LINKS.steamGroup);
 	});
 });

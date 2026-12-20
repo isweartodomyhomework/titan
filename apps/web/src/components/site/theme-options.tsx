@@ -1,12 +1,15 @@
 "use client";
 
 import {
+	DropdownMenuCheckboxItem,
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
 	DropdownMenuSub,
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
 } from "@hype/ui/components/dropdown-menu";
+import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	HistoryIcon,
@@ -15,10 +18,12 @@ import {
 	MonitorIcon,
 	MoonIcon,
 	MoonStarIcon,
+	SnowflakeIcon,
 	SunIcon,
 } from "lucide-react";
 
 import { useMode } from "@/hooks/use-mode";
+import { useSeason, useSnowSetting } from "@/hooks/use-seasonal-theme";
 import type { ModeId } from "@/lib/mode";
 
 /**
@@ -39,6 +44,16 @@ function useThemeOption() {
 	return { choose: pick, value: current ?? "system" };
 }
 
+/**
+ * The snow switch while snow can fall (1 December to 15 January), else
+ * nothing. It sits with the theme (#1054); Settings > Customization has it too.
+ */
+function useSnowOption(): [boolean, (enabled: boolean) => void] | null {
+	const season = useSeason();
+	const snow = useSnowSetting();
+	return season === "christmas" ? snow : null;
+}
+
 /** Desktop: the "Theme" submenu of the account and Explore menus. */
 export function ThemeSubmenu({
 	rowClassName,
@@ -48,6 +63,7 @@ export function ThemeSubmenu({
 	tileClassName: string;
 }) {
 	const { choose, value } = useThemeOption();
+	const snow = useSnowOption();
 	return (
 		<DropdownMenuSub>
 			<DropdownMenuSubTrigger className={rowClassName}>
@@ -77,6 +93,19 @@ export function ThemeSubmenu({
 						</DropdownMenuRadioItem>
 					))}
 				</DropdownMenuRadioGroup>
+				{snow ? (
+					<>
+						<DropdownMenuSeparator />
+						<DropdownMenuCheckboxItem
+							checked={snow[0]}
+							className="gap-2.5 rounded-lg py-1.5 [&_svg]:text-muted-foreground"
+							onCheckedChange={(checked) => snow[1](checked)}
+						>
+							<SnowflakeIcon />
+							Snow
+						</DropdownMenuCheckboxItem>
+					</>
+				) : null}
 			</DropdownMenuSubContent>
 		</DropdownMenuSub>
 	);
@@ -102,6 +131,24 @@ export function ThemePill() {
 					<option.icon aria-hidden="true" />
 				</button>
 			))}
+		</div>
+	);
+}
+
+/** Phone: the snow switch under the theme pill, while snow can fall. */
+export function ThemeSnowRow() {
+	const snow = useSnowOption();
+	if (!snow) {
+		return null;
+	}
+	return (
+		<div className="flex items-center justify-between gap-2">
+			<span className="font-medium text-sm">Snow</span>
+			<Switch
+				aria-label="Snow"
+				checked={snow[0]}
+				onCheckedChange={(checked) => snow[1](checked)}
+			/>
 		</div>
 	);
 }

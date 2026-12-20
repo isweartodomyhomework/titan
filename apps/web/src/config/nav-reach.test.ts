@@ -113,12 +113,22 @@ describe("site navigation", () => {
 		expect(titan?.hrefs).toEqual([
 			"/history",
 			"https://universe.titan.tf",
+			"https://discord.gg/VxPwYfXduh",
+			"https://steamcommunity.com/groups/titantf",
 			"/apply",
 			"/brand",
 		]);
 		// Universe (#479) is our own host: it loads in this tab.
 		const universe = findNavLink("https://universe.titan.tf");
 		expect([universe?.title, universe?.external]).toEqual(["Universe", true]);
+		// Discord and the Steam group (#1054) are third parties: a new tab.
+		for (const [href, title] of [
+			["https://discord.gg/VxPwYfXduh", "Discord"],
+			["https://steamcommunity.com/groups/titantf", "Steam group"],
+		] as const) {
+			const link = findNavLink(href);
+			expect([link?.title, link?.external]).toEqual([title, true]);
+		}
 		const studio = navGroups
 			.flatMap((group) => group.items)
 			.find((item) => item.href === STUDIO_HREF);

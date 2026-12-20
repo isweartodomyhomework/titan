@@ -19,6 +19,7 @@ import {
 	isAdultGateClosed,
 	withAdultCheck,
 } from "@/components/age/adult-check";
+import { ConfirmDialog } from "@/components/core/confirm-button";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { Credits, Num } from "@/components/core/num";
 import { api } from "@/lib/api-client";
@@ -177,6 +178,8 @@ export function WithdrawCard({
 	const amount = useAmount(max);
 	const attempts = useAttemptKeys();
 	const [done, setDone] = useState<ExchangeOrder | null>(null);
+	// The gems leave for good once the order is placed: ask first (#523).
+	const [confirming, setConfirming] = useState(false);
 	const invalidate = useInvalidateCommerce();
 	const withdraw = useMutation({
 		mutationFn: () =>
@@ -239,7 +242,7 @@ export function WithdrawCard({
 			<CardFooter className="gap-2">
 				<Button
 					disabled={!(amount.valid && data.hasTradeUrl) || withdraw.isPending}
-					onClick={() => withdraw.mutate()}
+					onClick={() => setConfirming(true)}
 				>
 					{data.wallets.gems < per ? "Not enough gems" : "Withdraw"}
 				</Button>
@@ -251,6 +254,21 @@ export function WithdrawCard({
 					My orders
 				</Button>
 			</CardFooter>
+			<ConfirmDialog
+				body={
+					<ConvertRow
+						get={`${formatNumber(amount.n)} Refined`}
+						give={`${formatNumber(amount.n * per)} gems`}
+						input={null}
+					/>
+				}
+				confirmLabel="Place order"
+				description="The gems leave your balance as soon as you place the order, and you cannot undo it. Staff send the metal to your Steam trade URL within 24 hours."
+				onConfirm={() => withdraw.mutate()}
+				onOpenChange={setConfirming}
+				open={confirming && amount.valid}
+				title={`Withdraw ${formatNumber(amount.n)} Refined for ${formatNumber(amount.n * per)} gems?`}
+			/>
 		</Card>
 	);
 }

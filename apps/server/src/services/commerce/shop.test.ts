@@ -286,6 +286,33 @@ describe("exp packs", () => {
 		expect(entry?.refId).toBe(res.purchaseId);
 	});
 
+	test("a shop sale discounts the pack: charges price x (1 - sale)", async () => {
+		const userId = await makeUser({ gems: 800 });
+		const pack = await makeItem({
+			function: "Item_ExpPack1",
+			price: 300,
+			sale: 0.25,
+		});
+		const res = await buyExpPack(userId, pack, key());
+		expect(res.total).toBe(225);
+		expect((await profileOf(userId))?.gems).toBe(575);
+		expect(await InventoryItemModel.countDocuments({ userId })).toBe(1);
+		const [entry] = await ledgerOf(userId, "shop.exppack");
+		expect(entry?.delta).toBe(-225);
+	});
+
+	test("on sale, a balance under the full price but at the sale price is enough", async () => {
+		const userId = await makeUser({ gems: 150 });
+		const pack = await makeItem({
+			function: "Item_ExpPack1",
+			price: 300,
+			sale: 0.5,
+		});
+		await buyExpPack(userId, pack, key());
+		expect((await profileOf(userId))?.gems).toBe(0);
+		expect(await InventoryItemModel.countDocuments({ userId })).toBe(1);
+	});
+
 	test("insufficient gems → nothing granted", async () => {
 		const userId = await makeUser({ gems: 299 });
 		const pack = await makeItem({ function: "Item_ExpPack1", price: 300 });

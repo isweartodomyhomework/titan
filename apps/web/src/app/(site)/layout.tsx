@@ -55,9 +55,9 @@ async function loadAlerts(): Promise<SiteAlerts | null> {
  * edge to edge opts out, with PAGE_FLUSH (components/site/page-header.tsx),
  * and keeps its own words clear of the top. A full-height page
  * subtracts `--page-top` as well as `--shell-chrome`.
- * No page ends with a footer (#759): its links, the Titan+ line and the
- * build sit at the foot of the account menu, "Explore" when signed out
- * (menu-fine-print.tsx).
+ * No page ends with a footer (#759): its links are in the rail and the
+ * account menu's submenus ("Explore" when signed out), and the menu's foot
+ * shows the build and the owner line (menu-fine-print.tsx, #1054).
  * Inside Titan Desktop (lib/launcher-shell.ts) the page comes without rail
  * and phone bar: the launcher around it has the navigation.
  */

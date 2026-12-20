@@ -12,6 +12,7 @@ import {
 	LibraryIcon,
 	MedalIcon,
 	MegaphoneIcon,
+	MessageCircleIcon,
 	MessageSquareIcon,
 	MessagesSquareIcon,
 	PackageIcon,
@@ -242,6 +243,22 @@ export const navGroups: NavGroup[] = [
 				icon: LibraryIcon,
 				keywords: ["wiki", "guide", "game modes", "gamemodes", "lore"],
 				title: "Universe",
+			},
+			{
+				// The community Discord and the Steam group: rows of More from
+				// Titan, out of the account menu's foot since #1054.
+				external: true,
+				href: EXTERNAL_LINKS.discord,
+				icon: MessageCircleIcon,
+				keywords: ["discord", "chat", "community", "voice"],
+				title: "Discord",
+			},
+			{
+				external: true,
+				href: EXTERNAL_LINKS.steamGroup,
+				icon: UsersIcon,
+				keywords: ["steam", "group", "announcements", "community"],
+				title: "Steam group",
 			},
 		],
 		title: "Community",
