@@ -12,6 +12,8 @@
 // or "\x08RRGGBBAA" code only counts when text follows it; at the end of the
 // line the client stops reading codes and draws the code's hex digits.
 
+#include <titan/common/chatsplit>
+
 #define CHATTEST_MAX 512
 #define CHATTEST_RANGES 128
 #define CHATTEST_DEFAULT -1
@@ -211,11 +213,108 @@ static void ChatTest_Cuts()
 	TitanTest_Check(len == 0, "a line of codes only becomes empty (got %d bytes)", len);
 }
 
+/** `text` without colour codes and spaces: what a reader sees, whatever the line breaks. */
+static void ChatTest_Visible(const char[] text, char[] out, int maxlen)
+{
+	int w = 0;
+	int i = 0;
+	while (text[i] != '\0' && w < maxlen - 1)
+	{
+		int code = Titan_ChatCodeBytes(text, i);
+		if (code > 0)
+		{
+			i += code;
+			continue;
+		}
+		if (text[i] != ' ')
+		{
+			out[w++] = text[i];
+		}
+		i++;
+	}
+	out[w] = '\0';
+}
+
+/** Whether `part` ends on a whole UTF-8 character. */
+static bool ChatTest_WholeEnd(const char[] part)
+{
+	int len = strlen(part);
+	int start = len - 1;
+	while (start > 0 && (part[start] & 0xC0) == 0x80)
+	{
+		start--;
+	}
+	int lead = part[start] & 0xFF;
+	int need = lead < 0x80 ? 1 : (lead < 0xE0 ? 2 : (lead < 0xF0 ? 3 : 4));
+	return len - start == need;
+}
+
+/** Titan_NextChatPart (include/titan/common/chatsplit.inc, #105). */
+static void ChatTest_Splits()
+{
+	char line[CHATTEST_MAX], part[TITAN_CHAT_LINE_BYTES], joined[CHATTEST_MAX * 2];
+	char want[CHATTEST_MAX], got[CHATTEST_MAX * 2];
+
+	// A short line is sent as it is, in one part.
+	strcopy(line, sizeof(line), "\x01\x07FF0000Name\x01 : \x07FFFFFFhello there");
+	int pos = 0;
+	int len = Titan_NextChatPart(line, pos, part, sizeof(part));
+	TitanTest_Check(StrEqual(part, line) && pos == strlen(line) && len == strlen(line), "a short line is one part, unchanged");
+	TitanTest_Check(Titan_NextChatPart(line, pos, part, sizeof(part)) == 0, "a short line has no second part");
+
+	// A gradient name and a long painted message with words and two-byte characters.
+	strcopy(line, sizeof(line), "\x01*DEAD* ");
+	for (int i = 0; i < 12; i++)
+	{
+		Format(line, sizeof(line), "%s\x07%02X40C0%c", line, i * 20, 'A' + i);
+	}
+	StrCat(line, sizeof(line), "\x01 : \x07" ... CHATTEST_PAINT);
+	for (int i = 0; i < 45; i++)
+	{
+		StrCat(line, sizeof(line), i % 3 == 0 ? "héllo " : "words ");
+	}
+	StrCat(line, sizeof(line), "end");
+	ChatTest_Visible(line, want, sizeof(want));
+
+	pos = 0;
+	joined[0] = '\0';
+	int parts = 0;
+	bool fits = true, whole = true, painted = true;
+	for (int guard = 0; guard < 8; guard++)
+	{
+		int start = pos;
+		len = Titan_NextChatPart(line, pos, part, sizeof(part));
+		if (pos <= start)
+		{
+			break;
+		}
+		if (len == 0)
+		{
+			continue;
+		}
+		parts++;
+		fits = fits && len <= TITAN_CHAT_LINE_BYTES - 1 && strlen(part) == len;
+		whole = whole && ChatTest_WholeEnd(part);
+		if (parts > 1)
+		{
+			painted = painted && strncmp(part, "\x01\x07" ... CHATTEST_PAINT, 8) == 0;
+		}
+		StrCat(joined, sizeof(joined), part);
+	}
+	ChatTest_Visible(joined, got, sizeof(got));
+	TitanTest_Check(strlen(line) > TITAN_CHAT_LINE_BYTES && parts >= 2, "a %d-byte line goes out in %d parts", strlen(line), parts);
+	TitanTest_Check(fits, "every part fits one SayText2 (%d bytes)", TITAN_CHAT_LINE_BYTES - 1);
+	TitanTest_Check(whole, "no part ends inside a UTF-8 character");
+	TitanTest_Check(painted, "a continued part starts in the chat paint the line had there");
+	TitanTest_Check(StrEqual(got, want), "no text is lost or doubled over the parts");
+}
+
 public Action Command_ChatColors(int args)
 {
 	TitanTest_Begin("chatcolors");
 	ChatTest_Mentions();
 	ChatTest_Cuts();
+	ChatTest_Splits();
 	TitanTest_End();
 	return Plugin_Handled;
 }

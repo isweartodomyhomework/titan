@@ -29,9 +29,16 @@ describe("chat lines end in text, not a colour code", () => {
 	const stocks = read(join(SCRIPTING, "titan-chat/stocks.sp"));
 
 	test("titan-chat sends every SayText2 line through Titan_TidyChatLine", () => {
+		// A long line goes out in parts (#105); every part is tidied.
 		const send = body(stocks, "stock void Chat_SendRaw(");
-		expect(send).toContain("Titan_TidyChatLine(line);");
-		expect(send).toContain("bf.WriteString(line);");
+		expect(send).toContain(
+			"Titan_NextChatPart(text, pos, part, sizeof(part));"
+		);
+		expect(send).toContain("bf.WriteString(part);");
+		const split = read(join(SCRIPTING, "include/titan/common/chatsplit.inc"));
+		expect(body(split, "stock int Titan_NextChatPart(")).toContain(
+			"return Titan_TidyChatLine(part, maxlen);"
+		);
 		expect(body(stocks, "stock void Chat_Reply(")).toContain(
 			"Titan_PrintLine(client,"
 		);

@@ -129,27 +129,40 @@ stock void Chat_ApplyColorEscapes(char[] text, int maxlen)
 }
 
 /**
- * A raw chat line to one client (SayText2, honours the client's chat filters),
- * tidied by Titan_TidyChatLine: no colour code at the end (#747), and cut to
- * what one SayText2 holds instead of the message getting lost.
+ * A raw chat line to one client (SayText2, honours the client's chat filters).
+ * A line longer than one SayText2 goes out in parts (include/titan/common/chatsplit.inc,
+ * #105): the rest continues on the next line in the same colour instead of
+ * being cut off. Each part is tidied by Titan_TidyChatLine (no colour code at its end, #747).
  */
 stock void Chat_SendRaw(int target, int author, const char[] text)
 {
-	char line[CHAT_MAX_FORMATTED];
-	strcopy(line, sizeof(line), text);
-	Titan_TidyChatLine(line);
+	char part[TITAN_CHAT_LINE_BYTES];
+	int pos = 0;
 	int clients[1];
 	clients[0] = target;
-	Handle msg = StartMessageEx(GetUserMessageId("SayText2"), clients, 1, USERMSG_RELIABLE | USERMSG_BLOCKHOOKS);
-	if (msg == null)
+	for (int n = 0; n < TITAN_CHAT_MAX_PARTS; n++)
 	{
-		return;
+		int start = pos;
+		int len = Titan_NextChatPart(text, pos, part, sizeof(part));
+		if (pos <= start)
+		{
+			break;
+		}
+		if (len == 0)
+		{
+			continue;
+		}
+		Handle msg = StartMessageEx(GetUserMessageId("SayText2"), clients, 1, USERMSG_RELIABLE | USERMSG_BLOCKHOOKS);
+		if (msg == null)
+		{
+			return;
+		}
+		BfWrite bf = UserMessageToBfWrite(msg);
+		bf.WriteByte(author);
+		bf.WriteByte(true);
+		bf.WriteString(part);
+		EndMessage();
 	}
-	BfWrite bf = UserMessageToBfWrite(msg);
-	bf.WriteByte(author);
-	bf.WriteByte(true);
-	bf.WriteString(line);
-	EndMessage();
 }
 
 /** Tagged plugin message (format is plugin text; user/remote text only as arguments). */

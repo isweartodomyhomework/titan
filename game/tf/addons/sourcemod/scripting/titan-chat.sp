@@ -28,6 +28,7 @@
 #include <titan/item-effects>
 #include <titan/version>
 #include <titan/common/format>
+#include <titan/common/chatsplit>
 #include <titan/events/players-chat>
 #include <titan/arcade>
 
