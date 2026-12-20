@@ -243,6 +243,27 @@ describe("serverLabel", () => {
 		).toBe("#91f788 (SEA)");
 		expect(serverLabel(null)).toBe("Server");
 	});
+
+	test("the list name, else the country over the default SEA", () => {
+		expect(
+			serverLabel({
+				_id: "6b25711fe71ba60cc991fe4d",
+				alias: " titan.tf US | MvM ",
+				countryId: "US",
+				region: "SEA",
+			})
+		).toBe("titan.tf US | MvM");
+		expect(
+			serverLabel({
+				_id: "6b257238e71ba60cc991feb3",
+				alias: "",
+				countryId: "DE",
+				region: "SEA",
+			})
+		).toBe("#91feb3 (DE)");
+		const old = { countryId: "", legacyId: 7, region: "EU" };
+		expect(serverLabel(old)).toBe("#7 (EU)");
+	});
 });
 
 describe("CSV", () => {

@@ -196,30 +196,45 @@ export function breakdownOf<G extends BreakdownGroup>(
 		});
 }
 
+/** What a server label is made from (a game_servers row, or a part of one). */
+export interface ServerLabelInput {
+	_id?: unknown;
+	alias?: string | null;
+	countryId?: string | null;
+	legacyId?: unknown;
+	region?: string | null;
+}
+
 /**
- * `#12 (SEA)` for a game server, `#c991f7 (SEA)` (the end of its id, as the
- * admin pages show it) when it has no legacy number, "Server" when it is
- * gone (pure).
+ * The server's name as the server list shows it ("titan.tf US | MvM"), else
+ * `#12 (HK)` with its legacy number, else `#c991f7 (DE)` (the end of its id,
+ * as the admin pages show it), with its country before the browser region
+ * (which defaults to SEA for every server); "Server" when it is gone (pure).
  */
 export function serverLabel(
-	server:
-		| { _id?: unknown; legacyId?: unknown; region?: string | null }
-		| null
-		| undefined
+	server: ServerLabelInput | null | undefined
 ): string {
 	if (!server) {
 		return "Server";
 	}
-	let id = "Server";
+	const alias = server.alias?.trim();
+	if (alias) {
+		return alias;
+	}
+	const id = serverNumber(server);
+	const where = server.countryId?.trim() || server.region;
+	return where ? `${id} (${where})` : id;
+}
+
+/** `#12`, `#c991f7` or "Server" (pure). */
+function serverNumber(server: { _id?: unknown; legacyId?: unknown }): string {
 	if (
 		typeof server.legacyId === "number" ||
 		(typeof server.legacyId === "string" && server.legacyId !== "")
 	) {
-		id = `#${server.legacyId}`;
-	} else if (server._id) {
-		id = `#${String(server._id).slice(-6)}`;
+		return `#${server.legacyId}`;
 	}
-	return server.region ? `${id} (${server.region})` : id;
+	return server._id ? `#${String(server._id).slice(-6)}` : "Server";
 }
 
 const CSV_QUOTE_RE = /[",\r\n]/u;

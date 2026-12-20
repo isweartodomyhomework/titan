@@ -237,6 +237,8 @@ export function boardRowView(
 
 export interface ServerLean {
 	_id: Id;
+	alias?: string;
+	countryId?: string;
 	legacyId?: unknown;
 	region?: string;
 }
@@ -255,7 +257,7 @@ export async function serversOf(
 	}
 	const rows = await GameServerModel.find(
 		{ _id: { $in: [...unique.values()] } },
-		{ legacyId: 1, region: 1 }
+		{ alias: 1, countryId: 1, legacyId: 1, region: 1 }
 	).lean<ServerLean[]>();
 	return new Map(rows.map((s) => [String(s._id), s]));
 }
