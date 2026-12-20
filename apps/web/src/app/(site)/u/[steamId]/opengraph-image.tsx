@@ -8,12 +8,16 @@ import {
 import { ImageResponse } from "next/og";
 
 import { apiGetPublicOrNull } from "@/lib/api";
+import { CARD_CACHE, cardCacheControl } from "@/lib/og/theme";
 
 /**
  * The profile's share picture (#967): the player's Titan 3 card on the dark
  * page, the same metal, number, name and role as the card on the profile
  * (member-card.css), drawn flat. The fonts are static TTF cuts of the site's
  * own faces (public/fonts/og): the image renderer reads no WOFF2.
+ * twitter-image.tsx sends the same picture to X. Cached as CARD_CACHE.profile
+ * (next/og would otherwise mark it immutable for a year, so a new name or
+ * role would never reach a share preview).
  */
 export const alt = "Titan 3 player card on titan.tf";
 export const size = { height: 630, width: 1200 };
@@ -204,6 +208,7 @@ export default async function Image({
 				{ data: display, name: "Mona Sans", style: "normal", weight: 800 },
 				{ data: text, name: "Hanken Grotesk", style: "normal", weight: 600 },
 			],
+			headers: { "cache-control": cardCacheControl(CARD_CACHE.profile) },
 		}
 	);
 }
