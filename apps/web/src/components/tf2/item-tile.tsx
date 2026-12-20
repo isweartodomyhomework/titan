@@ -1,15 +1,16 @@
 // A TF2 item in the site's item frame: the backpack icon over the fade into
 // TF2's own item colour (the yellow of a Unique). A painted item carries its
-// paint as a dot. Given its name, the icon opens the item preview card.
+// paint as a dot, in the colour it leaves on the team shown (a team paint's
+// BLU side on BLU). Given its name, the icon opens the item preview card.
 
-import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
+import { DEFAULT_ASSET_BASE, iconUrl, type TeamId } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 
 import { ItemHover } from "@/components/items/preview/item-hover";
 import { useIsSample } from "@/components/site/skullet";
 
-import { PAINTS, paintCss } from "./paints";
+import { paintCan, paintCss, teamPaint } from "./paints";
 
 /** TF2's Unique yellow, the colour of every item that is not special. */
 export const TF2_UNIQUE = "#e7b53b";
@@ -33,11 +34,14 @@ export function Tf2ItemTile({
 	name,
 	slot,
 	src,
+	team = "red",
 	tone = TF2_UNIQUE,
 }: TileIcon & {
 	className?: string;
-	/** The paint on it, as 0xRRGGBB. */
+	/** The paint on it, as 0xRRGGBB (a team paint by its RED colour). */
 	paint?: number;
+	/** The team it is shown on; RED when left out. */
+	team?: TeamId;
 	/** The item's quality colour; the yellow of a Unique when left out. */
 	tone?: string;
 	/** The item's name: the icon opens its preview card. */
@@ -47,6 +51,7 @@ export function Tf2ItemTile({
 }) {
 	// A skeleton's sample tile is measured, never drawn: it loads no icon.
 	const sample = useIsSample();
+	const worn = paint === undefined ? undefined : teamPaint(paint, team);
 	const picture = sample ? null : (
 		// biome-ignore lint/performance/noImgElement: TF2 icons are static and served as they are from /assets (no next/image loader)
 		<img
@@ -74,12 +79,9 @@ export function Tf2ItemTile({
 						tf2: {
 							icon,
 							paint:
-								paint === undefined
+								worn === undefined
 									? null
-									: {
-											color: paint,
-											name: PAINTS.find((p) => p.color === paint)?.name ?? null,
-										},
+									: { color: worn, name: paintCan(worn)?.name ?? null },
 							slot: slot ?? "Cosmetic",
 						},
 					}}
@@ -88,11 +90,12 @@ export function Tf2ItemTile({
 			) : (
 				picture
 			)}
-			{paint === undefined ? null : (
+			{worn === undefined ? null : (
 				<span
 					aria-hidden
 					className="absolute top-1 right-1 size-3 rounded-full ring-2 ring-background"
-					style={{ backgroundColor: paintCss(paint) }}
+					data-paint={paintCss(worn)}
+					style={{ backgroundColor: paintCss(worn) }}
 				/>
 			)}
 		</span>

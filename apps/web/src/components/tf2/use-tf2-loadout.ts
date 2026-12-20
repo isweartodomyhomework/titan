@@ -4,7 +4,7 @@
 // query string in place (no new history entry, no reload), so the address
 // is always the share link of what is on screen.
 
-import type { ClassCatalog, ItemPick, TfClass } from "@hype/tf-stage";
+import type { ClassCatalog, ItemPick, TeamId, TfClass } from "@hype/tf-stage";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -27,11 +27,18 @@ function fresh(cls: TfClass): LoadoutLink {
 	return { cls, effect: "", held: "primary", kit: null, name: "" };
 }
 
+/** What a new class or a fresh start keeps of the loadout before it: its
+ * name, and the team it is shown in. */
+function kept(now: LoadoutLink): Pick<LoadoutLink, "name" | "team"> {
+	return now.team ? { name: now.name, team: now.team } : { name: now.name };
+}
+
 export interface Tf2LoadoutState {
 	loadout: LoadoutLink;
-	/** Puts a whole loadout on the merc: a saved one, opened by its slug. */
+	/** Puts a whole loadout on the merc: a saved one, opened by its slug.
+	 * A loadout that names no team keeps the one shown. */
 	open: (loadout: LoadoutLink) => void;
-	/** Back to what the class walks in with; the name stays. */
+	/** Back to what the class walks in with; the name and team stay. */
 	reset: () => void;
 	setClass: (cls: TfClass) => void;
 	setHeld: (slot: WeaponSlot) => void;
@@ -43,6 +50,8 @@ export interface Tf2LoadoutState {
 		slot: SlotId,
 		pick: ItemPick | undefined
 	) => void;
+	/** Shows the merc in RED or BLU: his skin, and his team paints' side. */
+	setTeam: (team: TeamId) => void;
 }
 
 export function useTf2Loadout(): Tf2LoadoutState {
@@ -60,7 +69,7 @@ export function useTf2Loadout(): Tf2LoadoutState {
 
 	const setClass = useCallback((cls: TfClass) => {
 		setLoadout((now) =>
-			now.cls === cls ? now : { ...fresh(cls), name: now.name }
+			now.cls === cls ? now : { ...fresh(cls), ...kept(now) }
 		);
 	}, []);
 
@@ -94,17 +103,30 @@ export function useTf2Loadout(): Tf2LoadoutState {
 		setLoadout((now) => ({ ...now, name: name.slice(0, MAX_LOADOUT_NAME) }));
 	}, []);
 
+	const setTeam = useCallback((team: TeamId) => {
+		setLoadout(({ team: _shown, ...now }) =>
+			team === "red" ? now : { ...now, team }
+		);
+	}, []);
+
+	const open = useCallback((next: LoadoutLink) => {
+		setLoadout((now) =>
+			next.team || !now.team ? next : { ...next, team: now.team }
+		);
+	}, []);
+
 	const reset = useCallback(() => {
-		setLoadout((now) => ({ ...fresh(now.cls), name: now.name }));
+		setLoadout((now) => ({ ...fresh(now.cls), ...kept(now) }));
 	}, []);
 
 	return {
 		loadout,
-		open: setLoadout,
+		open,
 		reset,
 		setClass,
 		setHeld,
 		setName,
 		setSlot,
+		setTeam,
 	};
 }

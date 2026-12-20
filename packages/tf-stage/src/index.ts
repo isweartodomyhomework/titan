@@ -180,7 +180,13 @@ export {
 	type SfmStage,
 	type SfmStageOptions,
 } from "./sfm-stage";
-export { isTeamId, TEAM_COLORS, TEAM_IDS, type TeamId } from "./team";
+export {
+	isTeamId,
+	paintForTeam,
+	TEAM_COLORS,
+	TEAM_IDS,
+	type TeamId,
+} from "./team";
 export { startTicking } from "./ticker";
 export {
 	AVATAR_IN_BOX,

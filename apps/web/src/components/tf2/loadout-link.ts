@@ -1,12 +1,15 @@
 // A TF2 loadout as a link: everything the builder shows, written into the
 // address so a copied link opens the same merc for anyone, signed in or not.
-// Items go by TF2 definition index, with paint and style.
+// Items go by TF2 definition index, with paint (the can's RED colour) and
+// style; the team the merc is shown in rides along when it is BLU.
 //
-//   /loadout?tab=tf2&c=soldier&primary=18&cosmetic1=378-pb8383b
+//   /loadout?tab=tf2&c=soldier&primary=18&cosmetic1=378-pb8383b&team=blu
 
 import {
 	type ItemPick,
+	isTeamId,
 	isTfClass,
+	type TeamId,
 	type TfClass,
 	UNUSUAL_EFFECT_IDS,
 	type UnusualEffectId,
@@ -18,6 +21,7 @@ import {
 	SLOT_IDS,
 	type WeaponSlot,
 } from "./loadout-kit";
+import { canColor } from "./paints";
 
 export interface LoadoutLink {
 	cls: TfClass;
@@ -27,6 +31,9 @@ export interface LoadoutLink {
 	/** Null while the class still wears what it walked in with. */
 	kit: Kit | null;
 	name: string;
+	/** The team he is shown in; RED when left out. A view of the loadout,
+	 * not part of it: a saved loadout keeps no team. */
+	team?: TeamId;
 }
 
 export const MAX_LOADOUT_NAME = 60;
@@ -35,7 +42,15 @@ export const DEFAULT_CLASS: TfClass = "soldier";
 
 const PICK = /^(\d{1,7})(?:-p([0-9a-f]{6}))?(?:-s(\d{1,2}))?$/;
 /** Every key a loadout writes; anything else in the address is not ours. */
-const KEYS = ["c", ...SLOT_IDS, "bare", "held", "effect", "name"] as const;
+const KEYS = [
+	"c",
+	...SLOT_IDS,
+	"bare",
+	"held",
+	"effect",
+	"name",
+	"team",
+] as const;
 
 function writePick(pick: ItemPick): string {
 	const paint =
@@ -54,7 +69,7 @@ function readPick(text: string | null): ItemPick | undefined {
 	const [, defindex, paint, style] = match;
 	return {
 		defindex: Number(defindex),
-		...(paint ? { paint: Number.parseInt(paint, 16) } : {}),
+		...(paint ? { paint: canColor(Number.parseInt(paint, 16)) } : {}),
 		...(style ? { style: Number(style) } : {}),
 	};
 }
@@ -78,6 +93,9 @@ function setLoadout(query: URLSearchParams, loadout: LoadoutLink): void {
 	}
 	if (loadout.name) {
 		query.set("name", loadout.name);
+	}
+	if (loadout.team === "blu") {
+		query.set("team", loadout.team);
 	}
 }
 
@@ -113,12 +131,14 @@ export function readLoadout(search: string): LoadoutLink | null {
 	const named = Object.keys(kit).length > 0 || query.get("bare") === "1";
 	const held = query.get("held") ?? "";
 	const effect = query.get("effect");
+	const team = query.get("team") ?? "";
 	return {
 		cls,
 		effect: UNUSUAL_EFFECT_IDS.find((id) => id === effect) ?? "",
 		held: isWeaponSlot(held) ? held : "primary",
 		kit: named ? kit : null,
 		name: (query.get("name") ?? "").slice(0, MAX_LOADOUT_NAME),
+		...(isTeamId(team) && team !== "red" ? { team } : {}),
 	};
 }
 

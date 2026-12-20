@@ -10,6 +10,7 @@ import {
 	type ItemPick,
 	type MercSpec,
 	outfitFor,
+	type TeamId,
 	type TfClass,
 	type UnusualEffectId,
 } from "@hype/tf-stage";
@@ -122,20 +123,31 @@ export function kitPicks(kit: Kit): ItemPick[] {
 	return SLOT_IDS.flatMap((slot) => kit[slot] ?? []);
 }
 
-/** The merc the stage draws for a kit: what it wears, and the weapon in its
- * hands. A class with no kit yet wears what it walked in with. */
+/** The merc the stage draws for a kit: what it wears, the weapon in its
+ * hands and his team, whose skin he and his items wear (the stage puts a
+ * team paint's BLU side on a BLU merc). A class with no kit yet wears what
+ * it walked in with. */
 export function mercSpec(
 	catalog: ClassCatalog | null,
 	cls: TfClass,
 	kit: Kit | null,
 	held: WeaponSlot,
-	effect: UnusualEffectId | ""
+	effect: UnusualEffectId | "",
+	team: TeamId = "red"
 ): MercSpec {
 	const unusual = effect || undefined;
+	// RED is the stage's own look, left out as the stage leaves it.
+	const skin = team === "blu" ? { team } : {};
 	if (!catalog) {
-		return { cls, pose: held, unusual };
+		return { cls, pose: held, unusual, ...skin };
 	}
 	const picks = kitPicks(kit ?? starterKit(catalog, cls));
 	const outfit = outfitFor(catalog, picks, held);
-	return { cls, items: outfit.items, pose: outfit.pose ?? held, unusual };
+	return {
+		cls,
+		items: outfit.items,
+		pose: outfit.pose ?? held,
+		unusual,
+		...skin,
+	};
 }

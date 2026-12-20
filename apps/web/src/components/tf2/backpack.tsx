@@ -4,7 +4,7 @@
 // searchable by name. A cosmetic slot can also be left empty; a weapon slot
 // left alone wears stock, which leads its list.
 
-import type { ClassCatalog, ItemPick } from "@hype/tf-stage";
+import type { ClassCatalog, ItemPick, TeamId } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
@@ -32,6 +32,7 @@ export function Backpack({
 	onPick,
 	pick,
 	slot,
+	team,
 }: {
 	catalog: ClassCatalog;
 	className?: string;
@@ -40,6 +41,8 @@ export function Backpack({
 	/** What the slot holds now. */
 	pick: ItemPick | undefined;
 	slot: SlotId;
+	/** The team shown, for the colour a team paint leaves. */
+	team: TeamId;
 }) {
 	const [search, setSearch] = useState("");
 	const [shown, setShown] = useState(PAGE);
@@ -113,6 +116,7 @@ export function Backpack({
 								name={entry.n}
 								paint={picked ? pick?.paint : undefined}
 								slot={slotName}
+								team={team}
 							/>
 						</button>
 					);

@@ -7,6 +7,7 @@ import type * as Three from "three";
 import { itemModelUrl } from "./assets";
 import { showWornBodygroups, wearBodygroups } from "./bodygroups";
 import { paintItem } from "./materials";
+import { paintForTeam } from "./team";
 import type { TeamSkin } from "./team-skins";
 import { disposeTree, eachBone, findUp, skinnedMeshes } from "./tree";
 
@@ -26,7 +27,8 @@ export interface StageItem {
 	 * gun's bones (GUN_BONE) is put away with the gun, as a Botkiller's head
 	 * is. */
 	packed?: boolean;
-	/** Paint colour as 0xRRGGBB, for paintable items. */
+	/** Paint colour as 0xRRGGBB, for paintable items. A team paint given by
+	 * its RED colour shows its BLU side on a BLU merc. */
 	paint?: number;
 }
 
@@ -223,10 +225,11 @@ export interface Dressed {
 
 /**
  * Loads the items' models and puts them on the class model, in the team's
- * skin when `skin` is given (BLU; RED is the models' own). Each item's body
- * group choices are set as its model goes on, never for a model that fails
- * to load (it is left off, and the hair or head it would have hidden
- * stays); an item with no model of its own sets them at once. Answers once
+ * skin when `skin` is given (BLU; RED is the models' own), team paints on
+ * the team's side. Each item's body group choices are set as its model goes
+ * on, never for a model that fails to load (it is left off, and the hair or
+ * head it would have hidden stays); an item with no model of its own sets
+ * them at once. Answers once
  * every load has settled; undress takes off the models and their choices,
  * and each group then shows what is still worn.
  */
@@ -252,7 +255,13 @@ export async function putOn(
 			try {
 				const gltf = await load(itemModelUrl(base, item.model));
 				await skin?.wearItem(gltf.scene);
-				paintItem(THREE, gltf.scene, item.paint);
+				paintItem(
+					THREE,
+					gltf.scene,
+					item.paint === undefined
+						? undefined
+						: paintForTeam(item.paint, skin?.team ?? "red")
+				);
 				const placed = bonemerge(THREE, merc, pose, gltf.scene, item);
 				added.push(...placed);
 				if (placed.length > 0) {

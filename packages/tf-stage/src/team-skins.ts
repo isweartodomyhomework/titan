@@ -113,6 +113,8 @@ function cutKeyMatch(
 const TINT_EXTRA = "rn_tint";
 
 export interface TeamSkin {
+	/** The team it is (only BLU so far: RED is the models' own look). */
+	team: TeamId;
 	/** A class model clone in the team's skin: its shared materials swapped
 	 * for the team's twins. Call it before any item is put on. */
 	wearBody: (root: Three.Object3D) => Promise<void>;
@@ -196,7 +198,7 @@ export function createTeamSkins(kit: StageKit, base: string): TeamSkins {
 		standard.needsUpdate = true;
 	}
 
-	function skinFor(looks: Looks): TeamSkin {
+	function skinFor(team: TeamId, looks: Looks): TeamSkin {
 		const find = skinLookup(looks);
 		const lookOf = (material: Three.Material) =>
 			find(
@@ -204,6 +206,7 @@ export function createTeamSkins(kit: StageKit, base: string): TeamSkins {
 				(material as Three.MeshStandardMaterial).map?.name ?? undefined
 			);
 		return {
+			team,
 			async wearBody(root) {
 				const swaps: Promise<void>[] = [];
 				eachMesh(root, (mesh) => {
@@ -260,7 +263,7 @@ export function createTeamSkins(kit: StageKit, base: string): TeamSkins {
 			if (team === "red") {
 				return null;
 			}
-			return skinFor(await indexes.get(team));
+			return skinFor(team, await indexes.get(team));
 		},
 	};
 }

@@ -4,7 +4,7 @@
 // slot opens it in the backpack; pressing a weapon slot also puts that
 // weapon in the merc's hands.
 
-import type { ClassCatalog } from "@hype/tf-stage";
+import type { ClassCatalog, TeamId } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
 
@@ -24,6 +24,7 @@ export function LoadoutSlots({
 	held,
 	kit,
 	onOpen,
+	team,
 }: {
 	/** The slot open in the backpack. */
 	at: SlotId;
@@ -34,6 +35,8 @@ export function LoadoutSlots({
 	held: WeaponSlot;
 	kit: Kit;
 	onOpen: (slot: SlotId) => void;
+	/** The team shown, for the colour a team paint leaves. */
+	team: TeamId;
 }) {
 	return (
 		<fieldset
@@ -60,6 +63,7 @@ export function LoadoutSlots({
 									name={item.n}
 									paint={pick?.paint}
 									slot={slot.name}
+									team={team}
 								/>
 							) : (
 								<Tf2EmptyTile>

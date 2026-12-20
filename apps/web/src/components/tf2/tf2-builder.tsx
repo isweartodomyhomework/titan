@@ -3,7 +3,8 @@
 // The TF2 builder: pick a class, dress it from every TF2 item, paint the
 // cosmetics, save it to the account and share the link. Works signed out:
 // the loadout lives in the address, and only saving needs an account. The
-// merc stays in view on wide screens while the backpack scrolls beside it.
+// merc stays in view on wide screens while the backpack scrolls beside it,
+// in RED or BLU: the team paints leave their own colour on each side.
 
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -12,6 +13,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { SkeletonOf } from "@/components/site/skullet";
+import { TeamToggle } from "@/components/tf2-scene/screen/team-toggle";
 import { toast } from "@/lib/toast";
 
 import { Backpack } from "./backpack";
@@ -49,8 +51,9 @@ async function copyLink(loadout: LoadoutLink) {
 const NAME_ERROR_ID = "tf2-loadout-name-error";
 
 export function Tf2Builder() {
-	const { loadout, open, reset, setClass, setHeld, setName, setSlot } =
+	const { loadout, open, reset, setClass, setHeld, setName, setSlot, setTeam } =
 		useTf2Loadout();
+	const team = loadout.team ?? "red";
 	const opened = useOpenedLoadout(open);
 	const { catalog, state } = useCatalog(loadout.cls);
 	const [at, setAt] = useState<SlotId>("primary");
@@ -64,7 +67,8 @@ export function Tf2Builder() {
 		loadout.cls,
 		loadout.kit,
 		loadout.held,
-		loadout.effect
+		loadout.effect,
+		team
 	);
 	const pick = slotPick(catalog, kit, at);
 
@@ -72,8 +76,13 @@ export function Tf2Builder() {
 		<div className="space-y-5">
 			<ClassPicker at={loadout.cls} onPick={setClass} />
 			<div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-				<div className="self-start lg:sticky lg:top-6">
+				<div className="space-y-2 self-start lg:sticky lg:top-6">
 					<MercPoster name={loadout.name} spec={spec} />
+					<TeamToggle
+						className="justify-center"
+						onChange={setTeam}
+						team={team}
+					/>
 				</div>
 				<div className="min-w-0 space-y-5">
 					<div className="flex flex-wrap items-center gap-2">
@@ -154,6 +163,7 @@ export function Tf2Builder() {
 								setHeld(slot);
 							}
 						}}
+						team={team}
 					/>
 					<SkeletonOf
 						data={catalog}
@@ -169,11 +179,13 @@ export function Tf2Builder() {
 									onPick={(next) => setSlot(items, at, next)}
 									pick={isSample ? undefined : kit[at]}
 									slot={at}
+									team={team}
 								/>
 								{!isWeaponSlot(at) && pick && !isSample ? (
 									<PaintRow
 										onPaint={(paint) => setSlot(items, at, { ...pick, paint })}
 										paint={pick.paint}
+										team={team}
 									/>
 								) : null}
 							</>

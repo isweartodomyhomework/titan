@@ -1,7 +1,14 @@
-// TF2's paint cans, by the name on the can and the colour it leaves (the
-// RED side's, for the team paints).
+// TF2's paint cans, by the name on the can and the colour it leaves. A pick
+// keeps a can by its RED colour, the value TF2 stores in an item's paint
+// attribute (142); the team paints leave another colour on BLU (attribute
+// 261), and the merc wears the one of his team, as in game.
+
+import type { TeamId } from "@hype/tf-stage";
 
 export interface Paint {
+	/** The BLU side's colour, for the team paints only. */
+	blu?: number;
+	/** The RED side's colour; the only one for a plain paint. */
 	color: number;
 	name: string;
 }
@@ -29,14 +36,39 @@ export const PAINTS: readonly Paint[] = [
 	{ color: 0x80_80_00, name: "Drably Olive" },
 	{ color: 0x42_4f_3b, name: "Zepheniah's Greed" },
 	{ color: 0x2d_2d_24, name: "After Eight" },
-	{ color: 0xb8_38_3b, name: "Team Spirit" },
-	{ color: 0x80_30_20, name: "The Value of Teamwork" },
-	{ color: 0xc3_6c_2d, name: "Cream Spirit" },
-	{ color: 0x65_47_40, name: "An Air of Debonair" },
-	{ color: 0x3b_1f_23, name: "Balaclavas Are Forever" },
-	{ color: 0x48_38_38, name: "Operator's Overalls" },
-	{ color: 0xa8_9a_8c, name: "Waterlogged Lab Coat" },
+	{ blu: 0x58_85_a2, color: 0xb8_38_3b, name: "Team Spirit" },
+	{ blu: 0x25_6d_8d, color: 0x80_30_20, name: "The Value of Teamwork" },
+	{ blu: 0xb8_80_35, color: 0xc3_6c_2d, name: "Cream Spirit" },
+	{ blu: 0x28_39_4d, color: 0x65_47_40, name: "An Air of Debonair" },
+	{ blu: 0x18_23_3d, color: 0x3b_1f_23, name: "Balaclavas Are Forever" },
+	{ blu: 0x38_42_48, color: 0x48_38_38, name: "Operator's Overalls" },
+	{ blu: 0x83_9f_a3, color: 0xa8_9a_8c, name: "Waterlogged Lab Coat" },
 ];
+
+/** The can a colour comes from: by its RED colour, or by a team paint's
+ * BLU one (what Steam reports for a BLU look). */
+export function paintCan(color: number | undefined): Paint | undefined {
+	if (color === undefined) {
+		return;
+	}
+	return PAINTS.find((can) => can.color === color || can.blu === color);
+}
+
+/** A pick's paint as the can's RED colour, the one a pick keeps. A colour
+ * no can leaves stays as it is. */
+export function canColor(color: number): number {
+	return paintCan(color)?.color ?? color;
+}
+
+/** The colour a paint leaves on `team`'s merc: a team paint's BLU side on
+ * BLU, else the colour itself. */
+export function teamPaint(color: number, team: TeamId): number {
+	const can = paintCan(color);
+	if (!can) {
+		return color;
+	}
+	return team === "blu" && can.blu !== undefined ? can.blu : can.color;
+}
 
 /** 0xRRGGBB as a CSS colour. */
 export function paintCss(color: number): string {
