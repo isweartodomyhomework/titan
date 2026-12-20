@@ -19,7 +19,7 @@ import { SearchIcon, ShoppingCartIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { Credits } from "@/components/core/num";
@@ -36,6 +36,7 @@ import { ItemCard } from "./item-card";
 import { ShopChips, shopSummary } from "./shop-chips";
 import {
 	DEFAULT_SHOP_FILTERS,
+	impliedCategory,
 	SHOP_ORDERS,
 	type ShopFilters,
 	shopFiltersQuery,
@@ -75,6 +76,11 @@ export function ShopView({
 	const addToCart = useAddToCart();
 	const pathname = usePathname();
 	const [category, setCategory] = useState(initialFilters.category);
+	// A category the player chose (in the URL or a chip) stays when they
+	// search; otherwise a search looks through every category.
+	const categoryChosen = useRef(
+		initialFilters.category !== DEFAULT_SHOP_FILTERS.category
+	);
 	const [search, setSearch] = useState(initialFilters.search);
 	const [debounced, setDebounced] = useState(initialFilters.search);
 	const [order, setOrder] = useState(initialFilters.order);
@@ -90,6 +96,9 @@ export function ShopView({
 			return;
 		}
 		const t = setTimeout(() => {
+			if (next && !debounced && !categoryChosen.current) {
+				setCategory(impliedCategory(next));
+			}
 			setDebounced(next);
 			setPage(1);
 		}, 400);
@@ -173,6 +182,7 @@ export function ShopView({
 					favouriteCount={favourites.data?.itemIds.length ?? null}
 					favouritesOnly={favouritesOnly}
 					onCategory={(c) => {
+						categoryChosen.current = true;
 						setCategory(c);
 						setPage(1);
 						setFavouritesOnly(false);

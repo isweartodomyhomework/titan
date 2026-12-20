@@ -77,10 +77,11 @@ export function parseShopFilters(params: SearchParams): ShopFilters {
 	const category = raw === undefined ? raw : storedItemType(raw);
 	const order = first(params.order);
 	const page = Number(first(params.page));
+	const search = (first(params.q) ?? "").slice(0, 100);
 	return {
 		category: SHOP_CATEGORIES.some((c) => c === category)
 			? (category as string)
-			: DEFAULT_SHOP_FILTERS.category,
+			: impliedCategory(search),
 		order: SHOP_ORDERS.some((o) => o.value === order)
 			? (order as string)
 			: DEFAULT_SHOP_FILTERS.order,
@@ -88,14 +89,23 @@ export function parseShopFilters(params: SearchParams): ShopFilters {
 			Number.isInteger(page) && page >= 1 && page <= 10_000
 				? page
 				: DEFAULT_SHOP_FILTERS.page,
-		search: (first(params.q) ?? "").slice(0, 100),
+		search,
 	};
+}
+
+/**
+ * The category a URL without one means: a search looks through every
+ * category (#646: a new item must be found by name from the shop's first
+ * view); browsing without a search opens on the default.
+ */
+export function impliedCategory(search: string): string {
+	return search ? "Any" : DEFAULT_SHOP_FILTERS.category;
 }
 
 /** Query string for `filters`, leaving defaults out ("" when all default). */
 export function shopFiltersQuery(filters: ShopFilters): string {
 	const qs = new URLSearchParams();
-	if (filters.category !== DEFAULT_SHOP_FILTERS.category) {
+	if (filters.category !== impliedCategory(filters.search)) {
 		qs.set("category", filters.category);
 	}
 	if (filters.search) {
