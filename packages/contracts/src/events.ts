@@ -3,6 +3,8 @@
  * posts, daily raids), shared by the server, web and native. Dates are ISO
  * strings on the wire. Every mutation takes an `Idempotency-Key` header.
  */
+
+import type { RewardView } from "./challenges";
 import type { FlairLoadout } from "./flair-catalog";
 import type { NameTags } from "./name-tags";
 import type { CursorPage, PageResult } from "./pagination";
@@ -75,9 +77,32 @@ export interface ServerStatus {
 	slots: number;
 }
 
+/** One task of the event's challenge pack, as listed on the event page. */
+export interface EventChallengeTask {
+	description: string;
+	goal: number;
+	id: string;
+	name: string;
+	rewards: RewardView[];
+}
+
+/** The challenge pack linked to an event, shown on the event page. */
+export interface EventChallenge {
+	code: string | null;
+	description: string;
+	expiresAt: string | null;
+	id: string;
+	name: string;
+	/** Tasks needed for the pack reward: 0 means all of them. */
+	required: number;
+	rewards: RewardView[];
+	tasks: EventChallengeTask[];
+	unlockAt: string | null;
+}
+
 export interface EventDetail {
 	boosts: EventBoostItem[];
-	challenge: { code: string | null; id: string; name: string } | null;
+	challenge: EventChallenge | null;
 	event: EventItem & {
 		description: string;
 		descriptionHtml: string;

@@ -84,6 +84,85 @@ function ServerStatusLine({
 	);
 }
 
+type EventPack = NonNullable<EventDetail["challenge"]>;
+
+const rewardText = (rewards: EventPack["rewards"]) =>
+	rewards
+		.map((r) => (r.quantity > 1 ? `${r.quantity}x ${r.name}` : r.name))
+		.join(", ");
+
+function ChallengeCard({
+	challenge,
+	linkOn,
+}: {
+	challenge: EventPack;
+	linkOn: boolean;
+}) {
+	const total = challenge.tasks.length;
+	const needed =
+		challenge.required > 0 && challenge.required < total
+			? `any ${challenge.required} of ${total} tasks`
+			: "every task";
+	return (
+		<SideCard icon={<SwordsIcon className="size-4" />} title="Challenges">
+			<div className="space-y-3 text-sm">
+				<div>
+					<p className="font-semibold">{challenge.name}</p>
+					{challenge.description ? (
+						<p className="text-muted-foreground">{challenge.description}</p>
+					) : null}
+				</div>
+				{total > 0 ? (
+					<ul className="space-y-2">
+						{challenge.tasks.map((t) => (
+							<li className="rounded-lg bg-tint px-3 py-2" key={t.id}>
+								<p className="font-medium">{t.name}</p>
+								{t.description ? (
+									<p className="text-muted-foreground text-xs">
+										{t.description}
+									</p>
+								) : null}
+								{t.rewards.length > 0 ? (
+									<p className="mt-1 flex items-center gap-1 text-xs">
+										<GiftIcon className="size-3 shrink-0" />
+										{rewardText(t.rewards)}
+									</p>
+								) : null}
+							</li>
+						))}
+					</ul>
+				) : null}
+				{challenge.rewards.length > 0 ? (
+					<p className="flex items-start gap-1.5">
+						<GiftIcon className="mt-0.5 size-4 shrink-0" />
+						<span>
+							Finish {needed} for {rewardText(challenge.rewards)}.
+						</span>
+					</p>
+				) : null}
+				{linkOn ? (
+					<a
+						className={buttonVariants({ className: "w-full", size: "sm" })}
+						href={
+							challenge.code
+								? `/challenges?code=${encodeURIComponent(challenge.code)}`
+								: "/challenges"
+						}
+					>
+						{challenge.code ? "Redeem event code" : "See challenges"}
+					</a>
+				) : (
+					<p className="text-muted-foreground text-xs">
+						{challenge.code
+							? `Event code: ${challenge.code}`
+							: "Starts on its own when you play on a titan.tf server during the event. Progress counts in game."}
+					</p>
+				)}
+			</div>
+		</SideCard>
+	);
+}
+
 function StatsRow({ event }: { event: EventDetail["event"] }) {
 	return (
 		<div className="flex flex-wrap gap-6 rounded-xl bg-tint px-4 py-3">
@@ -125,9 +204,9 @@ function RsvpSection({
 export function EventDetailView({ detail }: { detail: EventDetail }) {
 	const { data: me } = useMe();
 	const { event, boosts, series, server } = detail;
-	// The challenge card links to /challenges: hidden while that flag is off.
+	// The linked pack always shows; its /challenges link only while that flag is on.
 	const { challenges: challengesOn } = useFlags();
-	const challenge = challengesOn ? detail.challenge : null;
+	const { challenge } = detail;
 	return (
 		<div className="space-y-5">
 			<ViewTracker eventId={event.id} />
@@ -214,22 +293,7 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 
 				<aside className="space-y-3">
 					{challenge ? (
-						<SideCard
-							icon={<SwordsIcon className="size-4" />}
-							title="Challenges"
-						>
-							<p className="mb-2 text-sm">{challenge.name}</p>
-							<a
-								className={buttonVariants({ className: "w-full", size: "sm" })}
-								href={
-									challenge.code
-										? `/challenges?code=${encodeURIComponent(challenge.code)}`
-										: "/challenges"
-								}
-							>
-								{challenge.code ? "Redeem event code" : "See challenges"}
-							</a>
-						</SideCard>
+						<ChallengeCard challenge={challenge} linkOn={!!challengesOn} />
 					) : null}
 					{boosts.length > 0 ? (
 						<SideCard icon={<GiftIcon className="size-4" />} title="Bonuses">

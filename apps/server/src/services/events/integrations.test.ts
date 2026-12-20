@@ -94,10 +94,14 @@ describe("challenge sets and patches", () => {
 			id: String(set._id),
 			name: "Summer set",
 		});
-		expect(await integrations().challengeSet(String(set._id))).toEqual({
+		expect(await integrations().challengeSet(String(set._id))).toMatchObject({
 			code: "SUMMER",
+			description: "Do things",
 			id: String(set._id),
 			name: "Summer set",
+			required: 0,
+			rewards: [],
+			tasks: [],
 		});
 	});
 

@@ -2,14 +2,17 @@
 // live server status (servers live state) and patch notes (social). They read
 // the owning packages' models directly; tests can swap any resolver with
 // `setEventIntegrations`.
+import type { EventChallenge } from "@hype/contracts/events";
 import {
 	ChallengeCategoryModel,
+	ChallengeModel,
 	ChallengeSetModel,
 	GameServerModel,
 	mongoose,
 	PatchModel,
 } from "@hype/db";
 
+import { challengeRewards, setRewards } from "../challenges/views";
 import { liveRowOf } from "../servers/live-state/read";
 
 export interface ChallengeSetRef {
@@ -38,7 +41,7 @@ export interface PatchRef {
 }
 
 export interface EventIntegrations {
-	challengeSet: (id: string) => Promise<ChallengeSetRef | null>;
+	challengeSet: (id: string) => Promise<EventChallenge | null>;
 	challengeSets: () => Promise<ChallengeSetOption[]>;
 	patch: (id: string, includeHidden: boolean) => Promise<PatchRef | null>;
 	serverStatus: (ip: string) => Promise<ServerStatus | null>;
@@ -49,6 +52,8 @@ const orNull = (v: string | null | undefined): string | null =>
 
 /** Options listed in the event form's challenge picker. */
 const CHALLENGE_SET_OPTIONS = 500;
+/** Tasks of a linked pack listed on the event page. */
+const EVENT_PACK_TASKS = 50;
 
 const OFFLINE: ServerStatus = {
 	connecting: 0,
@@ -65,11 +70,45 @@ const defaults: EventIntegrations = {
 		}
 		const doc = await ChallengeSetModel.findById(id, {
 			code: 1,
+			description: 1,
+			expiresAt: 1,
 			name: 1,
+			rewardRequirement: 1,
+			unlockAt: 1,
 		}).lean();
-		return doc
-			? { code: orNull(doc.code), id: String(doc._id), name: doc.name }
-			: null;
+		if (!doc) {
+			return null;
+		}
+		const tasks = await ChallengeModel.find(
+			{ setId: doc._id },
+			{ description: 1, name: 1, points: 1 }
+		)
+			.sort({ _id: 1 })
+			.limit(EVENT_PACK_TASKS)
+			.lean();
+		const [taskRewards, packRewards] = await Promise.all([
+			challengeRewards(tasks.map((t) => t._id)),
+			setRewards([doc._id]),
+		]);
+		const iso = (d: Date | null | undefined) =>
+			d ? new Date(d).toISOString() : null;
+		return {
+			code: orNull(doc.code),
+			description: doc.description ?? "",
+			expiresAt: iso(doc.expiresAt),
+			id: String(doc._id),
+			name: doc.name,
+			required: Math.max(0, doc.rewardRequirement ?? 0),
+			rewards: packRewards.get(String(doc._id)) ?? [],
+			tasks: tasks.map((t) => ({
+				description: t.description ?? "",
+				goal: t.points ?? 1,
+				id: String(t._id),
+				name: t.name,
+				rewards: taskRewards.get(String(t._id)) ?? [],
+			})),
+			unlockAt: iso(doc.unlockAt),
+		};
 	},
 	async challengeSets() {
 		const docs = await ChallengeSetModel.find(
