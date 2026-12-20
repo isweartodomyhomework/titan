@@ -3,14 +3,10 @@
 //! and the rest need no second copy here. The site refuses frames, and a
 //! frame could not share the sign-in safely, so it is a native child webview.
 //!
-//! - It is signed in with the launcher's session (#1136), in a private
-//!   profile that never reaches the disk (`incognito`). The launcher asks the
-//!   site for a one-time code for its session and opens the page through
-//!   `/api/auth/launcher/web?code=…`, which sets the session cookie with the
-//!   site's own answer, so the page's cookie store has it like any browser
-//!   would ([`hand_off_url`]). Setting the cookie from here instead was not
-//!   dependable: the system's cookie call gives no answer, and pages opened
-//!   signed out. Signing out forgets it ([`signed_out`]).
+//! - It is signed in with the launcher's session (#1136), in a private profile that never reaches the
+//!   disk (`incognito`): the page trades a one-time code for that session at `/api/auth/launcher/web`,
+//!   so the site sets the cookie itself ([`hand_off_url`]); setting it from here left pages signed out.
+//!   Signing out forgets it ([`signed_out`]).
 //! - It has no launcher commands: `capabilities/main.json` grants them to the
 //!   `main` webview alone.
 //! - It only shows the site. Links elsewhere open in the browser, `steam://`
@@ -146,8 +142,7 @@ fn steam_step(target: &Url) -> Step {
     }
 }
 
-/// The cookies the page starts with, as `Set-Cookie` lines for the site's
-/// host only. Not the session: the site sets that itself ([`hand_off_url`]).
+/// The page's first cookies (`Set-Cookie` lines, site host only); the site sets the session ([`hand_off_url`]).
 pub fn start_cookies(origin: &Url, dark: bool) -> Vec<String> {
     let host = origin.host_str().unwrap_or_default();
     let secure = if origin.scheme() == "https" { "; Secure" } else { "" };
@@ -157,8 +152,7 @@ pub fn start_cookies(origin: &Url, dark: bool) -> Vec<String> {
     ]
 }
 
-/// The launcher's session for the site at `origin` (its `*.session_token`
-/// pair), or none when signed out or when another site issued it.
+/// The launcher's `*.session_token` pair for `origin`; none when signed out or issued by another site.
 pub fn session_pair(origin: &Url, session: Option<&Session>) -> Option<String> {
     let same_site = |s: &&Session| Url::parse(&s.origin).is_ok_and(|o| o.origin() == origin.origin());
     session.filter(same_site).and_then(|session| {
@@ -170,16 +164,13 @@ pub fn session_pair(origin: &Url, session: Option<&Session>) -> Option<String> {
     })
 }
 
-/// Whether the page has to be signed in first: the launcher is signed in and
-/// the open page (if any) holds another session or none.
+/// Whether the page needs signing in: the launcher is signed in and the page holds another session or none.
 pub fn needs_hand_off(session: Option<&str>, held: Option<&str>) -> bool {
     session.is_some() && session != held
 }
 
-/// The site's sign-in for the launcher's page: uses up `code`, sets the
-/// session cookie and goes on to `page`. Only the path and query go along;
-/// the page's `#part` stays on this address and the browser keeps it across
-/// the redirect.
+/// The site's sign-in link: uses up `code`, sets the session cookie, then goes on to `page`'s path and
+/// query (its `#part` stays on this address and the browser keeps it across the redirect).
 pub fn hand_off_url(origin: &Url, code: &str, page: &Url) -> AppResult<Url> {
     if code.len() != 48 || !code.bytes().all(|b| b.is_ascii_alphanumeric()) {
         return Err(AppError::invalid("not a sign-in code"));
