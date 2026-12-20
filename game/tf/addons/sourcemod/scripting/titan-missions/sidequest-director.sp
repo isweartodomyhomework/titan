@@ -271,17 +271,17 @@ public Action Command_SideQuest(int client, int args)
 {
 	if (!g_cvSqEnabled.BoolValue)
 	{
-		ReplyToCommand(client, "[Titan] Side quests are off on this server (titan_sidequests 0).");
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Side quests are off on this server (titan_sidequests 0).");
 		return Plugin_Handled;
 	}
 	char arg[16];
 	GetCmdArg(1, arg, sizeof(arg));
 	if (args < 1)
 	{
-		ReplyToCommand(client, "[Titan] Usage: sm_sidequest <escort|protect|defend|destroy|capture|random|stop> [red|blue]");
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_sidequest <escort|protect|defend|destroy|capture|random|stop> [red|blue]");
 		if (SideQuest_IsActive())
 		{
-			ReplyToCommand(client, "[Titan] Running: %s for team %d, %d s left. Kinds possible now: %d (bits).", g_sSqKindIds[g_iSqKind], g_iSqTeam, SideQuest_Left(), SideQuestKinds_Feasible());
+			ReplyToCommand(client, TITAN_TAG_PLAIN ... "Running: %s for team %d, %d s left. Kinds possible now: %d (bits).", g_sSqKindIds[g_iSqKind], g_iSqTeam, SideQuest_Left(), SideQuestKinds_Feasible());
 		}
 		return Plugin_Handled;
 	}
@@ -289,23 +289,23 @@ public Action Command_SideQuest(int client, int args)
 	{
 		if (!SideQuest_IsActive())
 		{
-			ReplyToCommand(client, "[Titan] No side quest is running.");
+			ReplyToCommand(client, TITAN_TAG_PLAIN ... "No side quest is running.");
 			return Plugin_Handled;
 		}
 		SideQuest_Finish(-1, "stopped by staff", false);
-		ReplyToCommand(client, "[Titan] Side quest stopped.");
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Side quest stopped.");
 		return Plugin_Handled;
 	}
 	if (SideQuest_IsActive())
 	{
-		ReplyToCommand(client, "[Titan] A side quest is already running (sm_sidequest stop ends it).");
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "A side quest is already running (sm_sidequest stop ends it).");
 		return Plugin_Handled;
 	}
 	int kind = SideQuest_KindFromId(arg);
 	bool pickRandom = StrEqual(arg, "random", false);
 	if (kind == SQ_KIND_NONE && !pickRandom)
 	{
-		ReplyToCommand(client, "[Titan] Unknown kind \"%s\". Kinds: escort, protect, defend, destroy, capture, random.", arg);
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Unknown kind \"%s\". Kinds: escort, protect, defend, destroy, capture, random.", arg);
 		return Plugin_Handled;
 	}
 	int team = SideQuest_NextTeam();
@@ -325,9 +325,9 @@ public Action Command_SideQuest(int client, int args)
 		: SideQuest_Begin(kind, team, why, sizeof(why));
 	if (!started)
 	{
-		ReplyToCommand(client, "[Titan] The side quest did not start: %s.", why);
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "The side quest did not start: %s.", why);
 		return Plugin_Handled;
 	}
-	ReplyToCommand(client, "[Titan] Started \"%s\" for team %d: %s.", g_sSqKindIds[g_iSqKind], g_iSqTeam, g_sSqGoal);
+	ReplyToCommand(client, TITAN_TAG_PLAIN ... "Started \"%s\" for team %d: %s.", g_sSqKindIds[g_iSqKind], g_iSqTeam, g_sSqGoal);
 	return Plugin_Handled;
 }

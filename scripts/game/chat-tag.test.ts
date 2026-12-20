@@ -2,7 +2,7 @@
 // builds titan-chattag and installs every phrase file, and the phrases only
 // use colours the plugin knows. Source pins. `bun run game:test`.
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const GAME = join(import.meta.dir, "..", "..", "game");
@@ -166,5 +166,38 @@ describe("chat tag and wording", () => {
 			}
 		}
 		expect(found).toBeGreaterThan(0);
+	});
+});
+
+// Old tags in titan's own plugins (#664): answers use TITAN_TAG_PLAIN or TITAN_TAG instead.
+const OLD_TAG = /"(?:\\x0\d)*\[(?:SM|UMC|titan|titan\.tf)\]/iu;
+const SOURCE = /\.(?:sp|inc)$/u;
+const UMC_TAG = /g_sTags\[\]\[\] = \{[^}]*"\[UMC\]"/u;
+function sources(dir: string): string[] {
+	return readdirSync(join(GAME, dir), { recursive: true, encoding: "utf8" })
+		.filter((file) => SOURCE.test(file))
+		.map((file) => `${dir}/${file.replaceAll("\\", "/")}`);
+}
+
+describe("no old tag", () => {
+	test("titan-chattag swaps Ultimate Mapchooser's [UMC] too, also in centre text", () => {
+		expect(plugin).toMatch(UMC_TAG);
+		expect(plugin).toContain("line.data[0] != HUD_PRINTCENTER");
+	});
+
+	test("titan's plugins write no [SM], [UMC] or [titan] tag", () => {
+		const files = [
+			...sources("tf/addons/sourcemod/scripting"),
+			...sources("server/plugins"),
+		].filter((file) => !file.endsWith("titan-chattag.sp"));
+		expect(files.length).toBeGreaterThan(50);
+		const found = files.flatMap((file) =>
+			read(file)
+				.replace(COMMENT, "")
+				.split("\n")
+				.filter((line) => OLD_TAG.test(line))
+				.map((line) => `${file}: ${line.trim()}`)
+		);
+		expect(found).toEqual([]);
 	});
 });

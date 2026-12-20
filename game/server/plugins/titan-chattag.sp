@@ -1,11 +1,11 @@
 // titan-chattag: one chat tag for every plugin (titantf/titan#664).
 //
-// Stock and third-party plugins write "[SM] " (the old titan ones "[Titan] " or "Titan.TF | ") in their
-// own code, so the text is changed on its way to the players: a chat line that starts with one of those
-// tags starts with "titan.tf | " instead (TITAN_TAG). It also turns the {titan...} colour names of the
-// phrase files into colours (titantf/titan#682). Only chat messages change: server log, error log and
-// console keep "[SM]", scripts read it there. Player chat is left alone, and a
-// line without a tag stays without one.
+// Stock and third-party plugins write "[SM] " (Ultimate Mapchooser "[UMC] ", the old titan ones "[Titan] " or
+// "Titan.TF | ") in their own code, so the text is changed on its way to the players: a chat line that starts
+// with one of those tags starts with "titan.tf | " instead (TITAN_TAG). It also turns the {titan...} colour
+// names of the phrase files into colours (titantf/titan#682). Centre text gets the tag without colours.
+// Only chat and centre messages change: server log, error log and console keep "[SM]", scripts read it
+// there. Player chat is left alone, and a line without a tag stays without one.
 //
 // A message cannot be changed in its hook, nor a new one sent from there. So the line is blocked and
 // sent again in the next frame; chat lines that follow in the same frame wait too, so the order stays.
@@ -17,6 +17,7 @@
 
 #define MAX_DATA 255     // bytes of one user message (engine limit)
 #define TEXT_MAX 512
+#define HUD_PRINTCENTER 4
 #define HUD_PRINTTALK 3
 
 /** The titan.tf chat colours by their old names. */
@@ -27,8 +28,9 @@ char g_sColours[][][] = {
 	{"titanred", "E76464"}, {"titanred2", "DF2E3E"}
 };
 
-/** The tags players must not see, and our own one (a phrase can have it behind a plugin's "[SM] "). */
-char g_sTags[][] = {"[SM]", "[titan]", "[titan.tf]", "titan.tf |"};
+/** The tags players must not see, and our own one (a phrase can have it behind a plugin's "[SM] ").
+ *  "[UMC]": Ultimate Mapchooser, Multi-Mod's map vote, nominate and rtv (titantf/titan#682). */
+char g_sTags[][] = {"[SM]", "[UMC]", "[titan]", "[titan.tf]", "titan.tf |"};
 
 enum struct Line
 {
@@ -82,7 +84,7 @@ public Action OnChatMessage(UserMsg id, BfRead msg, const int[] players, int pla
 		line.data[line.size++] = view_as<char>(msg.ReadByte());
 	}
 	int start = id == g_TextMsg ? 1 : 2;
-	if (id == g_TextMsg && line.data[0] != HUD_PRINTTALK)
+	if (id == g_TextMsg && line.data[0] != HUD_PRINTTALK && line.data[0] != HUD_PRINTCENTER)
 	{
 		return Plugin_Continue;
 	}
@@ -145,9 +147,15 @@ bool Rewrite(Line line, int start)
 	{
 		return false;
 	}
-	bool coloured = AddColours(line.data[start], text, sizeof(text));
+	// Centre text ("[UMC] Next Map: ...") has no colours: only its tag changes.
+	bool centre = line.id == g_TextMsg && line.data[0] == HUD_PRINTCENTER;
+	bool coloured = AddColours(line.data[start], text, sizeof(text)) && !centre;
+	if (centre)
+	{
+		strcopy(text, sizeof(text), line.data[start]);
+	}
 	int body = SkipTags(text);
-	if (body == 0 && (!coloured || line.id == g_SayText2))
+	if (body == 0 && (centre || !coloured || line.id == g_SayText2))
 	{
 		return false; // SayText2 without a tag can be a player's words
 	}
@@ -173,7 +181,11 @@ bool Rewrite(Line line, int start)
 		char colour[10];
 		body = LastColour(text, body, colour, sizeof(colour));
 		FormatEx(result, sizeof(result), "%s%s%s", TITAN_TAG, colour, text[body]);
-		if (strlen(result) > room)
+		if (centre)
+		{
+			FormatEx(result, sizeof(result), "%s%s", TITAN_TAG_PLAIN, text[body]);
+		}
+		if (strlen(result) > room && !centre)
 		{
 			FormatEx(result, sizeof(result), "\x01%s%s%s", TITAN_TAG_PLAIN, colour, text[body]);
 		}
