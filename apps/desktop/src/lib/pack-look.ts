@@ -22,6 +22,7 @@ const TEAMS: Record<string, Team> = {
 	"mode-jump": "grn",
 	"mode-mvm": "blu",
 	"mode-prophunt": "grn",
+	"mode-sf2": "red",
 	"mode-surf": "blu",
 	"mode-szf": "red",
 	"mode-vsh": "red",

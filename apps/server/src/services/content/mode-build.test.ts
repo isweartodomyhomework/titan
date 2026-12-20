@@ -41,7 +41,7 @@ const entry = (path: string) => ({
 });
 
 describe("MODE_PACKS", () => {
-	test("has the eight modes, each with map configs that exist", async () => {
+	test("has the nine modes, each with map configs that exist", async () => {
 		expect(MODE_PACKS.map((mode) => mode.key)).toEqual([
 			"mode-vsh",
 			"mode-deathrun",
@@ -49,6 +49,7 @@ describe("MODE_PACKS", () => {
 			"mode-jump",
 			"mode-prophunt",
 			"mode-szf",
+			"mode-sf2",
 			"mode-zombie",
 			"mode-dodgeball",
 		]);
