@@ -182,8 +182,18 @@ static void Egg_Log(int client, int slot, const char[] what, TitanLegendsEgg res
 	}
 	Egg_ModeName(mode, sizeof(mode));
 	Legends_EggResultName(result, name, sizeof(name));
-	LogMessage("Legend egg: %s steamid %s slot %d mode %s result %s legend %s%s%s", what, steamId, slot, mode, name,
-		legendId, reason[0] != '\0' ? " reason " : "", reason);
+	// #1125: the map and the titan-modes id, so a hatch on a wrong mode shows in the log
+	char path[PLATFORM_MAX_PATH], map[PLATFORM_MAX_PATH], gameMode[64];
+	GetCurrentMap(path, sizeof(path));
+	GetMapDisplayName(path, map, sizeof(map));
+	strcopy(gameMode, sizeof(gameMode), "-");
+	if (LibraryExists("titan-modes") && GetFeatureStatus(FeatureType_Native, "TitanMode_GetId") == FeatureStatus_Available
+		&& (!TitanMode_GetId(gameMode, sizeof(gameMode)) || gameMode[0] == '\0'))
+	{
+		strcopy(gameMode, sizeof(gameMode), "-");
+	}
+	LogMessage("Legend egg: %s steamid %s slot %d mode %s map %s gamemode %s result %s legend %s%s%s", what, steamId,
+		slot, mode, map, gameMode, name, legendId, reason[0] != '\0' ? " reason " : "", reason);
 }
 
 public any Native_CanSpawnFromEgg(Handle plugin, int numParams)

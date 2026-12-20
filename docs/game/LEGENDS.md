@@ -390,7 +390,7 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   legend has the origin `egg`: no counters, kill or lost wave reach the pool and its law
   codes score nothing, but robot loot (`legend.loot`, with the API's per-life and daily
   limits) still applies. Chat to all: "<player> hatched Legend I · <name>!". Each check
-  logs `Legend egg: <what> steamid <id> slot <n> mode <mvm|aot|normal> result <code>`, and
+  logs `Legend egg: <what> steamid <id> slot <n> mode <mvm|aot|normal> map <map> gamemode <titan-modes id or -> result <code>`, and
   the loot `Legend egg loot: legend.loot ...`.
 - Reports damage, kills and lost waves as above, and credits law `boss_damage` per hit.
 - Powers (all scripted, `titan-legends/powers.sp`):
