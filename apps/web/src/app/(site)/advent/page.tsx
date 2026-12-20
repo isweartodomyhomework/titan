@@ -14,8 +14,7 @@ import { pageMetadata } from "@/lib/seo";
 const MINUTES = ADVENT_PLAY_SECONDS / 60;
 
 export const metadata: Metadata = pageMetadata({
-	description:
-		`Titan's advent calendar: one door a day until Christmas. Play ${MINUTES} minutes on a Titan TF2 server that day to open its door and collect what is behind it.`,
+	description: `Titan's advent calendar: one door a day until Christmas. Play ${MINUTES} minutes on a Titan TF2 server that day to open its door and collect what is behind it.`,
 	path: "/advent",
 	title: "Advent calendar",
 });
