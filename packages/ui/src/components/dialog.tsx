@@ -63,7 +63,9 @@ function DialogContent({
 			<DialogPrimitive.Popup
 				className={cn(
 					"motion-modal fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto overscroll-contain -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-popover-foreground text-sm outline-none sm:max-w-sm",
-					drawer && "drawer-on-phone",
+					// The phone drawer scrolls by drawer-phone.css, not by a class,
+					// so it opts in to the scroll fade (its edges are set there).
+					drawer && "drawer-on-phone scroll-fade",
 					className
 				)}
 				data-slot="dialog-content"

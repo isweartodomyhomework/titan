@@ -369,13 +369,10 @@ export function BottomSheet({
 }
 
 /**
- * No divider lines in the sheet: the list fades out at both edges instead
- * (Shared/design/feed-sheet-spec-1211.md, the same on Update Night).
+ * The part of the sheet that scrolls. No divider lines in the sheet: the
+ * list fades out at an edge with more to see instead (the shared scroll
+ * fade, styles/scroll-fade.css; Shared/design/feed-sheet-spec-1211.md).
  */
-const EDGE_FADE =
-	"linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - 16px), transparent)";
-
-/** The part of the sheet that scrolls. */
 export function SheetBody({
 	children,
 	className,
@@ -390,7 +387,6 @@ export function SheetBody({
 				className
 			)}
 			data-sheet-body=""
-			style={{ maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}
 		>
 			{children}
 		</div>

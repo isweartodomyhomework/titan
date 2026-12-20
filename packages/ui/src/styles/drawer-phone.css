@@ -107,5 +107,28 @@
 				var(--popover)
 			) !important;
 		}
+		/* The scroll fade (scroll-fade.css; dialog.tsx and alert-dialog.tsx
+		   give the drawer `scroll-fade`). The handle and the header are
+		   pinned at the top, so that edge stays solid; so does the bottom one
+		   under a pinned footer. `!important` over the `scroll-fade` utility,
+		   which turns the top edge on. */
+		.drawer-on-phone {
+			--sf-on-t: 0 !important;
+		}
+		.drawer-on-phone:has(> [data-slot$="-footer"], [data-drawer-footer]) {
+			--sf-on-b: 0 !important;
+		}
+	}
+	/* From 640px up the dialog scrolls by its own overflow class. One that
+	   turns it off (`overflow-hidden`, with its own scrolling parts inside)
+	   gets no fade on its box, even while something inside (confetti) runs
+	   past its edge. */
+	@media (min-width: 640px) {
+		.drawer-on-phone:not([class*="overflow-y-auto"], [class*="overflow-auto"]) {
+			--sf-on-t: 0 !important;
+			--sf-on-b: 0 !important;
+			--sf-on-l: 0 !important;
+			--sf-on-r: 0 !important;
+		}
 	}
 }
