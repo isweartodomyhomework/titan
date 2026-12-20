@@ -392,6 +392,31 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   | `revengeCrits` | Thread Lock | 2.5 s | 30 s | 5 | A bell, then within 500 units (+15 per human, up to 800): stunned in place 2 s, 10%. |
   | `cloak` | Backstab Tour | 2 s | 30 s | 5 | Invisible, then behind 1 target (+1 per 8 humans, up to 3) a second, whoever hurt it most first (else the nearest), only where there is room and no wall: 60%. |
   | `larper` (old key `barrage`) | none | | | | The Larper's four modes are its skill (#973, `titan-legends/larper.sp`). |
+- Kill feed (#864, `titan-legends/killfeed.sp`, the table in `killfeed-pure.sp`): each legend
+  has its own kill feed text and a stock TF2 kill icon (the game's own HUD icons, nothing to
+  download), keyed by the roster power like the signature skills. A kill by the legend shows
+  "Legend V · Leeroy + Hunter's Mark", its icon, then the victim: the text is TF2's own
+  `assister_fallback` of `player_death` (the text the kill feed shows when `assister` is -1),
+  so no name changes and no fake player. A kill on the legend shows the stock skull in its red
+  crit frame with the giant mark (`TF_DEATHFLAG_MINIBOSS`); a real assister stays. Only what
+  players see changes: the game's own event still reaches every plugin and the scores
+  unchanged with its broadcast turned off, and each human gets a copy with the legend's text and
+  icon. The legend's kills are also told in chat, one line per 0.5 s batch ("Legend I · Jun
+  [Nuclear Option] took out <player> and 3 more."). `titan_legends_killfeed`: 0 off, 1 the kill
+  feed only, 2 the kill feed and the chat line (default).
+
+  | Legend | Power | Kill feed text | Icon (`weapon`) |
+  | --- | --- | --- | --- |
+  | I Jun | `kritzkrieg` | Nuclear Option | `spellbook_meteor` |
+  | II Poot Man | `brawl` | Wall of Text | `merasmus_zap` |
+  | III Lecubon | `larper` (`barrage`) | The Larper | `headtaker` |
+  | IV Eightsheer | `mimic` | Purple Inferno | `spellbook_fireball` |
+  | V Leeroy | `arrowVolley` | Hunter's Mark | `eyeball_rocket` |
+  | VI dude | `revengeCrits` | Thread Lock | `spellbook_lightning` |
+  | VII fk456 | `cloak` | Backstab Tour | `spellbook_teleport` |
+  | Kill on any legend | | | `skull_tf`, crit frame, giant mark |
+
+  To see it: `sm_spawnlegend <numeral> test`, then let the legend kill you and kill it.
 - Signature weapon (#863, `titan-legends/weapon-drop.sp`, `weapon-hold.sp`, pure logic in
   `weapon-pure.sp`): when the legend robot dies it drops its signature weapon where it fell,
   the first weapon of its loadout a player can hold (no shield, builder, sapper or PDA); The

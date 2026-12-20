@@ -95,6 +95,7 @@
 #include "titan-legends/stats.sp"
 #include "titan-legends/spawn-options.sp"
 #include "titan-legends/bossbar.sp"
+#include "titan-legends/killfeed.sp"
 
 public Plugin myinfo =
 {
@@ -133,6 +134,7 @@ public void OnPluginStart()
 	HookEventEx("mvm_wave_complete", Fight_OnWaveComplete);
 	HookEventEx("mvm_wave_failed", Fight_OnWaveFailed);
 	Signature_Init();
+	KillFeed_Init();
 	WeaponDrop_Start();
 	RobotLoot_Start();
 	Target_Init();
