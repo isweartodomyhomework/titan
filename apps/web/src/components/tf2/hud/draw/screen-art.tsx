@@ -14,7 +14,7 @@ import { settingNumber } from "@/lib/tf2/hud/setting-values";
 import type { ArtProps, ArtTable } from "./context";
 import { ClassModel, TargetName } from "./game-art";
 import { Icon, type IconName } from "./icons";
-import { FACES, FaceWords, HealthCross, Plate, Words } from "./kit";
+import { at, FACES, FaceWords, HealthCross, Plate, Words } from "./kit";
 import { Picture } from "./pictures";
 
 /** A panel with a heading and a few lines under it. */
@@ -53,6 +53,9 @@ const ROW_CLASSES: readonly TfClass[] = [
 	"spy",
 ];
 
+/** clientscheme.res TeamBlue and TeamRed: the scoreboard writes each row in its team's colour. */
+const TEAM_TEXT = { blu: "rgb(153 204 255)", red: "rgb(255 64 64)" } as const;
+
 /**
  * One team's players on the scoreboard, in the column widths the scoreboard
  * sets and in TF2's order: name, score, class icon, ping.
@@ -69,7 +72,7 @@ function Players({ ctx, element, panel }: ArtProps) {
 	const rows = Math.min(12, Math.floor(panel.frame.tall / tall));
 	const icon = Math.min(columns.cls, tall);
 	const font = panelFont(panel, ctx.layout);
-	const colour = panelColour(panel, ctx.layout, ctx.state);
+	const colour = panel.style?.colour ?? TEAM_TEXT[blue ? "blu" : "red"];
 	return (
 		<span className="hb-fill hb-table">
 			{Array.from({ length: rows }, (_, index) => {
@@ -87,12 +90,13 @@ function Players({ ctx, element, panel }: ArtProps) {
 									{name}
 								</Words>
 							) : (
-								<FaceWords ctx={ctx} face={FACES.label}>
+								<FaceWords colour={colour} ctx={ctx} face={FACES.label}>
 									{name}
 								</FaceWords>
 							)}
 						</span>
 						<FaceWords
+							colour={colour}
 							ctx={ctx}
 							face={FACES.label}
 							style={{ width: units(columns.score) }}
@@ -108,6 +112,7 @@ function Players({ ctx, element, panel }: ArtProps) {
 							</span>
 						</span>
 						<FaceWords
+							colour={colour}
 							ctx={ctx}
 							face={FACES.label}
 							style={{ width: units(columns.ping) }}
@@ -118,6 +123,39 @@ function Players({ ctx, element, panel }: ArtProps) {
 				);
 			})}
 		</span>
+	);
+}
+
+/** clientscheme.res TFThinLineBorder: tournament_panel_brown, its corners 8 wide on screen. */
+const THIN_LINE = { borderWidth: units(8) } as const;
+
+/**
+ * scoreboard.res MainBG with the Server Time Left box over it: TimerBG and
+ * its inset (TFFatLineBorderOpaque) sit around the time left label wherever
+ * that label is.
+ */
+function ScoreboardFrame({ element, panel }: ArtProps) {
+	const label = element.parts.find(
+		(part) => part.def.id === "timeLeftLabel" && part.shown
+	);
+	const left = label ? label.frame.left - panel.frame.left : 0;
+	const top = label ? label.frame.top - panel.frame.top : 0;
+	return (
+		<>
+			<Picture name="tournament-panel-brown" style={THIN_LINE} />
+			{label ? (
+				<>
+					<Picture
+						name="tournament-panel-brown"
+						style={{ ...at(left - 4, top - 5, 80, 43), ...THIN_LINE }}
+					/>
+					<Picture
+						name="color-panel-brown-opaque"
+						style={at(left + 2, top + 10, 68, 23)}
+					/>
+				</>
+			) : null}
+		</>
 	);
 }
 
@@ -221,6 +259,7 @@ export const SCREEN_ART: ArtTable = {
 	"mvm:upgrades": sheet("Upgrades", ["Damage bonus", "Fire rate"]),
 	"mvm:warning": Warning,
 	"mvm:worldCurrency": Dropped,
+	"scores:scoreboard.background": ScoreboardFrame,
 	"scores:scoreboard.bluePlayers": Players,
 	"scores:scoreboard.classModel": ClassModel,
 	"scores:scoreboard.duelStats": sheet("Duel", ["You 2", PLAYERS[3]]),

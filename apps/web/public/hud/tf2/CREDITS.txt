@@ -24,9 +24,12 @@ compass-*             hud/objectives_flagpanel_compass_*
 briefcase             hud/objectives_flagpanel_briefcase
 flag-home             hud/objectives_flagpanel_ico_flag_home
 timer-*               hud/objectives_timepanel_*
+round-timer           materials/hud/comp_round_timer
 health-*              hud/health_bg, health_color, health_over_bg
 uber-cluster, metal   hud/ico_health_cluster, hud/ico_metal
 color-panel-brown     hud/color_panel_brown
+color-panel-brown-opaque
+                      materials/hud/color_panel_brown_opaque
 building-*            hud/eng_status_area_*, hud/hud_obj_status_*_64
 sentry-3, dispenser,
 entrance, exit        hud/hud_obj_status_*

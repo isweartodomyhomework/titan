@@ -1,9 +1,9 @@
 // The objectives TF2 draws in code on the in-game screen: King of the Hill
-// clocks, the tournament round counter, control points and capturing, the
+// clocks, the match timer's plate, control points and capturing, the
 // boss bar and the flags. Each draws inside its panel's box.
 
 import type { ArtProps, ArtTable } from "./context";
-import { at, Bar, FACES, FaceWords, Plate } from "./kit";
+import { at, Bar, FACES, FaceWords } from "./kit";
 import { Picture } from "./pictures";
 
 /** How far a round timer has run: what is left is light, what has gone is dark. */
@@ -19,37 +19,38 @@ export function TimerRing({ gone }: { gone: number }) {
 	);
 }
 
-/** One team's King of the Hill clock, laid out as TF2's time panel. */
+/**
+ * hudobjectivekothtimepanel.res in a match: both clocks lose their dial and
+ * sit on the timer's plate, BLU's 15 in from the left of its 100 wide panel,
+ * RED's 15 in from the right.
+ */
+const KOTH_TIME = { blu: 15, red: 100 - 15 - 35 } as const;
+
+/** One team's King of the Hill clock, a small time on the match plate. */
 function TeamClock({ ctx, team }: ArtProps & { team: "blu" | "red" }) {
 	return (
-		<>
-			<Picture name={`clock-${team}`} style={at(16, 9, 78, 33)} />
-			<span className="hb-centre" style={at(23, 11, 45, 31)}>
-				<FaceWords ctx={ctx} face={FACES.clock}>
-					{team === "blu" ? "1:52" : "2:40"}
-				</FaceWords>
-			</span>
-			<span style={at(67, 16, 20, 20)}>
-				<TimerRing gone={team === "blu" ? 0.38 : 0.11} />
-			</span>
-		</>
+		<span className="hb-centre" style={at(KOTH_TIME[team], 12, 35, 10)}>
+			<FaceWords ctx={ctx} face={FACES.name}>
+				{team === "blu" ? "1:52" : "2:40"}
+			</FaceWords>
+		</span>
 	);
 }
 
-/** Rounds won in a tournament match, as pips. */
-function RoundCounter({ ctx }: ArtProps) {
+/** hudroundcounter.res: the match timer's plate, centred, "o3.833" wide by 35. */
+const ROUND_PLATE = { tall: 35, wide: 35 * 3.833 } as const;
+
+/**
+ * A Casual match's plate under the round timer, BLU and RED either side of
+ * the middle; a round limit adds pips TF2 draws only when one is set.
+ */
+function RoundCounter({ panel }: ArtProps) {
+	const { tall, wide } = ROUND_PLATE;
 	return (
-		<Plate className="hb-centre hb-fill hb-row">
-			<FaceWords colour="var(--hb-blu)" ctx={ctx} face={FACES.smallNumber}>
-				2
-			</FaceWords>
-			<FaceWords ctx={ctx} face={FACES.label}>
-				Round 4
-			</FaceWords>
-			<FaceWords colour="var(--hb-red)" ctx={ctx} face={FACES.smallNumber}>
-				1
-			</FaceWords>
-		</Plate>
+		<Picture
+			name="round-timer"
+			style={at(panel.frame.wide / 2 - wide / 2, 0, wide, tall)}
+		/>
 	);
 }
 

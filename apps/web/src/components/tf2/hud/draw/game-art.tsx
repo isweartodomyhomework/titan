@@ -223,10 +223,20 @@ const TEAM_ROW = { blu: -45, red: 47 } as const;
 const TILE = 19;
 const TILE_GAP = 4;
 
+/** hudmatchstatus.res BGFrame: the match bar's frame behind both rows, in a match only. */
+const MATCH_FRAME = { tall: 28, top: -5, wide: 365 } as const;
+
 /** Every teammate and enemy along the top, either side of the timer, with their health. */
 function TeamStatus({ panel }: ArtProps) {
 	const middle = panel.frame.wide / 2;
-	return (["blu", "red"] as const).map((team) =>
+	const { tall, top, wide } = MATCH_FRAME;
+	const frame = (
+		<Picture
+			name="color-panel-brown"
+			style={at(middle - wide / 2, top, wide, tall)}
+		/>
+	);
+	const rows = (["blu", "red"] as const).map((team) =>
 		TEAM_CLASSES.map((cls, index) => {
 			const step = index * (TILE + TILE_GAP);
 			const left =
@@ -246,6 +256,12 @@ function TeamStatus({ panel }: ArtProps) {
 				</span>
 			);
 		})
+	);
+	return (
+		<>
+			{frame}
+			{rows}
+		</>
 	);
 }
 

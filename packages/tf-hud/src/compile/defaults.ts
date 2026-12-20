@@ -10,7 +10,7 @@ import type {
 	PanelRef,
 	ScreenId,
 } from "../catalogue/types";
-import { findValue } from "../vdf/model";
+import { findBlock, findValue } from "../vdf/model";
 import { BaseView } from "./base-view";
 import { type SchemeFontDefaults, SchemeLookup } from "./scheme-defaults";
 
@@ -30,6 +30,8 @@ const KEYS = [
 export type PanelDefaults = Partial<Record<(typeof KEYS)[number], string>> & {
 	/** `fgcolor` as "R G B A", a scheme colour name resolved. */
 	colour?: string;
+	/** `bgcolor_override` as "R G B A": the colour a plain panel fills with. */
+	background?: string;
 	/** The scheme font that `font` names. */
 	face?: SchemeFontDefaults;
 	/** The label's shadow: the same text in a second panel, a little lower. */
@@ -53,6 +55,12 @@ export type HudDefaults = Record<ScreenId, Record<string, ElementDefaults>>;
 
 type KeyReader = (key: string) => string | undefined;
 
+/**
+ * The block of keys TF2 uses in a Casual or Competitive match. The board shows
+ * a match, so these win: the top bar's frame, the small round timer.
+ */
+const MATCH = "if_match";
+
 /** A panel's keys: from TF2's file, or the keys the catalogue creates it with. */
 function panelKeys(
 	base: BaseView,
@@ -63,8 +71,16 @@ function panelKeys(
 		return (key) => create[key];
 	}
 	const panel = base.panel(ref);
-	return panel ? (key) => findValue(panel, key) : undefined;
+	if (!panel) {
+		return;
+	}
+	const match = findBlock(panel, MATCH);
+	return (key) => (match && findValue(match, key)) ?? findValue(panel, key);
 }
+
+/** vgui draws a label whose file names no font in the scheme's "Default" font. */
+const LABEL = /label$/i;
+const LABEL_FONT = "Default";
 
 /** A shadow has no shadow of its own. */
 const SHADOW: Pick<PanelDef, "create" | "shadow"> = {};
@@ -86,8 +102,13 @@ function read(
 			values[key] = value;
 		}
 	}
-	const face = values.font && scheme.font(ref.file, values.font);
+	const fontName =
+		values.font ??
+		(LABEL.test(keys("ControlName") ?? "") ? LABEL_FONT : undefined);
+	const face = fontName && scheme.font(ref.file, fontName);
 	const colour = values.fgcolor && scheme.colour(ref.file, values.fgcolor);
+	const fill = keys("bgcolor_override");
+	const background = fill && scheme.colour(ref.file, fill);
 	const shadow =
 		def.shadow &&
 		read(base, scheme, { file: ref.file, panel: def.shadow }, SHADOW);
@@ -95,6 +116,7 @@ function read(
 		...values,
 		...(face ? { face } : {}),
 		...(colour ? { colour } : {}),
+		...(background ? { background } : {}),
 		...(shadow ? { shadow } : {}),
 	};
 }

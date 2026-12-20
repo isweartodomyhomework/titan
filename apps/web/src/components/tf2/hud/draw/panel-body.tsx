@@ -4,14 +4,16 @@
 // file names (a plain shape where it names none), or a plain fill.
 
 import type { PanelDef, ScreenId } from "@hype/tf-hud";
+import type { TfClass } from "@hype/tf-stage";
 import type { CSSProperties } from "react";
 
 import type { BoardPanel } from "@/lib/tf2/hud/frames";
 import { panelKey } from "@/lib/tf2/hud/layout";
 import type { PreviewState } from "@/lib/tf2/hud/moment";
 import { panelColour, pictureColour, units } from "@/lib/tf2/hud/paint";
-import { panelPicture } from "@/lib/tf2/hud/pictures";
-import { barFill, isBar, PLAYERS } from "@/lib/tf2/hud/samples";
+import { classFile, panelPicture } from "@/lib/tf2/hud/pictures";
+import { barFill, isBar } from "@/lib/tf2/hud/samples";
+import { rgbaColour } from "@/lib/tf2/hud/scheme";
 
 import type { ArtProps } from "./context";
 import { GAME_ART } from "./game-art";
@@ -43,14 +45,27 @@ const SHAPES: Readonly<Record<string, Shape>> = {
 
 const AVATAR = /avatar|leader/i;
 const PLACE = /\d/;
+const RED_AVATAR = /red/i;
 
-/** The player whose name sits beside an avatar, so its letter matches. */
-function avatarName(screen: ScreenId, def: PanelDef): string {
+/** The winning team's top players, in the order the samples name their classes. */
+const TOP_CLASSES: readonly TfClass[] = ["scout", "soldier", "medic"];
+
+/**
+ * A Steam avatar stands in as the player's class portrait: the killer is a
+ * RED Soldier, the win panel's top players BLU's Scout, Soldier and Medic.
+ */
+function avatarPortrait(screen: ScreenId, def: PanelDef): string {
 	if (screen === "freezecam") {
-		return PLAYERS[1];
+		return `portrait/${classFile("soldier", "red")}`;
+	}
+	if (screen === "scores") {
+		return RED_AVATAR.test(def.id)
+			? `portrait/${classFile("soldier", "red")}`
+			: `portrait/${classFile("scout", "blu")}`;
 	}
 	const place = Number(PLACE.exec(def.id)?.[0] ?? 1);
-	return PLAYERS[(place - 1) % PLAYERS.length];
+	const cls = TOP_CLASSES[(place - 1) % TOP_CLASSES.length] ?? "scout";
+	return `portrait/${classFile(cls, "blu")}`;
 }
 
 function shapeOf(def: PanelDef): Shape {
@@ -91,8 +106,8 @@ function PanelImage({
 	}
 	if (shape === "avatar") {
 		return (
-			<span className="hb-img hb-img--avatar" style={style}>
-				{avatarName(screen, def).slice(0, 1).toUpperCase()}
+			<span className="hb-img hb-img--avatar">
+				<Picture name={avatarPortrait(screen, def)} />
 			</span>
 		);
 	}
@@ -124,13 +139,18 @@ export function PanelBody(props: ArtProps) {
 					tint={pictureColour(panel, ctx.layout, ctx.state)}
 				/>
 			);
-		case "fill":
+		case "fill": {
+			// A plain panel fills with its bgcolor_override, unless restyled.
+			const fill = panel.style?.colour
+				? colour
+				: (rgbaColour(panel.defaults?.background) ?? colour);
 			return (
 				<i
 					className="hb-img hb-img--fill"
-					style={colour ? { color: colour } : undefined}
+					style={fill ? { color: fill } : undefined}
 				/>
 			);
+		}
 		default:
 			return null;
 	}

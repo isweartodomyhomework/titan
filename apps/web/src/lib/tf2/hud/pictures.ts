@@ -83,6 +83,7 @@ export function panelPicture(
 const CORNERED = new Set([
 	"color-panel-blu-more-opaque",
 	"color-panel-brown",
+	"color-panel-brown-opaque",
 	"color-panel-red",
 	"color-panel-red-more-opaque",
 	"tournament-panel-blu",

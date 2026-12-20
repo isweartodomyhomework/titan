@@ -134,6 +134,22 @@ describe.skipIf(!hasHudBase)(
 				xpos: "c-25",
 				ypos: "c-25",
 			});
+			// The board shows a Casual match: a panel's if_match keys win.
+			expect(defaults.game.timer).toMatchObject({
+				wide: "130",
+				xpos: "cs-0.5",
+			});
+			expect(defaults.game.timer?.parts.value).toMatchObject({
+				font: "HudFontSmall",
+				tall: "10",
+			});
+			expect(defaults.game.timer?.parts.bg?.visible).toBe("0");
+			// A label whose file names no font draws in the scheme's Default.
+			expect(defaults.winpanel.winPanel?.parts.player1Name?.face).toMatchObject(
+				{ family: "Verdana" }
+			);
+			// A plain panel fills with its bgcolor_override.
+			expect(defaults.mvm.credits?.parts.bg?.background).toBe("94 150 49 255");
 			for (const screen of HUD_SCREENS) {
 				for (const element of screen.elements) {
 					expect(defaults[screen.id][element.id]).toBeDefined();
