@@ -38,7 +38,7 @@ interface FeaturedProfile {
 	settings?: {
 		featuredStats?: string[] | null;
 		privateInventory?: boolean | null;
-		privateProfile?: boolean | null;
+		privateProfile?: boolean;
 	} | null;
 	stats?: Record<string, number | null | undefined> | null;
 	steamId: string;
