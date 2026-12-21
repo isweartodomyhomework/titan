@@ -14,6 +14,14 @@
 // (titan_sidequests_cart_seconds, 150 s) runs out the team on whose side
 // the cart stands wins; exactly at the start fails (sidequest-race.sp).
 // Legs that cross a spawn room are refused.
+// It turns along its path (#1371): yaw and pitch from the path a little
+// ahead and behind it (SQ_CART_LOOK), eased each fast tick and handed to the
+// engine as an angular velocity, as its moves are a velocity, so it turns
+// smoothly on clients. Either end may lead (sidequest-cart-turn.sp), so it
+// never spins round when the other team takes it. A rolling or wheel
+// sequence, when the model has one, plays while it moves.
+
+#include "sidequest-cart-turn.sp"
 
 #define SQ_CART_NAME "titan_sidequest_cart"
 #define SQ_CART_POINTS 49          // the start and the escort's SQ_PATH_MAX points
@@ -22,8 +30,25 @@
 #define SQ_CART_LEG_SECONDS 40.0
 #define SQ_CART_REACH 200.0        // a pusher this close on the ground
 #define SQ_CART_SNAP 48.0          // further off than this the cart is put back on its path
+#define SQ_CART_LOOK 64.0          // the path's direction is taken this far ahead and behind
+#define SQ_CART_PITCH 20.0         // the steepest tilt on a slope
+#define SQ_CART_TURN_SHARE 0.35    // of the turn left, each fast tick
+#define SQ_CART_TURN_MAX 12.0      // degrees a fast tick at most (120 a second)
+
+// %d is the cart; the name of its first rolling or wheel sequence comes back in the script entity's name.
+stock const char SQ_CART_ANIM_SCRIPT[] =
+	"local c = EntIndexToHScript(%d), s = \"sqc;\"\n"
+... "if (c) for (local i = 0; i < 32; i++) {\n"
+... "	local n = c.GetSequenceName(i)\n"
+... "	if (n == \"Unknown\") break\n"
+... "	local l = n.tolower()\n"
+... "	if (l.find(\"wheel\") != null || l.find(\"roll\") != null || l.find(\"move\") != null || l.find(\"spin\") != null || l.find(\"drive\") != null) { s += n; break }\n"
+... "}\n"
+... "self.KeyValueFromString(\"targetname\", s)\n";
 
 static int s_iSqCart = INVALID_ENT_REFERENCE;
+static float s_flSqCartAngles[3];  // where the cart is turning to (pitch, yaw, 0)
+static bool s_bSqCartAnim;         // its model has a rolling sequence, now playing
 static int s_iSqCartGlow = INVALID_ENT_REFERENCE;
 static float s_flSqCartT;          // -1 BLU's goal, 0 the start, 1 RED's goal
 static int s_iSqCartRed;           // pushers now, for the ring and the status
@@ -85,24 +110,70 @@ static bool SideQuestCart_Leg(int team, const float start[3], float leg[SQ_CART_
 	return false;
 }
 
-/** The point `t` stands for, and the yaw of its path there, into `pos` and `yaw`. */
-static void SideQuestCart_Point(float t, float pos[3], float &yaw)
+/** The point `along` units from the start into `pos`: toward RED's goal when positive, BLU's when negative (both legs begin at the start). */
+static void SideQuestCart_At(float along, float pos[3])
 {
-	int seg;
-	float dir[3];
-	if (t >= 0.0)
+	if (along >= 0.0)
 	{
-		seg = SideQuest_PathPoint(s_flSqCartLegRed, s_iSqCartCountRed, t * s_flSqCartLengthRed, pos);
-		MakeVectorFromPoints(s_flSqCartLegRed[seg], s_flSqCartLegRed[seg + 1], dir);
+		SideQuest_PathPoint(s_flSqCartLegRed, s_iSqCartCountRed, along, pos);
 	}
 	else
 	{
-		seg = SideQuest_PathPoint(s_flSqCartLegBlu, s_iSqCartCountBlu, -t * s_flSqCartLengthBlu, pos);
-		MakeVectorFromPoints(s_flSqCartLegBlu[seg], s_flSqCartLegBlu[seg + 1], dir);
+		SideQuest_PathPoint(s_flSqCartLegBlu, s_iSqCartCountBlu, -along, pos);
 	}
-	float angles[3];
-	GetVectorAngles(dir, angles);
-	yaw = angles[1];
+}
+
+/** The point `t` stands for into `pos`, and the path's direction there (BLU's goal to RED's, SQ_CART_LOOK behind to ahead) into `dir`. */
+static void SideQuestCart_Point(float t, float pos[3], float dir[3])
+{
+	float along = t * (t >= 0.0 ? s_flSqCartLengthRed : s_flSqCartLengthBlu);
+	SideQuestCart_At(along, pos);
+	float behind[3];
+	float ahead[3];
+	SideQuestCart_At(along - SQ_CART_LOOK, behind);
+	SideQuestCart_At(along + SQ_CART_LOOK, ahead);
+	MakeVectorFromPoints(behind, ahead, dir);
+}
+
+/** Turns s_flSqCartAngles toward the path going `dir`: `share` of the way, at most `maxStep` degrees. Kept on the flat or no direction. */
+static void SideQuestCart_Aim(const float dir[3], float share, float maxStep)
+{
+	if (dir[0] * dir[0] + dir[1] * dir[1] < 1.0)
+	{
+		return;
+	}
+	float facing = SideQuestCart_Facing(s_flSqCartAngles[1], RadToDeg(ArcTangent2(dir[1], dir[0])));
+	float pitch = SideQuestCart_Pitch(dir, facing, SQ_CART_PITCH);
+	s_flSqCartAngles[0] = SideQuestCart_Turn(s_flSqCartAngles[0], pitch, share, maxStep);
+	s_flSqCartAngles[1] = SideQuestCart_Turn(s_flSqCartAngles[1], facing, share, maxStep);
+	s_flSqCartAngles[2] = 0.0;
+}
+
+/** Plays the cart model's first rolling or wheel sequence, paused until it moves. False when it has none. */
+static bool SideQuestCart_Animate(int cart)
+{
+	int ent = TitanSpots_Script();
+	if (ent == -1)
+	{
+		return false;
+	}
+	char code[640];
+	FormatEx(code, sizeof(code), SQ_CART_ANIM_SCRIPT, cart);
+	DispatchKeyValue(ent, "targetname", "");
+	SetVariantString(code);
+	AcceptEntityInput(ent, "RunScriptCode"); // runs now, in this frame
+	char answer[72];
+	GetEntPropString(ent, Prop_Data, "m_iName", answer, sizeof(answer));
+	if (strncmp(answer, "sqc;", 4) != 0 || answer[4] == '\0')
+	{
+		return false;
+	}
+	SetVariantString(answer[4]);
+	AcceptEntityInput(cart, "SetDefaultAnimation");
+	SetVariantString(answer[4]);
+	AcceptEntityInput(cart, "SetAnimation");
+	SetEntPropFloat(cart, Prop_Send, "m_flPlaybackRate", 0.0);
+	return true;
 }
 
 bool SideQuestCart_Setup(char[] why, int maxlen)
@@ -126,17 +197,23 @@ bool SideQuestCart_Setup(char[] why, int maxlen)
 	s_flSqCartT = 0.0;
 	s_iSqCartRed = 0;
 	s_iSqCartBlu = 0;
-	float yaw;
-	SideQuestCart_Point(0.0, s_flSqCartPos, yaw);
+	float dir[3];
+	SideQuestCart_Point(0.0, s_flSqCartPos, dir);
+	s_flSqCartAngles[0] = 0.0;
+	s_flSqCartAngles[1] = 0.0;
+	s_flSqCartAngles[2] = 0.0;
+	SideQuestCart_Aim(dir, 1.0, 360.0); // starts square on its path
 	int glow;
-	int ref = SideQuestPickups_Prop(g_sSqCartModel, SQ_CART_NAME, s_flSqCartPos, yaw, glow);
+	int ref = SideQuestPickups_Prop(g_sSqCartModel, SQ_CART_NAME, s_flSqCartPos, s_flSqCartAngles[1], glow);
 	int cart = EntRefToEntIndex(ref);
 	if (cart == INVALID_ENT_REFERENCE)
 	{
 		strcopy(why, maxlen, "the cart could not be made");
 		return false;
 	}
-	SetEntityMoveType(cart, MOVETYPE_NOCLIP); // moved by its velocity: smooth on clients
+	SetEntityMoveType(cart, MOVETYPE_NOCLIP); // moved and turned by its velocities: smooth on clients
+	TeleportEntity(cart, NULL_VECTOR, s_flSqCartAngles, NULL_VECTOR);
+	s_bSqCartAnim = SideQuestCart_Animate(cart);
 	s_iSqCart = ref;
 	s_iSqCartGlow = glow;
 	SideQuestPickups_StartFast();
@@ -185,21 +262,36 @@ void SideQuestCart_Fast()
 	}
 	s_iSqCartRed = red;
 	s_iSqCartBlu = blu;
+	float was = s_flSqCartT;
 	s_flSqCartT = SideQuest_CartStep(s_flSqCartT, red, blu, SQ_CART_LEG_SECONDS, SQ_PICKUP_FAST);
-	float yaw;
-	SideQuestCart_Point(s_flSqCartT, s_flSqCartPos, yaw);
-	float angles[3];
-	angles[1] = yaw;
+	bool moving = s_flSqCartT != was;
+	if (s_bSqCartAnim)
+	{
+		// The wheels roll as fast as the cart: 1, 1.5 or 1.83 for 1, 2, 3 pushers.
+		SetEntPropFloat(cart, Prop_Send, "m_flPlaybackRate", moving ? SideQuest_CartRate(red > 0 ? red : blu) : 0.0);
+	}
+	float dir[3];
+	SideQuestCart_Point(s_flSqCartT, s_flSqCartPos, dir);
+	SideQuestCart_Aim(dir, SQ_CART_TURN_SHARE, SQ_CART_TURN_MAX);
 	float velocity[3];
+	float spin[3];
 	if (GetVectorDistance(now, s_flSqCartPos) > SQ_CART_SNAP)
 	{
-		TeleportEntity(cart, s_flSqCartPos, angles, velocity);
+		TeleportEntity(cart, s_flSqCartPos, s_flSqCartAngles, velocity);
+		SetEntPropVector(cart, Prop_Data, "m_vecAngVelocity", spin);
 		return;
 	}
-	// Reach the new point by the next fast tick; standing still is a zero velocity.
+	// Reach the new point and angles by the next fast tick; standing still is a zero velocity.
 	MakeVectorFromPoints(now, s_flSqCartPos, velocity);
 	ScaleVector(velocity, 1.0 / SQ_PICKUP_FAST);
-	TeleportEntity(cart, NULL_VECTOR, angles, velocity);
+	float angles[3];
+	GetEntPropVector(cart, Prop_Send, "m_angRotation", angles);
+	for (int axis = 0; axis < 3; axis++)
+	{
+		spin[axis] = SideQuestCart_AngleDiff(angles[axis], s_flSqCartAngles[axis]) / SQ_PICKUP_FAST;
+	}
+	TeleportEntity(cart, NULL_VECTOR, NULL_VECTOR, velocity);
+	SetEntPropVector(cart, Prop_Data, "m_vecAngVelocity", spin);
 }
 
 int SideQuestCart_Tick(bool timeUp, char[] status, int maxlen, char[] why, int whyLen)

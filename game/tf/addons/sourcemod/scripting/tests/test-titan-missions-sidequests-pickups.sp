@@ -9,6 +9,7 @@
 #include "harness.sp"
 #include "../titan-missions/sidequest-rules.sp"
 #include "../titan-missions/sidequest-rules-race.sp"
+#include "../titan-missions/sidequest-cart-turn.sp"
 
 public Plugin myinfo =
 {
@@ -33,6 +34,8 @@ public void OnPluginStart()
 	Tests_Run("SideQuest_CartWinner", Test_CartWinner);
 	Tests_Run("SideQuest_PathPoint", Test_PathPoint);
 	Tests_Run("SideQuest_ClosestTo", Test_ClosestTo);
+	Tests_Run("SideQuestCart_Turn", Test_CartTurn);
+	Tests_Run("SideQuestCart_Pitch", Test_CartPitch);
 	Tests_End();
 }
 
@@ -150,4 +153,37 @@ void Test_ClosestTo()
 	AssertEq("nearest to 1600", SideQuest_ClosestTo(values, 4, 1600.0), 1);
 	AssertEq("nearest to 0", SideQuest_ClosestTo(values, 4, 0.0), 0);
 	AssertEq("none", SideQuest_ClosestTo(values, 0, 0.0), -1);
+}
+
+bool Test_Near(float a, float b)
+{
+	return FloatAbs(a - b) < 0.01;
+}
+
+void Test_CartTurn()
+{
+	AssertTrue("wraps 190 to -170", Test_Near(SideQuestCart_Wrap(190.0), -170.0));
+	AssertTrue("wraps -540 to -180", Test_Near(SideQuestCart_Wrap(-540.0), -180.0));
+	AssertTrue("short way over -180/180", Test_Near(SideQuestCart_AngleDiff(-170.0, 170.0), -20.0));
+	AssertTrue("short way back", Test_Near(SideQuestCart_AngleDiff(170.0, -170.0), 20.0));
+	AssertTrue("eases a share of the way", Test_Near(SideQuestCart_Turn(0.0, 40.0, 0.25, 90.0), 10.0));
+	AssertTrue("never snaps past the cap", Test_Near(SideQuestCart_Turn(0.0, 90.0, 1.0, 12.0), 12.0));
+	AssertTrue("turns across the wrap", Test_Near(SideQuestCart_Turn(175.0, -175.0, 1.0, 12.0), -175.0));
+	AssertTrue("arrives", Test_Near(SideQuestCart_Turn(30.0, 30.0, 0.35, 12.0), 30.0));
+	AssertTrue("the near end leads", Test_Near(SideQuestCart_Facing(0.0, 30.0), 30.0));
+	AssertTrue("rolls back, no spin round", Test_Near(SideQuestCart_Facing(10.0, -170.0), 10.0));
+	AssertTrue("rolls back across the wrap", Test_Near(SideQuestCart_Facing(179.0, 5.0), -175.0));
+}
+
+void Test_CartPitch()
+{
+	float flat[3] = { 100.0, 0.0, 0.0 };
+	float climb[3] = { 100.0, 0.0, 100.0 };
+	float gentle[3] = { 100.0, 0.0, 10.0 };
+	float up[3] = { 0.0, 0.0, 50.0 };
+	AssertTrue("flat", Test_Near(SideQuestCart_Pitch(flat, 0.0, 20.0), 0.0));
+	AssertTrue("nose up on a climb, clamped", Test_Near(SideQuestCart_Pitch(climb, 0.0, 20.0), -20.0));
+	AssertTrue("nose down facing the other way", Test_Near(SideQuestCart_Pitch(climb, 180.0, 20.0), 20.0));
+	AssertTrue("gentle slope", Test_Near(SideQuestCart_Pitch(gentle, 0.0, 20.0), -5.71));
+	AssertTrue("no direction on the flat", Test_Near(SideQuestCart_Pitch(up, 0.0, 20.0), 0.0));
 }
