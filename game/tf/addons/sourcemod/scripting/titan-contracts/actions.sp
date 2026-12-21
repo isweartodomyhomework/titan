@@ -18,6 +18,15 @@ static void Actions_Unavailable(int client, TitanEventStatus status)
 
 /* ---------------------------------- accept --------------------------------- */
 
+/** Run id of the last contract this player took in this server's menu (#1097). */
+static char s_sTakenHere[MAXPLAYERS + 1][32];
+
+/** Whether `runId` came from this server's menu (an accept waiting or applied here). */
+bool Actions_TakenHere(int client, const char[] runId)
+{
+	return Contracts_ActionBusy(client) || StrEqual(s_sTakenHere[client], runId);
+}
+
 void Actions_Accept(int client, const char[] contractId, const char[] offerId)
 {
 	if (g_Contract[client].active)
@@ -135,6 +144,7 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 	{
 		result.GetString("name", name, sizeof(name));
 		result.GetString("author", author, sizeof(author));
+		result.GetString("runId", s_sTakenHere[client], sizeof(s_sTakenHere[]));
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
 		TitanAPI_SanitizeRemoteText(author, sizeof(author));
 		Objective_Stars(result.GetInt("level"), stars, sizeof(stars));
