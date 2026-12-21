@@ -133,14 +133,20 @@ export function ItemHover({
 		};
 	}, [id]);
 
-	useEffect(
-		() => () => {
+	useEffect(() => {
+		const el = ref.current;
+		return () => {
 			if (press.current) {
 				window.clearTimeout(press.current.timer);
 			}
-		},
-		[]
-	);
+			// The card goes with the picture that opened it (#1189): one in a
+			// panel, drawer or dialog that closes would otherwise stay on screen
+			// (on phones a bottom drawer) with nothing left to anchor it.
+			if (el?.hasAttribute("data-popup-open") && handle.isOpen) {
+				handle.close();
+			}
+		};
+	}, []);
 
 	const cancelPress = () => {
 		if (press.current && !press.current.opened) {
