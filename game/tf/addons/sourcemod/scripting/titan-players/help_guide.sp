@@ -11,9 +11,6 @@
 //
 // A player's first ever join (the Discord invite timer, discord.sp) also gets
 // one chat line pointing to !help.
-//
-// On MvM, Game modes also turns titan-mvm's auto-upgrade (!autoupgrade, #817)
-// on or off (#1302).
 
 #include <titan/menu>
 
@@ -185,11 +182,6 @@ static void HelpGuide_Modes(int client, Panel panel)
 	panel.DrawText("Attack on Teufort: MvM on TF2's normal maps.");
 	panel.DrawText("x1000: every weapon's stats times 1000.");
 	panel.DrawText(" ");
-	// MvM auto-upgrade (titan-mvm, #817): picking it here turns it on or off, no typing (#1302).
-	if (CommandExists("sm_autoupgrade") && Players_IsMvM())
-	{
-		HelpGuide_Item(client, panel, "Auto-upgrade on/off (!autoupgrade)", "run:sm_autoupgrade");
-	}
 	if (CommandExists("sm_hop"))
 	{
 		HelpGuide_Item(client, panel, "Other servers and modes (!hop)", "cmd:sm_hop");

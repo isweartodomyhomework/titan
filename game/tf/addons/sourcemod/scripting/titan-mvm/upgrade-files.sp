@@ -5,7 +5,7 @@
 // Attacks map (mvm_ma_) each file of tf/scripts/ma_pu goes into the download list: players fetch
 // them from the FastDL (sv_downloadurl) once, before they reach episode 7. Players who do not
 // see every upgrade on the station panel buy from !upgrades (upgrade-menu.sp).
-// Players who turn on !autoupgrade get their cash spent on a class plan (autoupgrade.sp, #817).
+// Players who turn on auto-upgrade (!settings > General) get their cash spent on a class plan (autoupgrade.sp, #817, #1327).
 
 #define UPGRADE_FILES_FOLDER "scripts/ma_pu"
 

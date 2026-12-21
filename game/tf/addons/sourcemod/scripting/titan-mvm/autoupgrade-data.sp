@@ -24,7 +24,8 @@ enum struct AutoStep
 
 char g_AutoClassNames[][] = { "", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };
 
-// Keep in step with configs/titan-mvm-autoupgrade.txt (the reasons for each plan are there).
+// Keep in step with configs/titan-mvm-autoupgrade.txt (the reasons for each plan are there). Each class:
+// the stock steps, then the Machine Attacks class-list steps (#1327), skipped where the list lacks them.
 static const char s_AutoDefaultPlans[][] =
 {
 	"scout secondary effect bar recharge rate increased",
@@ -33,6 +34,9 @@ static const char s_AutoDefaultPlans[][] =
 	"scout primary damage bonus",
 	"scout player dmg taken from bullets reduced",
 	"scout player dmg taken from blast reduced",
+	"scout primary bullets per shot bonus",
+	"scout primary weapon spread bonus",
+	"scout player air dash count",
 	"soldier primary faster reload rate",
 	"soldier primary heal on kill",
 	"soldier primary fire rate bonus",
@@ -43,6 +47,8 @@ static const char s_AutoDefaultPlans[][] =
 	"soldier player dmg taken from blast reduced",
 	"soldier player dmg taken from bullets reduced",
 	"soldier player health regen",
+	"soldier primary Blast radius increased",
+	"soldier player rocket jump damage reduction",
 	"pyro primary heal on kill",
 	"pyro primary damage bonus",
 	"pyro primary airblast pushback scale",
@@ -50,6 +56,9 @@ static const char s_AutoDefaultPlans[][] =
 	"pyro player dmg taken from bullets reduced",
 	"pyro player health regen",
 	"pyro player dmg taken from blast reduced",
+	"pyro primary flame life bonus",
+	"pyro primary airblast cost decreased",
+	"pyro primary mult airblast refire time",
 	"demoman secondary faster reload rate",
 	"demoman secondary damage bonus",
 	"demoman secondary heal on kill",
@@ -58,6 +67,10 @@ static const char s_AutoDefaultPlans[][] =
 	"demoman player dmg taken from bullets reduced",
 	"demoman player health regen",
 	"demoman player dmg taken from blast reduced",
+	"demoman secondary max pipebombs increased",
+	"demoman secondary stickybomb charge rate",
+	"demoman secondary Blast radius increased",
+	"demoman player sticky arm time bonus",
 	"heavy primary heal on kill",
 	"heavy primary projectile penetration heavy",
 	"heavy primary fire rate bonus",
@@ -66,6 +79,10 @@ static const char s_AutoDefaultPlans[][] =
 	"heavy player dmg taken from bullets reduced",
 	"heavy player health regen",
 	"heavy player dmg taken from blast reduced",
+	"heavy primary minigun spinup time decreased",
+	"heavy primary bullets per shot bonus",
+	"heavy primary weapon spread bonus",
+	"heavy player spunup_damage_resistance",
 	"engineer pda engy sentry fire rate increased",
 	"engineer pda engy building health bonus",
 	"engineer player metal regen",
@@ -74,6 +91,11 @@ static const char s_AutoDefaultPlans[][] =
 	"engineer pda engy dispenser radius increased",
 	"engineer player dmg taken from blast reduced",
 	"engineer player dmg taken from bullets reduced",
+	"engineer player engy sentry damage bonus",
+	"engineer player engy sentry radius increased",
+	"engineer player build rate bonus",
+	"engineer player Repair rate increased",
+	"engineer player building cost reduction",
 	"medic secondary generate rage on heal",
 	"medic secondary healing mastery",
 	"medic secondary ubercharge rate bonus",
@@ -82,6 +104,9 @@ static const char s_AutoDefaultPlans[][] =
 	"medic secondary uber duration bonus",
 	"medic player dmg taken from bullets reduced",
 	"medic player dmg taken from blast reduced",
+	"medic secondary enables aoe heal",
+	"medic player preserve ubercharge",
+	"medic primary add uber charge on hit",
 	"sniper primary explosive sniper shot",
 	"sniper primary SRifle Charge rate increased",
 	"sniper primary damage bonus",
@@ -89,12 +114,18 @@ static const char s_AutoDefaultPlans[][] =
 	"sniper secondary effect bar recharge rate increased",
 	"sniper player health regen",
 	"sniper player dmg taken from bullets reduced",
+	"sniper primary sniper full charge damage bonus",
+	"sniper primary headshot damage increase",
+	"sniper player aiming no flinch",
 	"spy melee armor piercing",
 	"spy sapper robo sapper",
 	"spy player health regen",
 	"spy player dmg taken from bullets reduced",
 	"spy secondary damage bonus",
-	"spy player dmg taken from blast reduced"
+	"spy player dmg taken from blast reduced",
+	"spy player sapper damage bonus",
+	"spy player sapper health bonus",
+	"spy player cloak consume rate decreased"
 };
 
 ArrayList g_hAutoList;          // the station's list: AutoEntry, in TF2's order (the upgrade index)
@@ -163,6 +194,39 @@ bool AutoUpgrade_Refresh()
 	delete kv;
 	LogMessage("titan-mvm: auto-upgrade read %d upgrades from %s", g_hAutoList.Length, path);
 	return g_hAutoList.Length > 0;
+}
+
+/** For the log: "MA" for the Machine Attacks lists (scripts/ma_pu), "stock" for TF2's, else "custom". */
+void AutoUpgrade_ListKind(char[] out, int size)
+{
+	if (StrContains(s_sAutoListPath, "ma_pu", false) != -1)
+	{
+		strcopy(out, size, "MA");
+	}
+	else if (s_sAutoListPath[0] == '\0' || StrEqual(s_sAutoListPath, AUTO_STOCK_LIST, false))
+	{
+		strcopy(out, size, "stock");
+	}
+	else
+	{
+		strcopy(out, size, "custom");
+	}
+}
+
+/** True when the station's list has the upgrade of a plan step. */
+bool AutoUpgrade_ListHas(AutoStep step)
+{
+	int group = step.slot == AUTO_SLOT_PLAYER ? AUTO_GROUP_PLAYER : AUTO_GROUP_ITEM;
+	AutoEntry entry;
+	for (int i = 0; i < g_hAutoList.Length; i++)
+	{
+		g_hAutoList.GetArray(i, entry);
+		if (entry.group == group && StrEqual(entry.attr, step.attr, false))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 static bool AutoUpgrade_ReadText(const char[] path)

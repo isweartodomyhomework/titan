@@ -1,30 +1,40 @@
-// titan-mvm: optional auto-upgrade (titantf/titan#817).
+// titan-mvm: optional auto-upgrade (titantf/titan#817, #1327).
 //
-//   sm_autoupgrade   players: turns auto-upgrade on or off (remembered between sessions in the
-//                    clientprefs cookie titan_mvm_autoupgrade; off by default)
+//   sm_autoupgrade   players: turns auto-upgrade on or off (the same switch as !settings > General)
+//
+// The choice is the account setting mvmAutoUpgrade (packages/contracts/src/player-settings.ts,
+// !settings > General and the website), read through titan-api. It is off for every player who
+// never turned it on. Before #1327 the choice was the clientprefs cookie titan_mvm_autoupgrade:
+// a player whose cookie still says 1 (they typed !autoupgrade or used the old menu item) gets the
+// setting turned on once, the first time they are seen after titan-api has the setting, and the
+// cookie is cleared, so a later "off" in !settings stays off. An empty or 0 cookie changes nothing.
+// Without titan-api the switch lasts until the player leaves.
 //
 // While a player who turned it on stands in an upgrade station, alive on RED, their cash goes to
 // their class's plan, in order: a step buys its upgrade one level at a time until TF2 turns it down
 // (capped, or not for the item in that slot), then the plan goes on with the next step. When the
 // next step costs more than the cash left, it waits for more cash instead of buying something further
-// down. It runs again whenever the cash changes (pickups, wave bonus, a refund), at each wave start
-// and after a lost wave.
+// down. It runs again whenever the cash changes (pickups, wave bonus, a refund), at each wave start,
+// after a lost wave and when the map switches the station to another list.
 //
-// Buys go through TF2's own upgrade command, as !upgrades does (upgrade-menu.sp), so TF2 keeps the
-// prices, the caps, the checkpoint of a lost wave and its own full refund on a class change; the new
-// class's plan is bought the next time the player stands in a station. Manual buys stay as they are,
-// and only the player's own cash is spent. Bots never auto-buy.
+// The station's list is the one TF2 uses now: its stock list, or a custom list such as the Machine
+// Attacks lists (scripts/ma_pu) that episodes 7 and 8 switch to. A plan step the list does not have
+// is skipped, so the plans name the stock upgrades and, after them, the Machine Attacks class
+// upgrades. Buys go through TF2's own upgrade command, as !upgrades does (upgrade-menu.sp), so TF2
+// keeps the prices, the caps, the checkpoint of a lost wave and its own full refund on a class
+// change. Manual buys stay as they are, only the player's own cash is spent, and bots never auto-buy.
 //
 // Plans: configs/titan-mvm-autoupgrade.txt (setup.sh installs it), one step per line,
 // "<class> <slot> <upgrade attribute>", slot one of primary, secondary, melee, sapper, pda, watch or
 // player. A server without that file uses the same plans built into autoupgrade-data.sp.
-// Each batch logs one line:
-//   titan-mvm: auto-upgrade <player> (<class>) bought <n> for $<spent>: <upgrades>; $<left> left
+// Log lines (grep "autoupgrade:"):
+//   autoupgrade: default off for players who never turned it on (setting mvmAutoUpgrade, !settings > General)
+//   autoupgrade: <player> bought <upgrade> (MA|stock|custom) x<levels> for $<spent> as <class>, $<left> left
+//   autoupgrade: <player> turned it on|off with !autoupgrade
+//   autoupgrade: <player> had it on before #1327 (cookie titan_mvm_autoupgrade): turned on in !settings
 //
-// Finding it (#1302): no typing needed. The !missions menu (menu.sp) and !help > Game modes
-// (titan-players) turn it on or off. Each player gets one chat line about it when a mission starts
-// (their first spawn on RED with that mission) and, while it is off, the first time they step into
-// an upgrade station on the map.
+// Each player gets one chat line about it when a mission starts (their first spawn on RED with that
+// mission) and, while it is off, the first time they step into an upgrade station on the map.
 
 #undef REQUIRE_EXTENSIONS
 #include <clientprefs>
@@ -32,10 +42,14 @@
 
 #include "autoupgrade-data.sp"
 
+#define AUTO_SETTING "mvmAutoUpgrade"
+#define AUTO_WHERE "!settings > General"
+
 static bool s_bAutoReady;
 static Cookie s_hAutoCookie;
 static int s_iAutoUser[MAXPLAYERS + 1];
-static int s_iAutoOn[MAXPLAYERS + 1];
+static bool s_bAutoLocal[MAXPLAYERS + 1];
+static bool s_bAutoMoved[MAXPLAYERS + 1];
 static int s_iAutoCash[MAXPLAYERS + 1];
 static int s_iAutoClass[MAXPLAYERS + 1];
 static StringMap s_hAutoRefused[MAXPLAYERS + 1];
@@ -50,14 +64,17 @@ void AutoUpgrade_OnMapStart()
 		s_bAutoReady = true;
 		if (GetFeatureStatus(FeatureType_Native, "Cookie.Cookie") == FeatureStatus_Available)
 		{
-			s_hAutoCookie = new Cookie("titan_mvm_autoupgrade", "MvM auto-upgrade: 1 on, 0 off", CookieAccess_Private);
+			// Only read to carry an old "on" over to the setting (#1327).
+			s_hAutoCookie = new Cookie("titan_mvm_autoupgrade", "MvM auto-upgrade before #1327 (now the setting mvmAutoUpgrade)", CookieAccess_Private);
 		}
 		RegConsoleCmd("sm_autoupgrade", Command_AutoUpgrade, "Turn MvM auto-upgrade on or off: in an upgrade station it spends your cash on your class's upgrade plan");
 		HookEventEx("mvm_begin_wave", AutoUpgrade_OnRetry, EventHookMode_PostNoCopy);
 		HookEventEx("mvm_wave_failed", AutoUpgrade_OnRetry, EventHookMode_PostNoCopy);
+		HookEventEx("upgrades_file_changed", AutoUpgrade_OnRetry);
 		HookEventEx("player_spawn", AutoUpgrade_OnSpawn);
 		HookEntityOutput("func_upgradestation", "OnStartTouch", AutoUpgrade_OnStationTouch);
 	}
+	LogMessage("autoupgrade: default off for players who never turned it on (setting %s, %s)", AUTO_SETTING, AUTO_WHERE);
 	AutoUpgrade_DataOnMapStart();
 	AutoUpgrade_Retry();
 	for (int client = 1; client <= MaxClients; client++)
@@ -66,20 +83,6 @@ void AutoUpgrade_OnMapStart()
 		s_sAutoMissionHint[client][0] = '\0';
 	}
 	CreateTimer(1.0, AutoUpgrade_Tick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-}
-
-/** True when `client` turned auto-upgrade on (menu.sp shows it on the !missions menu). */
-bool AutoUpgrade_Enabled(int client)
-{
-	AutoUpgrade_Own(client);
-	return AutoUpgrade_IsOn(client);
-}
-
-/** Turns auto-upgrade on or off for `client` (the !missions menu item). */
-void AutoUpgrade_Toggle(int client)
-{
-	AutoUpgrade_Own(client);
-	AutoUpgrade_Set(client, !AutoUpgrade_IsOn(client));
 }
 
 /** The mission-start hint: a player's first spawn on RED with this mission (#1302). */
@@ -109,23 +112,15 @@ Action AutoUpgrade_MissionHint(Handle timer, int user)
 	{
 		return Plugin_Stop;
 	}
-	char menu[24];
-	AutoUpgrade_Menu(menu, sizeof(menu));
 	if (AutoUpgrade_IsOn(client))
 	{
-		Titan_PrintToChat(client, "Auto-upgrade is on: upgrade stations spend your cash on your class's upgrades. Turn it off in %s or with !autoupgrade.", menu);
+		Titan_PrintToChat(client, "Auto-upgrade is on: upgrade stations spend your cash on your class's upgrades. Turn it off in %s or with !autoupgrade.", AUTO_WHERE);
 	}
 	else
 	{
-		Titan_PrintToChat(client, "Tip: turn on auto-upgrade in %s (or type !autoupgrade) and upgrade stations buy your class's upgrades for you.", menu);
+		Titan_PrintToChat(client, "Tip: turn on auto-upgrade in %s (or type !autoupgrade) and upgrade stations buy your class's upgrades for you.", AUTO_WHERE);
 	}
 	return Plugin_Stop;
-}
-
-/** The menu that has the on/off item: this plugin's !missions on mvm_ maps, else !help > Game modes. */
-static void AutoUpgrade_Menu(char[] out, int size)
-{
-	strcopy(out, size, Catalog_Get() != null ? "!missions" : "!help > Game modes");
 }
 
 /** The station hint: the first time on the map a player with auto-upgrade off steps in (#1302). */
@@ -141,11 +136,10 @@ void AutoUpgrade_OnStationTouch(const char[] output, int caller, int activator, 
 		return;
 	}
 	s_bAutoStationHint[activator] = true;
-	char menu[24];
-	AutoUpgrade_Menu(menu, sizeof(menu));
-	Titan_PrintToChat(activator, "Tip: auto-upgrade buys your class's upgrades here for you. Turn it on in %s or with !autoupgrade.", menu);
+	Titan_PrintToChat(activator, "Tip: auto-upgrade buys your class's upgrades here for you. Turn it on in %s or with !autoupgrade.", AUTO_WHERE);
 }
 
+/** Wave start, lost wave, or the map switched the station's list (Machine Attacks). */
 void AutoUpgrade_OnRetry(Event event, const char[] name, bool dontBroadcast)
 {
 	AutoUpgrade_Retry();
@@ -180,16 +174,15 @@ public Action Command_AutoUpgrade(int client, int args)
 	return Plugin_Handled;
 }
 
-/** Saves the choice and tells the player what it does now. */
+/** Saves the choice (the account setting, or this session without titan-api) and tells the player. */
 static void AutoUpgrade_Set(int client, bool on)
 {
-	s_iAutoOn[client] = on ? 1 : 0;
-	if (s_hAutoCookie != null && AreClientCookiesCached(client))
+	if (AutoUpgrade_HasApi(client))
 	{
-		char value[4];
-		IntToString(on ? 1 : 0, value, sizeof(value));
-		s_hAutoCookie.Set(client, value);
+		TitanAPI_SetSetting(client, AUTO_SETTING, on ? 1 : 0);
 	}
+	s_bAutoLocal[client] = on;
+	LogMessage("autoupgrade: %L turned it %s with !autoupgrade", client, on ? "on" : "off");
 	if (!on)
 	{
 		Titan_PrintToChat(client, "Auto-upgrade is off: you buy your own upgrades.");
@@ -199,9 +192,14 @@ static void AutoUpgrade_Set(int client, bool on)
 	int class = view_as<int>(TF2_GetPlayerClass(client));
 	char plan[192];
 	AutoStep step;
+	bool known = AutoUpgrade_Refresh();
 	for (int i = 0; class > 0 && class < sizeof(g_hAutoPlans) && i < g_hAutoPlans[class].Length; i++)
 	{
 		g_hAutoPlans[class].GetArray(i, step);
+		if (known && !AutoUpgrade_ListHas(step))
+		{
+			continue;
+		}
 		if (plan[0] != '\0')
 		{
 			StrCat(plan, sizeof(plan), ", ");
@@ -212,9 +210,7 @@ static void AutoUpgrade_Set(int client, bool on)
 	{
 		strcopy(plan, sizeof(plan), "nothing for this class");
 	}
-	char menu[24];
-	AutoUpgrade_Menu(menu, sizeof(menu));
-	Titan_PrintToChat(client, "Auto-upgrade is on: in an upgrade station your cash buys, in order: %s. Turn it off in %s or with !autoupgrade.", plan, menu);
+	Titan_PrintToChat(client, "Auto-upgrade is on: in an upgrade station your cash buys, in order (what the station has): %s. Turn it off in %s or with !autoupgrade.", plan, AUTO_WHERE);
 }
 
 /** Resets a client's state when the slot changed hands. */
@@ -226,7 +222,8 @@ static void AutoUpgrade_Own(int client)
 		return;
 	}
 	s_iAutoUser[client] = user;
-	s_iAutoOn[client] = -1;
+	s_bAutoLocal[client] = false;
+	s_bAutoMoved[client] = false;
 	s_iAutoCash[client] = -1;
 	s_iAutoClass[client] = 0;
 	s_bAutoStationHint[client] = false;
@@ -234,16 +231,48 @@ static void AutoUpgrade_Own(int client)
 	delete s_hAutoRefused[client];
 }
 
-/** The saved choice once the cookies are in; off until then, and off by default. */
+static bool AutoUpgrade_HasApi(int client)
+{
+	return g_bApi && TitanAPI_IsPlayerLoaded(client);
+}
+
+/** The player's setting (off when they never chose); without titan-api, this session's switch. */
 static bool AutoUpgrade_IsOn(int client)
 {
-	if (s_iAutoOn[client] == -1 && s_hAutoCookie != null && AreClientCookiesCached(client))
+	if (!AutoUpgrade_HasApi(client))
 	{
-		char value[4];
-		s_hAutoCookie.Get(client, value, sizeof(value));
-		s_iAutoOn[client] = value[0] == '1' ? 1 : 0;
+		return s_bAutoLocal[client];
 	}
-	return s_iAutoOn[client] == 1;
+	AutoUpgrade_Move(client);
+	int value;
+	return TitanAPI_GetSetting(client, AUTO_SETTING, value) && value != 0;
+}
+
+/**
+ * Once per player: an "on" from the old cookie becomes the setting (#1327). Waits until the
+ * cookies are in and titan-api's settings have the key (an API without it would drop the write).
+ */
+static void AutoUpgrade_Move(int client)
+{
+	int value;
+	if (s_bAutoMoved[client] || s_hAutoCookie == null || !AreClientCookiesCached(client)
+		|| !TitanAPI_GetSetting(client, AUTO_SETTING, value))
+	{
+		return;
+	}
+	s_bAutoMoved[client] = true;
+	char old[4];
+	s_hAutoCookie.Get(client, old, sizeof(old));
+	if (old[0] == '\0')
+	{
+		return;
+	}
+	s_hAutoCookie.Set(client, "");
+	if (old[0] == '1' && value == 0)
+	{
+		TitanAPI_SetSetting(client, AUTO_SETTING, 1);
+		LogMessage("autoupgrade: %L had it on before #1327 (cookie titan_mvm_autoupgrade): turned on in !settings", client);
+	}
 }
 
 Action AutoUpgrade_Tick(Handle timer)
@@ -256,8 +285,13 @@ Action AutoUpgrade_Tick(Handle timer)
 			continue;
 		}
 		AutoUpgrade_Own(client);
-		if (!AutoUpgrade_IsOn(client) || !IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red
-			|| !GetEntProp(client, Prop_Send, "m_bInUpgradeZone"))
+		if (!AutoUpgrade_IsOn(client))
+		{
+			// Turned on again later (!settings, the website): try at once, not at the next cash change.
+			s_iAutoCash[client] = -1;
+			continue;
+		}
+		if (!IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red || !GetEntProp(client, Prop_Send, "m_bInUpgradeZone"))
 		{
 			continue;
 		}
@@ -293,6 +327,8 @@ static void AutoUpgrade_Spend(int client, int class)
 	{
 		return;
 	}
+	char kind[8];
+	AutoUpgrade_ListKind(kind, sizeof(kind));
 	int start = GetEntProp(client, Prop_Send, "m_nCurrency");
 	int count = 0;
 	bool begun = false, waiting = false;
@@ -311,6 +347,7 @@ static void AutoUpgrade_Spend(int client, int class)
 				continue;
 			}
 			int levels = 0;
+			int before = GetEntProp(client, Prop_Send, "m_nCurrency");
 			while (count < AUTO_MAX_BUYS)
 			{
 				int cash = GetEntProp(client, Prop_Send, "m_nCurrency");
@@ -334,6 +371,8 @@ static void AutoUpgrade_Spend(int client, int class)
 			}
 			if (levels > 0)
 			{
+				int now = GetEntProp(client, Prop_Send, "m_nCurrency");
+				LogMessage("autoupgrade: %L bought %s (%s) x%d for $%d as %s, $%d left", client, entry.attr, kind, levels, before - now, g_AutoClassNames[class], now);
 				if (bought[0] != '\0')
 				{
 					StrCat(bought, sizeof(bought), ", ");
@@ -356,7 +395,6 @@ static void AutoUpgrade_Spend(int client, int class)
 		return;
 	}
 	int left = GetEntProp(client, Prop_Send, "m_nCurrency");
-	LogMessage("titan-mvm: auto-upgrade %L (%s) bought %d for $%d: %s; $%d left", client, g_AutoClassNames[class], count, start - left, bought, left);
 	Titan_PrintToChat(client, "Auto-upgrade bought %s for $%d ($%d left).", bought, start - left, left);
 }
 
@@ -426,4 +464,3 @@ static void AutoUpgrade_SetRefused(int client, int slot, int index)
 	AutoUpgrade_RefusedKey(client, slot, index, key, sizeof(key));
 	s_hAutoRefused[client].SetValue(key, true);
 }
-

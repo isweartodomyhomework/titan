@@ -123,6 +123,8 @@ export const gameSettingsSchema = z
 		missions: z.boolean(),
 		// Sounds: `mute` = custom item sounds off; volume in percent (legacy 0.0–1.0)
 		mute: z.boolean(),
+		// MvM auto-upgrade in upgrade stations, off unless the player turns it on (#817, #1327)
+		mvmAutoUpgrade: z.boolean(),
 		pyroVision: z.boolean(),
 		questNotifications: z.boolean(),
 		// `!radio` music volume in percent; never 0 (Stop does that)

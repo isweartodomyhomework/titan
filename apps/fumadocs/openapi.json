@@ -30378,6 +30378,10 @@
 													"type": "boolean",
 													"description": "Respawn Effect Until Death. Keep your respawn effect on until you die. Off, it shows for 7 seconds after you spawn. Pick the effect in game with !re. Used by: game."
 												},
+												"mvmAutoUpgrade": {
+													"type": "boolean",
+													"description": "MvM Auto-Upgrade. In Mann vs. Machine, upgrade stations spend your cash on your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
+												},
 												"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 												"targetHudSpawn": {
 													"type": "boolean",
@@ -30589,6 +30593,7 @@
 												"fov",
 												"bunnyHop",
 												"respawnEffectUntilDeath",
+												"mvmAutoUpgrade",
 												"targetHud",
 												"targetHudSpawn",
 												"levelHud",
@@ -30779,6 +30784,10 @@
 													"type": "boolean",
 													"description": "Respawn Effect Until Death. Keep your respawn effect on until you die. Off, it shows for 7 seconds after you spawn. Pick the effect in game with !re. Used by: game."
 												},
+												"mvmAutoUpgrade": {
+													"type": "boolean",
+													"description": "MvM Auto-Upgrade. In Mann vs. Machine, upgrade stations spend your cash on your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
+												},
 												"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 												"targetHudSpawn": {
 													"type": "boolean",
@@ -30990,6 +30999,7 @@
 												"fov",
 												"bunnyHop",
 												"respawnEffectUntilDeath",
+												"mvmAutoUpgrade",
 												"targetHud",
 												"targetHudSpawn",
 												"levelHud",
@@ -31163,6 +31173,10 @@
 									"respawnEffectUntilDeath": {
 										"type": "boolean",
 										"description": "Respawn Effect Until Death. Keep your respawn effect on until you die. Off, it shows for 7 seconds after you spawn. Pick the effect in game with !re. Used by: game."
+									},
+									"mvmAutoUpgrade": {
+										"type": "boolean",
+										"description": "MvM Auto-Upgrade. In Mann vs. Machine, upgrade stations spend your cash on your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade. Used by: game."
 									},
 									"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 									"targetHudSpawn": {
@@ -32899,6 +32913,7 @@
 									"missionStats": {"type":"boolean"},
 									"missions": {"type":"boolean"},
 									"mute": {"type":"boolean"},
+									"mvmAutoUpgrade": {"type":"boolean"},
 									"pyroVision": {"type":"boolean"},
 									"questNotifications": {"type":"boolean"},
 									"radioVolume": {"type":"integer","minimum":10,"maximum":100,"multipleOf":10},

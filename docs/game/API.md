@@ -700,6 +700,21 @@ Payload:
             }
           ]
         },
+        "mvmAutoUpgrade": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "pyroVision": {
           "anyOf": [
             {
@@ -1543,6 +1558,9 @@ Hot paths: none
     "mute": {
       "type": "boolean"
     },
+    "mvmAutoUpgrade": {
+      "type": "boolean"
+    },
     "pyroVision": {
       "type": "boolean"
     },
@@ -1654,6 +1672,7 @@ Hot paths: none
     "missionStats",
     "missions",
     "mute",
+    "mvmAutoUpgrade",
     "pyroVision",
     "questNotifications",
     "radioVolume",

@@ -191,6 +191,10 @@ export const PLAYER_SETTINGS = [
 			description:
 				"Keep your respawn effect on until you die. Off, it shows for 7 seconds after you spawn. Pick the effect in game with !re.",
 		}),
+		flag("mvmAutoUpgrade", "MvM Auto-Upgrade", false, {
+			description:
+				"In Mann vs. Machine, upgrade stations spend your cash on your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade.",
+		}),
 	]),
 	...rows("hud", GAME, [
 		flag("targetHud", "Target Hud", true),

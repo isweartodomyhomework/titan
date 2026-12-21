@@ -62,6 +62,7 @@ export const GAME_SETTINGS_SHAPE = {
 	missionStats: flag,
 	missions: flag,
 	mute: flag,
+	mvmAutoUpgrade: flag,
 	pyroVision: flag,
 	questNotifications: flag,
 	radioVolume: z.number().int().min(10).max(100),
