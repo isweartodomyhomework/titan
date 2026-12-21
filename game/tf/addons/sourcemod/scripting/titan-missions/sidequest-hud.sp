@@ -173,7 +173,8 @@ void SideQuestHud_Tick(const char[] status)
 	char clock[16];
 	char label[8];
 	char line[256];
-	char block[200];
+	char block[256];
+	char xp[16];
 	if (g_iSqKind == SQ_KIND_NOUPGRADES)
 	{
 		strcopy(clock, sizeof(clock), "ONE WAVE"); // not on a clock
@@ -182,12 +183,20 @@ void SideQuestHud_Tick(const char[] status)
 	{
 		SideQuest_FormatClock(SideQuest_Left(), clock, sizeof(clock));
 	}
+	// The Team contracts group (#1251): its heading unless the team mission's
+	// block above already has it; then progress and the reward.
+	QL_Number(SideQuest_KindXp(g_iSqKind), xp, sizeof(xp));
+	char header[32];
+	if (!Mission_IsActive())
+	{
+		strcopy(header, sizeof(header), TEAM_CONTRACTS_HEADER);
+	}
 	int color[4] = { 140, 190, 255, 255 };
 	if (g_bSqRace)
 	{
 		// Both scores are in `status` ("RED 12 s / BLU 7 s").
 		FormatEx(line, sizeof(line), "CONTRACT RACE: %s  %s\n%s", g_sSqKindTitles[g_iSqKind], clock, status);
-		FormatEx(block, sizeof(block), "Contract race (RED vs BLU)\n%s\n%s\n%s\n \n", g_sSqKindTitles[g_iSqKind], clock, status);
+		FormatEx(block, sizeof(block), "%sRED vs BLU race: %s  %s\n%s\nReward: %s XP each\n \n", header, g_sSqKindTitles[g_iSqKind], clock, status, xp);
 		color[0] = 255;
 		color[1] = 215;
 		color[2] = 90;
@@ -196,7 +205,7 @@ void SideQuestHud_Tick(const char[] status)
 	{
 		SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
 		FormatEx(line, sizeof(line), "%s TEAM CONTRACT: %s  %s\n%s", label, g_sSqKindTitles[g_iSqKind], clock, status);
-		FormatEx(block, sizeof(block), "Team contract (%s)\n%s\n%s\n%s\n \n", label, g_sSqKindTitles[g_iSqKind], clock, status);
+		FormatEx(block, sizeof(block), "%s%s: %s  %s\n%s\nReward: %s XP each\n \n", header, label, g_sSqKindTitles[g_iSqKind], clock, status, xp);
 	}
 	if (!g_bSqRace && g_iSqTeam == view_as<int>(TFTeam_Red))
 	{
