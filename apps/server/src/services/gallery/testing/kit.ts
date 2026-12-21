@@ -223,10 +223,16 @@ export async function inbox(user: SessionUser): Promise<string[]> {
 	return rows.map((row) => `${row.title}: ${row.message}`);
 }
 
-/** Lines of the staff log with `text` in them. */
+/** Admin XP pay notes (services/admin-xp) are logged beside the decision. */
+const ADMIN_XP_LINE = / admin XP: /;
+
+/** Lines of the staff log with `text` in them (not admin XP notes). */
 export const staffLog = (text: string): Promise<number> =>
 	db.ServerLogModel.countDocuments({
-		message: { $regex: text.replace(/[^\w ]/g, "\\$&") },
+		message: {
+			$not: ADMIN_XP_LINE,
+			$regex: text.replace(/[^\w ]/g, "\\$&"),
+		},
 	});
 
 /** Database hooks and fresh, working buckets before every test. */

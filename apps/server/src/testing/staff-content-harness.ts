@@ -89,9 +89,15 @@ export const oid = (id: string) => new db.mongoose.Types.ObjectId(id);
 
 export const newId = () => String(new db.mongoose.Types.ObjectId());
 
-/** Staff log rows written by `actor` whose message matches. */
+/** Admin XP pay notes (services/admin-xp) are logged beside the action. */
+const ADMIN_XP_LINE = / admin XP: /;
+
+/** Staff log rows written by `actor` whose message matches (not admin XP notes). */
 export const logged = (actor: TestUser, pattern: RegExp) =>
-	db.ServerLogModel.countDocuments({ actorId: actor.id, message: pattern });
+	db.ServerLogModel.countDocuments({
+		actorId: actor.id,
+		message: { $not: ADMIN_XP_LINE, $regex: pattern },
+	});
 
 export interface Cast {
 	admin: TestUser;

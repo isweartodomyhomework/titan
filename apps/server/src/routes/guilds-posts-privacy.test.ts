@@ -36,6 +36,8 @@ const { reindexSocialCounters } = await import("../services/social/counters");
 registerGuildTestDb();
 
 const SECRET = "xylophonesecret";
+/** Admin XP pay notes (services/admin-xp) are logged beside a staff removal. */
+const ADMIN_XP_LINE = / admin XP: /;
 
 type Crew = Awaited<ReturnType<typeof crew>>;
 let guild: Crew["guild"];
@@ -335,7 +337,7 @@ describe("jobs and staff", () => {
 		const logged = () =>
 			ServerLogModel.countDocuments({
 				actorId: new mongoose.Types.ObjectId(mod.id),
-				message: new RegExp(post),
+				message: { $not: ADMIN_XP_LINE, $regex: new RegExp(post) },
 			});
 		expect(await logged()).toBe(1);
 		expect((await act("restore")).status).toBe(200);
