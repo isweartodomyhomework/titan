@@ -3,7 +3,6 @@
 // permission model there).
 import {
 	canKickRank,
-	GUILD_RANK_LABELS as RANK,
 	type GuildRank,
 	guildCan,
 } from "@hype/contracts/guilds-limits";
@@ -39,8 +38,8 @@ import { afterMembershipChange, GUILD_LIST_CACHE } from "./stats";
 
 const KICK_TEXT: Record<GuildRank, string> = {
 	member: "remove members",
-	officer: `remove ${RANK.officer}s`,
-	owner: `remove the ${RANK.owner}`,
+	officer: "remove officers",
+	owner: "remove the owner",
 };
 
 /* ---------------------------------- ranks --------------------------------- */
@@ -60,7 +59,7 @@ export async function setMemberRank(
 			throw new GuildError(
 				400,
 				"CANNOT_CHANGE_OWNER_RANK",
-				`Hand the guild over to change the ${RANK.owner}.`
+				"Hand the guild over to change the owner."
 			);
 		}
 		if (target.rank === rank) {
@@ -133,11 +132,11 @@ export async function transferOwnership(
 		await notifyAll(
 			[
 				{
-					message: `${actor.name} made you the ${RANK.owner} of [${guild.tag}] ${guild.name}.`,
+					message: `${actor.name} made you the owner of [${guild.tag}] ${guild.name}.`,
 					recipientId: target.userId,
 					senderId: actor.id,
 					tag: guild.tag,
-					title: `You are the ${RANK.owner} now`,
+					title: "You own a guild now",
 					type: "guild.owner",
 				},
 			],
@@ -283,7 +282,7 @@ export async function disbandGuild(
 		await requireRank(guild, actor.id, "disband", session);
 		await deleteGuild(guild, {
 			byId: actor.id,
-			message: `[${guild.tag}] ${guild.name} was disbanded by its ${RANK.owner}.`,
+			message: `[${guild.tag}] ${guild.name} was disbanded by its owner.`,
 			ownerId: actor.id,
 			session,
 		});

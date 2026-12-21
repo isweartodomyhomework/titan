@@ -3,6 +3,7 @@ import {
 	ARCADE_SEED_MIGRATION_ID,
 	ARCADE_SIDE_CONTRACTS,
 } from "../services/game/challenges-contracts/arcade-contracts-data";
+import { seedHalloweenJobsOnce } from "../services/game/challenges-contracts/halloween-contracts";
 import { upgradeRankRewardsOnce } from "../services/game/challenges-contracts/rank-contract-rewards";
 import { addContractTrophiesOnce } from "../services/game/challenges-contracts/rank-contract-trophies";
 import { seedRankContractsOnce } from "../services/game/challenges-contracts/rank-contracts-seed";
@@ -177,6 +178,43 @@ export const seedArcadeContractsJob = sideSeedJob(
 );
 
 /**
+ * The Halloween jobs (#365: XP potions, robot skeletons, souls) are written
+ * once per database with `event: "halloween"`, so restock offers them only
+ * during Halloween. Stocked at once when the seed runs inside the holiday.
+ */
+export const seedHalloweenJobsJob = defineJob({
+	name: "seed-halloween-jobs",
+	async run(ctx) {
+		const now = ctx.startedAt;
+		const seed = await seedHalloweenJobsOnce();
+		if (!seed) {
+			return { done: true, stocked: 0 };
+		}
+		const stocked =
+			seed.createdIds.length > 0
+				? (
+						await restockContracts({
+							contractIds: seed.createdIds,
+							now,
+							runKey: `halloween-seed:${now.toISOString().slice(0, 13)}`,
+						})
+					).stocked
+				: 0;
+		const result = {
+			created: seed.created,
+			done: seed.missing.length === 0,
+			existing: seed.existing.length,
+			missing: seed.missing,
+			stocked,
+		};
+		ctx.log("halloween jobs seeded", result);
+		return result;
+	},
+	runOnStart: true,
+	schedule: "11 * * * *", // hourly until every job exists
+});
+
+/**
  * Seasons (UTC calendar months): opens the current month's season (Season
  * 1 at once when none exists) and freezes every season that ended 10 minutes
  * ago: final standings, the season badges, then the top 100 rewards (paid
@@ -206,6 +244,7 @@ export const progressionJobs: Job[] = [
 	addContractTrophiesJob,
 	seedSideContractsJob,
 	seedArcadeContractsJob,
+	seedHalloweenJobsJob,
 	playerContractsLifecycleJob,
 	seasonRolloverJob,
 ];

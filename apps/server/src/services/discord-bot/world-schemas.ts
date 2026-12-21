@@ -31,8 +31,6 @@ export const guildViewSchema = z.discriminatedUnion("status", [
 				score: z.number(),
 			})
 			.nullable(),
-		/** What each stored rank is called (GUILD_RANK_LABELS, #1298): owner is Guildmaster. */
-		rankLabels: z.record(z.string(), z.string()),
 		/** The members with the most XP, at most 5. */
 		top: z
 			.array(

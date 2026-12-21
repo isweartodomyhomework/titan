@@ -7,7 +7,6 @@ import type {
 } from "@hype/contracts/guilds";
 import {
 	canKickRank,
-	GUILD_RANK_LABELS,
 	type GuildRank,
 	guildCan,
 } from "@hype/contracts/guilds-limits";
@@ -43,7 +42,11 @@ import { api } from "@/lib/api-client";
 import { nameColorStyle } from "@/lib/name-color";
 import { useGuildAction } from "./use-guild-action";
 
-const RANK_LABELS = GUILD_RANK_LABELS;
+const RANK_LABELS: Record<GuildRank, string> = {
+	member: "Member",
+	officer: "Officer",
+	owner: "Owner",
+};
 
 const base = (tag: string) => `/api/guilds/${encodeURIComponent(tag)}`;
 
@@ -97,8 +100,8 @@ function MemberMenu({
 		{
 			success: (rank) =>
 				rank === "officer"
-					? `${member.name} is now an ${RANK_LABELS.officer}.`
-					: `${member.name} is now a ${RANK_LABELS.member}.`,
+					? `${member.name} is now an officer.`
+					: `${member.name} is now a member.`,
 		}
 	);
 	const canPromote = guildCan(viewerRank, "promote") && member.rank !== "owner";
@@ -124,17 +127,17 @@ function MemberMenu({
 			<DropdownMenuContent align="end">
 				{canPromote && member.rank === "member" ? (
 					<DropdownMenuItem onClick={() => setRank.mutate("officer")}>
-						Make {RANK_LABELS.officer}
+						Make officer
 					</DropdownMenuItem>
 				) : null}
 				{canPromote && member.rank === "officer" ? (
 					<DropdownMenuItem onClick={() => setRank.mutate("member")}>
-						Make {RANK_LABELS.member}
+						Make member
 					</DropdownMenuItem>
 				) : null}
 				{canTransfer ? (
 					<DropdownMenuItem onClick={() => onAsk({ kind: "transfer", member })}>
-						Make {RANK_LABELS.owner}
+						Hand over ownership
 					</DropdownMenuItem>
 				) : null}
 				{canKick ? (
@@ -165,9 +168,7 @@ function MemberConfirm({
 	);
 	const transfer = useGuildAction(
 		(userId: string) => api.post(`${base(tag)}/transfer`, { userId }),
-		{
-			success: `Guild handed over. You are an ${RANK_LABELS.officer} now.`,
-		}
+		{ success: "Ownership handed over. You are an officer now." }
 	);
 	const member = pending?.member;
 	const isKick = pending?.kind === "kick";
@@ -186,7 +187,7 @@ function MemberConfirm({
 					<AlertDialogDescription>
 						{isKick
 							? "They are told they were removed and can only come back if the guild lets them in again."
-							: `They become the ${RANK_LABELS.owner} and you become an ${RANK_LABELS.officer}. Only the new ${RANK_LABELS.owner} can undo this.`}
+							: "They become the owner and you become an officer. Only the new owner can undo this."}
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>

@@ -13,7 +13,6 @@ import {
 	pinGuildPostSchema,
 } from "@hype/contracts/guild-social";
 import { guildOkSchema } from "@hype/contracts/guilds";
-import { GUILD_RANK_LABELS as RANK } from "@hype/contracts/guilds-limits";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 
@@ -118,7 +117,7 @@ export const guildSocialRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [...rankErrors],
 			response: guildOkSchema,
-			summary: `Pin or unpin a guild post (${RANK.officer}, ${RANK.owner})`,
+			summary: "Pin or unpin a guild post (officer, owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,
@@ -137,7 +136,7 @@ export const guildSocialRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [...rankErrors],
 			response: guildOkSchema,
-			summary: `Remove a member's guild post (${RANK.officer}, ${RANK.owner})`,
+			summary: "Remove a member's guild post (officer, owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,

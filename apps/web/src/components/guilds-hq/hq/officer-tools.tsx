@@ -9,7 +9,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Panel } from "../parts";
 import type { ContractOffer, GuildContract, HqActions } from "../types";
-import { RANK_NAMES } from "../words";
 
 function Tool({
 	children,
@@ -58,7 +57,7 @@ export function OfficerTools({
 	const pinned = weekly.find((c) => c.pinned);
 	return (
 		<Panel
-			aside={`Officers and the ${RANK_NAMES.owner}`}
+			aside="Officers and the owner"
 			className={className}
 			id="officer-tools"
 			title="Officer tools"
@@ -69,7 +68,7 @@ export function OfficerTools({
 					note={
 						offer
 							? `Not picked. ${formatLeft(new Date(offer.closesAt).getTime() - nowMs)} left.`
-							: `${third?.title ?? "Picked"}, picked by ${third?.pickedBy?.name ?? `an ${RANK_NAMES.officer}`}. Final for this week.`
+							: `${third?.title ?? "Picked"}, picked by ${third?.pickedBy?.name ?? "an officer"}. Final for this week.`
 					}
 				>
 					{offer ? <Button onClick={onOpenPick}>Choose contract</Button> : null}

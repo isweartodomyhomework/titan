@@ -49243,7 +49243,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Disband the guild (Guildmaster)",
+				"summary": "Disband the guild (owner)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{
@@ -49534,7 +49534,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Change guild settings (Guildmaster)",
+				"summary": "Change guild settings (owner)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{
@@ -50172,7 +50172,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Pick a guild contract for this week (Officer, Guildmaster)",
+				"summary": "Pick a guild contract for this week (officer, owner)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{
@@ -50400,7 +50400,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Pin or unpin a picked guild contract (Officer, Guildmaster)",
+				"summary": "Pin or unpin a picked guild contract (officer, owner)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{
@@ -50863,7 +50863,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Contracts a guild can pick (Officer, Guildmaster)",
+				"summary": "Contracts a guild can pick (officer, owner)",
 				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
@@ -50963,7 +50963,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Find players to invite (Officer, Guildmaster)",
+				"summary": "Find players to invite (officer, owner)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{
@@ -51071,7 +51071,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Invite a player (Officer, Guildmaster)",
+				"summary": "Invite a player (officer, owner)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{
@@ -51135,7 +51135,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Revoke an invite (Officer, Guildmaster)",
+				"summary": "Revoke an invite (officer, owner)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{
@@ -51430,7 +51430,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Invite links that still work (Officer, Guildmaster)",
+				"summary": "Invite links that still work (officer, owner)",
 				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
@@ -51556,7 +51556,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Make an invite link (Officer, Guildmaster)",
+				"summary": "Make an invite link (officer, owner)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{
@@ -51661,7 +51661,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Cancel an invite link (Officer, Guildmaster)",
+				"summary": "Cancel an invite link (officer, owner)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{
@@ -51776,7 +51776,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Remove a member (Guildmaster, Officer)",
+				"summary": "Remove a member (owner, officer)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{
@@ -51872,7 +51872,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Promote or demote a member (Guildmaster)",
+				"summary": "Promote or demote a member (owner)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{
@@ -52402,7 +52402,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Remove a member's guild post (Officer, Guildmaster)",
+				"summary": "Remove a member's guild post (officer, owner)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{
@@ -52498,7 +52498,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Pin or unpin a guild post (Officer, Guildmaster)",
+				"summary": "Pin or unpin a guild post (officer, owner)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{
@@ -52600,7 +52600,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Accept a join request (Officer, Guildmaster)",
+				"summary": "Accept a join request (officer, owner)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{
@@ -52658,7 +52658,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Decline a join request (Officer, Guildmaster)",
+				"summary": "Decline a join request (officer, owner)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{
@@ -52907,7 +52907,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Hand the guild over (Guildmaster)",
+				"summary": "Hand the guild over (owner)",
 				"parameters": [
 					{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},
 					{

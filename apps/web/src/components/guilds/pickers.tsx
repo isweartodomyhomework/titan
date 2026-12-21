@@ -28,7 +28,7 @@ const COLOR_NAMES: Record<GuildColor, string> = {
 export const JOIN_MODE_LABELS: Record<GuildJoinMode, string> = {
 	invite: "Invite only",
 	open: "Open: anyone can join",
-	request: "Request: Officers accept",
+	request: "Request: officers accept",
 };
 
 /** Swatch radios (native inputs, visually hidden; the swatch shows focus). */

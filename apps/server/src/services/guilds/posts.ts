@@ -17,7 +17,6 @@ import type {
 } from "@hype/contracts/guild-social";
 import {
 	canKickRank,
-	GUILD_RANK_LABELS,
 	type GuildRank,
 	guildCan,
 } from "@hype/contracts/guilds-limits";
@@ -301,8 +300,8 @@ export async function removeGuildPost(
 					deletedById: oid(viewer.id),
 					deletedReason:
 						rank === "owner"
-							? `Removed by the ${GUILD_RANK_LABELS.owner}`
-							: `Removed by an ${GUILD_RANK_LABELS.officer}`,
+							? "Removed by the guild owner"
+							: "Removed by a guild officer",
 				},
 				$unset: { guildPinnedAt: 1 },
 			},

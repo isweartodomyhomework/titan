@@ -15,7 +15,6 @@ import {
 	guildLinksSchema,
 } from "@hype/contracts/guild-social";
 import { guildOkSchema, guildTagSchema } from "@hype/contracts/guilds";
-import { GUILD_RANK_LABELS as RANK } from "@hype/contracts/guilds-limits";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -92,7 +91,7 @@ export const guildInviteRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [...OFFICER_ERRORS],
 			response: guildInviteSearchSchema,
-			summary: `Find players to invite (${RANK.officer}, ${RANK.owner})`,
+			summary: "Find players to invite (officer, owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,
@@ -113,7 +112,7 @@ export const guildInviteRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [...OFFICER_ERRORS],
 			response: guildLinksSchema,
-			summary: `Invite links that still work (${RANK.officer}, ${RANK.owner})`,
+			summary: "Invite links that still work (officer, owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,
@@ -127,7 +126,7 @@ export const guildInviteRoutes = new Hono<AppEnv>()
 			errors: [...OFFICER_ERRORS, { code: "GUILD_LINK_LIMIT", status: 409 }],
 			response: guildLinkSchema,
 			status: 201,
-			summary: `Make an invite link (${RANK.officer}, ${RANK.owner})`,
+			summary: "Make an invite link (officer, owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,
@@ -150,7 +149,7 @@ export const guildInviteRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [...OFFICER_ERRORS],
 			response: guildOkSchema,
-			summary: `Cancel an invite link (${RANK.officer}, ${RANK.owner})`,
+			summary: "Cancel an invite link (officer, owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,

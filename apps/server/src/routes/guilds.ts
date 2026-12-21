@@ -38,7 +38,8 @@
 //
 // Rank checks happen in services/guilds (guards.ts, used by membership.ts and
 // ranks.ts) against the actor's member row inside each transaction; this file
-// only resolves who is asking. Contracts: ./guilds/contracts.ts; invite search and links: ./guilds/invites.ts; log and posts: ./guilds/social.ts.
+// only resolves who is asking. Contract routes: ./guilds/contracts.ts; invite
+// search and links: ./guilds/invites.ts; the log and posts: ./guilds/social.ts.
 
 import {
 	createGuildSchema,
@@ -57,7 +58,6 @@ import {
 	staffGuildRenameSchema,
 	updateGuildSchema,
 } from "@hype/contracts/guilds";
-import { GUILD_RANK_LABELS as RANK } from "@hype/contracts/guilds-limits";
 import { pageQuerySchema, parsePage } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -258,7 +258,7 @@ export const guildsRoutes = new Hono<AppEnv>()
 		"/:tag",
 		describe({
 			response: guildOkSchema,
-			summary: `Change guild settings (${RANK.owner})`,
+			summary: "Change guild settings (owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,
@@ -279,7 +279,7 @@ export const guildsRoutes = new Hono<AppEnv>()
 		"/:tag",
 		describe({
 			response: guildOkSchema,
-			summary: `Disband the guild (${RANK.owner})`,
+			summary: "Disband the guild (owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,
@@ -355,7 +355,7 @@ export const guildsRoutes = new Hono<AppEnv>()
 				{ code: "GUILD_INVITE_RATE_LIMITED", status: 429 },
 			],
 			response: inviteResult,
-			summary: `Invite a player (${RANK.officer}, ${RANK.owner})`,
+			summary: "Invite a player (officer, owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,
@@ -376,7 +376,7 @@ export const guildsRoutes = new Hono<AppEnv>()
 		"/:tag/invites/:userId",
 		describe({
 			response: guildOkSchema,
-			summary: `Revoke an invite (${RANK.officer}, ${RANK.owner})`,
+			summary: "Revoke an invite (officer, owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,
@@ -397,7 +397,7 @@ export const guildsRoutes = new Hono<AppEnv>()
 				{ code: "GUILD_FULL", status: 409 },
 			],
 			response: guildOkSchema,
-			summary: `Accept a join request (${RANK.officer}, ${RANK.owner})`,
+			summary: "Accept a join request (officer, owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,
@@ -414,7 +414,7 @@ export const guildsRoutes = new Hono<AppEnv>()
 		"/:tag/requests/:userId/decline",
 		describe({
 			response: guildOkSchema,
-			summary: `Decline a join request (${RANK.officer}, ${RANK.owner})`,
+			summary: "Decline a join request (officer, owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,
@@ -435,7 +435,7 @@ export const guildsRoutes = new Hono<AppEnv>()
 				{ code: "CANNOT_CHANGE_OWNER_RANK", status: 400 },
 			],
 			response: guildOkSchema,
-			summary: `Promote or demote a member (${RANK.owner})`,
+			summary: "Promote or demote a member (owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,
@@ -458,7 +458,7 @@ export const guildsRoutes = new Hono<AppEnv>()
 				{ code: "GUILD_RANK_TOO_LOW", status: 403 },
 			],
 			response: guildOkSchema,
-			summary: `Remove a member (${RANK.owner}, ${RANK.officer})`,
+			summary: "Remove a member (owner, officer)",
 			tags: ["guilds"],
 		}),
 		requireUser,
@@ -480,7 +480,7 @@ export const guildsRoutes = new Hono<AppEnv>()
 				{ code: "CANNOT_TRANSFER_TO_SELF", status: 400 },
 			],
 			response: guildOkSchema,
-			summary: `Hand the guild over (${RANK.owner})`,
+			summary: "Hand the guild over (owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,

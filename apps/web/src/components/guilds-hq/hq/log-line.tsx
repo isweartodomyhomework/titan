@@ -19,7 +19,7 @@ import { PlayerLink } from "@/components/social/profile-hover";
 
 import { MedalDisc, PlayerFace } from "../parts";
 import type { ActivityEntry, HqPlayer } from "../types";
-import { MEDAL_NAMES, RANK_NAMES as RANK } from "../words";
+import { MEDAL_NAMES } from "../words";
 
 const ICON = "size-6 shrink-0 rounded-full bg-tint-strong p-1";
 
@@ -55,11 +55,11 @@ function joinNote({
 	}
 }
 
-/** What happened to a member, done by an Officer or the Guildmaster. */
+/** What happened to a member, done by an officer or the owner. */
 const RANK_WORDS = {
-	demoted: `is a ${RANK.member} again`,
+	demoted: "is a member again",
 	kicked: "was removed from the guild",
-	promoted: `is now an ${RANK.officer}`,
+	promoted: "is now an officer",
 } as const;
 
 const RANK_ICONS = {
@@ -72,7 +72,7 @@ const RANK_ICONS = {
 const PLAIN_WORDS = {
 	founded: "founded the guild",
 	left: "left the guild",
-	owner: `is the new ${RANK.owner}`,
+	owner: "is the new owner",
 } as const;
 
 interface LineParts {

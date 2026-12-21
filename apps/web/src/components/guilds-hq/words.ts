@@ -1,7 +1,5 @@
 // The words of the guild pages: short, plain, and built from the data.
 
-import { GUILD_RANK_LABELS } from "@hype/contracts/guilds-limits";
-
 import { formatCompact, formatNumber } from "@/lib/format";
 
 import type { ContractMetric, ContractTerms, GuildRank, Medal } from "./types";
@@ -12,9 +10,11 @@ export const MEDAL_NAMES: Record<Medal, string> = {
 	silver: "Silver",
 };
 
-/** The shared rank words (#1298): Guildmaster, Officer, Member. */
-export const RANK_NAMES: Readonly<Record<GuildRank, string>> =
-	GUILD_RANK_LABELS;
+export const RANK_NAMES: Record<GuildRank, string> = {
+	member: "Member",
+	officer: "Officer",
+	owner: "Owner",
+};
 
 const SENTENCES: Record<ContractMetric, (goal: string) => string> = {
 	damage: (goal) => `Deal ${goal} damage`,

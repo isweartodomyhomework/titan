@@ -26,7 +26,7 @@ describe("/guild", () => {
 		expect(hero).toMatchObject({
 			figure: { label: "Season place", value: "#3" },
 			lines: [
-				"[FIX] · Guildmaster Fixture Alpha",
+				"[FIX] · Owner Fixture Alpha",
 				"Payload every night. Friendly, loud, and [x](https://e.x).",
 			],
 			name: "Fixture Guild",
@@ -44,7 +44,7 @@ describe("/guild", () => {
 			throw new Error("no member rows");
 		}
 		expect(members.rows[0]).toEqual({
-			note: "Guildmaster · Level 50",
+			note: "Owner · Level 50",
 			rank: 1,
 			text: "Fixture Alpha",
 			values: ["354,840 XP"],

@@ -1,7 +1,6 @@
 "use client";
 
 import type { GuildSummary, MyGuilds } from "@hype/contracts/guilds";
-import { GUILD_RANK_LABELS } from "@hype/contracts/guilds-limits";
 import { UsersIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -31,7 +30,11 @@ import {
 
 type Rank = NonNullable<MyGuilds["membership"]>["rank"];
 
-const RANK_LABELS: Readonly<Record<Rank, string>> = GUILD_RANK_LABELS;
+const RANK_LABELS: Record<Rank, string> = {
+	member: "Member",
+	officer: "Officer",
+	owner: "Owner",
+};
 
 const LINK = "font-semibold text-brand-text hover:underline";
 

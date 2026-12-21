@@ -32,8 +32,6 @@ const guildSchema = z.discriminatedUnion("status", [
 				score: z.number(),
 			})
 			.nullable(),
-		/** What each stored rank is called on the website (#1298); absent from an older server. */
-		rankLabels: z.record(z.string(), z.string()).optional(),
 		status: z.literal("ok"),
 		top: z
 			.array(

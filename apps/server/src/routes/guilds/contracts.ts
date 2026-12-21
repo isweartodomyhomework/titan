@@ -13,7 +13,6 @@ import {
 } from "@hype/contracts/guild-contracts";
 import { guildRivalTrophiesSchema } from "@hype/contracts/guild-rivals";
 import { guildTagSchema } from "@hype/contracts/guilds";
-import { GUILD_RANK_LABELS as RANK } from "@hype/contracts/guilds-limits";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -66,7 +65,7 @@ export const guildContractRoutes = new Hono<AppEnv>()
 				{ code: "GUILD_RANK_TOO_LOW", status: 403 },
 			],
 			response: guildContractPoolSchema,
-			summary: `Contracts a guild can pick (${RANK.officer}, ${RANK.owner})`,
+			summary: "Contracts a guild can pick (officer, owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,
@@ -124,7 +123,7 @@ export const guildContractRoutes = new Hono<AppEnv>()
 				{ code: "GUILD_CONTRACT_PICKS_FULL", status: 409 },
 			],
 			response: guildContractWeekSchema,
-			summary: `Pick a guild contract for this week (${RANK.officer}, ${RANK.owner})`,
+			summary: "Pick a guild contract for this week (officer, owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,
@@ -151,7 +150,7 @@ export const guildContractRoutes = new Hono<AppEnv>()
 				{ code: "GUILD_CONTRACT_NOT_PICKED", status: 404 },
 			],
 			response: guildContractWeekSchema,
-			summary: `Pin or unpin a picked guild contract (${RANK.officer}, ${RANK.owner})`,
+			summary: "Pin or unpin a picked guild contract (officer, owner)",
 			tags: ["guilds"],
 		}),
 		requireUser,

@@ -1,7 +1,6 @@
 // What /guild shows: a guild's public summary, its top members by XP and last
 // week's guild contracts score. The same data as the public guild page.
 import { guildTagSchema } from "@hype/contracts/guilds";
-import { GUILD_RANK_LABELS } from "@hype/contracts/guilds-limits";
 import { WEEK_MS, weekStart } from "@hype/contracts/guilds-week";
 
 import { featureOn } from "../../lib/feature-gate";
@@ -53,7 +52,6 @@ export async function guildView(rawTag: string): Promise<GuildView> {
 			tag: guild.tag,
 		},
 		lastWeek: week && { of: week.of, place: week.place, score: week.score },
-		rankLabels: { ...GUILD_RANK_LABELS },
 		status: "ok",
 		top: [...members]
 			.sort((a, b) => b.xp - a.xp)

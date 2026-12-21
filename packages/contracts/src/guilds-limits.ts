@@ -7,18 +7,6 @@
 export const GUILD_RANKS = ["owner", "officer", "member"] as const;
 export type GuildRank = (typeof GUILD_RANKS)[number];
 
-/**
- * What each rank is called wherever players see it (#1298): the site, guild
- * HQ, the guild log, invites, notifications, the API docs, the Discord bot
- * (the server sends this map with /bot/guild) and the game. Only the words;
- * the stored rank stays owner/officer/member. There is no trial rank.
- */
-export const GUILD_RANK_LABELS: Readonly<Record<GuildRank, string>> = {
-	member: "Member",
-	officer: "Officer",
-	owner: "Guildmaster",
-};
-
 /** open: anyone joins; request: officers accept requests; invite: invited players only. */
 export const GUILD_JOIN_MODES = ["open", "request", "invite"] as const;
 export type GuildJoinMode = (typeof GUILD_JOIN_MODES)[number];
