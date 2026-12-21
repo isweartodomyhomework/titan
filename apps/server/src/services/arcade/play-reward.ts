@@ -9,6 +9,8 @@
 // ARCADE_PLAY_RULES (never from the client), and each game has a daily XP cap
 // counted on the player's `daily` totals (UTC day, the same document and
 // day the game counters use), read and raised in the same transaction.
+// A website play also collects the "Play the Arcade" daily task (5 gems once
+// per 24 hours, progression/dailies.ts), with its own atomic cooldown.
 import {
 	ARCADE_PLAY_BATTLEPASS,
 	ARCADE_PLAY_RULES,
@@ -23,6 +25,7 @@ import { utcDay } from "../game/core/counters";
 import type { EventCtx } from "../game/core/registry";
 import { hasRewardHandler, type Reward } from "../game/core/rewards";
 import { siteCtxIn } from "../game/core/site-ctx";
+import { awardDailyTask, DailyError } from "../progression/dailies";
 
 type Session = mongoose.ClientSession;
 
@@ -65,6 +68,32 @@ async function loadTotals(steamId: string, day: string, session: Session) {
 		{ session }
 	).lean<{ daily?: { day?: string; totals?: Record<string, number> } }>();
 	return state?.daily?.day === day ? { ...(state.daily.totals ?? {}) } : {};
+}
+
+/**
+ * Gems of the "Play the Arcade" daily task: paid by the first website play of
+ * its 24 hours, 0 after that (the task's own conditional update is the gate,
+ * so parallel plays pay it once). In-game plays leave it to the website.
+ */
+async function arcadeDailyGems(
+	userId: mongoose.Types.ObjectId,
+	options: ArcadePlayOptions
+): Promise<number> {
+	if (options.event) {
+		return 0;
+	}
+	try {
+		const claim = await awardDailyTask(userId, "arcade", {
+			now: options.now,
+			session: options.session,
+		});
+		return claim.gems;
+	} catch (error) {
+		if (error instanceof DailyError) {
+			return 0;
+		}
+		throw error;
+	}
 }
 
 async function ownerOf(
@@ -127,6 +156,7 @@ export async function grantArcadePlay(
 		action: play.action,
 		battlepassXp: 0,
 		capped: xp < base,
+		dailyGems: await arcadeDailyGems(userId, options),
 		game: play.game,
 		levelUps: [],
 		xp: 0,

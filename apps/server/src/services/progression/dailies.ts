@@ -6,7 +6,8 @@
 // Rules (exact legacy numbers):
 // - each task can be claimed when `now - lastClaim > 86400s`;
 // - visit 10 gems, comment 3, like 1, forum thread 20, forum comment 3,
-//   forum react 2;
+//   forum react 2; arcade 5 (new, #989: the first validated arcade play,
+//   paid server-side by services/arcade/play-reward.ts);
 // - post (activity streak): gems = activityStreak * 10 computed BEFORE the
 //   increment, then streak = streak + 1, wrapping 7 → 1. A streak of 0 yields 0
 //   gems (legacy quirk, kept); missed days do not reset the streak.
@@ -31,6 +32,7 @@ export const DAILY_TASKS = [
 	"comment",
 	"like",
 	"post",
+	"arcade",
 	"forumThread",
 	"forumComment",
 	"forumReact",
@@ -51,6 +53,14 @@ export interface DailyTaskDefinition {
 }
 
 export const DAILY_TASK_DEFS: Record<DailyTask, DailyTaskDefinition> = {
+	arcade: {
+		gems: 5,
+		hint: "Play an arcade game to collect 5 gems",
+		href: "/arcade",
+		manual: false,
+		scope: "site",
+		title: "Play the Arcade",
+	},
 	comment: {
 		gems: 3,
 		hint: "Comment on a post to collect 3 gems",
@@ -118,6 +128,8 @@ export const DAILY_ACTIVITY_TYPES: Record<
 	Exclude<DailyTask, "visit">,
 	readonly string[]
 > = {
+	// Paid only by the play itself (awardDailyTask), never by a REST claim.
+	arcade: [],
 	comment: ["social.comment", "post.comment"],
 	forumComment: ["forum.comment", "forum.reply"],
 	forumReact: ["forum.react", "forum.reaction"],

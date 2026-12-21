@@ -70,6 +70,8 @@ export const arcadePlayRewardSchema = z.object({
 	battlepassXp: z.number().int().min(0),
 	/** True when the daily cap cut this play's XP. */
 	capped: z.boolean(),
+	/** Gems of the "Play the Arcade" daily task, paid by the first play of its 24 hours. */
+	dailyGems: z.number().int().min(0),
 	game: z.enum(ARCADE_PLAY_GAMES),
 	/** Career levels reached by this play. */
 	levelUps: z.array(z.number().int()),

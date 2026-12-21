@@ -87,6 +87,7 @@ function useFortuneAction<
 	movesStars = false
 ) {
 	const queryClient = useQueryClient();
+	const invalidateMe = useInvalidateMe();
 	return useMutation({
 		meta: { refreshed: true },
 		mutationFn: (vars: V) =>
@@ -101,6 +102,9 @@ function useFortuneAction<
 				queryClient.invalidateQueries({ predicate: isStarList });
 			}
 			onDone?.(result, vars);
+			if (result.play?.dailyGems) {
+				invalidateMe(); // the daily task's gems
+			}
 			showPlayReward(result.play);
 		},
 	});

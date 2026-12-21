@@ -58,6 +58,13 @@ export const SAMPLE_DAILIES: DailiesState = {
 			null
 		),
 		task(
+			"arcade",
+			"site",
+			"Play the Arcade",
+			"Play an arcade game to collect 5 gems",
+			5
+		),
+		task(
 			"forumThread",
 			"forum",
 			"Create a Forum Thread",

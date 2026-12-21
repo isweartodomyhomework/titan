@@ -74,6 +74,7 @@ export interface MyContract {
 }
 
 export type DailyTaskKey =
+	| "arcade"
 	| "visit"
 	| "comment"
 	| "like"

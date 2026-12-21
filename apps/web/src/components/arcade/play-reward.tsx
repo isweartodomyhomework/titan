@@ -1,8 +1,9 @@
 "use client";
 
 /*
- * What an arcade play paid (#989): the XP, the season pass XP and a level up,
- * as a small pill at the bottom of the screen for a moment. Each game calls
+ * What an arcade play paid (#989): the XP, the battle pass XP, the gems of the
+ * "Play the Arcade" daily task and a level up, as a small pill at the bottom
+ * of the screen for a moment. Each game calls
  * showPlayReward with the `play` its API answered; the arcade layout mounts
  * PlayRewardPop once. Plays of one game close together add up in one pill,
  * and the "daily limit reached" note shows once per game per page view so a
@@ -16,11 +17,12 @@ import {
 import { SparklesIcon } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 
-import { formatNumber } from "@/lib/format";
+import { countLabel, formatNumber } from "@/lib/format";
 
 interface Pop {
 	battlepassXp: number;
 	capped: boolean;
+	dailyGems: number;
 	game: ArcadePlayReward["game"];
 	id: number;
 	/** The highest level reached, 0 for none. */
@@ -45,14 +47,22 @@ function emit() {
 export function playRewardText(
 	play: Pick<
 		ArcadePlayReward,
-		"battlepassXp" | "capped" | "game" | "xp" | "xpCap"
+		"battlepassXp" | "capped" | "dailyGems" | "game" | "xp" | "xpCap"
 	>
 ): string | null {
+	const parts: string[] = [];
 	if (play.xp > 0) {
-		const parts = [`+${formatNumber(play.xp)} XP`];
-		if (play.battlepassXp > 0) {
-			parts.push(`+${formatNumber(play.battlepassXp)} season pass XP`);
-		}
+		parts.push(`+${formatNumber(play.xp)} XP`);
+	}
+	if (play.battlepassXp > 0) {
+		parts.push(`+${formatNumber(play.battlepassXp)} battle pass XP`);
+	}
+	if (play.dailyGems > 0) {
+		parts.push(
+			`+${countLabel(play.dailyGems, "gem")} for today's Play the Arcade task`
+		);
+	}
+	if (parts.length > 0) {
 		return `${parts.join(", ")}.`;
 	}
 	if (play.capped) {
@@ -69,18 +79,19 @@ export function showPlayReward(play: ArcadePlayReward | null | undefined) {
 	if (!play || listeners.size === 0) {
 		return;
 	}
-	if (play.xp <= 0) {
+	const paid = play.xp > 0 || play.dailyGems > 0;
+	if (!paid) {
 		if (!play.capped || cappedShown.has(play.game)) {
 			return;
 		}
 		cappedShown.add(play.game);
 	}
-	const prev =
-		current && current.game === play.game && play.xp > 0 ? current : null;
+	const prev = current && current.game === play.game && paid ? current : null;
 	nextId += 1;
 	current = {
 		battlepassXp: (prev ? prev.battlepassXp : 0) + play.battlepassXp,
 		capped: play.capped,
+		dailyGems: (prev ? prev.dailyGems : 0) + play.dailyGems,
 		game: play.game,
 		id: nextId,
 		level: Math.max(prev ? prev.level : 0, ...play.levelUps, 0),

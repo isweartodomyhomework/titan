@@ -41,9 +41,8 @@ export const CURRENCY_FIELDS = [
 export type Currency = (typeof CURRENCY_FIELDS)[number];
 
 /**
- * Mobile push preferences (new). One switch per notification category
- * (NOTIFICATION_CATEGORIES); quiet hours are minutes after local
- * midnight in `quietHours.timezone` (empty → `settings.timezone`, else UTC).
+ * Mobile push preferences (new): one switch per category (NOTIFICATION_CATEGORIES); quiet
+ * hours are minutes after local midnight in `quietHours.timezone` (empty: `settings.timezone`, UTC).
  */
 const pushCategoriesSchema = new Schema(
 	Object.fromEntries(
@@ -77,6 +76,7 @@ const notificationPrefsSchema = new Schema(
 /** Timestamps of the last time each daily reward was collected (legacy unix INTs). */
 const dailySchema = new Schema(
 	{
+		arcade: { type: Date }, // new (#989): first arcade play of the day
 		comment: { type: Date }, // dailycomment
 		forumComment: { type: Date }, // dailyforumcomment
 		forumReact: { type: Date }, // dailyforumreact

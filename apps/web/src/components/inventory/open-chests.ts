@@ -41,6 +41,7 @@ function addPlay(
 	return {
 		...next,
 		battlepassXp: sum.battlepassXp + next.battlepassXp,
+		dailyGems: sum.dailyGems + next.dailyGems,
 		levelUps: [...sum.levelUps, ...next.levelUps],
 		xp: sum.xp + next.xp,
 	};
