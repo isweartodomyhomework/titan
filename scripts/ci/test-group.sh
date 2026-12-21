@@ -14,7 +14,8 @@ group="${1:?usage: test-group.sh <0-4>}"
 tmp="${RUNNER_TEMP:-/tmp}"
 failed=()
 
-for _ in $(seq 1 120); do [ -f "$tmp/mongo.rc" ] && break; sleep 1; done
+# mongo-replset.sh gives up on its own within about 6 minutes.
+for _ in $(seq 1 420); do [ -f "$tmp/mongo.rc" ] && break; sleep 1; done
 echo "::group::MongoDB replica set"
 cat "$tmp/mongo.log" 2>/dev/null
 echo "::endgroup::"
