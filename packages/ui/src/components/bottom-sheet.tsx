@@ -315,7 +315,7 @@ export function BottomSheet({
 				/>
 				<DialogPrimitive.Popup
 					className={cn(
-						"bottom-sheet fixed inset-x-0 z-50 mx-auto flex w-[calc(100%-2*var(--sheet-gap))] max-w-xl flex-col overflow-hidden rounded-(--sheet-radius) bg-popover text-popover-foreground shadow-[0_-12px_40px_-16px_rgb(0_0_0/0.35)] outline-none",
+						"fixed inset-x-0 bottom-sheet z-50 mx-auto flex w-[calc(100%-2*var(--sheet-gap))] max-w-xl flex-col overflow-hidden rounded-(--sheet-radius) bg-popover text-popover-foreground shadow-[0_-12px_40px_-16px_rgb(0_0_0/0.35)] outline-none",
 						className
 					)}
 					data-keyboard={typing ? "" : undefined}

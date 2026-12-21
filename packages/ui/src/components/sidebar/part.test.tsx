@@ -16,8 +16,8 @@ describe("sidebarSlot", () => {
 	});
 
 	test("merges the caller's className after the base classes", () => {
-		expect(renderToStaticMarkup(<Header className="p-4 border-b" />)).toContain(
-			'class="flex p-4 border-b"'
+		expect(renderToStaticMarkup(<Header className="border-b p-4" />)).toContain(
+			'class="flex border-b p-4"'
 		);
 	});
 
