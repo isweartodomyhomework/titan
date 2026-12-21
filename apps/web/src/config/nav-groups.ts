@@ -10,6 +10,7 @@ import {
 	HouseIcon,
 	ImagesIcon,
 	InfoIcon,
+	LibraryBigIcon,
 	LibraryIcon,
 	MedalIcon,
 	MegaphoneIcon,
@@ -322,6 +323,13 @@ export const navGroups: NavGroup[] = [
 				icon: StoreIcon,
 				keywords: ["black market", "mystery boxes"],
 				title: "Market",
+			},
+			{
+				// Every item definition, owned or not (#1078).
+				href: "/items",
+				icon: LibraryBigIcon,
+				keywords: ["item catalog", "item database", "all items", "wiki"],
+				title: "Item Catalog",
 			},
 			{
 				href: "/drops",

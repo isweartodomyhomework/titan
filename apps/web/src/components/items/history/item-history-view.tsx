@@ -1,6 +1,9 @@
 "use client";
 
+import { catalogHref } from "@hype/contracts/item-catalog";
 import type { HistoryEvent, ItemHistory } from "@hype/contracts/item-history";
+import type { Route } from "next";
+import Link from "next/link";
 
 import { useCursorList } from "@/components/market/use-cursor-list";
 import { BackLink } from "@/components/site/back-link";
@@ -30,7 +33,21 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 	});
 	return (
 		<PageContainer className="space-y-4">
-			<BackLink href="/drops">Recent drops</BackLink>
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<BackLink href="/drops">Recent drops</BackLink>
+				{/* This copy's item in the catalog: how to get one, its value (#1078). */}
+				<Link
+					className="font-semibold text-brand-text text-sm hover:underline"
+					href={
+						catalogHref({
+							id: initial.item.id,
+							name: initial.item.name,
+						}) as Route
+					}
+				>
+					About this item
+				</Link>
+			</div>
 			<ItemPapers history={initial} />
 			{initial.item.description ? (
 				<p
