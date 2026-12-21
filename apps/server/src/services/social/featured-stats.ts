@@ -1,0 +1,285 @@
+// Featured stats (#963): the stats a player pins in their profile hero. Only
+// the choice is stored (Profile.settings.featuredStats); every value is read
+// here from the live stats each time, so a tile is never a stale copy.
+// Shapes, the list of stats and the default set: @hype/contracts/featured-stats.
+import {
+	FEATURED_STAT_KEYS,
+	type FeaturedStatKey,
+	type FeaturedStatsSettings,
+	type FeaturedStatsView,
+	featuredKeysOf,
+	featuredKeysToRead,
+	featuredView,
+	isPrivateStat,
+} from "@hype/contracts/featured-stats";
+import { ContractRunModel, type mongoose, ProfileModel } from "@hype/db";
+
+import { levelTag, SHOWN_LEVEL_FIELDS } from "../core/shown-level";
+import { cached, clearCache } from "../stats/cache";
+import { standingRanks } from "../stats/player-standing";
+import { socialNotFound } from "./errors";
+import { checkFeaturedPick } from "./featured-stats-pick";
+import { playStreaks } from "./play-streaks";
+import { playerLevelsFor } from "./player-levels";
+import { playtimeOf } from "./profile-analysis";
+import { casinoStats } from "./profile-extras";
+import { canViewProfile } from "./profiles";
+import type { Viewer } from "./viewer";
+
+/** How long other viewers may see a hero's values (the owner reads fresh). */
+export const FEATURED_STATS_TTL_MS = 60_000;
+
+type Values = Partial<Record<FeaturedStatKey, number | null>>;
+
+interface FeaturedProfile {
+	country?: string | null;
+	rebirth?: { count?: number; spentXp?: number } | null;
+	score?: number | null;
+	settings?: {
+		featuredStats?: string[] | null;
+		privateInventory?: boolean | null;
+		privateProfile?: boolean | null;
+	} | null;
+	stats?: Record<string, number | null | undefined> | null;
+	steamId: string;
+	userId: mongoose.Types.ObjectId;
+}
+
+const PROFILE_FIELDS = {
+	...SHOWN_LEVEL_FIELDS,
+	country: 1,
+	"settings.featuredStats": 1,
+	"settings.privateInventory": 1,
+	"settings.privateProfile": 1,
+	stats: 1,
+	steamId: 1,
+	userId: 1,
+} as const;
+
+/** Where a stat's value comes from; one read per source, whatever the keys. */
+type Source =
+	| "casino"
+	| "contracts"
+	| "levels"
+	| "playtime"
+	| "profile"
+	| "rank"
+	| "streak";
+
+const SOURCE: Partial<Record<FeaturedStatKey, Source>> = {
+	battlepass: "levels",
+	cardCollector: "levels",
+	coinflipWins: "casino",
+	contracts: "contracts",
+	itemCollector: "levels",
+	jackpotWins: "casino",
+	playtime: "playtime",
+	rank: "rank",
+	season: "levels",
+	streak: "streak",
+};
+const sourceOf = (key: FeaturedStatKey): Source => SOURCE[key] ?? "profile";
+
+/** Profile.stats fields read as they are. */
+const COUNTERS: Partial<Record<FeaturedStatKey, string>> = {
+	assists: "assists",
+	backstabs: "backstabs",
+	damage: "damage",
+	giantsKilled: "giantsKilled",
+	headshots: "headshots",
+	healing: "healing",
+	kills: "kills",
+	quests: "questsCompleted",
+	robotAssists: "robotAssists",
+	robotKills: "robotKills",
+	roundsWon: "roundsWon",
+};
+
+const whole = (value: unknown): number =>
+	typeof value === "number" && Number.isFinite(value)
+		? Math.max(0, Math.floor(value))
+		: 0;
+
+/** A record the player never set (0) is no value. */
+const record = (value: number): number | null => (value > 0 ? value : null);
+
+/** Values kept on the profile itself: no extra read. */
+export function profileValues(profile: FeaturedProfile): Values {
+	const stats = profile.stats ?? {};
+	const values: Values = {};
+	for (const [key, field] of Object.entries(COUNTERS)) {
+		values[key as FeaturedStatKey] = whole(stats[field]);
+	}
+	const kills = whole(stats.kills);
+	// As the profile's KDR: kills / max(deaths, 1), here 2 dp.
+	values.kdr =
+		Math.round((kills / Math.max(whole(stats.deaths), 1)) * 100) / 100;
+	values.level = levelTag(profile).level;
+	values.xp = whole(profile.score);
+	values.dodgeballRating = record(whole(stats.srDodgeballS2));
+	values.dodgeballSpeed = record(
+		Math.max(whole(stats.speedDodgeball), whole(stats.speedDodgeballS2))
+	);
+	return values;
+}
+
+async function sourceValues(
+	source: Source,
+	profile: FeaturedProfile,
+	viewer: Viewer | null
+): Promise<Values> {
+	switch (source) {
+		case "playtime": {
+			const playtime = await playtimeOf(profile.steamId);
+			// Hours, 1 dp, as the profile's Hours played; null: never tracked.
+			return {
+				playtime: playtime
+					? Math.round((playtime.total / 3600) * 10) / 10
+					: null,
+			};
+		}
+		case "rank": {
+			const { overall } = await standingRanks(profile);
+			return { rank: overall.rank > 0 ? overall.rank : null };
+		}
+		case "streak":
+			return {
+				streak: (await playStreaks()).streaks[profile.steamId] ?? 0,
+			};
+		case "levels": {
+			const { body } = await playerLevelsFor(profile.steamId, viewer);
+			return {
+				battlepass: body.battlepass,
+				cardCollector: body.cards?.level ?? null,
+				itemCollector: body.items?.level ?? null,
+				season: body.season,
+			};
+		}
+		case "contracts":
+			return {
+				contracts: await ContractRunModel.countDocuments({
+					status: { $in: ["complete", "rewarded"] },
+					userId: profile.userId,
+				}),
+			};
+		case "casino": {
+			const casino = await casinoStats(profile.userId);
+			return {
+				coinflipWins: casino.coinflipWins,
+				jackpotWins: casino.jackpotWins,
+			};
+		}
+		default:
+			return profileValues(profile);
+	}
+}
+
+/**
+ * The live values of `keys` (and whatever else their sources give), without
+ * the stats the player's privacy settings hide.
+ */
+export async function readFeaturedValues(
+	profile: FeaturedProfile,
+	keys: readonly FeaturedStatKey[],
+	viewer: Viewer | null
+): Promise<Values> {
+	const sources = [...new Set(keys.map(sourceOf))];
+	const parts = await Promise.all(
+		sources.map((source) => sourceValues(source, profile, viewer))
+	);
+	const values: Values = {};
+	for (const part of parts) {
+		for (const [key, value] of Object.entries(part)) {
+			if (!isPrivateStat(key, profile.settings)) {
+				values[key as FeaturedStatKey] = value;
+			}
+		}
+	}
+	return values;
+}
+
+const cacheKey = (userId: mongoose.Types.ObjectId) =>
+	`social:featured-stats:${String(userId)}`;
+
+async function loadProfile(filter: object): Promise<FeaturedProfile> {
+	const profile = await ProfileModel.findOne(filter)
+		.select(PROFILE_FIELDS)
+		.lean<FeaturedProfile>();
+	if (!profile) {
+		throw socialNotFound("This profile does not exist.");
+	}
+	return profile;
+}
+
+/**
+ * What `viewer` (null: signed out) sees in `steamId`'s hero. A private
+ * profile shows no tiles to anyone but its owner and staff. `shared` is
+ * false when the answer depends on the viewer: never cache it publicly.
+ */
+export async function featuredStatsFor(
+	steamId: string,
+	viewer: Viewer | null
+): Promise<{ body: FeaturedStatsView; shared: boolean }> {
+	const profile = await loadProfile({ steamId });
+	const shared = canViewProfile(profile, null);
+	if (!canViewProfile(profile, viewer)) {
+		return { body: { picked: false, tiles: [] }, shared };
+	}
+	const key = cacheKey(profile.userId);
+	// The owner always reads fresh and refreshes the copy everyone else gets.
+	if (viewer && viewer.id === String(profile.userId)) {
+		clearCache(key);
+	}
+	const saved = profile.settings?.featuredStats;
+	const body = await cached(key, FEATURED_STATS_TTL_MS, async () =>
+		featuredView(
+			saved,
+			profile.settings,
+			await readFeaturedValues(
+				profile,
+				featuredKeysToRead(saved, profile.settings),
+				viewer
+			)
+		)
+	);
+	return { body, shared };
+}
+
+/** The owner's picker: their choice, what privacy locks, every value. */
+export async function featuredStatsSettings(
+	userId: string,
+	viewer: Viewer
+): Promise<FeaturedStatsSettings> {
+	const profile = await loadProfile({ userId });
+	const privacy = profile.settings;
+	const values = await readFeaturedValues(profile, FEATURED_STAT_KEYS, viewer);
+	const chosen = featuredKeysOf(privacy?.featuredStats, privacy);
+	// The next hero read for anyone shows this answer's values.
+	clearCache(cacheKey(profile.userId));
+	return {
+		locked: FEATURED_STAT_KEYS.filter((key) => isPrivateStat(key, privacy)),
+		stats: chosen.picked ? chosen.keys : [],
+		view: featuredView(privacy?.featuredStats, privacy, values),
+		values,
+	};
+}
+
+/**
+ * Saves the owner's choice (checked by checkFeaturedPick; none is the
+ * default set) and answers the picker's view after it.
+ */
+export async function saveFeaturedStats(
+	userId: string,
+	stats: readonly string[],
+	viewer: Viewer
+): Promise<FeaturedStatsSettings> {
+	const profile = await loadProfile({ userId });
+	const keys = checkFeaturedPick(stats, profile.settings);
+	await ProfileModel.updateOne(
+		{ userId: profile.userId },
+		keys.length > 0
+			? { $set: { "settings.featuredStats": keys } }
+			: { $unset: { "settings.featuredStats": 1 } }
+	);
+	return featuredStatsSettings(userId, viewer);
+}

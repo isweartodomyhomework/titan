@@ -1,6 +1,7 @@
 // Profile endpoints (profiles.php, profile.php, load_profile_comments.php,
 // post_profile_comment.php). Profile timelines use GET /feed?author=.
 
+import type { FeaturedStatsView } from "@hype/contracts/featured-stats";
 import {
 	type MemberCardResponse,
 	memberCardResponseSchema,
@@ -33,6 +34,7 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
 import { searchProfiles } from "../../services/social/directory";
+import { featuredStatsFor } from "../../services/social/featured-stats";
 import { memberCardOf } from "../../services/social/member-card";
 import { playerLevelsFor } from "../../services/social/player-levels";
 import { profileActivity } from "../../services/social/profile-activity";
@@ -55,6 +57,7 @@ import {
 	deleteWallComment,
 	listWallComments,
 } from "../../services/social/wall";
+import { featuredStatsViewSchema } from "../me/featured-stats";
 import { actorOf, viewerOf } from "./context";
 
 const STEAMID64_RE = /^\d{17}$/;
@@ -129,6 +132,30 @@ export const profileRoutes = new Hono<AppEnv>()
 				cacheFor(c, 60, { staleWhileRevalidate: 300 });
 			}
 			const body: PlayerLevelsResponse = res.body;
+			return c.json(body);
+		}
+	)
+	/** GET /profiles/:steamId/featured-stats → the hero's pinned stat tiles (#963). */
+	.get(
+		"/:steamId/featured-stats",
+		describe({
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: featuredStatsViewSchema,
+			summary:
+				"A player's featured stats: up to 6 tiles (label, unit, live value) in the order they picked, or the default set when they picked none. A private profile has no tiles, except for its owner and staff; a stat hidden by a privacy setting is never answered.",
+			tags: ["social"],
+		}),
+		validate("param", steamIdParam),
+		async (c) => {
+			const res = await featuredStatsFor(
+				c.req.valid("param").steamId,
+				viewerOf(c)
+			);
+			// A private profile answers per viewer: it keeps `private, no-store`.
+			if (res.shared) {
+				cacheFor(c, 60, { staleWhileRevalidate: 300 });
+			}
+			const body: FeaturedStatsView = res.body;
 			return c.json(body);
 		}
 	)
