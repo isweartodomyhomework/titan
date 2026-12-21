@@ -66,6 +66,7 @@
 #include <titan/common/entity>
 #include <titan/common/number>
 #include <titan/common/particle>
+#include <titan/common/worldtext>
 #include <titan/common/tf2>
 #include <titan/events/presentation-gamemodes>
 #include <titan/legends>

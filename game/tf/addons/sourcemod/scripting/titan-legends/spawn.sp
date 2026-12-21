@@ -309,32 +309,18 @@ void Spawn_SizeTick(int client)
 /** "Legend IV · Name" floating over the robot's head, in its team colour. */
 static void Spawn_NameTag(int client, int slot, const char[] title)
 {
-	if (!Titan_CanSpawnEntity())
-	{
-		return;
-	}
-	int text = CreateEntityByName("point_worldtext");
-	if (text <= MaxClients)
-	{
-		return;
-	}
-	DispatchKeyValue(text, "message", title);
-	DispatchKeyValue(text, "textsize", "14");
-	DispatchKeyValue(text, "orientation", "1");
+	int color[4] = {255, 64, 64, 255};
 	if (g_Boss[slot].blu)
 	{
-		DispatchKeyValue(text, "color", "153 204 255 255");
+		color[0] = 153;
+		color[1] = 204;
+		color[2] = 255;
 	}
-	else
+	int text = Titan_CreateWorldText(client, title, 175.0, 14.0, color);
+	if (text <= 0)
 	{
-		DispatchKeyValue(text, "color", "255 64 64 255");
+		return;
 	}
-	DispatchSpawn(text);
-	float pos[3];
-	GetClientAbsOrigin(client, pos);
-	pos[2] += 175.0;
-	TeleportEntity(text, pos, NULL_VECTOR, NULL_VECTOR);
-	Titan_SetParent(client, text);
 	g_iBossNameTag[slot] = EntIndexToEntRef(text);
 }
 

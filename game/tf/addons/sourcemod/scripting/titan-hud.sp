@@ -18,12 +18,14 @@
 // (`sm_th`, `plus.set {field:"hudColor"}`) and read here from `plus.targetHudColor`.
 //
 // Modules (titan-hud/*.sp): globals, cache, level, target, panel, item-cards
-// (Hud Title and Death Card items, include/titan/item-effects.inc).
+// (Hud Title and Death Card items, include/titan/item-effects.inc) and overhead
+// (the worn title above the head, #945).
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
 #include <sdktools>
+#include <sdkhooks>
 #include <tf2>
 #include <tf2_stocks>
 #include <ripext>
@@ -34,6 +36,7 @@
 #include <titan/common/number>
 #include <titan/common/chat>
 #include <titan/perf>
+#include <titan/common/worldtext>
 #undef REQUIRE_PLUGIN
 #include <idlesystem>
 #include <titan/chat>
@@ -46,6 +49,7 @@
 #include "titan-hud/item-cards.sp"
 #include "titan-hud/target.sp"
 #include "titan-hud/panel.sp"
+#include "titan-hud/overhead.sp"
 
 public Plugin myinfo =
 {
@@ -73,6 +77,8 @@ public void OnPluginStart()
 
 	HookEvent("player_spawn", Event_PlayerSpawn);
 	HookEvent("player_death", Event_PlayerDeath);
+	HookEvent("player_hurt", Event_PlayerHurt);
+	HookEvent("player_team", Event_PlayerTeam);
 
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -84,6 +90,7 @@ public void OnPluginStart()
 			if (g_bApi && TitanAPI_IsPlayerLoaded(client))
 			{
 				Cache_Load(client);
+				Overhead_Update(client);
 			}
 		}
 	}
@@ -95,6 +102,12 @@ public void OnMapStart()
 	CreateTimer(TARGET_TICK, Timer_TargetHud, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(LAST_XP_RESET, Timer_ResetLastXp, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(PANEL_TICK, Timer_RightPanel, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	CreateTimer(OVERHEAD_TICK, Timer_Overhead, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public void OnPluginEnd()
+{
+	Overhead_RemoveAll();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -124,6 +137,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnClientPutInServer(int client)
 {
 	Hud_ResetClient(client);
+	Overhead_ResetClient(client);
 	Cards_Reset(client);
 	if (!IsFakeClient(client))
 	{
@@ -135,6 +149,7 @@ public void OnClientPutInServer(int client)
 public void OnClientDisconnect(int client)
 {
 	Hud_ResetClient(client);
+	Overhead_ResetClient(client);
 	Cards_Reset(client);
 	Panel_ClearClient(client);
 	// Another client may be viewing this one: drop stale target references.
@@ -150,6 +165,7 @@ public void OnClientDisconnect(int client)
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cache_Load(client);
+	Overhead_Update(client);
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
@@ -165,6 +181,7 @@ public void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast
 		// Legacy g_bJustSpawned (titan/misc/respawn.sp): own target HUD for 5 s.
 		g_bJustSpawned[client] = true;
 		g_flSpawnedAt[client] = GetGameTime();
+		Overhead_OnSpawn(client);
 	}
 }
 
@@ -174,6 +191,21 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 	if (client > 0 && client <= MaxClients)
 	{
 		g_bJustSpawned[client] = false;
+		Overhead_OnDeath(event, client);
 	}
 	Cards_OnDeath(event);
+}
+
+public void Event_PlayerHurt(Event event, const char[] name, bool dontBroadcast)
+{
+	Overhead_OnHurt(event);
+}
+
+public void Event_PlayerTeam(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (client > 0 && client <= MaxClients)
+	{
+		Overhead_Remove(client); // made again on the next spawn
+	}
 }

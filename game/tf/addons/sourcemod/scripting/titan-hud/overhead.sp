@@ -1,0 +1,272 @@
+// titan-hud: the worn title above the player's head (#945). The title in the
+// loadout's Title slot (snapshot `profile.title.name`, cached in ranks) floats
+// over the head with a point_worldtext (include/titan/common/worldtext.inc),
+// like the legend names over Return of the Legends robots:
+// - "TF2 Build" with its outline, size 10, turned to the viewer, 92 units above
+//   the feet and parented to the player; one entity per player with a title;
+// - the title's own colour (its first run), made lighter until it reads on
+//   black at 4.5:1 (Hud_TitleColor), white without one; no team colour, no
+//   rainbow;
+// - sent only to players within 1000 units, never to the wearer (nor to a
+//   spectator watching through their eyes), and to nobody while they are
+//   cloaked, disguised or invisible;
+// - dimmed to alpha 110 for 3 s after dealing or taking damage, so it never
+//   hides a fight;
+// - removed on death, team change and disconnect, made again on spawn.
+// Off on Slender Fortress, where floating text would give hiding players away.
+
+#define OVERHEAD_HEIGHT     92.0
+#define OVERHEAD_SIZE       10.0
+#define OVERHEAD_RANGE      1000.0
+#define OVERHEAD_TICK       0.2
+#define OVERHEAD_DIM_TIME   3.0
+#define OVERHEAD_DIM_ALPHA  110
+#define OBS_MODE_IN_EYE     4
+#define TF_DEATHFLAG_DEADRINGER 32
+
+int g_iOverhead[MAXPLAYERS + 1] = {INVALID_ENT_REFERENCE, ...};
+int g_iOverheadOwner[TITAN_ENTITY_SLOTS];
+int g_iOverheadRgb[MAXPLAYERS + 1][3];
+int g_iOverheadAlpha[MAXPLAYERS + 1];
+char g_sOverheadText[MAXPLAYERS + 1][64];
+float g_flOverheadDimUntil[MAXPLAYERS + 1];
+bool g_bOverheadShown[MAXPLAYERS + 1];
+bool g_bOverheadNear[MAXPLAYERS + 1][MAXPLAYERS + 1];   // [owner][viewer], each tick
+
+/** The title entity of `client`, or -1. */
+static int Overhead_Entity(int client)
+{
+	return EntRefToEntIndex(g_iOverhead[client]);
+}
+
+void Overhead_Remove(int client)
+{
+	int text = Overhead_Entity(client);
+	if (text > MaxClients)
+	{
+		if (Titan_EntSlot(text))
+		{
+			g_iOverheadOwner[text] = 0;
+		}
+		RemoveEntity(text);
+	}
+	g_iOverhead[client] = INVALID_ENT_REFERENCE;
+	g_bOverheadShown[client] = false;
+	g_sOverheadText[client][0] = '\0';
+}
+
+void Overhead_ResetClient(int client)
+{
+	Overhead_Remove(client);
+	g_flOverheadDimUntil[client] = 0.0;
+	g_iOverheadRgb[client][0] = g_iOverheadRgb[client][1] = g_iOverheadRgb[client][2] = 255;
+	for (int i = 0; i <= MaxClients; i++)
+	{
+		g_bOverheadNear[client][i] = false;
+		g_bOverheadNear[i][client] = false;
+	}
+}
+
+/** Cache the title colour from the profile (Cache_Profile). */
+void Overhead_LoadColor(int client)
+{
+	char hex[32];
+	if (!TitanAPI_GetString(client, "profile.title.color", hex, sizeof(hex)))
+	{
+		hex[0] = '\0';
+	}
+	int rgb[3];
+	Hud_TitleColor(hex, rgb);
+	g_iOverheadRgb[client][0] = rgb[0];
+	g_iOverheadRgb[client][1] = rgb[1];
+	g_iOverheadRgb[client][2] = rgb[2];
+}
+
+static bool Overhead_Wanted(int client)
+{
+	return Hud_IsHuman(client) && IsPlayerAlive(client) && GetClientTeam(client) >= 2
+		&& g_Cache[client].ranks[0] != '\0' && !Hud_IsSF2();
+}
+
+static int Overhead_Alpha(int client)
+{
+	return GetGameTime() < g_flOverheadDimUntil[client] ? OVERHEAD_DIM_ALPHA : 255;
+}
+
+/**
+ * Make, update or remove the title of `client` to match the cache. Called on
+ * spawn, when the profile changes and when the player is fully in. Text and
+ * colour are sent to the entity only when they changed.
+ */
+void Overhead_Update(int client)
+{
+	if (!Overhead_Wanted(client))
+	{
+		Overhead_Remove(client);
+		return;
+	}
+	int color[4];
+	color[0] = g_iOverheadRgb[client][0];
+	color[1] = g_iOverheadRgb[client][1];
+	color[2] = g_iOverheadRgb[client][2];
+	color[3] = Overhead_Alpha(client);
+	int text = Overhead_Entity(client);
+	if (text <= MaxClients)
+	{
+		text = Titan_CreateWorldText(client, g_Cache[client].ranks, OVERHEAD_HEIGHT, OVERHEAD_SIZE, color);
+		if (text <= 0 || !Titan_EntSlot(text))
+		{
+			if (text > 0)
+			{
+				RemoveEntity(text);
+			}
+			return;
+		}
+		g_iOverheadOwner[text] = client;
+		SDKHook(text, SDKHook_SetTransmit, Overhead_Transmit);
+		g_iOverhead[client] = EntIndexToEntRef(text);
+		strcopy(g_sOverheadText[client], sizeof(g_sOverheadText[]), g_Cache[client].ranks);
+		g_iOverheadAlpha[client] = color[3];
+		return;
+	}
+	if (!StrEqual(g_sOverheadText[client], g_Cache[client].ranks))
+	{
+		Titan_SetWorldTextMessage(text, g_Cache[client].ranks);
+		strcopy(g_sOverheadText[client], sizeof(g_sOverheadText[]), g_Cache[client].ranks);
+	}
+	Titan_SetWorldTextColor(text, color);
+	g_iOverheadAlpha[client] = color[3];
+}
+
+/** Respawn: a fresh entity on the (maybe new) player model, one frame later. */
+void Overhead_OnSpawn(int client)
+{
+	Overhead_Remove(client);
+	RequestFrame(Frame_OverheadSpawn, GetClientUserId(client));
+}
+
+public void Frame_OverheadSpawn(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client > 0)
+	{
+		Overhead_Update(client);
+	}
+}
+
+/** player_death: gone while dead (a Dead Ringer fake death keeps it; the cloak hides it). */
+void Overhead_OnDeath(Event event, int client)
+{
+	if (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER)
+	{
+		return;
+	}
+	Overhead_Remove(client);
+}
+
+/** player_hurt: both sides of the hit are dimmed for 3 s. */
+void Overhead_OnHurt(Event event)
+{
+	float until = GetGameTime() + OVERHEAD_DIM_TIME;
+	int victim = GetClientOfUserId(event.GetInt("userid"));
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	if (victim > 0)
+	{
+		g_flOverheadDimUntil[victim] = until;
+	}
+	if (attacker > 0 && attacker != victim)
+	{
+		g_flOverheadDimUntil[attacker] = until;
+	}
+}
+
+/**
+ * Every 0.2 s: who may see each title (alive, not cloaked, disguised or
+ * invisible; viewers within range and not watching through the wearer's
+ * eyes) and the combat dim. The transmit hook only reads these flags.
+ */
+public Action Timer_Overhead(Handle timer)
+{
+	float origin[MAXPLAYERS + 1][3];
+	bool viewer[MAXPLAYERS + 1];
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		viewer[i] = Hud_IsHuman(i);
+		if (viewer[i])
+		{
+			GetClientAbsOrigin(i, origin[i]);
+		}
+	}
+	float range = OVERHEAD_RANGE * OVERHEAD_RANGE;
+	for (int owner = 1; owner <= MaxClients; owner++)
+	{
+		int text = Overhead_Entity(owner);
+		if (text <= MaxClients)
+		{
+			g_bOverheadShown[owner] = false;
+			continue;
+		}
+		g_bOverheadShown[owner] = viewer[owner] && IsPlayerAlive(owner)
+			&& !TF2_IsPlayerInCondition(owner, TFCond_Cloaked)
+			&& !TF2_IsPlayerInCondition(owner, TFCond_Disguised)
+			&& !TF2_IsPlayerInCondition(owner, TFCond_Stealthed);
+		if (!g_bOverheadShown[owner])
+		{
+			continue;
+		}
+		for (int v = 1; v <= MaxClients; v++)
+		{
+			g_bOverheadNear[owner][v] = viewer[v] && v != owner
+				&& GetVectorDistance(origin[owner], origin[v], true) <= range
+				&& !Overhead_InEyes(v, owner);
+		}
+		int alpha = Overhead_Alpha(owner);
+		if (alpha != g_iOverheadAlpha[owner])
+		{
+			int color[4];
+			color[0] = g_iOverheadRgb[owner][0];
+			color[1] = g_iOverheadRgb[owner][1];
+			color[2] = g_iOverheadRgb[owner][2];
+			color[3] = alpha;
+			Titan_SetWorldTextColor(text, color);
+			g_iOverheadAlpha[owner] = alpha;
+		}
+	}
+	return Plugin_Continue;
+}
+
+/** `viewer` spectates `owner` in first person (the title would sit in their view). */
+static bool Overhead_InEyes(int viewer, int owner)
+{
+	return !IsPlayerAlive(viewer)
+		&& GetEntProp(viewer, Prop_Send, "m_iObserverMode") == OBS_MODE_IN_EYE
+		&& GetEntPropEnt(viewer, Prop_Send, "m_hObserverTarget") == owner;
+}
+
+public Action Overhead_Transmit(int entity, int viewer)
+{
+	int flags = GetEdictFlags(entity);
+	if (flags & FL_EDICT_ALWAYS)
+	{
+		SetEdictFlags(entity, flags ^ FL_EDICT_ALWAYS);
+	}
+	if (viewer < 1 || viewer > MaxClients || entity >= TITAN_ENTITY_SLOTS)
+	{
+		return Plugin_Handled;
+	}
+	int owner = g_iOverheadOwner[entity];
+	if (owner < 1 || !g_bOverheadShown[owner] || !g_bOverheadNear[owner][viewer])
+	{
+		return Plugin_Handled;
+	}
+	return Plugin_Continue;
+}
+
+/** Plugin unload or reload: no title left behind without its hook. */
+void Overhead_RemoveAll()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		Overhead_Remove(client);
+	}
+}

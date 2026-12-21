@@ -176,3 +176,157 @@ void Panel_AppendLines(ArrayList lines, const char[] spectators, char[] text, in
 		StrCat(text, maxlen, spectators);
 	}
 }
+
+// --- The worn title above the head (#945, overhead.sp) ---
+
+#define TITLE_MIN_CONTRAST 4.5   // WCAG AA against black: the text's outline and dark maps
+
+static bool Hud_IsHexChar(int c)
+{
+	return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+}
+
+/**
+ * The first colour of a title's `color` ("RRGGBB", an optional '#', anything
+ * after the first six digits ignored: a gradient's first run) as r, g, b.
+ * False when it does not start with six hex digits.
+ */
+bool Hud_ParseRgb(const char[] hex, int rgb[3])
+{
+	int start = hex[0] == '#' ? 1 : 0;
+	char six[7];
+	for (int i = 0; i < 6; i++)
+	{
+		if (!Hud_IsHexChar(hex[start + i]))
+		{
+			return false;
+		}
+		six[i] = hex[start + i];
+	}
+	six[6] = '\0';
+	int value = StringToInt(six, 16);
+	rgb[0] = (value >> 16) & 0xFF;
+	rgb[1] = (value >> 8) & 0xFF;
+	rgb[2] = value & 0xFF;
+	return true;
+}
+
+static float Hud_Linear(int channel)
+{
+	float v = channel / 255.0;
+	return v <= 0.03928 ? v / 12.92 : Pow((v + 0.055) / 1.055, 2.4);
+}
+
+/** WCAG contrast ratio of r, g, b against black (1 to 21). */
+float Hud_ContrastOnBlack(const int rgb[3])
+{
+	float lum = 0.2126 * Hud_Linear(rgb[0]) + 0.7152 * Hud_Linear(rgb[1]) + 0.0722 * Hud_Linear(rgb[2]);
+	return (lum + 0.05) / 0.05;
+}
+
+static void Hud_RgbToHsl(const int rgb[3], float &h, float &s, float &l)
+{
+	float r = rgb[0] / 255.0, g = rgb[1] / 255.0, b = rgb[2] / 255.0;
+	float hi = r > g ? (r > b ? r : b) : (g > b ? g : b);
+	float lo = r < g ? (r < b ? r : b) : (g < b ? g : b);
+	l = (hi + lo) / 2.0;
+	if (hi == lo)
+	{
+		h = 0.0;
+		s = 0.0;
+		return;
+	}
+	float d = hi - lo;
+	s = l > 0.5 ? d / (2.0 - hi - lo) : d / (hi + lo);
+	if (hi == r)
+	{
+		h = (g - b) / d + (g < b ? 6.0 : 0.0);
+	}
+	else if (hi == g)
+	{
+		h = (b - r) / d + 2.0;
+	}
+	else
+	{
+		h = (r - g) / d + 4.0;
+	}
+	h /= 6.0;
+}
+
+static float Hud_HueToRgb(float p, float q, float t)
+{
+	if (t < 0.0)
+	{
+		t += 1.0;
+	}
+	if (t > 1.0)
+	{
+		t -= 1.0;
+	}
+	if (t < 1.0 / 6.0)
+	{
+		return p + (q - p) * 6.0 * t;
+	}
+	if (t < 0.5)
+	{
+		return q;
+	}
+	if (t < 2.0 / 3.0)
+	{
+		return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+	}
+	return p;
+}
+
+static void Hud_HslToRgb(float h, float s, float l, int rgb[3])
+{
+	if (s == 0.0)
+	{
+		rgb[0] = rgb[1] = rgb[2] = RoundToNearest(l * 255.0);
+		return;
+	}
+	float q = l < 0.5 ? l * (1.0 + s) : l + s - l * s;
+	float p = 2.0 * l - q;
+	rgb[0] = RoundToNearest(Hud_HueToRgb(p, q, h + 1.0 / 3.0) * 255.0);
+	rgb[1] = RoundToNearest(Hud_HueToRgb(p, q, h) * 255.0);
+	rgb[2] = RoundToNearest(Hud_HueToRgb(p, q, h - 1.0 / 3.0) * 255.0);
+}
+
+/**
+ * A title colour that reads over the head: kept when it already has 4.5:1
+ * against black, else made lighter in small steps (same hue and saturation)
+ * until it does. White always passes, so it ends.
+ */
+void Hud_ReadableOnBlack(int rgb[3])
+{
+	if (Hud_ContrastOnBlack(rgb) >= TITLE_MIN_CONTRAST)
+	{
+		return;
+	}
+	float h, s, l;
+	Hud_RgbToHsl(rgb, h, s, l);
+	int out[3];
+	for (int step = 1; step <= 50; step++)
+	{
+		float lighter = l + step * 0.02;
+		Hud_HslToRgb(h, s, lighter > 1.0 ? 1.0 : lighter, out);
+		if (Hud_ContrastOnBlack(out) >= TITLE_MIN_CONTRAST || lighter >= 1.0)
+		{
+			break;
+		}
+	}
+	rgb[0] = out[0];
+	rgb[1] = out[1];
+	rgb[2] = out[2];
+}
+
+/** The overhead title colour from a title's `color`: its first run made readable, white without one. */
+void Hud_TitleColor(const char[] hex, int rgb[3])
+{
+	if (!Hud_ParseRgb(hex, rgb))
+	{
+		rgb[0] = rgb[1] = rgb[2] = 255;
+		return;
+	}
+	Hud_ReadableOnBlack(rgb);
+}

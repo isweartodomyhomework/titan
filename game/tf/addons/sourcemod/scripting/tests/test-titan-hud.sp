@@ -1,6 +1,6 @@
 // Tests of titan-hud's pure text logic (titan-hud/pure.sp): level progression,
 // ranks, the AFK line, the level bar, the spectator block and the right panel
-// composition. Run by `bun run game:test:sm`.
+// composition and the overhead title colour. Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -28,6 +28,8 @@ public void OnPluginStart()
 	Tests_Run("Panel_Find", Test_PanelFind);
 	Tests_Run("Panel_AppendLines", Test_PanelAppend);
 	Tests_Run("Panel_Clip", Test_PanelClip);
+	Tests_Run("Hud_ParseRgb", Test_ParseRgb);
+	Tests_Run("Hud_TitleColor", Test_TitleColor);
 	Tests_End();
 }
 
@@ -174,4 +176,44 @@ void Test_PanelClip()
 	strcopy(text, sizeof(text), "aaaaaaaa★★★★");
 	Panel_Clip(text, 12);
 	AssertStrEq("one long line keeps whole characters", text, "aaaaaaaa★");
+}
+
+void Test_ParseRgb()
+{
+	int rgb[3];
+	AssertTrue("plain", Hud_ParseRgb("ff8000", rgb));
+	AssertEq("plain r", rgb[0], 255);
+	AssertEq("plain g", rgb[1], 128);
+	AssertEq("plain b", rgb[2], 0);
+	AssertTrue("hash and capitals", Hud_ParseRgb("#00FF7f", rgb));
+	AssertEq("hash g", rgb[1], 255);
+	AssertEq("hash b", rgb[2], 127);
+	AssertTrue("first run of a gradient", Hud_ParseRgb("112233,ffffff", rgb));
+	AssertEq("gradient r", rgb[0], 0x11);
+	AssertEq("gradient b", rgb[2], 0x33);
+	AssertFalse("empty", Hud_ParseRgb("", rgb));
+	AssertFalse("short", Hud_ParseRgb("fff", rgb));
+	AssertFalse("not hex", Hud_ParseRgb("zz0000", rgb));
+}
+
+void Test_TitleColor()
+{
+	int rgb[3];
+	Hud_TitleColor("", rgb);
+	AssertEq("no colour is white", rgb[0] + rgb[1] + rgb[2], 765);
+	Hud_TitleColor("ff0000", rgb);
+	AssertEq("red reads: kept r", rgb[0], 255);
+	AssertEq("red reads: kept g", rgb[1], 0);
+	Hud_TitleColor("ffd700", rgb);
+	AssertEq("gold kept", rgb[1], 215);
+	Hud_TitleColor("000080", rgb);
+	AssertTrue("navy lifted to 4.5:1", Hud_ContrastOnBlack(rgb) >= 4.5);
+	AssertTrue("navy stays blue", rgb[2] > rgb[0] && rgb[2] > rgb[1]);
+	AssertTrue("navy not white", rgb[0] < 200);
+	Hud_TitleColor("000000", rgb);
+	AssertTrue("black lifted to 4.5:1", Hud_ContrastOnBlack(rgb) >= 4.5);
+	AssertTrue("black becomes grey", rgb[0] == rgb[1] && rgb[1] == rgb[2] && rgb[0] < 255);
+	Hud_TitleColor("800080", rgb);
+	AssertTrue("purple lifted", Hud_ContrastOnBlack(rgb) >= 4.5);
+	AssertEq("purple keeps no green", rgb[1], 0);
 }
