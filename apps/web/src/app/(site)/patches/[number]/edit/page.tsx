@@ -5,8 +5,9 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { PatchEditor } from "@/components/social/content-editor";
 import type { PatchDetail } from "@/components/social/types";
 import { apiGetOrNull } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Edit patch note" };
+export const metadata: Metadata = { ...NOINDEX, title: "Edit patch note" };
 
 export default async function EditPatchPage({
 	params,

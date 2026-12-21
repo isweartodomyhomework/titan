@@ -23,6 +23,7 @@ import { SIDE_TITLE } from "@/components/site/section-title";
 import { PersonAvatar } from "@/components/support/person-chip";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 const WHEN = new Intl.DateTimeFormat("en-GB", {
@@ -31,7 +32,7 @@ const WHEN = new Intl.DateTimeFormat("en-GB", {
 	timeZone: "UTC",
 });
 
-export const metadata: Metadata = { title: "Staff candidate" };
+export const metadata: Metadata = { ...NOINDEX, title: "Staff candidate" };
 
 const SUFFIX: Record<number, string> = { 1: "st", 2: "nd", 3: "rd" };
 

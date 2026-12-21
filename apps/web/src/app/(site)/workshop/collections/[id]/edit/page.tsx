@@ -6,11 +6,12 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { CollectionForm } from "@/components/workshop/collection-form";
 import { apiGetForPage } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
-export const metadata: Metadata = { title: "Edit collection" };
+export const metadata: Metadata = { ...NOINDEX, title: "Edit collection" };
 
 export default async function EditCollectionPage({
 	params,

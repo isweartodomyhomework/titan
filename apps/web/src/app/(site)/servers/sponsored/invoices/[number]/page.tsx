@@ -12,6 +12,7 @@ import { InvoiceDocument } from "@/components/support/invoice-document";
 import { PayWith } from "@/components/support/pay-options";
 import { load } from "@/components/support/server-api";
 import { StatusBadge } from "@/components/support/status-badge";
+import { NOINDEX } from "@/lib/seo";
 
 export async function generateMetadata({
 	params,
@@ -19,7 +20,7 @@ export async function generateMetadata({
 	params: Promise<{ number: string }>;
 }): Promise<Metadata> {
 	const n = Number.parseInt((await params).number, 10);
-	return { title: n > 0 ? `Invoice #${n}` : "Invoice" };
+	return { ...NOINDEX, title: n > 0 ? `Invoice #${n}` : "Invoice" };
 }
 
 const DISPLAY = {

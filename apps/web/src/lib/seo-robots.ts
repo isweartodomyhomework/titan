@@ -20,6 +20,10 @@ export const ROBOTS_DISALLOW: readonly string[] = [
 	"/cart",
 	"/notifications",
 	"/login",
+	// Private pages behind sign-in: sponsored-server invoices (and their print
+	// view) and staff-application candidates. They carry noindex too.
+	"/servers/sponsored/invoices",
+	"/apply/candidates",
 	// The internal renderer (pictures for cards and the game).
 	"/render/",
 	// Design previews.

@@ -21,6 +21,8 @@ describe("robots.txt", () => {
 			"/cart",
 			"/notifications",
 			"/login",
+			"/servers/sponsored/invoices",
+			"/apply/candidates",
 			"/render/",
 			"/*-preview",
 		]) {
@@ -41,6 +43,9 @@ describe("robots.txt", () => {
 			"/forum?tab=new&sort=top",
 			"/market/listings?page=2&cursor=abc",
 			"/render/worn",
+			"/servers/sponsored/invoices/12",
+			"/servers/sponsored/invoices/12/print",
+			"/apply/candidates/5f0000000000000000000001",
 		]) {
 			expect(isDisallowed(path)).toBe(true);
 		}
@@ -54,6 +59,8 @@ describe("robots.txt", () => {
 			"/updates?type=blog",
 			"/preview-notes",
 			"/docs/getting-started",
+			"/apply",
+			"/servers/sponsored",
 			// noindex pages: crawlers must fetch them to read the tag.
 			"/search?q=hat",
 			"/inventory/76561198000000001",

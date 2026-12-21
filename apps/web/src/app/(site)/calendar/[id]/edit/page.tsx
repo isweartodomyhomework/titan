@@ -5,8 +5,9 @@ import { CalendarForm } from "@/components/events/calendar-form";
 import type { CalendarDetail } from "@/components/events/types";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Edit Calendar Post" };
+export const metadata: Metadata = { ...NOINDEX, title: "Edit Calendar Post" };
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 

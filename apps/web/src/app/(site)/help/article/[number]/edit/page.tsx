@@ -8,8 +8,9 @@ import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { apiGet } from "@/lib/api";
 import { parseRouteNumber } from "@/lib/route-params";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Edit Article" };
+export const metadata: Metadata = { ...NOINDEX, title: "Edit Article" };
 
 export default async function EditArticlePage({
 	params,

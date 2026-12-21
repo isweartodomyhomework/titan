@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { InvoiceDocument } from "@/components/support/invoice-document";
 import { PrintOnLoad } from "@/components/support/print-on-load";
 import { load } from "@/components/support/server-api";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Print Invoice" };
+export const metadata: Metadata = { ...NOINDEX, title: "Print Invoice" };
 
 /** Printer-friendly invoice; covers the app shell and opens the print dialog. */
 export default async function PrintInvoicePage({

@@ -19,6 +19,7 @@ import { ReceivedPresentsSlot } from "@/components/birthday/gifts/received-prese
 import { PageContainer } from "@/components/site/page-header";
 import { ActivityGraph } from "@/components/social/activity-graph/activity-graph";
 import { buildGraph } from "@/components/social/activity-graph/graph-model";
+import { CollectorWindowHost } from "@/components/social/collector-window-host";
 import { ProfileHeader } from "@/components/social/profile-header";
 import { ProfileLegends } from "@/components/social/profile-legends";
 import { ProfileSidebar } from "@/components/social/profile-sidebar";
@@ -232,14 +233,18 @@ export default async function UserProfilePage({
 	) : null;
 	return (
 		<PageContainer className="space-y-4">
-			<ProfileHeader
-				card={card}
-				data={data}
-				featured={featured}
-				follows={follows}
-				guildLink={switches.guilds}
-				streak={streak}
-			/>
+			{/* The header's item and card collector stats open every collector
+			    badge for this player (#1212), the open track in the address. */}
+			<CollectorWindowHost name={data.user.name} steamId={data.user.steamId}>
+				<ProfileHeader
+					card={card}
+					data={data}
+					featured={featured}
+					follows={follows}
+					guildLink={switches.guilds}
+					streak={streak}
+				/>
+			</CollectorWindowHost>
 			{birthday ? (
 				<BirthdayBanner
 					name={data.user.name}

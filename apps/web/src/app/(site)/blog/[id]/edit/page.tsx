@@ -5,8 +5,9 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { BlogEditor } from "@/components/social/content-editor";
 import type { BlogDetail } from "@/components/social/types";
 import { apiGetOrNull } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Edit blog post" };
+export const metadata: Metadata = { ...NOINDEX, title: "Edit blog post" };
 
 export default async function EditBlogPage({
 	params,

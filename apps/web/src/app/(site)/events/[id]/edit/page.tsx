@@ -6,8 +6,9 @@ import { EventsNav } from "@/components/events/events-nav";
 import type { EventForEdit } from "@/components/events/types";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Edit Event" };
+export const metadata: Metadata = { ...NOINDEX, title: "Edit Event" };
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 

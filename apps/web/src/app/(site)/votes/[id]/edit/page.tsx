@@ -6,11 +6,12 @@ import { SignInRequired } from "@/components/site/sign-in-required";
 import type { VoteDetail } from "@/components/workshop/types";
 import { VoteForm } from "@/components/workshop/vote-form";
 import { apiGetForPage } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
-export const metadata: Metadata = { title: "Edit Vote" };
+export const metadata: Metadata = { ...NOINDEX, title: "Edit Vote" };
 
 export default async function EditVotePage({
 	params,

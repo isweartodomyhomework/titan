@@ -6,11 +6,12 @@ import { SignInRequired } from "@/components/site/sign-in-required";
 import { SubmissionForm } from "@/components/workshop/submission-form";
 import type { WorkshopDetail } from "@/components/workshop/types";
 import { apiGetForPage } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
-export const metadata: Metadata = { title: "Edit Submission" };
+export const metadata: Metadata = { ...NOINDEX, title: "Edit Submission" };
 
 export default async function EditSubmissionPage({
 	params,

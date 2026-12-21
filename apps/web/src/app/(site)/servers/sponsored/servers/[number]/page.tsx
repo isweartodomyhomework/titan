@@ -24,8 +24,9 @@ import {
 import { load } from "@/components/support/server-api";
 import { ServerStatusBadge } from "@/components/support/status-badge";
 import { parseRouteNumber } from "@/lib/route-params";
+import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Sponsored server" };
+export const metadata: Metadata = { ...NOINDEX, title: "Sponsored server" };
 
 export default async function ServerPage({
 	params,

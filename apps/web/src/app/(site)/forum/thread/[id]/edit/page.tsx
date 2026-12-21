@@ -7,9 +7,10 @@ import type { Category, ThreadDetail } from "@/components/forum/types";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGetOrNull, apiGetPublicForPage } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Edit Thread · Forum" };
+export const metadata: Metadata = { ...NOINDEX, title: "Edit Thread · Forum" };
 
 export default async function EditThreadPage({
 	params,

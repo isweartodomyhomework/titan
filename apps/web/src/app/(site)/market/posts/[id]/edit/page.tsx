@@ -15,9 +15,10 @@ import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGetForPage } from "@/lib/api";
+import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Edit trade post" };
+export const metadata: Metadata = { ...NOINDEX, title: "Edit trade post" };
 
 interface Props {
 	params: Promise<{ id: string }>;

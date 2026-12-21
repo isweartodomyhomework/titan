@@ -8,6 +8,7 @@ import { load } from "@/components/support/server-api";
 import { TicketReplyBox } from "@/components/support/ticket-reply-box";
 import { TicketThreadView } from "@/components/support/ticket-thread";
 import { parseRouteNumber } from "@/lib/route-params";
+import { NOINDEX } from "@/lib/seo";
 
 export async function generateMetadata({
 	params,
@@ -15,7 +16,7 @@ export async function generateMetadata({
 	params: Promise<{ number: string }>;
 }): Promise<Metadata> {
 	const { number } = await params;
-	return { title: `Ticket #${parseRouteNumber(number) ?? ""}` };
+	return { ...NOINDEX, title: `Ticket #${parseRouteNumber(number) ?? ""}` };
 }
 
 export default async function TicketPage({
