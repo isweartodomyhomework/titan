@@ -3,7 +3,7 @@
 import type { PlayLive } from "@hype/contracts/play-live";
 import { ArrowUpRightIcon, ChevronDownIcon } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { type ComponentProps, useRef, useState } from "react";
 
 import type { TfClass } from "@/lib/class-avatar";
 import { countLabel } from "@/lib/format";
@@ -89,68 +89,6 @@ function PlayFooter() {
 	);
 }
 
-type Lobby = ReturnType<typeof usePlaylistLobby>;
-
-/** A server picked in the list stays the target while its playlist is up. */
-function playlistTarget(playlist: Lobby["current"], picked: Row | null) {
-	if (!playlist) {
-		return null;
-	}
-	const kept = picked && playlist.rows.includes(picked) ? picked : null;
-	return kept ?? playlist.best ?? playlist.lead;
-}
-
-/** Only a region page names its place; the main page says nothing. */
-function placeOf(region: string): string | null {
-	if (region === "dev") {
-		return "Game version";
-	}
-	if (region === "") {
-		return null;
-	}
-	return REGIONS.find((r) => r.slug === region)?.name ?? null;
-}
-
-/** The stage when no server can be put on it. */
-function StageFallback({
-	favorites,
-	none,
-	rows,
-	signedIn,
-	statusKnown,
-}: {
-	favorites: ListFavorites;
-	none: ReturnType<typeof noServer>;
-	rows: readonly Row[];
-	signedIn: boolean;
-	statusKnown: boolean;
-}) {
-	if (!statusKnown && rows.length > 0) {
-		return (
-			<NoServerPanel
-				text="Our check of the game servers has stopped, so we cannot tell which are up. You can still try to join one from the list below."
-				title="Status unknown"
-			/>
-		);
-	}
-	if (none.elsewhere > 0) {
-		return (
-			<NoServerPanel
-				link={{ href: "/servers", label: "See every server" }}
-				text={`${none.line}. Elsewhere ${countLabel(none.elsewhere, "server")} ${none.elsewhere === 1 ? "is" : "are"} up.`}
-				title="None up here"
-			/>
-		);
-	}
-	return (
-		<StartServerPanel
-			favorites={favorites.byId}
-			rows={rows}
-			signedIn={signedIn}
-		/>
-	);
-}
-
 export interface PlayViewProps {
 	/** The account's favourites, read once for the page (server-lobby.tsx). */
 	favorites: ListFavorites;
@@ -178,6 +116,52 @@ export interface PlayViewProps {
 	stockClass: TfClass;
 	/** Staff map thumbnails by map (use-map-thumbnails.ts). */
 	thumbnails: ReadonlyMap<string, string>;
+}
+
+/** Only a region page names its place; the main page says nothing. */
+function placeOf(region: string): string | null {
+	if (region === "dev") {
+		return "Game version";
+	}
+	return region === ""
+		? null
+		: (REGIONS.find((r) => r.slug === region)?.name ?? null);
+}
+
+/** The stage when no server is on it: status unknown, none up here, or start one. */
+function StageFallback({
+	favorites,
+	none,
+	rows,
+	signedIn,
+	statusKnown,
+}: {
+	favorites: ComponentProps<typeof StartServerPanel>["favorites"];
+	none: ReturnType<typeof noServer>;
+	rows: Row[];
+	signedIn: boolean;
+	statusKnown: boolean;
+}) {
+	if (!statusKnown && rows.length > 0) {
+		return (
+			<NoServerPanel
+				text="Our check of the game servers has stopped, so we cannot tell which are up. You can still try to join one from the list below."
+				title="Status unknown"
+			/>
+		);
+	}
+	if (none.elsewhere > 0) {
+		return (
+			<NoServerPanel
+				link={{ href: "/servers", label: "See every server" }}
+				text={`${none.line}. Elsewhere ${countLabel(none.elsewhere, "server")} ${none.elsewhere === 1 ? "is" : "are"} up.`}
+				title="None up here"
+			/>
+		);
+	}
+	return (
+		<StartServerPanel favorites={favorites} rows={rows} signedIn={signedIn} />
+	);
 }
 
 /**
@@ -222,7 +206,12 @@ export function PlayView({
 		thumbnails,
 	});
 	const playlist = lobby.current;
-	const target = playlistTarget(playlist, picked);
+	// A server picked in the list stays the target while its playlist is up.
+	const target = playlist
+		? ((picked && playlist.rows.includes(picked) ? picked : null) ??
+			playlist.best ??
+			playlist.lead)
+		: null;
 	const row = target ?? picked ?? quick ?? featuredRows(scoped)[0] ?? null;
 
 	const { look, setClass, setTeam } = useLobbyLook({
@@ -248,7 +237,7 @@ export function PlayView({
 
 	const fallback = (
 		<StageFallback
-			favorites={favorites}
+			favorites={favorites.byId}
 			none={none}
 			rows={scoped}
 			signedIn={me !== null}
