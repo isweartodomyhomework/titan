@@ -13,9 +13,9 @@ describe("item description line breaks (#1257)", () => {
 	});
 
 	test("CRLF and lone CR become LF", () => {
-		expect(
-			normalizeItemDescription("Line one\r\nLine two\r\nLine three")
-		).toBe(THREE_LINES);
+		expect(normalizeItemDescription("Line one\r\nLine two\r\nLine three")).toBe(
+			THREE_LINES
+		);
 		expect(normalizeItemDescription("Line one\rLine two\rLine three")).toBe(
 			THREE_LINES
 		);

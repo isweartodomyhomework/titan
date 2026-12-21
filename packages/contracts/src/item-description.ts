@@ -48,7 +48,5 @@ export const decodeItemDescription = (
 	text: string | null | undefined
 ): string =>
 	normalizeItemDescription(
-		(text ?? "")
-			.replace(ESCAPED_SQUOTE_RE, "'")
-			.replace(ESCAPED_DQUOTE_RE, '"')
+		(text ?? "").replace(ESCAPED_SQUOTE_RE, "'").replace(ESCAPED_DQUOTE_RE, '"')
 	);
