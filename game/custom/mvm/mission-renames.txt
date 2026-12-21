@@ -702,7 +702,6 @@ mvm_quetzal_rc5_intermediate_az_tech	mvm_quetzal_rc5_int_az_tech	// name
 mvm_rancher_b6_expert	mvm_rancher_b6_exp_expert	// name
 mvm_redcorp_b3_adv	mvm_redcorp_b3_adv_advanced	// name
 mvm_redcorp_b3_normal	mvm_redcorp_b3_nor_normal	// name
-mvm_refinery	mvm_refinery_nor_default	// judged
 mvm_relic_a3	mvm_relic_a3_nor_default	// judged
 mvm_relic_a3_expert	mvm_relic_a3_exp_expert	// name
 mvm_repel_a2_aatest	mvm_repel_a2_nor_aatest	// judged
