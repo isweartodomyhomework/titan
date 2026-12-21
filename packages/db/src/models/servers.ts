@@ -286,10 +286,7 @@ export const SERVERS_CONFIG_KEY = "servers";
 
 const serversConfigSchema = new Schema(
 	{
-		fastDlBaseUrl: {
-			default: "https://zeus.titan.tf/tf/maps",
-			type: String,
-		},
+		fastDlBaseUrl: { default: "https://zeus.titan.tf/tf/maps", type: String },
 		key: { default: SERVERS_CONFIG_KEY, type: String },
 		mapRequestWebhookUrl: { default: "", select: false, type: String },
 		// The next map rotation update the Maps page counts down to (#427).
