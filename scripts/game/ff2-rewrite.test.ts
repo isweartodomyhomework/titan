@@ -53,6 +53,8 @@ const STANDARD: Record<string, string> = {
 	health_formula: "((800*n)^1.035)+1000",
 	ragedamage: "(40*n)+1800",
 };
+// old titan's ff2_times_ten "5.0": every boss's health and rage damage x5 (Refs #1160)
+const TIMES_TEN = 5;
 const topValue = (cfg: string, key: string) =>
 	new RegExp(`^\\t"${key}"\\s+"([^"]+)"`, "mu").exec(cfg)?.[1] ?? "";
 
@@ -187,7 +189,10 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 						(formula(topValue(standard, key), n) * formula(old, n)) /
 						formula(STANDARD[key] ?? "", n);
 					expect(formula(titan, n)).toBeCloseTo(want, 6);
-					expect(formula(titan, n) / formula(old, n)).toBeWithin(0.5, 1.5);
+					expect(formula(titan, n) / formula(old, n)).toBeWithin(
+						0.5 * TIMES_TEN,
+						1.5 * TIMES_TEN
+					);
 				}
 			}
 		}

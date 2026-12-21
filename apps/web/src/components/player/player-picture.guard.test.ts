@@ -35,10 +35,16 @@ const OWN_PICTURE_ALLOWED: Record<string, string> = {
 	"apps/web/src/components/moderation/moderation-bits.tsx": "staff tool",
 	"apps/web/src/components/security/two-step/sign-in-step.tsx":
 		"the account that is signing in, before it is a signed-in player",
+	"apps/web/src/lib/og/thread-card.tsx":
+		"the thread share card image: satori draws a plain <img>, not components",
 	"packages/site/src/components/player/player-picture.tsx": "the one picture",
 };
 
 const NO_LEVEL_ALLOWED: Record<string, string> = {
+	"apps/web/src/components/flair/avatar-picker.tsx":
+		"your own picture at three sizes while you pick it, with no name beside it",
+	"apps/web/src/components/flair/avatar-slot.tsx":
+		"the Loadout's Avatar slot tile: your own picture, with no name beside it",
 	"apps/web/src/components/guilds-hq/parts.tsx":
 		"only the face; the rows that use it put the level beside the name",
 	"apps/web/src/components/servers/play/live-now.tsx":

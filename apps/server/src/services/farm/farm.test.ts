@@ -2,6 +2,7 @@
 // clock, plant/water/harvest rules, exactly-once harvest under concurrency,
 // the weekly cap, the Seed Shop and the daily check-in.
 import { describe, expect, test } from "bun:test";
+import { ARCADE_PLAY_RULES } from "@hype/contracts/arcade-play";
 import { FARM_RULES, farmCrop } from "@hype/contracts/farm-catalog";
 import {
 	FarmHarvestModel,
@@ -38,6 +39,8 @@ import {
 setupTestDb("farm");
 
 const MIN = 60_000;
+/** Per-play arcade XP of each farm action (#989). */
+const PLAY = ARCADE_PLAY_RULES.farm.actions;
 
 describe("a new farm", () => {
 	test("starts with a full meter and one Sentry Squash seed", async () => {
@@ -174,9 +177,13 @@ describe("harvest", () => {
 		expect(rows).toHaveLength(1);
 		expect(rows[0]?.refType).toBe("FarmHarvest");
 		const profile = await ProfileModel.findOne({ userId: p.userId }).lean();
-		expect(profile?.score).toBe(corn.xp);
+		// The crop's XP, then the harvest's per-play arcade XP (#989).
+		expect(profile?.score).toBe(corn.xp + PLAY.harvest);
 		// The XP side of the ledger: same reason and ref, the score after it.
-		const xpRows = await XpEntryModel.find({ userId: p.userId }).lean();
+		const xpRows = await XpEntryModel.find({
+			reason: "farm.harvest",
+			userId: p.userId,
+		}).lean();
 		expect(
 			xpRows.map((r) => [r.reason, r.refType, r.refId, r.delta, r.balanceAfter])
 		).toEqual([
@@ -191,7 +198,12 @@ describe("harvest", () => {
 		expect(ok).toHaveLength(1);
 		expect(failed).toHaveLength(7);
 		expect(await ledger(p.userId, "farm.harvest")).toHaveLength(1);
-		expect(await XpEntryModel.countDocuments({ userId: p.userId })).toBe(1);
+		expect(
+			await XpEntryModel.countDocuments({
+				reason: "farm.harvest",
+				userId: p.userId,
+			})
+		).toBe(1);
 		expect(await FarmHarvestModel.countDocuments({ userId: p.userId })).toBe(1);
 		expect(await creditsOf(p.userId)).toBe(farmCrop("pumpkin").creditsCents);
 	});

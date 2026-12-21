@@ -63,7 +63,7 @@ public Action:Command_SetCash(client, args)
 {
 	if(args != 2)
 	{
-		ReplyToCommand(client, "[SM] Usage: sm_setcash \"target\" \"amount\"");
+		ReplyToCommand(client, "Usage: sm_setcash \"target\" \"amount\"");
 		return Plugin_Handled;
 	}
 
@@ -89,7 +89,7 @@ public Action:Command_AddCash(client, args)
 {
 	if(args != 2)
 	{
-		ReplyToCommand(client, "[SM] Usage: sm_addcash \"target\" \"amount\"");
+		ReplyToCommand(client, "Usage: sm_addcash \"target\" \"amount\"");
 		return Plugin_Handled;
 	}
 
@@ -115,7 +115,7 @@ public Action:Command_RemoveCash(client, args)
 {
 	if(args != 2)
 	{
-		ReplyToCommand(client, "[SM] Usage: sm_removecash \"target\" \"amount\"");
+		ReplyToCommand(client, "Usage: sm_removecash \"target\" \"amount\"");
 		return Plugin_Handled;
 	}
 

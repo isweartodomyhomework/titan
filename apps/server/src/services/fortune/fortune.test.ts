@@ -4,6 +4,7 @@
 // and a pending action that blocks the next spin until it is played or its
 // time runs out (on the player's next call or the sweep job).
 import { beforeEach, describe, expect, test } from "bun:test";
+import { ARCADE_PLAY_RULES } from "@hype/contracts/arcade-play";
 import {
 	FORTUNE_LAST_MAP,
 	FORTUNE_RULES,
@@ -50,6 +51,8 @@ beforeEach(resetFortune);
 
 const MIN = 60_000;
 const { pendingMs, regenCap, regenMs } = FORTUNE_RULES;
+/** Per-play arcade XP of each Fort Fortune action (#989). */
+const PLAY = ARCADE_PLAY_RULES.fortune.actions;
 
 const scoreOf = async (userId: mongoose.Types.ObjectId) =>
 	(await profileOf(userId))?.score ?? 0;
@@ -317,7 +320,7 @@ describe("build and repair", () => {
 		expect(result.state.map.mapId).toBe("well");
 		expect(result.state.level).toBe(2);
 		expect(result.state.stars).toBe(15);
-		expect(await scoreOf(p.userId)).toBe(before + fortuneMapXp(0));
+		expect(await scoreOf(p.userId)).toBe(before + fortuneMapXp(0) + PLAY.build);
 	});
 
 	test("the last map pays once; rebuilding it after a hit pays nothing", async () => {
@@ -338,7 +341,7 @@ describe("build and repair", () => {
 			reward: { xp: fortuneMapXp(FORTUNE_LAST_MAP) },
 		});
 		expect(first.state.map.mapId).toBe(last.id);
-		const xp = before + fortuneMapXp(FORTUNE_LAST_MAP);
+		const xp = before + fortuneMapXp(FORTUNE_LAST_MAP) + PLAY.build;
 		expect(await scoreOf(p.userId)).toBe(xp);
 
 		await setBoard(p, {
@@ -350,7 +353,8 @@ describe("build and repair", () => {
 			nextMapId: null,
 			reward: null,
 		});
-		expect(await scoreOf(p.userId)).toBe(xp);
+		// No map reward again, only the repair's per-play XP (#989).
+		expect(await scoreOf(p.userId)).toBe(xp + PLAY.repair);
 	});
 
 	test("a finished Gravel Pit board moves on to Dustbowl and is paid nothing twice", async () => {
@@ -371,7 +375,8 @@ describe("build and repair", () => {
 			mapsDone: 5,
 			stars: 75,
 		});
-		expect(await scoreOf(p.userId)).toBe(before);
+		// No map reward, only the spin's per-play XP (#989).
+		expect(await scoreOf(p.userId)).toBe(before + PLAY.spin);
 	});
 });
 

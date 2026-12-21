@@ -4,7 +4,14 @@
 // the seven legends' posters. While it answers open with all seven legends,
 // the hunt's live cards come first and the posters stay under them. The read is passed in
 // (legendsHuntFrom), so no module is mocked. Every name here is made up.
-import { describe, expect, test } from "bun:test";
+import {
+	afterAll,
+	beforeAll,
+	describe,
+	expect,
+	setSystemTime,
+	test,
+} from "bun:test";
 import type { Legend, LegendsHunt } from "@hype/contracts/legends-hunt";
 
 import {
@@ -21,6 +28,11 @@ const ITEM_DRESSING = /Strange|Level \d/;
 /** Chapter I of the page markup (from the legends to the trailer after it). */
 const chapterOne = (html: string) =>
 	html.slice(html.indexOf('id="legends"'), html.indexOf('id="trailer"'));
+
+/** A moment in the rotation's turn of slot 2 (the awake Legend Two): the
+ * stage picks the turn's legend by the clock, and on slot 1's turn (beaten)
+ * it shows the defeated mark instead of the fight. */
+const TURN_OF_TWO = new Date("2026-12-17T04:00:00.000Z");
 
 const NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII"] as const;
 const WORDS = ["One", "Two", "Three", "Four", "Five", "Six", "Seven"];
@@ -125,6 +137,9 @@ describe("legendsHuntFrom", () => {
 });
 
 describe("/return-of-the-legends chapter I", () => {
+	beforeAll(() => setSystemTime(TURN_OF_TWO));
+	afterAll(() => setSystemTime());
+
 	test("closed: the seven legends' roster", async () => {
 		const pages = await Promise.all(
 			[new Error("Not found"), { ...OPEN, open: false }].map(page)

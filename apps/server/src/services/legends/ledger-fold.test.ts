@@ -183,7 +183,11 @@ describe("legends ledger", () => {
 type LedgerRow = Awaited<ReturnType<typeof ledgerOf>>[number];
 
 /** A kind's amount and units per detail (`class|weapon|team`), summed over minutes. */
-function byDetail(rows: LedgerRow[], kind: string) {
+/** Amount and units per class|weapon|team key; a key may be missing. */
+function byDetail(
+	rows: LedgerRow[],
+	kind: string
+): Partial<Record<string, { amount: number; units: number }>> {
 	const out: Record<string, { amount: number; units: number }> = {};
 	for (const r of rows.filter((row) => row.kind === kind)) {
 		const key = [r.className ?? "", r.weapon ?? "", r.team ?? ""].join("|");
@@ -231,11 +235,11 @@ describe("class, weapon and team (#1118)", () => {
 		// The 4 kills' damage is of all 4, shared 3 to 1.
 		const kills = byDetail(rows, "kill");
 		expect(Object.keys(kills).sort()).toEqual(["scout|13|blu", "||"]);
-		expect(kills["scout|13|blu"].units).toBe(3);
-		expect(kills["||"].units).toBe(1);
-		const killDamage = kills["||"].amount;
+		expect(kills["scout|13|blu"]?.units).toBe(3);
+		expect(kills["||"]?.units).toBe(1);
+		const killDamage = kills["||"]?.amount ?? 0;
 		expect(killDamage).toBeGreaterThan(0);
-		expect(kills["scout|13|blu"].amount).toBe(3 * killDamage);
+		expect(kills["scout|13|blu"]?.amount).toBe(3 * killDamage);
 		const player = await LegendDamageModel.findOne({
 			bossId,
 			steamId: A,

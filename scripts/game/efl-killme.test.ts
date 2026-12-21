@@ -15,12 +15,19 @@ const SCRIPTING = join(
 	"tf",
 	"addons",
 	"sourcemod",
-	"scripting",
+	"scripting"
 );
 const EFLAGS_WRITE = /SetEntProp\([^,]+,\s*Prop_Data,\s*"m_iEFlags",/u;
 const KEEPS_KILLME = /GetEntProp\([^)]*"m_iEFlags"\)|killme/iu;
 const KILLME_CHECK = /Floor_Doomed\(|"m_iEFlags"\)\s*&\s*\(1 << 0\)/u;
 const SP = /\.(sp|inc)$/u;
+const LAUNCH_INDENTED = /^\t\tFloor_Launch\(/mu;
+const SWEEP_SKIPS_DOOMED =
+	/Titan_IsValidEnt\(entity\) && !Floor_Doomed\(entity\)\)\n\t\t\{\n\t\t\tRemoveEntity\(entity\);/u;
+const AFTER_SPAWN = /DispatchSpawn\(entity\);\n(.*)\n/gu;
+const DOOMED_CHECK = /Floor_Doomed\(entity\)/u;
+const CRUMPKIN_STOPS =
+	/"tf_halloween_pickup"[\s\S]*DispatchSpawn\(entity\);[\s\S]{0,400}"m_iEFlags"\) & \(1 << 0\)\)\n\t\t\{\n\t\t\tcontinue;/u;
 
 const read = (path: string) =>
 	readFileSync(path, "utf8").replaceAll("\r\n", "\n");
@@ -67,19 +74,15 @@ describe("EFL_KILLME survives titan's m_iEFlags writes (#1147)", () => {
 	test("floor loot skips pickups that fell out of the level, and the round-end sweep skips them too", () => {
 		const floor = read(join(SCRIPTING, "titan-supply", "floor.sp"));
 		expect(floor).toContain("static bool Floor_Launch(");
-		expect(floor).not.toMatch(/^\t\tFloor_Launch\(/mu);
-		expect(floor).toMatch(
-			/Titan_IsValidEnt\(entity\) && !Floor_Doomed\(entity\)\)\n\t\t\{\n\t\t\tRemoveEntity\(entity\);/u,
-		);
-		for (const spawn of floor.matchAll(/DispatchSpawn\(entity\);\n(.*)\n/gu)) {
-			expect(spawn[1]).toMatch(/Floor_Doomed\(entity\)/u);
+		expect(floor).not.toMatch(LAUNCH_INDENTED);
+		expect(floor).toMatch(SWEEP_SKIPS_DOOMED);
+		for (const spawn of floor.matchAll(AFTER_SPAWN)) {
+			expect(spawn[1]).toMatch(DOOMED_CHECK);
 		}
 	});
 
 	test("Halloween crumpkins stop when the spawn already removed them", () => {
 		const halloween = read(join(SCRIPTING, "titan-seasonal", "halloween.sp"));
-		expect(halloween).toMatch(
-			/"tf_halloween_pickup"[\s\S]*DispatchSpawn\(entity\);[\s\S]{0,400}"m_iEFlags"\) & \(1 << 0\)\)\n\t\t\{\n\t\t\tcontinue;/u,
-		);
+		expect(halloween).toMatch(CRUMPKIN_STOPS);
 	});
 });

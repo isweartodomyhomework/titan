@@ -12,7 +12,12 @@
  */
 import { z } from "zod";
 
-export const ARCADE_PLAY_GAMES = ["farm", "fortune", "climb", "chests"] as const;
+export const ARCADE_PLAY_GAMES = [
+	"farm",
+	"fortune",
+	"climb",
+	"chests",
+] as const;
 export type ArcadePlayGame = (typeof ARCADE_PLAY_GAMES)[number];
 
 /** XP per action (before boosts) and the daily XP cap of each game. */
@@ -48,8 +53,12 @@ export const ARCADE_PLAY_RULES = {
 	},
 } as const;
 
+/** The actions of one game; of every game when G is the union (each game on
+ * its own, so the union is not narrowed to the actions all games share). */
 export type ArcadePlayAction<G extends ArcadePlayGame = ArcadePlayGame> =
-	keyof (typeof ARCADE_PLAY_RULES)[G]["actions"] & string;
+	G extends ArcadePlayGame
+		? keyof (typeof ARCADE_PLAY_RULES)[G]["actions"] & string
+		: never;
 
 /** Battle-pass XP per rewarded play, and the daily cap over every game. */
 export const ARCADE_PLAY_BATTLEPASS = { dailyMax: 10, perPlay: 1 } as const;

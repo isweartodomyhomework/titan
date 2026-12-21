@@ -71,10 +71,7 @@ export const flairLockedNote = (
 });
 
 /** The note of a Wardrobe tile: its Shop entry, or where an owned one is. */
-export const wardrobeNote = (
-	item: WardrobeItem,
-	owned: boolean
-): LockedNote =>
+export const wardrobeNote = (item: WardrobeItem, owned: boolean): LockedNote =>
 	owned
 		? {
 				href: "/loadout?tab=cosmetics",
@@ -113,7 +110,7 @@ function NoteBar({
 					note ? "min-w-0 flex-1 text-sm" : "text-muted-foreground text-xs"
 				}
 			>
-				{note ? note.text : hint}
+				{note === null ? hint : note.text}
 			</p>
 			{note?.href ? (
 				<Button

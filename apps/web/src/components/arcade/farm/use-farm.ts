@@ -61,10 +61,7 @@ const failureText = (error: unknown) =>
 function useFarmAction<
 	V,
 	R extends { play?: ArcadePlayReward | null; state: FarmState },
->(
-	fn: (vars: V) => Promise<R>,
-	onDone: (result: R, vars: V) => void
-) {
+>(fn: (vars: V) => Promise<R>, onDone: (result: R, vars: V) => void) {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	return useMutation({

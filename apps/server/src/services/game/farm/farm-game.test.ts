@@ -10,6 +10,7 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
+import { ARCADE_PLAY_RULES } from "@hype/contracts/arcade-play";
 import { farmCrop } from "@hype/contracts/farm-catalog";
 import {
 	FarmPlotModel,
@@ -153,7 +154,12 @@ describe("farm events", () => {
 		).toBe(1);
 		const profile = await ProfileModel.findOne({ steamId: A }).lean();
 		expect(profile?.credits).toBe(farmCrop("squash").creditsCents);
-		expect(profile?.score).toBe(farmCrop("squash").xp);
+		// The crop's XP and the per-play arcade XP (#989) of the plant, the
+		// three waterings and the harvest.
+		const play = ARCADE_PLAY_RULES.farm.actions;
+		expect(profile?.score).toBe(
+			farmCrop("squash").xp + play.plant + 3 * play.water + play.harvest
+		);
 		// A second harvest event (new id) finds nothing to collect.
 		const again = await run(sim, "farm.harvest", A, {});
 		expect(again).toMatchObject({ code: "NO_CROP", status: "rejected" });

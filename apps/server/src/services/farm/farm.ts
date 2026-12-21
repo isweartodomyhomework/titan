@@ -44,11 +44,7 @@ function webTx<T>(
 }
 
 /** The per-play reward of a farm action that went through (#989). */
-const payPlay = (
-	ctx: FarmCtx,
-	plot: Plot,
-	action: ArcadePlayAction<"farm">
-) =>
+const payPlay = (ctx: FarmCtx, plot: Plot, action: ArcadePlayAction<"farm">) =>
 	grantArcadePlay(
 		plot.userId,
 		{ action, game: "farm", ref: { id: plot._id, type: "FarmPlot" } },

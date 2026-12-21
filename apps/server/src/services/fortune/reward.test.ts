@@ -3,6 +3,7 @@
 // FarmWeek row counts both games), and a farm harvest and a finished map at
 // the same moment never pass that cap.
 import { beforeEach, describe, expect, test } from "bun:test";
+import { ARCADE_PLAY_RULES } from "@hype/contracts/arcade-play";
 import { FARM_RULES, farmCrop } from "@hype/contracts/farm-catalog";
 import { fortuneMap } from "@hype/contracts/fortune-catalog";
 import { fortuneMapCredits, fortuneMapXp } from "@hype/contracts/fortune-rules";
@@ -68,7 +69,10 @@ describe("the map reward", () => {
 			xp: fortuneMapXp(0),
 		});
 		expect(await creditsOf(p.userId)).toBe(fortuneMapCredits(0));
-		expect((await profileOf(p.userId))?.score).toBe(score + fortuneMapXp(0));
+		// The map's XP and the build's per-play arcade XP (#989).
+		expect((await profileOf(p.userId))?.score).toBe(
+			score + fortuneMapXp(0) + ARCADE_PLAY_RULES.fortune.actions.build
+		);
 		const rows = await ledger(p.userId, "fortune.map_reward");
 		expect(rows).toHaveLength(1);
 		expect(rows[0]).toMatchObject({
