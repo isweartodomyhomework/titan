@@ -68,11 +68,8 @@ export const MentionPlugin = createPlatePlugin({
 		normalizeNode(entry) {
 			const [node, path] = entry;
 			const isLink = ElementApi.isElement(node) && node.type === KEYS.link;
-			const index = path.at(-1) ?? 0;
-			const [lead, leadPath] =
-				isLink && index > 0
-					? textAt(editor, PathApi.previous(path))
-					: ["", path];
+			const previous = isLink ? PathApi.previous(path) : undefined;
+			const [lead, leadPath] = previous ? textAt(editor, previous) : ["", path];
 			const found = isLink ? linkMention(node, lead) : null;
 			if (!found) {
 				normalizeNode(entry);

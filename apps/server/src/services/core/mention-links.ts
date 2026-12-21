@@ -235,9 +235,8 @@ export const MENTION_DATA_ATTRIBUTES = ["data-avatar", "data-color"];
 export function mentionAttributes(
 	attribs: sanitizeHtml.Attributes
 ): sanitizeHtml.Attributes {
-	const [marker, avatar = "", color = ""] = (attribs.title ?? "").split(
-		TITLE_SEP
-	);
+	const title: string | undefined = attribs.title;
+	const [marker, avatar = "", color = ""] = (title ?? "").split(TITLE_SEP);
 	if (marker !== MENTION_LINK_TITLE) {
 		return attribs;
 	}
