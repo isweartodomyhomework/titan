@@ -33,6 +33,8 @@
 // which MvM itself never lets defenders pick up (#987).
 // chaos, chaos-pure and chaos-effects: Chaos mode on Machine Attacks maps and
 // Nightmare missions, voted on with !chaos, with an effect vote every minute (#693).
+// ma-vanilla: the Machine Attacks features that need no Machine Attacks map (Chaos) on
+// every mvm_ map (titan_mvm_ma_vanilla, #307), with a log line per map of what runs.
 // ready: AFK defenders are readied up between waves (#1154). fast: Fast mode,
 // 30,000 starting cash and waves that ready up on their own (titan_mvm_fast or
 // a !fastmode vote, #1150).
@@ -86,6 +88,7 @@
 #include "titan-mvm/run-fort.sp"
 #include "titan-mvm/run-fort-bar.sp"
 #include "titan-mvm/ma-intel.sp"
+#include "titan-mvm/ma-vanilla.sp"
 #include "titan-mvm/chaos-pure.sp"
 #include "titan-mvm/chaos.sp"
 #include "titan-mvm/chaos-effects.sp"
@@ -125,6 +128,7 @@ public void OnPluginStart()
 	Scale_Init();
 	Run_Init();
 	MaIntel_Init();
+	MaVanilla_Init();
 	Chaos_Init();
 	Fast_Init();
 	Ready_Init();
@@ -178,6 +182,7 @@ public void OnMapStart()
 public void OnConfigsExecuted()
 {
 	Run_OnConfigsExecuted();
+	MaVanilla_OnConfigsExecuted();
 }
 
 public void OnMapEnd()
