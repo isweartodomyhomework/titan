@@ -235,6 +235,7 @@ team's contributors are paid.
 | `titan_sidequests_line_crossings` | `0` | Enemy crossings that fail hold the line; 0 means 3, and 1 on MvM. |
 | `titan_sidequests_crits_cond` | `0` | The crit window's boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits on PvP. |
 | `titan_sidequests_npc_damage_cap` | `12` | Most damage the Civilian or an Engineer takes in one second, in percent of its max health (at least 20 HP); 0 turns the cap off (#1091). |
+| `titan_sidequests_npc_hit_cap` | `10` | Most damage one hit does to the Civilian or an Engineer, in percent of its max health (at least 20 HP); 0 turns the cap off (#1091). |
 | `titan_sidequests_markers` | `1` | Annotations and the zone ring (0 hides them). |
 | `titan_sidequests_last_robots` | `3` | MvM: mark the last N robots of a wave (0 off, up to 8, #1094). |
 | `titan_sidequests_civilian_model` | `models/player/civilian/civilian.mdl` | The escorted Civilian's model; checked at each map start. |
@@ -293,9 +294,15 @@ reach a zone fast.
   extraction point (red or blue, white while contested); the line as beams.
   Annotations go only to players with mission progress on (the default), and none show while
   `titan_sidequests_markers` is 0.
-- The Civilian and the Engineers spawn with 8 seconds of Uber and take at most
-  `titan_sidequests_npc_damage_cap` percent of their health a second (#1091), so one crit
-  rocket cannot end the quest at once.
+- The Civilian and the Engineers spawn with 8 seconds of Uber (the server log says
+  `side quest: the Civilian starts with 8 s of Uber`) and take at most
+  `titan_sidequests_npc_hit_cap` percent of their health a hit and
+  `titan_sidequests_npc_damage_cap` percent a second (#1091), so one crit rocket cannot end
+  the quest at once. Only the NPCs are capped; players and robots are not.
+- They never start within 900 units of a living enemy (robots count) or in an enemy's line
+  of sight. When the map has no such spot after 6 tries, escort or protect is skipped with
+  that reason.
+- The Civilian is 1.25 times normal size, like Renown's Courier, so it is easy to see and follow.
 - MvM (#1094): the last robots of a wave get a marker with their distance, every 2 seconds.
 - Chat at the end: `RED SIDE QUEST complete! <styled name>, <styled name> and 3 more earn the
   reward.` or `RED SIDE QUEST failed: the Civilian went down. No reward this time.` Each paid

@@ -71,6 +71,66 @@ bool SideQuestZone_FindRoute(float from[3], float to[3], float apart)
 	return false;
 }
 
+// The Civilian and the Engineers never start near or in sight of a living enemy
+// (#1091, Renown's rule from renowntf/renown#285; robots count).
+#define SQ_NPC_SAFE_DISTANCE 900.0
+#define SQ_NPC_SAFE_TRIES 6
+
+/** No living enemy (robots count) within SQ_NPC_SAFE_DISTANCE of `spot` or with a clear line of sight to it. */
+bool SideQuestZone_SafeFromEnemy(const float spot[3])
+{
+	float head[3];
+	head[0] = spot[0];
+	head[1] = spot[1];
+	head[2] = spot[2] + 64.0;
+	int enemy = SideQuest_Enemy(g_iSqTeam);
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsClientInGame(client) || g_bSqBot[client] || !IsPlayerAlive(client) || GetClientTeam(client) != enemy)
+		{
+			continue;
+		}
+		float eye[3];
+		GetClientEyePosition(client, eye);
+		if (GetVectorDistance(eye, head) < SQ_NPC_SAFE_DISTANCE)
+		{
+			return false;
+		}
+		TR_TraceRayFilter(eye, head, MASK_VISIBLE, RayType_EndPoint, TitanSpots_TraceWorld);
+		if (TR_GetFraction() >= 1.0)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+/** Like SideQuestZone_Find, but only a spot SideQuestZone_SafeFromEnemy accepts. */
+bool SideQuestZone_FindSafe(float spot[3], int side)
+{
+	for (int tries = 0; tries < SQ_NPC_SAFE_TRIES; tries++)
+	{
+		if (SideQuestZone_Find(spot, side) && SideQuestZone_SafeFromEnemy(spot))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** Like SideQuestZone_FindRoute, but the start is safe from the enemy. */
+bool SideQuestZone_FindSafeRoute(float from[3], float to[3], float apart)
+{
+	for (int tries = 0; tries < SQ_NPC_SAFE_TRIES; tries++)
+	{
+		if (SideQuestZone_FindRoute(from, to, apart) && SideQuestZone_SafeFromEnemy(from))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 void SideQuestZone_Set(const float spot[3])
 {
 	g_flSqZone[0] = spot[0];

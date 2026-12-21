@@ -152,7 +152,12 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 				return false;
 			}
 			float goal[3];
-			if (!SideQuestZone_FindRoute(spot, goal, 1200.0) || !SideQuestEscort_BuildPath(spot, goal))
+			if (!SideQuestZone_FindSafeRoute(spot, goal, 1200.0))
+			{
+				strcopy(why, maxlen, "no start spot out of the enemy's reach and sight (#1091)");
+				return false;
+			}
+			if (!SideQuestEscort_BuildPath(spot, goal))
 			{
 				strcopy(why, maxlen, "no walkable route on this map's nav mesh");
 				return false;
@@ -174,9 +179,9 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 				strcopy(why, maxlen, "the server is full");
 				return false;
 			}
-			if (!SideQuestZone_Find(spot, 1))
+			if (!SideQuestZone_FindSafe(spot, 1))
 			{
-				strcopy(why, maxlen, "no free spot on this map");
+				strcopy(why, maxlen, "no free spot out of the enemy's reach and sight (#1091)");
 				return false;
 			}
 			SideQuestZone_Set(spot);
