@@ -45,3 +45,11 @@ Renders of the Titan+ player skin models (titan-cosmetics/skin_data.sp) for the 
 | `skins/skeleton-blu.webp` | [Skeleton_Blue.png](https://wiki.teamfortress.com/wiki/File%3ASkeleton_Blue.png) | trimmed, 480px webp |
 | `skins/skeleton-king.webp` | [Skeleton_King.png](https://wiki.teamfortress.com/wiki/File%3ASkeleton_King.png) | trimmed, 480px webp |
 | `skins/yeti.webp` | [Taunt_Yeti_Smash.png](https://wiki.teamfortress.com/wiki/File%3ATaunt_Yeti_Smash.png) | trimmed, 480px webp |
+
+## Shop item pictures (`../items/`)
+
+Renders of the Casual rank badge model (`models/vgui/12v12_badge.mdl`), the floor XP badge the Medal Shower drops, downloaded from the Official TF2 Wiki on 21 December 2026 by the Item art workflow (`.github/workflows/item-art.yml`, `apps/web/scripts/item-art/medal-shower-scene.js`).
+
+| File | Source (TF2 Wiki file page) | Changes |
+| --- | --- | --- |
+| `../items/medal-shower.webp` | [Casual_Mode_Tier5.png](https://wiki.teamfortress.com/wiki/File%3ACasual_Mode_Tier5.png), [Casual_Mode_Tier3.png](https://wiki.teamfortress.com/wiki/File%3ACasual_Mode_Tier3.png), [Casual_Mode_Tier6.png](https://wiki.teamfortress.com/wiki/File%3ACasual_Mode_Tier6.png), [Level_10_Casual.png](https://wiki.teamfortress.com/wiki/File%3ALevel_10_Casual.png), [Level_100_Casual.png](https://wiki.teamfortress.com/wiki/File%3ALevel_100_Casual.png), [Level_150_Casual.png](https://wiki.teamfortress.com/wiki/File%3ALevel_150_Casual.png) | six badges scaled, tilted and layered into a shower with soft shadows on a glow, 512px webp |
