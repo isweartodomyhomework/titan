@@ -1,5 +1,6 @@
 "use client";
 
+import { FORUM_BULK_MAX } from "@hype/contracts/forum-bulk";
 import {
 	STAFF_CONTENT_STATES,
 	STAFF_REPLY_SORTS,
@@ -18,8 +19,14 @@ import {
 } from "@hype/ui/components/table";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { MessageSquareIcon, XIcon } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
+import {
+	BulkActionBar,
+	SelectAllMatching,
+	SelectPageCheckbox,
+} from "@/components/admin/bulk/bulk-bar";
+import { useBulkSelection } from "@/components/admin/bulk/use-bulk-selection";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { api } from "@/lib/api-client";
 
@@ -35,6 +42,11 @@ import {
 } from "../kit/controls";
 import { EmptyState, Panel } from "../kit/surface";
 import { pageOf, useUrlFilters } from "../kit/use-url-filters";
+import {
+	ForumBulkDialog,
+	type ForumBulkRequest,
+	replyBulkActions,
+} from "./forum-bulk";
 import {
 	FORUM_FILTERS,
 	FORUM_KEY,
@@ -161,6 +173,15 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 		],
 	});
 
+	// Bulk (#1214): the selection starts over on another page or filter.
+	const pageIds = useMemo(() => (data?.items ?? []).map((r) => r.id), [data]);
+	const selection = useBulkSelection(
+		pageIds,
+		data?.total ?? 0,
+		`${state}|${filters.thread}|${filters.author}|${filters.q}|${sort}|${page}`
+	);
+	const [bulk, setBulk] = useState<ForumBulkRequest | null>(null);
+
 	const ask = (row: StaffReplyRow, action: ReplyAction) => {
 		// One dialog at a time: the detail panel closes first.
 		setSheetOpen(false);
@@ -182,6 +203,8 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 	// The kit's Pager makes the plural by adding "s": "replie" + "s" reads
 	// right until the Pager takes a plural of its own.
 	const pagerNoun = data?.total === 1 ? "reply" : "replie";
+	// Same trick for the bulk bar, which also adds "s".
+	const bulkNoun = selection.count === 1 ? "reply" : "replie";
 	const words = reasonWords("reply", pending?.action ?? "remove");
 	const empty = emptyWords({
 		searching: Boolean(filters.q),
@@ -250,6 +273,14 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 				/>
 			) : null}
 			{data && items.length > 0 ? (
+				<SelectAllMatching
+					max={FORUM_BULK_MAX}
+					noun="replie"
+					pageSize={PAGE_SIZE}
+					selection={selection}
+				/>
+			) : null}
+			{data && items.length > 0 ? (
 				<Panel
 					className="transition-opacity data-[stale=true]:opacity-60"
 					data-stale={isFetching}
@@ -258,6 +289,9 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 					<Table aria-label="Replies">
 						<TableHeader>
 							<TableRow>
+								<TableHead className="w-10 pl-3">
+									<SelectPageCheckbox selection={selection} />
+								</TableHead>
 								<TableHead className="hidden pl-3 md:table-cell">
 									Author
 								</TableHead>
@@ -282,11 +316,42 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 										setSheetOpen(true);
 									}}
 									row={row}
+									selection={selection}
 								/>
 							))}
 						</TableBody>
 					</Table>
 				</Panel>
+			) : null}
+			<BulkActionBar
+				actions={replyBulkActions(state)}
+				busy={actions.busy}
+				noun={bulkNoun}
+				onAction={(action) =>
+					setBulk({
+						action,
+						kind: "replies",
+						target: selection.allMatching
+							? {
+									filter: {
+										author: filters.author || undefined,
+										q: filters.q || undefined,
+										state,
+										thread: filters.thread || undefined,
+									},
+								}
+							: { ids: selection.ids },
+					})
+				}
+				selection={selection}
+			/>
+			{bulk ? (
+				<ForumBulkDialog
+					count={selection.count}
+					onClose={() => setBulk(null)}
+					onDone={selection.clear}
+					request={bulk}
+				/>
 			) : null}
 			{data ? (
 				<Pager

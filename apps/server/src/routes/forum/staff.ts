@@ -11,6 +11,7 @@
 // POST   /replies/:id/restore        { reason }
 // GET    /categories                 categories with their thread counts
 // POST   /categories/reorder         admin: { ids } in the wanted order
+// POST   /bulk                       one action on many threads or replies (./staff-bulk.ts)
 import {
 	STAFF_CONTENT_STATES,
 	STAFF_REPLY_SORTS,
@@ -59,6 +60,7 @@ import {
 	threadPageSchema,
 	threadRowSchema,
 } from "../staff-content-schemas";
+import { forumStaffBulkRoutes } from "./staff-bulk";
 
 const TAGS = ["forum"];
 const idParam = z.object({ id: objectId });
@@ -108,6 +110,8 @@ const actionLimit = () =>
 
 export const forumStaffRoutes = new Hono<AppEnv>()
 	.use(requireRole("mod"))
+	/* --------------------------- bulk (#1214) --------------------------- */
+	.route("/", forumStaffBulkRoutes)
 	/* -------------------------------- threads ------------------------------- */
 	.get(
 		"/threads",
