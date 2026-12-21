@@ -112,6 +112,7 @@ export const LOADOUT_SLOTS: Readonly<Record<string, LoadoutSlotSpec>> =
 			"dispenser",
 			{ category: "Dispenser Theme", id: 22, label: "Dispenser Music" },
 		],
+		["spawnmusic", { category: "Spawn Music", id: 78, label: "Spawn Music" }],
 		...numbered(
 			"battlecall",
 			"Battle Cry",

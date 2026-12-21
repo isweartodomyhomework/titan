@@ -51,6 +51,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Prefix Divider":
 		"Equip it to put its symbols between your name and your message in game chat.",
 	REM: "Equip it to a REM slot: when your team wins a round, it can play as the round end music for everyone.",
+	"Spawn Music":
+		"Equip it to loop its music for you while you are in your team's spawn room in game. It stops when you leave.",
 	"Spectator Tag":
 		"Equip it to show its tag in front of your name in game chat while you spectate.",
 	"Taunt Reaction": "Equip it to play its sound when you taunt in game.",

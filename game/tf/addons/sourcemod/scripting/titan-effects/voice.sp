@@ -135,9 +135,10 @@ static const char g_VoiceTable[][] =
 /**
  * Item sounds that are on FastDL but not yet in the Titan Core pack (so not in
  * configs/titan/content-defaults.txt): the meme Medic Calls and Battle Cries
- * of #1267 (CC0, game/custom/meme-sounds/CREDITS.md). Clients fetch them from
- * sv_downloadurl on join; the server needs no copy. Drop a line once the
- * Core pack carries the file.
+ * of #1267 (CC0, game/custom/meme-sounds/CREDITS.md) and the Christmas spawn
+ * and dispenser music of #305 (game/custom/christmas-music/CREDITS.md).
+ * Clients fetch them from sv_downloadurl on join; the server needs no copy.
+ * Drop a line once the Core pack carries the file.
  */
 static const char g_FastDlSounds[][] =
 {
@@ -147,6 +148,8 @@ static const char g_FastDlSounds[][] =
 	"sound/Titan2.1/Content/Items/6/meme_airhorn.mp3",
 	"sound/Titan2.1/Content/Items/6/meme_yeet.mp3",
 	"sound/Titan2.1/Content/Items/6/meme_bonk.mp3",
+	"sound/Titan2.1/Content/Items/78/xmas_jingle_bells.mp3",
+	"sound/Titan2.1/Content/Items/22/xmas_jingle_bells.mp3",
 };
 
 /** Map start: offer the FastDL-only item sounds for download. */
