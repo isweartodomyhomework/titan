@@ -4,6 +4,10 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md): conventions, checks and the
 file length rule. Each app may add its own AGENTS.md (apps/web has one for
 its Next.js version).
 
+Pushing to main: `bun install` once so the Husky hooks run. The pre-push hook
+(`bun run precheck`) catches Biome, file-length and type errors in seconds;
+never skip it with `--no-verify`. A red main blocks every deploy.
+
 ## Browser support
 
 This project's Baseline target is Baseline Widely available. apps/web

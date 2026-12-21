@@ -75,6 +75,7 @@
     "mcp:install": "bun install --frozen-lockfile --ignore-scripts --cwd tools/mcp",
     "mcp:smoke": "bun tools/mcp/smoke.ts",
     "prepare": "husky",
+    "precheck": "bun scripts/ci/precheck.ts",
     "smoke:prod": "bun apps/web/e2e/prod-smoke.ts",
     "test": "turbo run test --continue",
     "test:admin": "bun run --cwd apps/server test:admin",

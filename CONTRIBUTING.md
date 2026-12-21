@@ -10,7 +10,10 @@
    `bun run check:hygiene` and the tests of the packages you touched
    (`bun run test`, or `bun run test:e2e` for UI flows).
 4. The required check is **CI OK** (ci.yml). It must be green.
-   `bun install` sets up a Husky pre-commit hook (see "File length").
+   `bun install` sets up two Husky hooks: pre-commit (see "File length") and
+   pre-push (`bun run precheck`: Biome on the changed files, file length and
+   the type check of the touched packages, in seconds). Never push with
+   `--no-verify`.
 5. Never commit secrets, `.env` files, game server credentials, compiled
    plugins outside `game/vendor/plugins.json`, or third-party binaries (they
    come from `game/vendor/lock.json`). See [SECURITY.md](SECURITY.md).
