@@ -111,7 +111,7 @@ function PickIcon({
 			<FeaturedStatIcon
 				className="size-4"
 				statKey={statKey}
-				value={data.values[statKey]}
+				value={data.values[statKey] ?? undefined}
 			/>
 		</StatIcon>
 	);

@@ -231,6 +231,7 @@ export function ProfileStats({
 				{ranking.region ? (
 					<RankStat
 						href={boardHref(BOARDS, { region: ranking.region.id })}
+						icon="globe"
 						label="Region"
 						rank={ranking.region}
 						where={ranking.region.name}
@@ -243,6 +244,7 @@ export function ProfileStats({
 								? boardHref(BOARDS, { country: ranking.country.code })
 								: null
 						}
+						icon="pin"
 						label="Country"
 						rank={ranking.country}
 						where={ranking.country.name || profile.country}
