@@ -4,10 +4,16 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import {
+	breadcrumbList,
+	ORGANIZATION_ID,
+	WEBSITE_ID,
+} from "@/components/seo/json-ld";
 import { PageHeader } from "@/components/site/page-header";
 import { type DocsMenuPage, docsPlace } from "@/lib/docs/menu";
 import { DOCS_ROUTE } from "@/lib/docs/shared";
 import { docsSource } from "@/lib/docs/source";
+import { absoluteUrl, describe, pageMetadata } from "@/lib/seo";
 
 import { DocsToc, DocsTocFold } from "./docs-toc";
 import { docsMdxComponents } from "./mdx";
@@ -142,15 +148,50 @@ export function DocsArticle({ slug }: { slug?: string[] }) {
 	);
 }
 
-/** The title, description and address of the page at `slug`, for <head>. */
-export function docsMetadata(slug?: string[]): Metadata {
+/**
+ * The search and share metadata of the docs page at `slug` (below /docs):
+ * its own description on Google, Open Graph and X, as an article, with the
+ * segment's opengraph-image (lib/og/docs-card.tsx) as the only picture.
+ */
+export function docsMetadata(slug: string[]): Metadata {
 	const page = docsSource.getPage(slug);
 	if (!page) {
 		notFound();
 	}
-	return {
-		alternates: { canonical: page.url },
-		description: page.data.description,
-		title: page.url === DOCS_ROUTE ? "Docs" : `${page.data.title} · Docs`,
-	};
+	return pageMetadata({
+		description: page.data.description ?? describe(page.data.title),
+		image: null,
+		path: page.url,
+		title: `${page.data.title} · Docs`,
+		type: "article",
+	});
+}
+
+/** The page's JSON-LD: a TechArticle and its breadcrumbs (Docs / section / page). */
+export function docsJsonLd(slug: string[]): Record<string, unknown>[] {
+	const page = docsSource.getPage(slug);
+	if (!page) {
+		return [];
+	}
+	const { section } = docsPlace(page.url);
+	const crumbs = [
+		{ name: "Docs", path: DOCS_ROUTE },
+		...(section && section.url !== page.url
+			? [{ name: section.title, path: section.url }]
+			: []),
+		{ name: page.data.title, path: page.url },
+	];
+	return [
+		{
+			"@type": "TechArticle",
+			description: page.data.description,
+			headline: page.data.title,
+			inLanguage: "en",
+			isPartOf: { "@id": WEBSITE_ID },
+			mainEntityOfPage: absoluteUrl(page.url),
+			publisher: { "@id": ORGANIZATION_ID },
+			url: absoluteUrl(page.url),
+		},
+		breadcrumbList(crumbs),
+	];
 }

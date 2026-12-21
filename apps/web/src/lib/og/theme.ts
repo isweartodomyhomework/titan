@@ -25,6 +25,8 @@ export const cardCacheControl = (sMaxAge: number): string =>
 export const CARD_CACHE = {
 	/** A banner (lib/og/cover.ts): it changes only when the post is edited. */
 	cover: 6 * 3600,
+	/** A docs page: it changes only with a deploy. */
+	docs: 24 * 3600,
 	item: 24 * 3600,
 	profile: 6 * 3600,
 	server: 600,

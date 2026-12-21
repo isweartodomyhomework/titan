@@ -1,12 +1,22 @@
 import type { Metadata } from "next";
 
-import { DocsArticle, docsMetadata } from "@/components/docs/docs-article";
+import {
+	DocsArticle,
+	docsJsonLd,
+	docsMetadata,
+} from "@/components/docs/docs-article";
+import { JsonLd } from "@/components/seo/json-ld";
 import { docsSource } from "@/lib/docs/source";
 
 /** Every page of the docs below the home: `/docs/casino/jackpot`. */
 export default async function DocsPage(props: PageProps<"/docs/[...slug]">) {
 	const { slug } = await props.params;
-	return <DocsArticle slug={slug} />;
+	return (
+		<>
+			<JsonLd data={docsJsonLd(slug)} />
+			<DocsArticle slug={slug} />
+		</>
+	);
 }
 
 /** All pages are known at build time; the home has its own route. */
