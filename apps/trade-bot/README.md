@@ -83,9 +83,22 @@ The bot goes Online and shows as playing `PLAYING_APP_ID` (440,
 Team Fortress 2) after every logon (restart, reconnect, Steam update), and
 re-sends it every 10 minutes. It never kicks another session: while the same
 account plays a game elsewhere (e.g. a desktop client), Steam blocks the bot's
-game and the profile shows the other session; the bot takes over as soon as
-that session stops playing. Starting a game on the desktop client while the
-bot plays makes Steam ask that client whether to take over.
+game and the profile shows the other session; the bot takes over
+`PLAYING_YIELD_MS` (30 minutes) after that session stops playing, so a client
+that restarts the game does not find the bot in its way. Starting a game on the
+desktop client while the bot plays makes Steam ask that client whether to take
+over; being kicked that way (`LoggedInElsewhere`) starts the same wait. The game
+is never forced (no `kickPlayingSession`).
+
+**Idling on the game server (#1332).** With `IDLE_SERVER` (`ip:port`, set on
+the host only, never in the repo) the game carries that server's address, so
+the profile and friends list show the bot in TF2 on `IDLE_SERVER_NAME` (the HK
+x1000 server) with Join Game. It is presence only: no TF2 client runs, so the
+server's own player list does not show the bot. Work takes the game off at once
+(an offer being checked, a withdrawal being sent, a Steam chat message), and
+the bot goes back `IDLE_RESUME_MS` (2 minutes) after the last work. Log lines:
+`idling on the game server`, `work came in: stepping away`, `no work: back to
+the game server`. Needs `PLAYING_APP_ID` 440; ignored while it is 0.
 
 ## How an order offer is checked
 
@@ -225,6 +238,9 @@ Bot (`apps/trade-bot/.env`, see `.env.example`):
 | `PAYOUTS_ENABLED` | `false` | sends approved withdrawals (see [Withdrawals](#withdrawals)); keep it off |
 | `STEAM_CHAT_TICKETS` | off | `on` takes tickets from Steam chat (see [Tickets from Steam chat](#tickets-from-steam-chat)) |
 | `PLAYING_APP_ID` | `440` | game shown as playing; `0` = none |
+| `PLAYING_YIELD_MS` | `1800000` | no game this long after another session of the account played or kicked the bot |
+| `IDLE_SERVER` | unset | `ip:port` of the game server to idle on between jobs (host only); see [Playing status](#playing-status) |
+| `IDLE_SERVER_NAME`, `IDLE_RESUME_MS` | `titan.tf HK \| x1000`, `120000` | server name for the logs; back on the server this long after the last work |
 | `BOT_API_TOKEN`, `BOT_HMAC_SECRET` | – | required, ≥ 32 chars |
 | `BACKEND_URL` | – | required; https (http only for localhost/`server`; no `user:pass@`) |
 | `ALERT_WEBHOOK_URL` | – | https webhook for page-worthy events (`{ text }`) |

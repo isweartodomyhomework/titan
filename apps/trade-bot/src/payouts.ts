@@ -54,6 +54,8 @@ export interface PayoutSenderOptions {
 	enabled: boolean;
 	logger: Logger;
 	now?: () => number;
+	/** Called before each withdrawal is sent (the idle seat leaves the game server, #1332). */
+	onWork?: () => void;
 	retryBaseMs?: number;
 	sleep?: (ms: number) => Promise<void>;
 	steam: PayoutSteam;
@@ -187,6 +189,7 @@ export class PayoutSender {
 
 	private async send(payout: PayoutOrder, free: string[]): Promise<void> {
 		const { orderId, refined, steamId, token } = payout;
+		this.options.onWork?.();
 		try {
 			const escrow = await this.steam.escrowDays({ steamId, token });
 			if (escrow.them > 0 || escrow.me > 0) {

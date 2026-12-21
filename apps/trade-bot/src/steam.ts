@@ -20,6 +20,7 @@ import { backoffDelay } from "./backoff";
 import { countKeysIn, holdsAssets, readBackpack } from "./backpack";
 import { type BotConfig, hasPasswordLogin } from "./config";
 import type { HealthStatus } from "./health";
+import { idleServerGame } from "./idle-seat";
 import { PlayingStatus } from "./playing";
 import { withTimeout } from "./steam-call";
 import {
@@ -134,7 +135,8 @@ export class SteamBot implements SteamPort {
 	private lastWebLogOn = 0;
 	private readonly elsewhere: number[] = [];
 	private stopped = false;
-	private readonly playing: PlayingStatus;
+	/** The game shown; the idle seat (idle-seat.ts) takes it off for work. */
+	readonly playing: PlayingStatus;
 
 	/** Read through methods: these flags change from event handlers. */
 	isStopped(): boolean {
@@ -186,12 +188,16 @@ export class SteamBot implements SteamPort {
 			isStopped: () => this.isStopped(),
 			manager: this.manager as unknown as PayoutManager,
 		});
+		const { IDLE_SERVER: idle, PLAYING_APP_ID: appId } = this.config;
 		this.playing = new PlayingStatus({
-			appId: this.config.PLAYING_APP_ID,
+			appId,
 			canPlay: () => !this.isStopped() && this.status.loggedOn,
+			game: idle ? idleServerGame(appId, idle) : undefined,
 			graceMs: options.playingStateGraceMs,
+			label: idle ? this.config.IDLE_SERVER_NAME : undefined,
 			log: this.log,
-			send: (apps) => this.client.gamesPlayed(apps),
+			send: (apps) => this.client.gamesPlayed(apps as never),
+			yieldMs: this.config.PLAYING_YIELD_MS,
 		});
 		this.wire();
 	}
@@ -312,6 +318,7 @@ export class SteamBot implements SteamPort {
 	}
 
 	private onLoggedInElsewhere(): void {
+		this.playing.kicked();
 		const now = Date.now();
 		this.elsewhere.push(now);
 		while (
