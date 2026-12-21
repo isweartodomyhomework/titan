@@ -32,6 +32,7 @@ export const guild = (over: Partial<Guild> = {}): GuildView => ({
 		tag: "FIX",
 	},
 	lastWeek: { of: 42, place: 5, score: 18_250 },
+	rankLabels: { member: "Member", officer: "Officer", owner: "Guildmaster" },
 	status: "ok",
 	top: [
 		["Fixture Alpha", "owner", 50, 354_840],

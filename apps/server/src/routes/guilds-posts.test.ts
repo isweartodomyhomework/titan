@@ -230,7 +230,7 @@ describe("removing", () => {
 		const gone = await row(byMember.id);
 		expect(gone).toMatchObject({
 			deleted: DELETED.admin,
-			deletedReason: "Removed by a guild officer",
+			deletedReason: "Removed by an Officer",
 			message: "Spam",
 		});
 		expect(String(gone?.deletedById)).toBe(officer.id);

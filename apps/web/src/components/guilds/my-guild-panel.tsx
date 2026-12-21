@@ -1,6 +1,7 @@
 "use client";
 
 import type { MyGuildPending, MyGuilds } from "@hype/contracts/guilds";
+import { GUILD_RANK_LABELS } from "@hype/contracts/guilds-limits";
 import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
@@ -15,7 +16,7 @@ import { CreateGuildDialog } from "./create-guild-dialog";
 import { GuildEst } from "./guild-est";
 import { useGuildAction } from "./use-guild-action";
 
-const RANK_LABELS = { member: "Member", officer: "Officer", owner: "Owner" };
+const RANK_LABELS = GUILD_RANK_LABELS;
 
 const guildHref = (tag: string) =>
 	`/guilds/${encodeURIComponent(tag)}` as Route;
