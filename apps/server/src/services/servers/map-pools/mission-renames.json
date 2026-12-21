@@ -154,7 +154,6 @@
   "mvm_quetzal_rc5": "mvm_quetzal_rc5_advanced_meso_mashing>mvm_quetzal_rc5_adv_meso_mashing; mvm_quetzal_rc5_advanced_tropical_trashing>mvm_quetzal_rc5_adv_tropical_trashing; mvm_quetzal_rc5_click>mvm_quetzal_rc5_adv_click; mvm_quetzal_rc5_expert_scorched_syntax>mvm_quetzal_rc5_exp_scorched_syntax; mvm_quetzal_rc5_intermediate_az_tech>mvm_quetzal_rc5_int_az_tech",
   "mvm_rancher_b6": "mvm_rancher_b6_expert>mvm_rancher_b6_exp_expert",
   "mvm_redcorp_b3": "mvm_redcorp_b3_adv>mvm_redcorp_b3_adv_advanced; mvm_redcorp_b3_normal>mvm_redcorp_b3_nor_normal",
-  "mvm_refinery": "mvm_refinery>mvm_refinery_nor_default",
   "mvm_relic_a3": "mvm_relic_a3>mvm_relic_a3_nor_default; mvm_relic_a3_expert>mvm_relic_a3_exp_expert",
   "mvm_repel_a2": "mvm_repel_a2_aatest>mvm_repel_a2_nor_aatest",
   "mvm_ripe_a5b": "mvm_ripe_a5b>mvm_ripe_a5b_adv_default",
