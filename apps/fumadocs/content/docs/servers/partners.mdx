@@ -1,0 +1,59 @@
+---
+title: Partner servers
+description: "Earn titan XP on community servers titan does not run: how it works for players, and how a partner server connects."
+---
+
+**Your titan level grows on partner servers too.** Partner servers are community servers that
+titan does not run but that report what you do there to titan.tf. You earn titan XP for it, the
+same way as on titan's own servers.
+
+## For players
+
+- Play on a team (not spectating, not AFK): you earn XP for your time, for kills and assists on
+  other players, and for rounds played and won. In Mann vs. Machine you earn it for robots and
+  giants destroyed, tanks, waves and missions.
+- The server tells you in chat how much titan XP each report paid.
+- **Sign in at titan.tf with Steam once.** Until you have a titan account, the XP you earn on a
+  partner server is kept for you, not lost.
+- New partner servers start on a trial: they pay a share of the XP until staff confirm them.
+- Each hour has a cap on partner XP per player, so no single server can level anyone up.
+- Your partner XP shows in your XP history as **XP from a partner server**.
+
+## For server owners
+
+A partner server needs a **partner key** from titan staff. Ask on the titan Discord; staff
+register the server and give you its key once. The key is a secret: anyone with it can report
+XP as your server. If it leaks, staff rotate it and give you a new one.
+
+1. Install the [REST in Pawn](https://github.com/ErikMinekus/sm-ripext) extension (ripext) for
+   SourceMod 1.12.
+2. Download `titan-partner.smx` from the latest titan game plugins release and put it in
+   `addons/sourcemod/plugins/`.
+3. Start the server once. It writes `cfg/sourcemod/titan-partner.cfg`. Set your key there:
+   ```
+   titan_partner_key "tpk_<your partner id>_<your secret>"
+   ```
+4. Change the map. The server log shows
+   `titan-partner ...: reporting XP to titan.tf as partner <your partner id>`.
+5. As an admin with root access, run `sm_titan_partner_selftest` (it should pass) and
+   `sm_titan_partner` (shows the key, queued reports and titan.tf's last answer; `200` means paid).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `titan_partner_key` | empty | The partner key. Without one the plugin reports nothing. |
+| `titan_partner_interval` | `300` | Seconds between reports (60 to 900). A report is also made at map end. |
+| `titan_partner_notify` | `1` | Tell players in chat what titan XP they earned. |
+| `titan_partner_url` | titan.tf | Where reports go. Leave it as it is. |
+
+### How reports work
+
+- The plugin counts, titan.tf pays: a report says how often something happened, and titan.tf
+  works out the XP with its own rates and caps.
+- Every request is signed with the key (HMAC-SHA256). The secret itself is never sent.
+- Reports are written to `addons/sourcemod/data/titan-partner/` first and sent one at a time.
+  When titan.tf cannot be reached they stay there and are retried, waiting longer each time
+  (up to 30 minutes). A report is paid once even if it is sent twice. Reports older than
+  72 hours are dropped.
+- A server whose reports go far over what a full server can earn is paused until staff look at
+  it. While paused, reports stay queued.
+- The server's clock must be right (within 5 minutes), or titan.tf refuses the signature.
