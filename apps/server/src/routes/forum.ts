@@ -11,7 +11,7 @@
 //   get_latest_threadid.php     GET    /threads/latest
 //   load_pinned_threads.php     GET    /threads/pinned
 //   forum.php (POST new_thread) POST   /threads
-//   load_thread.php             GET    /threads/:id  (+ POST /threads/:id/view, GET /threads/:id/comments)
+//   load_thread.php             GET    /threads/:id  (+ POST /threads/:id/view in ./forum/insights, GET /threads/:id/comments)
 //   forum.php (submit_edits)    PATCH  /threads/:id   (+ PATCH /threads/:id/moderation for lock/pin)
 //   delete_thread.php           DELETE /threads/:id
 //   subscribe_thread.php        POST   /threads/:id/subscription (toggle; PUT sets state)
@@ -78,10 +78,10 @@ import {
 	deleteThread,
 	editThread,
 	moderateThread,
-	recordView,
 	toggleSubscription,
 } from "../services/forum/threads";
 import { forumCategoryRoutes } from "./forum/categories";
+import { forumInsightRoutes } from "./forum/insights";
 import { idParam, PUBLIC_ID_RE, text } from "./forum/shared";
 import { forumStaffRoutes } from "./forum/staff";
 
@@ -170,6 +170,8 @@ export const forumRoutes = new Hono<AppEnv>()
 	/* --------- categories (./forum/categories), staff (./forum/staff) -------- */
 	.route("/categories", forumCategoryRoutes)
 	.route("/staff", forumStaffRoutes)
+	/* ---- thread views + insights, author and staff only (./forum/insights) --- */
+	.route("/", forumInsightRoutes)
 
 	/* -------------------------------- threads ------------------------------- */
 	.get(
@@ -267,13 +269,6 @@ export const forumRoutes = new Hono<AppEnv>()
 					staffActorOf(c)
 				)
 			)
-	)
-	.post(
-		"/threads/:id/view",
-		requireUser,
-		validate("param", idParam),
-		async (c) =>
-			c.json(await recordView(requireViewer(c), c.req.valid("param").id))
 	)
 	.post(
 		"/threads/:id/subscription",

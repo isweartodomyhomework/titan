@@ -29,6 +29,7 @@ export * from "./farm";
 export * from "./flair";
 export * from "./fortune";
 export * from "./forum";
+export * from "./forum-insights";
 // Picture walls (titan.tf/weare, /history).
 export * from "./gallery";
 export * from "./gallery-submissions";

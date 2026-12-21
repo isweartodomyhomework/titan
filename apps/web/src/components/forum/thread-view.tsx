@@ -46,6 +46,7 @@ import { EmotePicker } from "./emote-picker";
 import { ForumMarkdown } from "./forum-markdown";
 import { PollCard } from "./poll-card";
 import { TagPill } from "./tag-pill";
+import { ThreadInsightsSlot } from "./thread-insights-slot";
 import { Reactions, Stats } from "./thread-stats";
 import type { ThreadDetail } from "./types";
 import {
@@ -263,16 +264,17 @@ export function ThreadView({
 	});
 	const [source, setSource] = useState(initialSource);
 	const actions = useThreadActions(detail);
-	const viewed = useRef(false);
+	const viewed = useRef<boolean>(false);
 	const { thread, viewer } = detail;
 
-	// Unique view (+5 trending) — legacy recorded it while rendering the thread.
+	// A read: the unique view (+5 trending) for a signed-in player, and the
+	// author's Insights (views once a reader a day, signed out too; #1213).
 	useEffect(() => {
-		if (viewer.signedIn && !viewed.current && thread.deleted === 0) {
+		if (!viewed.current && thread.deleted === 0) {
 			viewed.current = true;
 			api.post(`/api/forum/threads/${id}/view`).catch(() => undefined);
 		}
-	}, [viewer.signedIn, id, thread.deleted]);
+	}, [id, thread.deleted]);
 
 	if (thread.deleted !== 0) {
 		return (
@@ -355,6 +357,7 @@ export function ThreadView({
 				/>
 			) : null}
 
+			<ThreadInsightsSlot className="lg:hidden" detail={detail} />
 			<Stats detail={detail} />
 
 			<ThreadComments

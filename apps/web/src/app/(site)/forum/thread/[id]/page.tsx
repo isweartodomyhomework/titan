@@ -1,4 +1,5 @@
 import { htmlToPlainText } from "@hype/contracts/html-text";
+import { cn } from "@hype/ui/lib/utils";
 // Legacy forum/thread/<id> (forum.php?id= + load_thread.php). `?source` opens the
 // "View Source" mode; `?edit` redirects to the edit form.
 import type { Metadata, Route } from "next";
@@ -7,6 +8,7 @@ import { cache } from "react";
 
 import { ComposerRoot } from "@/components/composer/composer-root";
 import { RelatedThreads } from "@/components/forum/related-threads";
+import { ThreadInsightsSlot } from "@/components/forum/thread-insights-slot";
 import { ThreadView } from "@/components/forum/thread-view";
 import {
 	COMMENTS_PAGE_SIZE,
@@ -149,6 +151,10 @@ export default async function ThreadPage({
 		!thread.locked &&
 		!thread.archived &&
 		(viewer.canComment || !viewer.signedIn);
+	// Its author and staff get the Insights card (#1213), on a computer beside
+	// the thread (canDelete: the author or a mod, on a live thread).
+	const insights = viewer.canDelete;
+	const aside = Boolean(related) || insights;
 
 	return (
 		<PageContainer>
@@ -157,7 +163,7 @@ export default async function ThreadPage({
 			) : null}
 			<ComposerRoot
 				// Desktop: the width of the thread column, beside the related list.
-				className={related ? "lg:mr-[calc(280px+2rem)]" : undefined}
+				className={aside ? "lg:mr-[calc(280px+2rem)]" : undefined}
 				replyable={replyable}
 				replyTo={thread.author.name}
 			>
@@ -169,9 +175,21 @@ export default async function ThreadPage({
 							initialSource={"source" in query}
 						/>
 					</div>
-					{related ? (
-						<aside className="lg:sticky lg:top-16 lg:self-start">
-							<RelatedThreads related={related} />
+					{aside ? (
+						<aside
+							// Only the card in it: that shows in the thread column on a phone.
+							className={cn(
+								"space-y-4 lg:sticky lg:top-16 lg:self-start",
+								!related && "max-lg:hidden"
+							)}
+						>
+							{insights ? (
+								<ThreadInsightsSlot
+									className="hidden lg:flex"
+									detail={detail}
+								/>
+							) : null}
+							{related ? <RelatedThreads related={related} /> : null}
 						</aside>
 					) : null}
 				</div>
