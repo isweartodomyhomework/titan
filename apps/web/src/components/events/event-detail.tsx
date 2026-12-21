@@ -124,7 +124,7 @@ function RegisterCard({
 			{ended ? (
 				<p className="text-sm">
 					{event.canRegister && went > 0
-						? `${countLabel(went, "player")} went`
+						? `${countLabel(went, "player")} went.`
 						: "This event is over."}
 					{recap
 						? ` ${countLabel(recap.finished, "player")} finished the pack.`
