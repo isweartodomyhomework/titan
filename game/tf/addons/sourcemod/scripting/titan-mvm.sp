@@ -25,8 +25,10 @@
 // Modules (titan-mvm/*.sp): globals, mission, catalog, menu, vote, wave,
 // entities, novus, upgrade-files, mission-files, mission-files-assets,
 // scale-pure, scale, scale-wave, run-pure, run, run-menu, run-route,
-// run-civilian, run-raid, run-engineers. mission-files puts the custom files
-// of the map's missions in the download list and precaches them (#890).
+// run-civilian, run-raid, run-engineers, ma-intel. mission-files puts the custom
+// files of the map's missions in the download list and precaches them (#890).
+// ma-intel lets RED humans take the buff intel of the Machine Attacks maps,
+// which MvM itself never lets defenders pick up (#987).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -47,6 +49,7 @@
 #include <titan/common/particle>
 #include <titan/events/presentation-gamemodes>
 #include <titan/spots>
+#include <entitylump>
 #include <titan/giant>
 
 #include "titan-mvm/globals.sp"
@@ -70,6 +73,7 @@
 #include "titan-mvm/run-civilian.sp"
 #include "titan-mvm/run-raid.sp"
 #include "titan-mvm/run-engineers.sp"
+#include "titan-mvm/ma-intel.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-mvm/livetest.sp"
@@ -103,6 +107,7 @@ public void OnPluginStart()
 	Novus_Init();
 	Scale_Init();
 	Run_Init();
+	MaIntel_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Mvm_ResetClient(client);
@@ -143,6 +148,7 @@ public void OnMapStart()
 	Scale_Reset();
 	Scale_Update();
 	Run_OnMapStart();
+	MaIntel_OnMapStart();
 }
 
 public void OnConfigsExecuted()
@@ -174,6 +180,7 @@ public void OnClientDisconnect(int client)
 	Novus_OnDisconnect(client);
 	Scale_OnDisconnect(client);
 	Run_OnDisconnect(client);
+	MaIntel_OnDisconnect(client);
 	Mvm_ResetClient(client);
 }
 
@@ -198,6 +205,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 public void OnEntityCreated(int entity, const char[] classname)
 {
 	Entities_OnCreated(entity, classname);
+	MaIntel_OnCreated(entity, classname);
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
