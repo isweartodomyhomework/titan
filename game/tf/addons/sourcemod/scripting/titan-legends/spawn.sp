@@ -231,6 +231,7 @@ bool Spawn_Promote(int client, const Legend legend, int origin)
 	EmitSoundToAll(LEGENDS_TANK_SOUND);
 	Powers_Start(client);
 	Neutral_OnPromoted(client);
+	Unstick_Promoted(client, slot); // robot servers: only where robots walk from (#1272)
 	Scale_LogSpawn(slot);
 	return true;
 }

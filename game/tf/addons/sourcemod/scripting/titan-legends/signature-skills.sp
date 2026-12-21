@@ -289,8 +289,10 @@ bool Sig_BehindSpot(int client, int victim, float spot[3])
 			continue;
 		}
 		TR_TraceRayFilter(chest, spot, MASK_PLAYERSOLID, RayType_EndPoint, Powers_TraceIgnorePlayers);
-		// Never into a spawn room or a place players cannot reach (#1265, the shared spot finder).
-		if (!TR_DidHit() && TitanSpots_PointOk(spot, "legend-teleport", why, sizeof(why)))
+		// Never into a spawn room or a place players cannot reach (#1265, the shared spot finder);
+		// on a robot server only onto the robots' path, where it can walk on from (#1272).
+		if (!TR_DidHit() && TitanSpots_PointOk(spot, "legend-teleport", why, sizeof(why))
+			&& (!g_bRobotServer || TitanSpots_PathOk(spot)))
 		{
 			return true;
 		}

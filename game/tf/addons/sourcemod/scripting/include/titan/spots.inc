@@ -473,3 +473,6 @@ stock void TitanSpots_Show(int client, const float spots[][3], const TitanSpotSo
 		TE_SendToClient(client);
 	}
 }
+
+// Robot path spots and the spawn room self check (#1272, #1265).
+#include <titan/spots/path>
