@@ -279,6 +279,8 @@ const commentSchema = new Schema(
 commentSchema.plugin(legacyPlugin);
 commentSchema.index({ postId: 1, deleted: 1, createdAt: 1 });
 commentSchema.index({ authorId: 1, deleted: 1 });
+/** A profile's Replies tab (#965): one player's comments, newest first. */
+commentSchema.index({ authorId: 1, deleted: 1, createdAt: -1, _id: -1 });
 // Staff console comment list, across all posts: newest or oldest first per
 // state, most liked, recently removed.
 commentSchema.index({ deleted: 1, createdAt: -1, _id: -1 });

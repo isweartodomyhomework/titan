@@ -11,6 +11,7 @@ import {
 	type PlayerLevelsResponse,
 	playerLevelsResponseSchema,
 } from "@hype/contracts/player-levels";
+import { profileRepliesPageSchema } from "@hype/contracts/profile-replies";
 import {
 	analysisQuerySchema,
 	contentBodySchema,
@@ -48,6 +49,7 @@ import {
 	listUserThreads,
 	recentChat,
 } from "../../services/social/profile-extras";
+import { listProfileReplies } from "../../services/social/profile-replies";
 import {
 	canViewProfile,
 	getProfileView,
@@ -231,6 +233,28 @@ export const profileRoutes = new Hono<AppEnv>()
 				},
 				201
 			)
+	)
+	/** GET /profiles/:steamId/replies?cursor&limit — the Replies tab (#965). */
+	.get(
+		"/:steamId/replies",
+		describe({
+			response: profileRepliesPageSchema,
+			summary:
+				"A player's replies on other people's feed and guild posts, newest first, each with the post it answers (removed posts and guild-only posts of other guilds left out)",
+		}),
+		validate("param", steamIdParam),
+		validate("query", cursorQuerySchema),
+		async (c) => {
+			const viewer = viewerOf(c);
+			const profile = await assertViewable(
+				c.req.valid("param").steamId,
+				viewer
+			);
+			const { cursor, limit } = c.req.valid("query");
+			return c.json(
+				await listProfileReplies(profile.userId, viewer, cursor, limit)
+			);
+		}
 	)
 	/** GET /profiles/:steamId/threads?page&limit&category (load_user_threads.php). */
 	.get(

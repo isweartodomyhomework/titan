@@ -90600,6 +90600,95 @@
 				]
 			}
 		},
+		"/api/social/profiles/{steamId}/replies": {
+			"get": {
+				"operationId": "get_api_social_profiles_steamId_replies",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"post": {
+														"type": "object",
+														"properties": {
+															"createdAt": {"type":"string"},
+															"html": {"type":"string"},
+															"id": {"type":"string"},
+															"likeCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"liked": {"type":"boolean"},
+															"commentCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"required": ["createdAt","html","id","likeCount","liked","commentCount"],
+														"additionalProperties": {}
+													},
+													"reply": {
+														"type": "object",
+														"properties": {
+															"createdAt": {"type":"string"},
+															"html": {"type":"string"},
+															"id": {"type":"string"},
+															"likeCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"liked": {"type":"boolean"},
+															"postId": {"type":"string"},
+															"replyTo": {"type":["string","null"]}
+														},
+														"required": ["createdAt","html","id","likeCount","liked","postId","replyTo"],
+														"additionalProperties": {}
+													}
+												},
+												"required": ["post","reply"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "A player's replies on other people's feed and guild posts, newest first, each with the post it answers (removed posts and guild-only posts of other guilds left out)",
+				"parameters": [
+					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},
+					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {"default":20,"type":"integer","minimum":1,"maximum":100}
+					}
+				]
+			}
+		},
 		"/api/social/profiles/{steamId}/sessions": {
 			"get": {
 				"operationId": "get_api_social_profiles_steamId_sessions",
