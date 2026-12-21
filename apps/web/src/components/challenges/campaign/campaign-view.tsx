@@ -33,10 +33,9 @@ export function ShowSwitch({
 	onChange: (show: Show) => void;
 }) {
 	return (
-		<div
+		<fieldset
 			aria-label="Which campaigns"
 			className="inline-flex rounded-lg bg-tint p-0.5"
-			role="group"
 		>
 			{SHOWS.map((s) => (
 				<button
@@ -54,7 +53,7 @@ export function ShowSwitch({
 					{SHOW_LABELS[s]}
 				</button>
 			))}
-		</div>
+		</fieldset>
 	);
 }
 

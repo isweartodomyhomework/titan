@@ -98,7 +98,7 @@ describe("items.weapon.keep", () => {
 		expect(defs).toBe(1);
 		const copies = await Promise.all(
 			[first, second].map((r) => {
-				const { inventoryId } = r?.result as { inventoryId: string };
+				const { inventoryId } = (r?.result ?? {}) as { inventoryId: string };
 				return InventoryItemModel.findById(inventoryId).lean();
 			})
 		);

@@ -53,6 +53,7 @@ export function StepMarker({
 			{state === "current" ? (
 				<>
 					<svg
+						aria-hidden="true"
 						className="absolute inset-0 size-7 -rotate-90"
 						focusable="false"
 						viewBox="0 0 28 28"

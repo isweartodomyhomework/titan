@@ -65,11 +65,6 @@ export interface ChatServerName {
 export interface ChatServerDirectory {
 	/** Every registered server, online or not. */
 	listServers: () => Promise<ChatServer[]>;
-	/**
-	 * Every registered server's names, listed or not, up or down (none: lines
-	 * show the name stored with them).
-	 */
-	serverNames?: () => Promise<ChatServerName[]>;
 	/** SteamID64s currently on `ip` (latest ping), or on every live server when `ip` is null. */
 	playersIn: (ip: string | null) => Promise<string[]>;
 	/**
@@ -82,6 +77,11 @@ export interface ChatServerDirectory {
 	) => Promise<ChatPresenceEvent[]>;
 	/** Where join/leave events are written (none: no live join/leave lines). */
 	presenceSources?: () => ChatPresenceSource[];
+	/**
+	 * Every registered server's names, listed or not, up or down (none: lines
+	 * show the name stored with them).
+	 */
+	serverNames?: () => Promise<ChatServerName[]>;
 }
 
 const emptyDirectory: ChatServerDirectory = {

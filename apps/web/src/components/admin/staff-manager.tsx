@@ -80,7 +80,7 @@ export function StaffManager({
 	const refresh = () => queryClient.invalidateQueries({ queryKey: STAFF_KEY });
 	// A link to Team levels (#team-levels) lands on it once the team above
 	// has loaded and pushed it down, once per visit.
-	const landed = useRef(false);
+	const landed = useRef<boolean>(false);
 	useEffect(() => {
 		if (landed.current || !(data || error)) {
 			return;

@@ -59811,7 +59811,8 @@
 																					"basket-of-eggs",
 																					"stack-of-chests",
 																					"gift_wrap",
-																					"giftapult"
+																					"giftapult",
+																					"trade"
 																				]
 																			},
 																			{"type":"null"}
@@ -60025,7 +60026,8 @@
 																					"basket-of-eggs",
 																					"stack-of-chests",
 																					"gift_wrap",
-																					"giftapult"
+																					"giftapult",
+																					"trade"
 																				]
 																			},
 																			{"type":"null"}
@@ -60372,7 +60374,8 @@
 																		"basket-of-eggs",
 																		"stack-of-chests",
 																		"gift_wrap",
-																		"giftapult"
+																		"giftapult",
+																		"trade"
 																	]
 																},
 																{"type":"null"}
@@ -67991,6 +67994,7 @@
 													"createdAt": {"type":"string"},
 													"endedAt": {"type":["string","null"]},
 													"expiresAt": {"type":"string"},
+													"gift": {"type":"boolean"},
 													"id": {"type":"string"},
 													"message": {"type":"string"},
 													"partner": {
@@ -68235,6 +68239,7 @@
 									"partner": {"type":"string","minLength":1,"maxLength":32},
 									"secret": {"default":"","type":"string","maxLength":64},
 									"message": {"default":"","type":"string","maxLength":2000},
+									"gift": {"type":"boolean"},
 									"myCredits": {"default":0,"anyOf":[{"type":"number"},{"type":"string","maxLength":20}]},
 									"myGems": {"default":0,"type":"integer","minimum":0,"maximum":1000000000000},
 									"myItems": {
@@ -68275,6 +68280,7 @@
 										"createdAt": {"type":"string"},
 										"endedAt": {"type":["string","null"]},
 										"expiresAt": {"type":"string"},
+										"gift": {"type":"boolean"},
 										"id": {"type":"string"},
 										"message": {"type":"string"},
 										"partner": {
@@ -121385,6 +121391,34 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/workshop/destinations": {
+			"get": {
+				"operationId": "get_api_workshop_destinations",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["workshop"],
+				"summary": "Where Workshop items can go, and their categories"
+			}
+		},
 		"/api/workshop/favourites/collections": {
 			"get": {
 				"operationId": "get_api_workshop_favourites_collections",
@@ -122597,6 +122631,91 @@
 					"content": {
 						"application/json": {
 							"schema": {"type":"object","properties":{"favourited":{"type":"boolean"}},"required":["favourited"]}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/workshop/submissions/{id}/placement": {
+			"get": {
+				"operationId": "get_api_workshop_submissions_id_placement",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["workshop"],
+				"summary": "Where this item goes when accepted",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				]
+			},
+			"put": {
+				"operationId": "put_api_workshop_submissions_id_placement",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["workshop"],
+				"summary": "Change where this item goes and its price",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"currency": {"default":null,"anyOf":[{"type":"string","enum":["credits","gems"]},{"type":"null"}]},
+									"destination": {"type":"string","minLength":1,"maxLength":64},
+									"price": {"default":0,"type":"integer","minimum":0,"maximum":100000000}
+								},
+								"required": ["destination"]
+							}
 						}
 					},
 					"required": true

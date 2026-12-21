@@ -46,7 +46,7 @@ function Glance({ campaign }: { campaign: Campaign }) {
 	const total = campaign.steps.length;
 	const bonus = hasBonus(campaign);
 	const earned = bonusEarned(campaign);
-	const first = campaign.set.rewards[0];
+	const [first] = campaign.set.rewards;
 	const target = bonus ? campaign.bonusTarget : total;
 	const left = stepsLeft(campaign.done, target);
 	let words = left ?? "All steps done";

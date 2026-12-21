@@ -54,8 +54,7 @@ export function EventCodeDialog({
 					</Button>
 				</form>
 				<p className="text-muted-foreground text-xs">
-					No code? Moderators hand them out at their events, for a limited
-					time.{" "}
+					No code? Moderators hand them out at their events, for a limited time.{" "}
 					<a
 						className="underline underline-offset-4 hover:text-foreground"
 						href={EXTERNAL_LINKS.steamGroup}

@@ -186,7 +186,7 @@ function FestiveRow({
 				style={rail ? order(0) : undefined}
 				title={title}
 			>
-				{rail ? <span className={ICON_BOX}>{glyph}</span> : glyph}
+				<span className={rail ? ICON_BOX : "contents"}>{glyph}</span>
 				<span className={label(mode)}>{title}</span>
 			</IntentLink>
 		</li>
