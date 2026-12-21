@@ -61,35 +61,62 @@ export async function resyncBans(
 	return (await queueStaffRefresh(scopes, {}, now.getTime())).length;
 }
 
+export interface LiftInput {
+	issuedUpTo?: Date;
+	revokedById: Id | null;
+	target: { id: Id; steamId: string | null };
+}
+
+/** A Ban row a lift revoked (for the admin XP take-backs, #1164). */
+export interface LiftedBan {
+	bannedById: Id | null;
+	createdAt: Date;
+	id: string;
+}
+
 /**
  * Revoke the player's active Ban rows inside the caller's transaction and
  * re-mirror the user. With `issuedUpTo`, only rows issued up to that time
  * (a vote decides the bans that existed when it opened, not newer ones).
- * Returns the number of revoked rows. Call `resyncBans` after the commit.
+ * Returns the revoked rows. Call `resyncBans` after the commit.
  */
-export async function liftActiveBans(
-	input: {
-		issuedUpTo?: Date;
-		revokedById: Id | null;
-		target: { id: Id; steamId: string | null };
-	},
+export async function liftActiveBanRows(
+	input: LiftInput,
 	now: Date,
 	session: Session
-): Promise<number> {
+): Promise<LiftedBan[]> {
 	const { target } = input;
 	if (!target.steamId) {
 		await mirrorActiveBan(target.id, null, now, session);
-		return 0;
+		return [];
 	}
 	const filter = {
 		...activeBanFilter(target.steamId, now, "any"),
 		...(input.issuedUpTo ? { createdAt: { $lte: input.issuedUpTo } } : {}),
 	};
-	const res = await BanModel.updateMany(
-		filter,
-		{ $set: { revokedAt: now, revokedById: input.revokedById } },
-		{ session }
-	);
+	const rows = await BanModel.find(filter, { bannedById: 1, createdAt: 1 })
+		.session(session)
+		.lean();
+	if (rows.length > 0) {
+		await BanModel.updateMany(
+			{ ...filter, _id: { $in: rows.map((r) => r._id) } },
+			{ $set: { revokedAt: now, revokedById: input.revokedById } },
+			{ session }
+		);
+	}
 	await mirrorActiveBan(target.id, target.steamId, now, session);
-	return res.modifiedCount;
+	return rows.map((r) => ({
+		bannedById: r.bannedById ?? null,
+		createdAt: r.createdAt,
+		id: String(r._id),
+	}));
+}
+
+/** `liftActiveBanRows`, returning the number of revoked rows. */
+export async function liftActiveBans(
+	input: LiftInput,
+	now: Date,
+	session: Session
+): Promise<number> {
+	return (await liftActiveBanRows(input, now, session)).length;
 }

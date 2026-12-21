@@ -31,6 +31,7 @@ import {
 import type { z } from "zod";
 
 import { logStaffAction } from "../../admin/logs";
+import { gameBanXp, gameUnbanXp } from "../../admin-xp/hooks-bans";
 import { requestRenewalStop } from "../../commerce/renewal-stops";
 import { getActiveBan } from "../../core/bans";
 import { emailBanNotice } from "../../email/triggers";
@@ -267,7 +268,7 @@ async function liftOwnBans(
 ) {
 	const active = activeBanFilter(targetSteamId, ctx.occurredAt, "any");
 	const own = await BanModel.find({ ...active, bannedById: actorId })
-		.select({ servers: 1 })
+		.select({ createdAt: 1, servers: 1 })
 		.session(session)
 		.lean();
 	const res = await BanModel.updateMany(
@@ -282,6 +283,7 @@ async function liftOwnBans(
 	const liftedSiteBan = own.some((b) => isAllServers(b.servers));
 	return {
 		liftedSiteBan,
+		own,
 		ownCount: own.length,
 		revoked: res.modifiedCount,
 		siteBanStays: Boolean(siteBanLeft || (others && !liftedSiteBan)),
@@ -423,6 +425,12 @@ export function registerBanEvents(): void {
 				`${actor.name} (${actor.steamId}) banned ${target} ${lengthText(minutes)} on ${ctx.server.name}: ${p.reason}${via}`
 			);
 		});
+		gameBanXp(ctx, {
+			actorId: actor.id,
+			banId: String(ban._id),
+			label: target,
+			target: { steamId: p.targetSteamId, userId: targetUserId },
+		});
 		ctx.touch(p.targetSteamId, "bans");
 		ctx.audit({
 			targetSteamId: p.targetSteamId,
@@ -448,6 +456,7 @@ export function registerBanEvents(): void {
 			ctx.reject("FORBIDDEN", "The actor has no unban right");
 		}
 		const lifted = await liftOwnBans(ctx, p.targetSteamId, actor.id, session);
+		gameUnbanXp(ctx, actor.id, lifted.own);
 		if (lifted.siteBanStays) {
 			if (lifted.revoked === 0) {
 				ctx.reject(

@@ -28,14 +28,18 @@ import type {
 } from "@hype/contracts/ban-reviews";
 import { BanReviewModel, type mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
+import {
+	type AppealXpInput,
+	adminXpBansLifted,
+	adminXpForAppeal,
+} from "../admin-xp/hooks-bans";
 import { notify } from "../core/notifications";
 import {
 	type AppealMail,
 	mailAppealDecision,
 	postAppealDecision,
 } from "../support/ban-appeal-decision";
-import { liftActiveBans, resyncBans } from "./ban-lift";
+import { type LiftedBan, liftActiveBanRows, resyncBans } from "./ban-lift";
 import { closeCase, type ReviewCase } from "./ban-review-cases";
 import {
 	activeStaff,
@@ -52,7 +56,11 @@ type Id = string | mongoose.Types.ObjectId;
 
 /** What has to happen after the commit of a decision. */
 export interface AfterDecision {
+	/** Admin XP for the staff who decided an appeal (#1164). */
+	appealXp: AppealXpInput | null;
 	lifted: boolean;
+	/** The revoked Ban rows: their admin XP is taken back. */
+	liftedBans: LiftedBan[];
 	mail: AppealMail | null;
 	/** Ban rows the decision revoked. */
 	revoked: number;
@@ -68,6 +76,10 @@ export async function runAfterDecision(
 	}
 	if (after.lifted) {
 		await resyncBans(after.steamId, now);
+	}
+	await adminXpBansLifted(after.liftedBans, { byId: null, review: true }, now);
+	if (after.appealXp) {
+		await adminXpForAppeal(after.appealXp);
 	}
 	if (after.mail) {
 		mailAppealDecision(after.mail);
@@ -97,13 +109,14 @@ async function settle(
 		? `Root decided it without the vote: ${end.note}`
 		: `Staff voted ${tallyText(counts)}.`;
 	const target = { id: doc.userId, steamId: doc.steamId ?? null };
-	const revoked = lifted
-		? await liftActiveBans(
+	const liftedBans = lifted
+		? await liftActiveBanRows(
 				{ issuedUpTo: doc.openedAt, revokedById: end.by.id, target },
 				now,
 				session
 			)
-		: 0;
+		: [];
+	const revoked = liftedBans.length;
 	await logStaffAction(
 		end.by,
 		`${end.override ? "decided by root" : "settled by staff vote"}: ban of ${doc.playerName} ${end.outcome} (${end.override ? end.note : tallyText(counts)})${lifted ? ` [${revoked} ban rows revoked]` : ""}`,
@@ -146,7 +159,28 @@ async function settle(
 				session
 			)
 		: null;
-	return { lifted, mail, revoked, steamId: doc.steamId ?? null };
+	const appealXp: AppealXpInput | null = doc.ticketNumber
+		? {
+				at: now,
+				caseId: String(doc._id),
+				deciderId: end.override ? end.by.id : null,
+				outcome: end.outcome,
+				player: {
+					name: doc.playerName,
+					steamId: doc.steamId ?? null,
+					userId: doc.userId,
+				},
+				voterIds: doc.votes.map((v) => v.voterId),
+			}
+		: null;
+	return {
+		appealXp,
+		lifted,
+		liftedBans,
+		mail,
+		revoked,
+		steamId: doc.steamId ?? null,
+	};
 }
 
 async function voteRefusal(

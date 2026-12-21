@@ -27,7 +27,7 @@
 import { BanModel, type mongoose, SessionModel, UserModel } from "@hype/db";
 import { isAllServers, normalizeServers } from "@hype/db/lib/server-scope";
 import { withTransaction } from "@hype/db/lib/tx";
-
+import { adminXpBansLifted, adminXpForBan } from "../admin-xp/hooks-bans";
 import { requestRenewalStop } from "../commerce/renewal-stops";
 import { emailBanNotice } from "../email/triggers";
 import {
@@ -36,7 +36,7 @@ import {
 	banCleanupNote,
 	closeTradingOnBan,
 } from "../market/ban-cleanup";
-import { liftActiveBans, mirrorActiveBan, resyncBans } from "./ban-lift";
+import { liftActiveBanRows, mirrorActiveBan, resyncBans } from "./ban-lift";
 import { reviewNewBan, voidOpenReview } from "./ban-review-cases";
 import { assertBanWithinScope, assertScopeExists } from "./ban-scope";
 import { AdminError } from "./errors";
@@ -208,6 +208,13 @@ export async function banFromWebsite(
 	if (closed) {
 		afterBanCleanup(closed);
 	}
+	await adminXpForBan({
+		actorId: actor.id,
+		at: now,
+		banId,
+		label: target.label,
+		target: { steamId: target.steamId, userId: target.id },
+	});
 	const refreshed = await resyncBans(target.steamId, now, [servers]);
 	if (siteWide) {
 		emailBanNotice({ banId, expiresAt, reason, userId: target.id });
@@ -231,12 +238,13 @@ export async function unbanFromWebsite(
 	now = new Date()
 ): Promise<{ revoked: number }> {
 	const { target } = input;
-	const revoked = await withTransaction(async (session) => {
-		const count = await liftActiveBans(
+	const lifted = await withTransaction(async (session) => {
+		const _rows = await liftActiveBanRows(
 			{ revokedById: actor.id, target },
 			now,
 			session
 		);
+		const count = rows.length;
 		const why = input.reason ? ` (${input.reason})` : "";
 		const rows = count ? ` [${count} ban rows revoked]` : "";
 		await logStaffAction(actor, `unbanned ${target.label}${why}${rows}`, {
@@ -248,10 +256,11 @@ export async function unbanFromWebsite(
 			now,
 			session
 		);
-		return count;
+		return rows;
 	});
+	await adminXpBansLifted(lifted, { byId: actor.id, review: false }, now);
 	await resyncBans(target.steamId, now);
-	return { revoked };
+	return { revoked: lifted.length };
 }
 
 export interface BanHistoryRow {
