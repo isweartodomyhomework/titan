@@ -35,7 +35,10 @@
 // mvm_coaltown, AOT maps) the map-wide func_precipitation crashed TF2 clients
 // about 25 s after they joined ("CUtlLinkedList overflow! (exhausted index
 // range)"; the server sees only "timed out"). titan_weather_precipitation 1
-// brings it back for testing; the Christmas fog is not affected.
+// brings it back for testing; the Christmas fog is not affected. Snow falls
+// instead as a particle system on each player's own view (weather_snow.sp,
+// titantf/titan#1326, titan_weather_snow); rain and ash have no particle
+// version and need the precipitation.
 
 #define WEATHER_NAME   "titan_weather"
 
@@ -75,6 +78,7 @@ void Weather_Init()
 		"1 = our map-wide func_precipitation (snow, rain, ash) may be made. Off: it crashes TF2 clients on big maps (AttackonTeufort/AOT#94).",
 		_, true, 0.0, true, 1.0);
 	s_cvWeatherPrecip.AddChangeHook(OnWeatherHolidayChanged);
+	Snow_Init();
 	RegAdminCmd("sm_weather", Command_Weather, ADMFLAG_CONFIG, "Set this map's weather: sm_weather <none|rain|snow|ash|auto>");
 	HookEvent("player_spawn", Event_WeatherSpawn);
 	HookEvent("teamplay_round_start", Event_WeatherRoundStart, EventHookMode_PostNoCopy);
@@ -93,11 +97,13 @@ void Weather_OnMapStart()
 	s_bWeatherOverride = false;
 	s_eWeatherOverride = Weather_None;
 	s_bMapWeather = false;
+	Snow_OnMapStart();
 }
 
 /** Plugin unload: the precipitation and the snow fog go, players get the map's fog back. */
 void Weather_OnPluginEnd()
 {
+	Snow_SetFalling(false);
 	Weather_Remove();
 	int fog = Weather_FindFog(SNOW_FOG_NAME);
 	if (fog == -1)
@@ -161,7 +167,14 @@ void Weather_Refresh()
 	int entity = Weather_Entity();
 	WeatherType wanted = Weather_Wanted();
 	s_bMapWeather = Weather_MapHasOwn(entity);
-	if (s_bMapWeather || (s_cvWeatherPrecip != null && !s_cvWeatherPrecip.BoolValue))
+	if (s_bMapWeather)
+	{
+		wanted = Weather_None;
+	}
+	// Snow is the per-player particle snow unless the map-wide precipitation is back on for testing.
+	bool precip = s_cvWeatherPrecip != null && s_cvWeatherPrecip.BoolValue;
+	Snow_SetFalling(wanted == Weather_Snow && !precip && Snow_Allowed());
+	if (!precip)
 	{
 		wanted = Weather_None;
 	}
@@ -291,19 +304,21 @@ public Action Hook_WeatherTransmit(int entity, int viewer)
 
 void Weather_OnClientDisconnect(int client)
 {
+	Snow_OnClientDisconnect(client);
 	Weather_UpdateTransmit(client);
 }
 
 /** Our snow falls on this map (Christmas, a Weather Machine or sm_weather snow). */
 static bool Weather_Snowing()
 {
-	return s_eWeatherType == Weather_Snow && Weather_Entity() != -1;
+	return Snow_Falling() || (s_eWeatherType == Weather_Snow && Weather_Entity() != -1);
 }
 
 /** The player's `snow` setting changed (command, settings menu or website): show or hide it now. */
 void Weather_ApplySetting(int client)
 {
 	Weather_UpdateTransmit(0);
+	Snow_Update(client);
 	if (!Seasonal_IsHuman(client))
 	{
 		return;
@@ -320,12 +335,12 @@ void Weather_ApplySetting(int client)
 
 /**
  * Native TitanSeasonal_StartSnow(): a Weather Machine. False when our snow
- * already falls, the map has weather of its own or there is no room for an
- * entity (the item is refunded).
+ * already falls, the map has weather of its own or snow is off
+ * (titan_weather_snow 0): the item is refunded.
  */
 public any Native_StartSnow(Handle plugin, int numParams)
 {
-	if (Weather_Snowing() || !Titan_CanSpawnEntity())
+	if (Weather_Snowing())
 	{
 		return false;
 	}
@@ -353,6 +368,7 @@ public any Native_IsSnowing(Handle plugin, int numParams)
 /** player_spawn: a respawn resets the player's fog to the map's, so players with `snow` on get the Christmas fog back. */
 public void Event_WeatherSpawn(Event event, const char[] name, bool dontBroadcast)
 {
+	Snow_OnSpawn(GetClientOfUserId(event.GetInt("userid")));
 	if (Holiday_Active(Holiday_Christmas))
 	{
 		RequestFrame(Frame_WeatherSpawn, event.GetInt("userid"));
@@ -384,7 +400,7 @@ public Action Command_SnowFog(int client, int args)
 	{
 		Seasonal_Reply(client, "Snow and fog are now hidden. Type !snow to show them again.");
 	}
-	else if (Weather_Entity() != -1 || Holiday_Active(Holiday_Christmas))
+	else if (Weather_Snowing() || Holiday_Active(Holiday_Christmas))
 	{
 		Seasonal_Reply(client, "Snow and fog are now visible.");
 	}
@@ -401,7 +417,7 @@ public Action Command_Weather(int client, int args)
 {
 	if (args < 1)
 	{
-		Seasonal_Reply(client, "Weather: %s. Usage: sm_weather <none|rain|snow|ash|auto>", g_sWeatherNames[s_eWeatherType]);
+		Seasonal_Reply(client, "Weather: %s. Usage: sm_weather <none|rain|snow|ash|auto>", Weather_Snowing() ? "snow" : g_sWeatherNames[s_eWeatherType]);
 		return Plugin_Handled;
 	}
 	char arg[16];
@@ -430,14 +446,19 @@ public Action Command_Weather(int client, int args)
 	}
 	Weather_Refresh();
 	LogAction(client, -1, "\"%L\" set the weather to %s", client, arg);
-	if (!s_bMapWeather && !s_cvWeatherPrecip.BoolValue)
-	{
-		Seasonal_Reply(client, "Map-wide weather is off (titan_weather_precipitation 0, AttackonTeufort/AOT#94).");
-		return Plugin_Handled;
-	}
 	if (s_bMapWeather)
 	{
 		Seasonal_Reply(client, "This map has weather of its own, so it keeps it.");
+		return Plugin_Handled;
+	}
+	if (Snow_Falling())
+	{
+		Seasonal_Reply(client, "Weather is now snow (particle snow on each player's view).");
+		return Plugin_Handled;
+	}
+	if (Weather_Wanted() != Weather_None && Weather_Entity() == -1)
+	{
+		Seasonal_Reply(client, "Rain, ash and the map-wide snow need titan_weather_precipitation 1 (off: AttackonTeufort/AOT#94); snow needs titan_weather_snow 1.");
 		return Plugin_Handled;
 	}
 	Seasonal_Reply(client, "Weather is now %s.", g_sWeatherNames[s_eWeatherType]);

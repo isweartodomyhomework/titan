@@ -62,6 +62,7 @@
 #include "titan-seasonal/boss.sp"
 #include "titan-seasonal/sky.sp"
 #include "titan-seasonal/weather_fog.sp"
+#include "titan-seasonal/weather_snow.sp"
 #include "titan-seasonal/weather.sp"
 #include "titan-seasonal/fools.sp"
 #include "titan-seasonal/rickmay.sp"
