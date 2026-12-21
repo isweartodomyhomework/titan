@@ -29,7 +29,7 @@ import { CreditCardIcon, GiftIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useIsMinor } from "@/components/age/use-minor";
 import { BirthdayGiftNote } from "@/components/birthday/birthday-gift-note";
-import { CreditsIcon } from "@/components/core/currency-icon";
+import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
 import { Credits } from "@/components/core/num";
 import { BrandCard } from "@/components/items/brand-cards/brand-card";
@@ -40,6 +40,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { formatNumber } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 import { SAMPLE_GIFT_SHOP } from "./commerce-sample";
@@ -214,11 +215,15 @@ function Section({
 									{kind === "exppack" ? null : <GiftIcon />}
 									{kind === "giftcard" ? (
 										<CreditsIcon className="size-3.5" />
-									) : null}
-									{priceLabel(kind, item.price)}
-									{kind === "giftcard" ? (
-										<span className="sr-only"> credits</span>
-									) : null}
+									) : (
+										<GemsIcon className="size-3.5" />
+									)}
+									{kind === "giftcard"
+										? priceLabel(kind, item.price)
+										: formatNumber(item.price)}
+									<span className="sr-only">
+										{kind === "giftcard" ? " credits" : " gems"}
+									</span>
 								</Button>
 							}
 							item={item}

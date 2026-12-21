@@ -4,7 +4,7 @@ import type { SupplyOrder } from "@hype/contracts/supply";
 import { cn } from "@hype/ui/lib/utils";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { CreditsIcon } from "@/components/core/currency-icon";
+import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { RelativeTime } from "@/components/site/relative-time";
 import { formatDateTime } from "@/lib/format";
 
@@ -81,7 +81,9 @@ export function OrderRow({
 					<p className="flex items-center gap-1 text-muted-foreground text-sm">
 						{order.currency === "credits" ? (
 							<CreditsIcon className="size-3.5" />
-						) : null}
+						) : (
+							<GemsIcon className="size-3.5" />
+						)}
 						{amount}
 						{order.recipient ? `, a gift for ${order.recipient.name}` : ""}
 					</p>

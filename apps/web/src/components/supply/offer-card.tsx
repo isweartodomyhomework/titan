@@ -5,7 +5,7 @@ import type { SupplyOffer } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 
-import { CreditsIcon } from "@/components/core/currency-icon";
+import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { NAME_WRAP } from "@/components/items/item-name";
 import { fromBasic } from "@/components/items/preview/preview-from";
@@ -335,10 +335,14 @@ function PriceTag({
 			>
 				{credits ? (
 					<CreditsIcon className={compact ? "size-5" : "size-7"} />
-				) : null}
+				) : (
+					<GemsIcon className={compact ? "size-5" : "size-7"} />
+				)}
 				{was === null ? null : <span className="sr-only">Now </span>}
-				{priceLabel(offer.currency, offer.price)}
-				{credits ? <span className="sr-only"> credits</span> : null}
+				{credits
+					? priceLabel(offer.currency, offer.price)
+					: formatNumber(offer.price)}
+				<span className="sr-only">{credits ? " credits" : " gems"}</span>
 			</p>
 		</div>
 	);

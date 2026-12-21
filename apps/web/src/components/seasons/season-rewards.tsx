@@ -11,6 +11,8 @@ import {
 } from "@hype/contracts/season-rewards";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { SeasonRankBadge } from "@/components/seasons/season-rank-badge";
 import { formatDate, formatNumberFull } from "@/lib/format";
 
@@ -20,10 +22,12 @@ const places = (t: SeasonRewardTier) =>
 		: `${placeText(t.from)} to ${placeText(t.to)}`;
 
 /** What one place of the tier gets, the first part of it in bold. */
-function money(t: SeasonRewardTier): string {
-	return t.gems > 0
-		? `${formatNumberFull(t.gems)} gems`
-		: `$${formatNumberFull(t.creditsCents / 100)}`;
+function money(t: SeasonRewardTier): ReactNode {
+	return t.gems > 0 ? (
+		<CurrencyAmount amount={t.gems} currency="gems" />
+	) : (
+		`$${formatNumberFull(t.creditsCents / 100)}`
+	);
 }
 
 /** Totals a season pays when all 100 places are filled. */

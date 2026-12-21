@@ -15,6 +15,7 @@ import { useRef, useState } from "react";
 
 import { RecipientPicker } from "@/components/commerce/recipient-picker";
 import type { Recipient } from "@/components/commerce/types";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { NAME_WRAP } from "@/components/items/item-name";
 import { fromBasic } from "@/components/items/preview/preview-from";
@@ -57,7 +58,13 @@ function Terms({
 		<ul className="space-y-2 rounded-lg bg-tint p-3 text-sm">
 			<li>
 				<span className="font-medium">
-					You pay {charge} now
+					You pay{" "}
+					{offer.currency === "gems" ? (
+						<CurrencyAmount amount={offer.price} currency="gems" />
+					) : (
+						charge
+					)}{" "}
+					now
 					{off !== null && offer.compareAtPrice !== null ? (
 						<>
 							{" "}

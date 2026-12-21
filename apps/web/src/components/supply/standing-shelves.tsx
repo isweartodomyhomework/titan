@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { ExpPackGrid } from "@/components/commerce/exp-pack-grid";
 import { ItemCard } from "@/components/commerce/item-card";
 import type { GiftShop } from "@/components/commerce/types";
-import { CreditsIcon } from "@/components/core/currency-icon";
+import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { formatCredits, formatNumber } from "@/lib/format";
@@ -63,7 +63,7 @@ export function GiftsShelf() {
 				...data.plus.map((item) => ({
 					credits: false,
 					item,
-					price: `${formatNumber(item.price)} gems`,
+					price: formatNumber(item.price),
 				})),
 				...data.giftcards.map((item) => ({
 					credits: true,
@@ -100,9 +100,15 @@ export function GiftsShelf() {
 								size="sm"
 								variant="secondary"
 							>
-								{credits ? <CreditsIcon className="size-3.5" /> : null}
+								{credits ? (
+									<CreditsIcon className="size-3.5" />
+								) : (
+									<GemsIcon className="size-3.5" />
+								)}
 								{price}
-								{credits ? <span className="sr-only"> credits</span> : null}
+								<span className="sr-only">
+									{credits ? " credits" : " gems"}
+								</span>
 							</Button>
 						}
 						item={item}

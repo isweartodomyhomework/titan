@@ -21,6 +21,7 @@ import {
 } from "@/components/age/adult-check";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { creditsToastIcon } from "@/components/core/credits-toast";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits, Num } from "@/components/core/num";
 import { api } from "@/lib/api-client";
 import { formatCredits, formatNumber } from "@/lib/format";
@@ -48,7 +49,7 @@ export function ConvertRow({
 	get,
 }: {
 	input: ReactNode;
-	give: string;
+	give: ReactNode;
 	get: string;
 }) {
 	return (
@@ -133,7 +134,7 @@ export function SellCard({ gems, meta }: { gems: number; meta: CommerceMeta }) {
 					get={formatCredits(amount.n * meta.sellGemCreditCents, {
 						unit: true,
 					})}
-					give={`${formatNumber(amount.n)} gems`}
+					give={<CurrencyAmount amount={amount.n} currency="gems" />}
 					input={
 						<Input
 							aria-label="Gems"
@@ -216,7 +217,7 @@ export function WithdrawCard({
 			<CardContent className="space-y-3">
 				<ConvertRow
 					get={`${formatNumber(amount.n)} Refined`}
-					give={`${formatNumber(amount.n * per)} gems`}
+					give={<CurrencyAmount amount={amount.n * per} currency="gems" />}
 					input={
 						<Input
 							aria-label="Refined metal"
@@ -258,7 +259,7 @@ export function WithdrawCard({
 				body={
 					<ConvertRow
 						get={`${formatNumber(amount.n)} Refined`}
-						give={`${formatNumber(amount.n * per)} gems`}
+						give={<CurrencyAmount amount={amount.n * per} currency="gems" />}
 						input={null}
 					/>
 				}

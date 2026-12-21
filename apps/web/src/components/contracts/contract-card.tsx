@@ -9,13 +9,13 @@ import {
 	ClockIcon,
 	CoinsIcon,
 	DicesIcon,
-	GemIcon,
 	PackageIcon,
 	TicketIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { type CSSProperties, useRef } from "react";
+import { GemsIcon } from "@/components/core/currency-icon";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 
 import { currencyRewards } from "./adapters/shared";
@@ -76,7 +76,7 @@ function CurrencyChip({ line }: { line: ContractRewardLine }) {
 		default:
 			return (
 				<li className="ct-chip" data-kind="gems">
-					<GemIcon aria-hidden="true" />
+					<GemsIcon className="size-3.5" />
 					{line.amount > 0
 						? `${formatCount(line.amount)} ${line.amount === 1 ? "gem" : "gems"}`
 						: (line.label ?? "Gems")}

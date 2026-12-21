@@ -9,6 +9,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CatalogPick, fromDef } from "@/components/items/picker/catalog-pick";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
@@ -48,7 +49,13 @@ export function BuySet() {
 			<CatalogPick
 				description="Search by name. Copies you own can go into the set."
 				id="chem-target"
-				label={`Buy a ${rarity} set for ${price}: pick the item it names`}
+				label={
+					<>
+						Buy a {rarity} set for{" "}
+						<CurrencyAmount amount={gems} currency="gems" />: pick the item it
+						names
+					</>
+				}
 				meta={ownedLine}
 				minSearch={2}
 				onPick={setPicked}
