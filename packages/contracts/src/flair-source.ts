@@ -113,7 +113,8 @@ const STAT_GOAL: Record<FlairStat, [string, string]> = {
 	deaths: ["Die", "times"],
 	kills: ["Get", "kills"],
 	level: ["Reach level", ""],
-	questsCompleted: ["Finish", "quests"],
+	// Quests are retired (#1331): the goal counts contracts, legacy quests included.
+	questsCompleted: ["Finish", "contracts"],
 	roundsWon: ["Win", "rounds"],
 };
 

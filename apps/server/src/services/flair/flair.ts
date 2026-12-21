@@ -34,7 +34,7 @@ import {
 	type ProfileNumbers,
 } from "./earn";
 import { flairNotFound, flairNotOwned, flairWrongKind } from "./errors";
-import { heldLegacyBadge } from "./legacy";
+import { heldLegacyBadges } from "./legacy";
 import { ownedFlairIds, ownsFlair } from "./ownership";
 import { seasonProgress } from "./season";
 import { giveTitanHatNow } from "./titan-birthday";
@@ -114,8 +114,11 @@ async function wearUpdate(steamId: string, item: FlairItem) {
 	if (item.kind !== "badge") {
 		return { $set: { [`flair.${item.kind}`]: item.id } };
 	}
-	const held = await heldLegacyBadge(steamId);
-	if (held?.id !== item.id) {
+	// A Titan 1 veteran may also wear the Titan 2 Legacy medal, yearless (#1331).
+	const held = (await heldLegacyBadges(steamId)).find(
+		(badge) => badge.id === item.id
+	);
+	if (!held) {
 		throw flairNotOwned();
 	}
 	return held.year === null

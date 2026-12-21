@@ -13,7 +13,7 @@
 import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { FlairUnlockModel } from "@hype/db";
 
-import { heldLegacyBadge, type LegacyBadge } from "./legacy";
+import { heldLegacyBadges, type LegacyBadge } from "./legacy";
 
 /** True for an id that a stored unlock may grant (known, and not a medal). */
 const unlockable = (itemId: string): boolean => {
@@ -31,7 +31,9 @@ export async function ownsFlair(
 		return false;
 	}
 	if (item.kind === "badge") {
-		return (await heldLegacyBadge(steamId))?.id === item.id;
+		return (await heldLegacyBadges(steamId)).some(
+			(badge) => badge.id === item.id
+		);
 	}
 	return Boolean(await FlairUnlockModel.exists({ itemId, steamId }));
 }
@@ -47,15 +49,16 @@ export async function ownedFlairIds(
 	if (!steamId) {
 		return { badge: null, ids: new Set() };
 	}
-	const [rows, badge] = await Promise.all([
+	const [rows, badges] = await Promise.all([
 		FlairUnlockModel.find({ steamId }, { itemId: 1 }).lean<
 			{ itemId: string }[]
 		>(),
-		heldLegacyBadge(steamId),
+		heldLegacyBadges(steamId),
 	]);
 	const ids = new Set(rows.map((r) => r.itemId).filter(unlockable));
-	if (badge) {
-		ids.add(badge.id);
+	for (const held of badges) {
+		ids.add(held.id);
 	}
-	return { badge, ids };
+	// `badge` is the roster entry's own medal (the first one held).
+	return { badge: badges[0] ?? null, ids };
 }

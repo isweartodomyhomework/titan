@@ -176,7 +176,10 @@ function faceDecals(template: Template, look: BadgeLook): Mesh[] {
 	return out;
 }
 
-/** The Titan 2 clasp's enlist year. */
+/** A four-digit year's width on the clasp canvas (badge-paint `paintClasp`). */
+const CLASP_YEAR_WIDTH = 42;
+
+/** The Titan 2 clasp's enlist year (or "TITAN 2" when it has none). */
 function claspDecal(extras: BadgeExtras, look: BadgeLook): Mesh[] {
 	const { clasp } = extras;
 	if (!(clasp && look.clasp)) {
@@ -186,7 +189,10 @@ function claspDecal(extras: BadgeExtras, look: BadgeLook): Mesh[] {
 	if (!art) {
 		return [];
 	}
-	const unit = clasp.size / art.size;
+	// Longer text than a year ("TITAN 2", #1331) shrinks to a year's width,
+	// so it stays on the clasp.
+	const fit = Math.min(1, CLASP_YEAR_WIDTH / art.width);
+	const unit = (clasp.size / art.size) * fit;
 	return [decal(art.canvas, art.width * unit, art.height * unit, clasp.at)];
 }
 
