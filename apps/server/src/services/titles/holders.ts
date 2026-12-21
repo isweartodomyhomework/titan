@@ -143,7 +143,8 @@ export function clearTitleHolders(): void {
 /**
  * The chip beside this player's name: the title they wear (store item id,
  * words, colour and the key of a role title, so the site knows the Titan+
- * title, which shimmers, #1256), null without one. Synchronous, from memory
+ * title, which shimmers, #1256, and a title's own gradient, #1343), null
+ * without one. Synchronous, from memory
  * (see the header).
  */
 export function titleRefOf(userId: unknown): TitleRef | null {
@@ -153,6 +154,7 @@ export function titleRefOf(userId: unknown): TitleRef | null {
 	}
 	return {
 		color: worn.color,
+		...(worn.gradient ? { gradient: worn.gradient } : {}),
 		id: worn.itemId,
 		...(worn.key ? { key: worn.key } : {}),
 		name: worn.name,

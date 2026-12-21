@@ -36,6 +36,7 @@ public void OnPluginStart()
 	Tests_Run("Hud_ParseRgb", Test_ParseRgb);
 	Tests_Run("Hud_TitleColor", Test_TitleColor);
 	Tests_Run("Titan_ShimmerColor", Test_Shimmer);
+	Tests_Run("Titan_GradientColor", Test_Gradient);
 	Tests_Run("Titan_LetterLayout", Test_Letters);
 	Tests_End();
 }
@@ -279,6 +280,49 @@ void Test_Shimmer()
 		Titan_ShimmerStop(TITAN_SHIMMER_RAINBOW, i, rgb);
 		AssertTrue("every rainbow stop reads on black", Hud_ContrastOnBlack(rgb) >= 4.5);
 	}
+}
+
+// Title gradients (#1343): the same numbers as contracts/title-gradient.test.ts.
+void Test_Gradient()
+{
+	int stops[TITAN_GRADIENT_STOPS_MAX], count, rgb[3];
+	float period;
+	AssertEq("a sweep spec", Titan_ParseGradient("sweep 4 FF0000 0000FF", stops, count, period), TITAN_GRADIENT_SWEEP);
+	AssertEq("two stops", count, 2);
+	AssertEq("first stop", stops[0], 0xFF0000);
+	AssertEq("second stop", stops[1], 0x0000FF);
+	AssertTrue("its loop", period == 4.0);
+	Titan_GradientColor(TITAN_GRADIENT_SWEEP, stops, count, period, 0.0, 0.0, rgb);
+	AssertEq("starts on the first stop", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], 0xFF0000);
+	Titan_GradientColor(TITAN_GRADIENT_SWEEP, stops, count, period, 1.0, 0.0, rgb);
+	AssertEq("halfway to the second", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], 0x800080);
+	Titan_GradientColor(TITAN_GRADIENT_SWEEP, stops, count, period, 2.0, 0.0, rgb);
+	AssertEq("on the second", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], 0x0000FF);
+	Titan_GradientColor(TITAN_GRADIENT_SWEEP, stops, count, period, 2.0, 1.0, rgb);
+	AssertEq("the right edge is half a loop behind", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], 0xFF0000);
+	Titan_GradientColor(TITAN_GRADIENT_PULSE, stops, count, period, 2.0, 1.0, rgb);
+	AssertEq("a pulse is one colour across the word", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], 0x0000FF);
+	Titan_GradientColor(TITAN_GRADIENT_SWEEP, stops, count, period, 9.0, 0.0, rgb);
+	AssertEq("loops", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], 0x800080);
+
+	AssertEq("a pulse spec", Titan_ParseGradient("pulse 6.5 8CE0A8 7DB4E6 C7A6FF", stops, count, period), TITAN_GRADIENT_PULSE);
+	AssertEq("three stops", count, 3);
+	AssertTrue("half seconds", period == 6.5);
+	AssertEq("empty", Titan_ParseGradient("", stops, count, period), TITAN_GRADIENT_NONE);
+	AssertEq("no stops left behind", count, 0);
+	AssertEq("one stop", Titan_ParseGradient("sweep 7 FF0000", stops, count, period), TITAN_GRADIENT_NONE);
+	AssertEq("unknown mode", Titan_ParseGradient("spin 7 FF0000 00FF00", stops, count, period), TITAN_GRADIENT_NONE);
+	AssertEq("no loop", Titan_ParseGradient("sweep 0 FF0000 00FF00", stops, count, period), TITAN_GRADIENT_NONE);
+	AssertEq("bad colour", Titan_ParseGradient("sweep 7 FF0000 00GG00", stops, count, period), TITAN_GRADIENT_NONE);
+	AssertEq("nine stops", Titan_ParseGradient("sweep 7 111111 222222 333333 444444 555555 666666 777777 888888 999999", stops, count, period), TITAN_GRADIENT_NONE);
+
+	AssertEq("the Titan+ fallback sweeps", Titan_PlusGradient(stops, count, period), TITAN_GRADIENT_SWEEP);
+	AssertEq("seven Titan+ stops", count, TITAN_SHIMMER_STOPS);
+	AssertEq("first Titan+ stop", stops[0], 0x9EFFEF);
+	Titan_GradientColor(TITAN_GRADIENT_SWEEP, stops, count, period, 1.0, 0.0, rgb);
+	int plus[3];
+	Titan_ShimmerColor(TITAN_SHIMMER_PLUS, 1.0, plus, 7.0);
+	AssertTrue("the Titan+ gradient matches the old shimmer", rgb[0] == plus[0] && rgb[1] == plus[1] && rgb[2] == plus[2]);
 }
 
 void Test_Letters()

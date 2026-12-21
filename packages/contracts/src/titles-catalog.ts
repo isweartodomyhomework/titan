@@ -315,6 +315,12 @@ export function titleValueText(id: string, value: number): string {
 export interface TitleRef {
 	/** "RRGGBB", the colour the title shows on the site. */
 	color?: string;
+	/**
+	 * The title's own gradient spec ("sweep 7 FF7A7A FFC36B", #1343,
+	 * ./title-gradient.ts); absent on a solid title. Titles with a preset
+	 * (Titan+, the titles of the day) are known by `key` instead.
+	 */
+	gradient?: string;
 	id: string;
 	/** Registry key of a title a role or result brings ("plus"), ./title-keys.ts. */
 	key?: string;

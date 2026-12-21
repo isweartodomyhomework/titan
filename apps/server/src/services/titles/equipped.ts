@@ -22,6 +22,10 @@ import {
 } from "@hype/contracts/player-titles";
 import { liftForGame } from "@hype/contracts/title-colour";
 import {
+	formatTitleGradient,
+	titleGradientOf,
+} from "@hype/contracts/title-gradient";
+import {
 	cleanItemName,
 	InventoryItemModel,
 	LoadoutSlotModel,
@@ -37,6 +41,12 @@ export interface EquippedTitle {
 	color: string;
 	/** Colour the game draws, "RRGGBB" (lifted to read on black). */
 	gameColor: string;
+	/**
+	 * Gradient spec (#1343, contracts/title-gradient.ts): the key's preset
+	 * (Titan+, a title of the day) or the item's own spec in `function`.
+	 * Absent on a solid title.
+	 */
+	gradient?: string;
 	/** The player's copy (first one when they own several). */
 	inventoryId: string;
 	/** The store item. */
@@ -84,9 +94,14 @@ export function toEquippedTitle(
 	inventoryId: string
 ): EquippedTitle {
 	const color = titleItemColour(item);
+	const gradient = titleGradientOf({
+		gradient: item.function,
+		key: item.titleKey,
+	});
 	return {
 		color,
 		gameColor: liftForGame(color) ?? color,
+		...(gradient ? { gradient: formatTitleGradient(gradient) } : {}),
 		inventoryId,
 		itemId: String(item._id),
 		...(item.titleKey ? { key: item.titleKey } : {}),

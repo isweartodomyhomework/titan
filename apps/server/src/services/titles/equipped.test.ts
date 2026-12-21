@@ -30,6 +30,7 @@ const {
 	equippedTitles,
 	forgetEquippedTitle,
 	loadEquippedTitleCache,
+	toEquippedTitle,
 	wornTitleOf,
 } = await import("./equipped");
 const { ensureGrant, ensureTitleDefinition } = await import("./grants");
@@ -194,5 +195,46 @@ describe("worn title in memory", () => {
 		);
 		await loadEquippedTitleCache(new Date(now.getTime() + 31_000));
 		expect(wornTitleOf(player.id)).toBeNull();
+	});
+});
+
+describe("title gradients (#1343)", () => {
+	const id = "64b000000000000000000001";
+	test("the Titan+ title and a title of the day carry their preset", () => {
+		expect(
+			toEquippedTitle(
+				{ _id: id as never, name: "Titan+", titleKey: "plus" },
+				"c"
+			).gradient
+		).toStartWith("sweep 7 9EFFEF");
+		expect(
+			toEquippedTitle(
+				{
+					_id: id as never,
+					name: "Gift Giver",
+					titleKey: "leaderboard.daily.gift-giver",
+				},
+				"c"
+			).gradient
+		).toBe("sweep 6 FF7A7A FFC36B FF9BD6");
+	});
+
+	test("a title's own spec in `function` counts; a solid colour has none", () => {
+		const own = toEquippedTitle(
+			{
+				_id: id as never,
+				function: "pulse 5 ff0000 0000ff",
+				name: "Title: Duo",
+			},
+			"c"
+		);
+		expect(own.gradient).toBe("pulse 5 FF0000 0000FF");
+		expect(own.name).toBe("Duo");
+		const solid = toEquippedTitle(
+			{ _id: id as never, function: "#E7B53B", name: "Title: Gold" },
+			"c"
+		);
+		expect(solid.gradient).toBeUndefined();
+		expect(solid.color).toBe("E7B53B");
 	});
 });

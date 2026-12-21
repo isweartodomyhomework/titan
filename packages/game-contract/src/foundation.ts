@@ -300,10 +300,14 @@ export const ProfileSectionSchema = z.object({
 	 * The title the player wears (Loadout > Title): it floats over their head
 	 * and never shows in chat (#945, #1241). `name` is "" without one,
 	 * `color` is the tag's RRGGBB, `xpBoostPct` the holder's XP bonus in
-	 * percent on top of every other boost (0 = none).
+	 * percent on top of every other boost (0 = none). `gradient` is the
+	 * title's gradient (#1343, contracts/title-gradient.ts), "<sweep|pulse>
+	 * <seconds> <RRGGBB>..." with every stop lifted to read on black, "" or
+	 * absent for a solid title.
 	 */
 	title: z.object({
 		color: z.string(),
+		gradient: z.string().optional(),
 		name: z.string(),
 		xpBoostPct: z.number().int().min(0),
 	}),

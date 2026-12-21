@@ -1,9 +1,10 @@
 // titan-hud: a shimmering title over the head drawn letter by letter (#1321).
-// One point_worldtext has one colour, so the Titan+ title is one entity per
-// letter (include/titan/common/shimmer-letters.inc places each exactly where
-// it sits in the whole word), and each letter takes its own colour along the
-// Titan+ gradient, the gradient moving left to right over time like the New
-// Year text. Each letter entity is an overhead title in every other way:
+// One point_worldtext has one colour, so a title with a sweeping gradient
+// (#1343: the Titan+ title, a title of the day or a title's own) is one
+// entity per letter (include/titan/common/shimmer-letters.inc places each
+// exactly where it sits in the whole word), and each letter takes its own
+// colour along the title's gradient (Overhead_GradientColor), the gradient
+// moving left to right over time like the New Year text. Each letter entity is an overhead title in every other way:
 // owned by the wearer in g_iOverheadOwner, hidden and shown by
 // Overhead_Transmit, dimmed in a fight. The first letter's entity is
 // g_iOverhead, so the rest of overhead.sp sees one title. Where the edict
@@ -55,10 +56,10 @@ static int OverheadLetters_Pack(const int color[4])
 }
 
 /** The colour of letter `i` of `client`'s title now, at `alpha`. */
-static void OverheadLetters_Color(int client, int i, int set, int alpha, int color[4])
+static void OverheadLetters_Color(int client, int i, int alpha, int color[4])
 {
 	int rgb[3];
-	Titan_ShimmerLetterColor(set, GetGameTime(), g_flOverheadLetterAt[client][i], rgb);
+	Overhead_GradientColor(client, g_flOverheadLetterAt[client][i], rgb);
 	color[0] = rgb[0];
 	color[1] = rgb[1];
 	color[2] = rgb[2];
@@ -66,12 +67,12 @@ static void OverheadLetters_Color(int client, int i, int set, int alpha, int col
 }
 
 /**
- * `message` over `client`'s head one entity per letter, shimmering in colour
- * set `set`. False, with nothing left behind, when it has more letters than
+ * `message` over `client`'s head one entity per letter, shimmering in the
+ * title's gradient. False, with nothing left behind, when it has more letters than
  * TITAN_LETTERS_MAX, a character TF2 Build's table lacks, or the edict room
  * runs out before every letter is up (a title missing letters would misread).
  */
-bool OverheadLetters_Create(int client, const char[] message, int set, int alpha)
+bool OverheadLetters_Create(int client, const char[] message, int alpha)
 {
 	OverheadLetters_Remove(client);
 	if (strlen(message) > TITAN_LETTERS_MAX || Titan_BuildWidth(message) <= 0)
@@ -89,7 +90,7 @@ bool OverheadLetters_Create(int client, const char[] message, int set, int alpha
 		}
 		g_flOverheadLetterAt[client][count] = centre;
 		int color[4];
-		OverheadLetters_Color(client, count, set, alpha, color);
+		OverheadLetters_Color(client, count, alpha, color);
 		int text = Titan_CreateWorldText(client, part, OVERHEAD_HEIGHT, OVERHEAD_SIZE, color,
 			TITAN_WORLDTEXT_FONT_BUILD, TITAN_WORLDTEXT_FACE_PLAYER, spacing);
 		if (text <= 0 || !Titan_EntSlot(text))
@@ -118,7 +119,7 @@ bool OverheadLetters_Create(int client, const char[] message, int set, int alpha
 }
 
 /** Recolour each letter of `client`'s title for now (each tick), sending only the letters whose colour changed. */
-void OverheadLetters_Paint(int client, int set, int alpha)
+void OverheadLetters_Paint(int client, int alpha)
 {
 	int color[4];
 	for (int i = 0; i < g_iOverheadLetterCount[client]; i++)
@@ -128,7 +129,7 @@ void OverheadLetters_Paint(int client, int set, int alpha)
 		{
 			continue;
 		}
-		OverheadLetters_Color(client, i, set, alpha, color);
+		OverheadLetters_Color(client, i, alpha, color);
 		int packed = OverheadLetters_Pack(color);
 		if (packed != g_iOverheadLetterSent[client][i])
 		{
