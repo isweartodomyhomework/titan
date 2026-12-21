@@ -1,0 +1,56 @@
+# Machine Attacks talk timing (#715): fetches each mvm_ma_ map of the MvM rotation from FastDL, dumps its
+# entities and writes the titan-matalk edits and the timing report per map. Uploads the dumps and the output
+# as the artifact "ma-talk", and the bot-run plugins (mission-test, story-test, titan-matalk) as "ma-talk-smx" for
+# game/tests/missions/launch.py; it never pushes. Copy a map's .cfg to game/custom/mvm/ma-talk/ only after its
+# bot run passed (game/tests/missions/README.md).
+#   gh workflow run ma-talk.yml --ref main [-f maps="mvm_ma_ep8_3_v4 ..."]
+#   gh run download <run id> -n ma-talk
+name: Machine Attacks talk timing
+
+on:
+  workflow_dispatch:
+    inputs:
+      maps:
+        description: Maps, separated by spaces (empty = every mvm_ma_ map of the rotation)
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - env:
+          MAPS: ${{ inputs.maps }}
+        run: |
+          # shellcheck disable=SC2086
+          bash game/tests/missions/ma-talk/gen.sh "$RUNNER_TEMP/ma-talk" $MAPS
+          cat "$RUNNER_TEMP/ma-talk/table.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ma-talk
+          path: ${{ runner.temp }}/ma-talk
+          retention-days: 30
+
+  plugins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          game/scripts/vendor.sh fetch compiler .sm
+          SP=$PWD/.sm/addons/sourcemod/scripting
+          mkdir -p "$RUNNER_TEMP/smx"
+          for f in game/tests/missions/mission-test.sp game/tests/missions/story-test.sp game/server/plugins/titan-matalk.sp; do
+            "$SP/spcomp64" -E -i"$SP/include" -igame/server/plugins/include -o"$RUNNER_TEMP/smx/$(basename "$f" .sp).smx" "$f"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ma-talk-smx
+          path: ${{ runner.temp }}/smx
+          retention-days: 30
