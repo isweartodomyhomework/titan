@@ -1,4 +1,5 @@
-// titan-players: the !help menu tree (legacy titan/help.sp): gems/exchange
+// titan-players: More help, the full tree under the !help guide (help_guide.sp,
+// #1192; legacy titan/help.sp): gems/exchange
 // info, rules, commands, settings, report, Titan Plus, stuck in spectate, fix
 // x10 stats, about x10 / x1000 (the mod's credit, help_pure.sp; only where
 // that mod runs), voting, rank help, clear ads, support, map rotation, FAQ.
@@ -7,6 +8,8 @@
 // unreachable legacy submenus (Fun, Tasks, Web Links, Socials: their menu
 // entries were commented out) are dropped. The earnings toggle writes the
 // `autoConvert` setting (the reward kernel converts gems at 0.30 credits).
+
+#include <titan/menu>
 
 static ArrayList g_hMapList;
 static int g_iMapSerial = -1;
@@ -34,14 +37,14 @@ public Action Command_Help(int client, int args)
 	return Plugin_Handled;
 }
 
-void Help_Show(int client)
+void Help_ShowMore(int client)
 {
 	if (!Players_IsHuman(client))
 	{
 		return;
 	}
 	Menu menu = new Menu(Menu_Help, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Help Menu\n \n");
+	TitanMenu_SetTitle(menu, "Help -> More help");
 	menu.AddItem("Gems", "Gems");
 	menu.AddItem("Rules", "Rules");
 	menu.AddItem("Commands", "Commands");
@@ -68,7 +71,7 @@ void Help_Show(int client)
 }
 
 /** Mode tag ("x10" / "x1000") of the stat-multiplier mod running on this server. */
-static bool Help_ActiveMod(char[] mode, int maxlen)
+bool Help_ActiveMod(char[] mode, int maxlen)
 {
 	char cvarName[32];
 	for (int i = 0; i < Help_ModCount(); i++)
@@ -96,35 +99,35 @@ public int Menu_Help(Menu menu, MenuAction action, int client, int item)
 			else if (StrEqual(info, "Rules"))
 			{
 				FakeClientCommand(client, "sm_rules");
-				Help_Show(client);
+				Help_ShowMore(client);
 			}
 			else if (StrEqual(info, "Commands")) FakeClientCommand(client, "sm_commands");
 			else if (StrEqual(info, "Settings")) Command_Settings(client, 0);
 			else if (StrEqual(info, "Report"))
 			{
 				Motd_OpenSite(client, "/support");
-				Help_Show(client);
+				Help_ShowMore(client);
 			}
 			else if (StrEqual(info, "Titan Plus"))
 			{
 				Motd_OpenSite(client, "/plus");
-				Help_Show(client);
+				Help_ShowMore(client);
 			}
 			else if (StrEqual(info, "FAQ"))
 			{
 				Motd_OpenUrl(client, "https://universe.titan.tf/faq");
-				Help_Show(client);
+				Help_ShowMore(client);
 			}
 			else if (StrEqual(info, "Stuck"))
 			{
 				FakeClientCommand(client, "say !red");
 				PrintToChat(client, "\x01%sYou were forced into red team. This will only work on Mann vs Machine and Machine Attacks servers.", C_WHITE);
-				Help_Show(client);
+				Help_ShowMore(client);
 			}
 			else if (StrEqual(info, "Fix"))
 			{
 				FakeClientCommand(client, "sm_fix");
-				Help_Show(client);
+				Help_ShowMore(client);
 			}
 			else if (StrEqual(info, "Mod"))
 			{
@@ -134,7 +137,7 @@ public int Menu_Help(Menu menu, MenuAction action, int client, int item)
 				{
 					PrintToChat(client, "\x01%s%s", C_WHITE, line);
 				}
-				Help_Show(client);
+				Help_ShowMore(client);
 			}
 			else if (StrEqual(info, "Voting")) Help_ShowVoting(client);
 			else if (StrEqual(info, "Rank")) Help_ShowRank(client);
@@ -142,12 +145,12 @@ public int Menu_Help(Menu menu, MenuAction action, int client, int item)
 			{
 				Titan_CloseMOTD(client);
 				FakeClientCommand(client, "sm_ads");
-				Help_Show(client);
+				Help_ShowMore(client);
 			}
 			else if (StrEqual(info, "Support"))
 			{
 				Motd_OpenSite(client, "/help");
-				Help_Show(client);
+				Help_ShowMore(client);
 			}
 			else if (StrEqual(info, "Maps")) Help_ShowMaps(client, 0);
 		}
@@ -155,7 +158,7 @@ public int Menu_Help(Menu menu, MenuAction action, int client, int item)
 		{
 			if (item == MenuCancel_ExitBack)
 			{
-				Today_Show(client);
+				Help_Show(client);
 			}
 		}
 		case MenuAction_End:
@@ -171,7 +174,7 @@ public int Menu_Help(Menu menu, MenuAction action, int client, int item)
 static void Help_ShowVoting(int client)
 {
 	Menu menu = new Menu(Menu_HelpVoting, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Help Menu -> Voting\n \n");
+	TitanMenu_SetTitle(menu, "Help -> Voting");
 	menu.AddItem("say !votekick", "Vote Kick");
 	menu.AddItem("say !votemute", "Vote Mute");
 	menu.AddItem("say rtv", "Change Map");
@@ -199,7 +202,7 @@ public int Menu_HelpVoting(Menu menu, MenuAction action, int client, int item)
 		{
 			if (item == MenuCancel_ExitBack)
 			{
-				Help_Show(client);
+				Help_ShowMore(client);
 			}
 		}
 		case MenuAction_End:
@@ -215,7 +218,7 @@ public int Menu_HelpVoting(Menu menu, MenuAction action, int client, int item)
 static void Help_ShowRank(int client)
 {
 	Menu menu = new Menu(Menu_HelpRank, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Help Menu -> Rank\n \n");
+	TitanMenu_SetTitle(menu, "Help -> Rank");
 	menu.AddItem("Profile", "Profile");
 	menu.AddItem("Rank", "Rank");
 	menu.AddItem("National Rank", "National Rank");
@@ -263,7 +266,7 @@ public int Menu_HelpRank(Menu menu, MenuAction action, int client, int item)
 		{
 			if (item == MenuCancel_ExitBack)
 			{
-				Help_Show(client);
+				Help_ShowMore(client);
 			}
 		}
 		case MenuAction_End:
@@ -474,7 +477,7 @@ public int Menu_HelpMaps(Menu menu, MenuAction action, int client, int item)
 		{
 			if (item == MenuCancel_ExitBack)
 			{
-				Help_Show(client);
+				Help_ShowMore(client);
 			}
 		}
 		case MenuAction_End:

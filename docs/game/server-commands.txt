@@ -80,7 +80,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !mycontracts|!q, !quest, !quests|Show your contracts.|Your contracts (pool)
 !battlepass|!battlepasses|Show your battle pass.|Battle pass
 !challenges|!cha, !challenge|Open the challenges menu.|Challenges
-!contracker|!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs|Open the ConTracker.|Contracts
+!contracker|!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs|Open the ConTracker: take contracts for rewards.|Contracts
 !casino|!mg, !mini, !minigame, !minigames, !game, !games, !arcade|Open the casino|In-game casino
 !jackpot <amount>|!dep, !deposit, !jp, !jack, !pot|Deposit credits into the jackpot: !jackpot <amount>|In-game casino
 !coinflip|!coin, !coins, !random, !toss, !flip, !flips, !flipc, !flipcoin, !coinf|Coinflip: flip for fun or start a duel|In-game casino

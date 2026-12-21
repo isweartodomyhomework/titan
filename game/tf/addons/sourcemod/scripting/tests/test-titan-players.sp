@@ -1,6 +1,6 @@
 // Tests of titan-players' look report logic (titan-players/look_pure.sp): class
 // names, model paths, attribute ranges, order and fingerprint of a look; and the
-// x10 / x1000 mod credit of !help (titan-players/help_pure.sp). Run by
+// x10 / x1000 mod credit and the key commands of !help (titan-players/help_pure.sp). Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -29,6 +29,7 @@ public void OnPluginStart()
 	Tests_Run("LookEntry.Attribute", Test_Attribute);
 	Tests_Run("Look_Fingerprint", Test_Fingerprint);
 	Tests_Run("Help_ModCredit", Test_ModCredit);
+	Tests_Run("Help_KeyLine", Test_KeyLine);
 	Tests_End();
 }
 
@@ -57,6 +58,24 @@ void Test_ModCredit()
 		Help_ModAt(i, mode, sizeof(mode), cvar, sizeof(cvar));
 		AssertEq("every listed mod has a credit", Help_ModCredit(mode, line, sizeof(line)), true);
 	}
+}
+
+void Test_KeyLine()
+{
+	char line[128], name[HELP_KEY_LEN];
+	Help_KeyLine("sm_today", "Open the today menu", line, sizeof(line));
+	AssertStrEq("chat name and description", line, "!today: Open the today menu");
+	Help_KeyLine("sm_contract", "Open the ConTracker: take contracts for rewards.", line, sizeof(line));
+	AssertStrEq("closing period dropped", line, "!contract: Open the ConTracker: take contracts for rewards");
+	Help_KeyLine("sm_rank", "", line, sizeof(line));
+	AssertStrEq("bare name without a description", line, "!rank");
+	Help_ChatName("bc", name, sizeof(name));
+	AssertStrEq("console names stay", name, "bc");
+	AssertEq("fits one page", Help_KeyCount() >= 1 && Help_KeyCount() <= 7, true);
+	Help_KeyAt(0, name, sizeof(name));
+	AssertStrEq("today first", name, "sm_today");
+	AssertEq("index of a key, any case", Help_KeyIndex("SM_SHOP") >= 0, true);
+	AssertEq("not a key", Help_KeyIndex("sm_help"), -1);
 }
 
 void Test_ClassName()

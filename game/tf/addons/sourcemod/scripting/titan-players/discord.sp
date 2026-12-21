@@ -1,7 +1,8 @@
 // titan-players: Discord invite (legacy titan/discord.sp + titan/query.sp:169-175,
 // row 107). 20 s after a player's first ever join (`social.discordInvited`
 // false) the invite loads in a hidden MOTD and `players.discordInvited` is
-// sent (idempotent flag on the server).
+// sent (idempotent flag on the server). The same first join gets the chat line
+// that points new players to !help (help_guide.sp, #1192).
 
 static ConVar g_cvDiscordUrl;
 static Handle g_hInviteTimer[MAXPLAYERS + 1];
@@ -9,6 +10,12 @@ static Handle g_hInviteTimer[MAXPLAYERS + 1];
 void Discord_Init()
 {
 	g_cvDiscordUrl = CreateConVar("titan_discord_url", "https://discord.gg/VxPwYfXduh", "Discord invite opened once for new players (\"\" = off)");
+}
+
+/** The Discord invite (titan_discord_url), "" when it is off. */
+void Discord_GetUrl(char[] url, int maxlen)
+{
+	g_cvDiscordUrl.GetString(url, maxlen);
 }
 
 void Discord_OnDisconnect(int client)
@@ -37,6 +44,10 @@ public Action Timer_DiscordInvite(Handle timer, int userid)
 		return Plugin_Stop;
 	}
 	g_hInviteTimer[client] = null;
+	if (g_bApi && !g_Player[client].discordInvited)
+	{
+		HelpGuide_FirstJoin(client);
+	}
 	char url[256];
 	g_cvDiscordUrl.GetString(url, sizeof(url));
 	if (url[0] == '\0' || !g_bApi || g_Player[client].discordInvited)

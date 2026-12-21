@@ -12,6 +12,7 @@
 // the feed changed. Only a player's first open waits on the read (~300 ms).
 
 #include <titan/perf>
+#include <titan/menu>
 
 #define TODAY_FRESH_SECONDS 30.0
 #define TODAY_FETCH_LIMIT 30.0
@@ -204,14 +205,9 @@ static void Today_Render(int client, JSONObject feed)
 			delete weekly;
 		}
 	}
-	if (hoursMonth > 0.0)
-	{
-		menu.SetTitle("Today\n%.1f hrs last month\n \n", hoursMonth);
-	}
-	else
-	{
-		menu.SetTitle("Today\n%.1f hrs last week\n \n", hoursWeek);
-	}
+	char hours[48];
+	Format(hours, sizeof(hours), "%.1f hrs last %s", hoursMonth > 0.0 ? hoursMonth : hoursWeek, hoursMonth > 0.0 ? "month" : "week");
+	TitanMenu_SetTitle(menu, "Today", hours); // shared header (include/titan/menu.inc, #906)
 
 	// News
 	JSONObject news = feed != null ? view_as<JSONObject>(feed.Get("news")) : null;

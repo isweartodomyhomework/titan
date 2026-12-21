@@ -1,19 +1,21 @@
 // titan-contracts: ConTracker main menu and active contract view (legacy
 // titan/contract/command.sp, contracker_overview.sp, contracker_active.sp).
 
+#include <titan/menu>
+
 void ConTracker_Init()
 {
 	static const char commands[][] = { "sm_j", "sm_jm", "sm_job", "sm_jobm", "sm_jobmarket", "sm_jobsmarket", "sm_cont", "sm_contract", "sm_contracts", "sm_contracker" };
 	for (int i = 0; i < sizeof(commands); i++)
 	{
-		RegConsoleCmd(commands[i], Command_ConTracker, "Open the ConTracker.");
+		RegConsoleCmd(commands[i], Command_ConTracker, "Open the ConTracker: take contracts for rewards.");
 	}
 	// Roleplay maps use sm_jobs for their own job system (legacy g_bIsNotRP).
 	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
 	if (StrContains(map, "rp_") == -1)
 	{
-		RegConsoleCmd("sm_jobs", Command_ConTracker, "Open the ConTracker.");
+		RegConsoleCmd("sm_jobs", Command_ConTracker, "Open the ConTracker: take contracts for rewards.");
 	}
 }
 
@@ -71,7 +73,7 @@ static void ConTracker_TimeLeft(int client, bool &overdue, char[] out, int maxle
 void ConTracker_Main(int client, int available, bool quiet = false)
 {
 	Menu menu = new Menu(ConTracker_MainHandler);
-	menu.SetTitle("ConTracker");
+	TitanMenu_SetTitle(menu, "ConTracker"); // shared header (include/titan/menu.inc, #906)
 	if (!quiet)
 	{
 		EmitSoundToClient(client, SND_CYOA_OPEN);
@@ -107,7 +109,7 @@ void ConTracker_Main(int client, int available, bool quiet = false)
 		menu.AddItem("Limited", "Limited Timed Contracts (out of stock)", ITEMDRAW_DISABLED);
 	}
 	menu.AddItem("Off", "Power Off");
-	menu.ExitBackButton = false;
+	menu.ExitBackButton = CommandExists("sm_today"); // Back: the !today hub, like !help
 	if (menu.Display(client, MENU_TIME_FOREVER))
 	{
 		Offers_Shown(client, menu, CONTRACT_VIEW_MAIN);
@@ -136,6 +138,10 @@ public int ConTracker_MainHandler(Menu menu, MenuAction action, int client, int 
 		{
 			EmitSoundToClient(client, SND_CYOA_CLOSE);
 		}
+	}
+	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
+	{
+		FakeClientCommand(client, "sm_today");
 	}
 	else if (action == MenuAction_End)
 	{

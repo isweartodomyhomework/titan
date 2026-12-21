@@ -69,6 +69,7 @@
 #include "titan-players/events_boosts.sp"
 #include "titan-players/today.sp"
 #include "titan-players/help_pure.sp"
+#include "titan-players/help_guide.sp"
 #include "titan-players/help.sp"
 #include "titan-players/ads.sp"
 #include "titan-players/plus.sp"

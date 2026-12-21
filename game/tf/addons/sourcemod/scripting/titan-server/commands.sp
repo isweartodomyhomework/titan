@@ -4,6 +4,8 @@
 // works while degraded); a category's pages are fetched in sequence and shown
 // as one menu. Selecting a command prints its description.
 
+#include <titan/menu>
+
 #define COMMANDS_CACHE_SECONDS 3600
 /** Served locally while this young (titan-api freshSeconds): no round trip. */
 #define COMMANDS_FRESH_SECONDS 600
@@ -62,7 +64,7 @@ public void Commands_OnCategories(int httpStatus, JSON body, const char[] error,
 		return;
 	}
 	Menu menu = new Menu(Commands_CategoriesHandler, MENU_ACTIONS_DEFAULT);
-	menu.SetTitle("Commands List\n \n");
+	TitanMenu_SetTitle(menu, "Commands"); // shared header (include/titan/menu.inc, #906)
 	menu.AddItem("#web", "Web UI: Commands");
 	if (httpStatus == 200 && body != null)
 	{
@@ -201,7 +203,9 @@ public void Commands_OnPage(int httpStatus, JSON body, const char[] error, any d
 static void Commands_Show(int client)
 {
 	Menu menu = new Menu(Commands_ListHandler, MENU_ACTIONS_DEFAULT);
-	menu.SetTitle("Commands List -> %s\n \n", g_CommandsView[client].category);
+	char path[96];
+	Format(path, sizeof(path), "Commands -> %s", g_CommandsView[client].category);
+	TitanMenu_SetTitle(menu, path);
 	char label[448], index[8];
 	for (int i = 0; i < g_CommandsView[client].labels.Length; i++)
 	{
