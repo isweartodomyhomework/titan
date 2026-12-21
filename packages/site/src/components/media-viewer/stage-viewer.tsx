@@ -64,14 +64,25 @@ export function StageViewer<T extends StageItem>({
 									index={index}
 									itemId={item.id}
 								>
-									<Lightbox.Media
-										className="mv-media flex items-center justify-center"
-										data-ramka-no-pull=""
-										height={size}
-										width={size}
+									{/*
+									 * Lightbox.Zoom's box without the zoom (a drag turns the
+									 * model, it does not pan): a size container that centres
+									 * the square, so ramka's cqw/cqh fit measures the slide
+									 * and not the whole window.
+									 */}
+									<div
+										className="relative flex size-full items-center justify-center"
+										style={{ containerType: "size" }}
 									>
-										{render(item, open && item.id === value)}
-									</Lightbox.Media>
+										<Lightbox.Media
+											className="mv-media flex items-center justify-center"
+											data-ramka-no-pull=""
+											height={size}
+											width={size}
+										>
+											{render(item, open && item.id === value)}
+										</Lightbox.Media>
+									</div>
 								</Lightbox.Item>
 							</Lightbox.Slide>
 						))}
