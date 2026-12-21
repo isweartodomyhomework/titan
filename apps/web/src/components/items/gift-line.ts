@@ -8,7 +8,7 @@ import {
 } from "@hype/contracts/item-origin";
 import { formatDate } from "@/lib/format";
 
-/** "Gifted by <name> · Dec 20, 2026", "Staff grant · Dec 20, 2026". */
+/** "Gift from <name> · Dec 20, 2026", "Staff grant · Dec 20, 2026". */
 export const giftLine = (gift: ItemGiftView): string =>
 	`${plainText(giftTitle(gift))} · ${formatDate(gift.at)}`;
 

@@ -6,7 +6,6 @@ import { TradeItemModel } from "@hype/db";
 import { applyDeltas } from "@hype/db/lib/wallet";
 
 import { handOver, pruneLoadout } from "../inventory";
-import { originOfTradeGift, TRADE_GIFT_VIA } from "../inventory/item-origin";
 
 import type { ObjectId, Session } from "./common";
 import type { OfferLean } from "./trade-views";
@@ -32,24 +31,17 @@ export async function executeOffer(offer: OfferLean, session: Session) {
 		session,
 	}).lean();
 	const ref = { id: offer._id, type: "TradeOffer" };
-	// A gift offer marks what the partner receives "Gifted by" the sender (#1351).
-	const gift = offer.gift
-		? originOfTradeGift(offer.senderId, new Date())
-		: null;
 	for (const ti of tradeItems) {
 		const toSender = String(ti.ownerId) === String(offer.partnerId);
 		const newOwner = toSender ? offer.senderId : offer.partnerId;
 		const newSteamId = toSender ? offer.senderSteamId : offer.partnerSteamId;
-		const given = gift && !toSender ? gift : null;
 		// Conditional on the old owner: only one of two racing accepts moves it.
 		// biome-ignore lint/performance/noAwaitInLoops: sequential conditional updates inside one transaction
 		const serial = await handOver(
 			ti.inventoryItemId,
 			ti.ownerId,
 			{ steamId: newSteamId, userId: newOwner },
-			given
-				? { event: "traded", origin: given, ref, via: TRADE_GIFT_VIA }
-				: { event: "traded", ref },
+			{ event: "traded", ref },
 			session
 		);
 		if (serial === null) {

@@ -73,7 +73,6 @@ const GIFT_FOR: Partial<Record<ItemGiftVia, string>> = {
 	"secret-santa": " for Secret Santa",
 	"stack-of-chests": " from a Stack of Chests",
 	supply: " with a supply order",
-	trade: " in a trade",
 };
 
 /** A giver as a sentence part: the API only names a giver who is public. */

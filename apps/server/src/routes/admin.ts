@@ -9,6 +9,7 @@
 //   GET    /flags, PUT /flags/:key       admin   feature flags (registry + overrides), see ./admin/flags.ts
 //   POST   /preview                      mod     markdown preview
 //   GET    /overview                     mod     dashboard counters
+//   GET    /overview/series?range=       mod     home charts, KPIs, servers, Team levels week, see ./admin/overview.ts
 //   GET    /queues                       mod     counts of the staff review queues
 //   GET    /activity?view=team|mine      mod     follow-up activity (team = root)
 //   POST   /activity/:id/review          root    request / reject a follow-up
@@ -57,6 +58,7 @@ import { feedsRoutes } from "./admin/feeds";
 import { flagsAdminRoutes } from "./admin/flags";
 import { ipBanRoutes } from "./admin/ip-bans";
 import { ledgerAdminRoutes } from "./admin/ledger";
+import { overviewRoutes } from "./admin/overview";
 import { partnerServersAdminRoutes } from "./admin/partner-servers";
 import { queuesRoutes } from "./admin/queues";
 import { adminSearchRoutes } from "./admin/search";
@@ -100,6 +102,7 @@ export const adminRoutes = new Hono<AppEnv>()
 			});
 		}
 	)
+	.route("/", overviewRoutes)
 	.route("/", queuesRoutes)
 	.route("/", adminSearchRoutes)
 	.route("/", contentRoutes)

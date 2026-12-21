@@ -201,11 +201,6 @@ const tradeOfferSchema = new Schema(
 		}, // (new) date + 14 days
 		/** Gems the sender gives. */
 		gems: { default: 0, min: 0, type: Number }, // gems
-		/**
-		 * Sent as a gift (new, #1351): only the sender gives items, and each
-		 * one carries "Gifted by <sender>" once accepted.
-		 */
-		gift: { default: false, type: Boolean },
 		message: { default: "", maxlength: 1000, type: String }, // message (plain text)
 		/** Credits (cents) the sender gives. */
 		money: { default: 0, min: 0, type: Number }, // money
