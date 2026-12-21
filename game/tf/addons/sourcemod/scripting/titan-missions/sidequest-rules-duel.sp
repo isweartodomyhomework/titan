@@ -108,3 +108,27 @@ stock float SideQuest_DuelPercent(int part, int whole)
 {
 	return whole > 0 ? float(SideQuest_Percent(float(part), float(whole))) : 0.0;
 }
+
+/** NPCs (fake clients) `kind`'s race needs: one Engineer, Civilian or Medic a team. */
+stock int SideQuest_DuelNpcs(int kind)
+{
+	switch (kind)
+	{
+		case SQ_KIND_PROTECT, SQ_KIND_ESCORT, SQ_KIND_MEDIC:
+		{
+			return 2;
+		}
+	}
+	return 0;
+}
+
+/**
+ * Whether `kind`'s race fits: `clients` in game now, `npcs` side quest NPCs up,
+ * `most` NPCs at once, `maxClients` slots (one stays free for a joining human).
+ * When it does not, the quest runs for one team instead (#1274).
+ */
+stock bool SideQuest_DuelFits(int kind, int clients, int npcs, int most, int maxClients)
+{
+	int need = SideQuest_DuelNpcs(kind);
+	return need == 0 || (npcs + need <= most && clients + need < maxClients);
+}

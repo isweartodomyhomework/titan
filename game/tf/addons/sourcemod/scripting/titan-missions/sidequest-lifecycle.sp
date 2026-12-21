@@ -96,6 +96,10 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 	g_iSqKind = kind;
 	char single[8];
 	int mode = SideQuest_PlayMode(kind, SideQuestRace_Allowed(single, sizeof(single)), g_bSqForcedTeam);
+	if (mode == SQ_MODE_RACE && !SideQuest_DuelFits(kind, GetClientCount(false), g_iSqNpcCount, SQ_MAX_NPCS, MaxClients))
+	{
+		mode = SQ_MODE_TEAM; // #1274: no slot for a second NPC, so `team` plays it alone
+	}
 	g_bSqRace = mode == SQ_MODE_RACE;
 	g_bSqCoop = mode == SQ_MODE_COOP;
 	g_iSqTargetClass = 0;

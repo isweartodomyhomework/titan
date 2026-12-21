@@ -63,7 +63,7 @@ stock void SideQuest_RaceScoreText(float red, float blu, char[] out, int maxlen)
 // one-team kinds (#1274): what a race score counts.
 #define SQ_SCORE_SECONDS 0 // hotzone, crate, heist, capture: "RED 12 s / BLU 7 s"
 #define SQ_SCORE_COUNT 1   // goldrush, ducks, destroy, crits, line: "RED 5 / BLU 3"
-#define SQ_SCORE_PERCENT 2 // cart, escort, protect, defend, extract, ...: "RED 40% / BLU 0%"
+#define SQ_SCORE_PERCENT 2 // cart, escort, protect, defend, extract, ...: "RED 40 percent / BLU 0 percent"
 
 /** Race: what `kind`'s score counts (SQ_SCORE_*). */
 stock int SideQuest_RaceScoreUnit(int kind)
@@ -91,7 +91,9 @@ stock void SideQuest_RaceScoreTextAs(float red, float blu, int unit, char[] out,
 	}
 	else if (unit == SQ_SCORE_PERCENT)
 	{
-		FormatEx(out, maxlen, "RED %d%% / BLU %d%%", RoundToFloor(red), RoundToFloor(blu));
+		// Never a "%": annotations, the side panel and hint text read "%...%"
+		// as a key bind and show "< NOT BOUND >" (#1283).
+		FormatEx(out, maxlen, "RED %d percent / BLU %d percent", RoundToFloor(red), RoundToFloor(blu));
 	}
 	else
 	{

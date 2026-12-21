@@ -231,6 +231,8 @@ co-op and pay every helper of both teams; the MvM-only kinds and MvM itself are 
   the leading team's progress.
 - `sm_forcecontract <kind>` with no team starts the race; naming `red` or `blue` on PvP keeps
   the old one-team quest for that team.
+- Protect, escort and medic races need two free player slots and NPC slots (one NPC a team);
+  with only one free the quest runs for one team instead.
 
 ## Contributors and reward
 
@@ -311,7 +313,8 @@ reach a zone fast.
   `SIDE QUEST RACE: HOLD THE HOT ZONE  1:12` and the status shows both scores and who holds the
   zone (`RED 12 s / BLU 7 s, RED holds it`, `..., contested`); pickup races count items
   (`RED 5 / BLU 3, 4 bars out`) and the cart race percent of the way to a goal
-  (`RED 40% / BLU 0%`). The side panel block is
+  (`RED 40 percent / BLU 0 percent`: never a `%` sign, which TF2 reads as a key bind, #1283).
+  The side panel block is
   `Side Quest (RED vs BLU)` and the zone's marker shows both scores. At the end:
   `RED wins the SIDE QUEST RACE (RED 12 s / BLU 7 s)! <styled name> earns the reward.` or
   `SIDE QUEST RACE failed: it ended in a tie, RED 9 s / BLU 9 s. No reward this time.`

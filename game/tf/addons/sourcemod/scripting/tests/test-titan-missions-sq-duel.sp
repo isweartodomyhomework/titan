@@ -31,6 +31,7 @@ public void OnPluginStart()
 	Tests_Run("SideQuest_DuelDefendStep", Test_DuelDefendStep);
 	Tests_Run("SideQuest_DuelPercent", Test_DuelPercent);
 	Tests_Run("SideQuest_RaceScoreUnit (one-team kinds)", Test_ScoreUnit);
+	Tests_Run("SideQuest_DuelFits", Test_DuelFits);
 	Tests_End();
 }
 
@@ -101,4 +102,15 @@ void Test_ScoreUnit()
 	AssertEq("defend counts percent", SideQuest_RaceScoreUnit(SQ_KIND_DEFEND), SQ_SCORE_PERCENT);
 	AssertEq("medic counts percent", SideQuest_RaceScoreUnit(SQ_KIND_MEDIC), SQ_SCORE_PERCENT);
 	AssertEq("last stand counts percent", SideQuest_RaceScoreUnit(SQ_KIND_LASTSTAND), SQ_SCORE_PERCENT);
+}
+
+void Test_DuelFits()
+{
+	AssertEq("escort needs two NPCs", SideQuest_DuelNpcs(SQ_KIND_ESCORT), 2);
+	AssertEq("medic needs two NPCs", SideQuest_DuelNpcs(SQ_KIND_MEDIC), 2);
+	AssertEq("capture needs none", SideQuest_DuelNpcs(SQ_KIND_CAPTURE), 0);
+	AssertTrue("two slots free: race", SideQuest_DuelFits(SQ_KIND_PROTECT, 29, 0, 3, 32));
+	AssertFalse("one slot free: one team", SideQuest_DuelFits(SQ_KIND_PROTECT, 30, 0, 3, 32));
+	AssertFalse("NPC cap: one team", SideQuest_DuelFits(SQ_KIND_ESCORT, 10, 2, 3, 32));
+	AssertTrue("no NPC: always", SideQuest_DuelFits(SQ_KIND_DEFEND, 31, 3, 3, 32));
 }

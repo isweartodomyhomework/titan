@@ -103,8 +103,8 @@ int SideQuestRace_Tick(bool timeUp, char[] status, int maxlen, char[] why, int w
 }
 
 /**
- * Both scores now: "RED 12 s / BLU 7 s", "RED 5 / BLU 3" (pickups), "RED 40% /
- * BLU 0%" (cart) or the kill race's own line ("RED 3 / BLU 1 headshots").
+ * Both scores now: "RED 12 s / BLU 7 s", "RED 5 / BLU 3" (pickups), "RED 40
+ * percent / BLU 0 percent" (cart) or the kill race's own line ("RED 3 / BLU 1 headshots").
  */
 void SideQuestRace_Score(char[] out, int maxlen)
 {

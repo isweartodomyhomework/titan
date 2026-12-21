@@ -63,7 +63,7 @@ void Test_RaceScoreTextAs()
 	SideQuest_RaceScoreTextAs(5.0, 3.0, SQ_SCORE_COUNT, text, sizeof(text));
 	AssertStrEq("count", text, "RED 5 / BLU 3");
 	SideQuest_RaceScoreTextAs(40.9, 0.0, SQ_SCORE_PERCENT, text, sizeof(text));
-	AssertStrEq("percent", text, "RED 40% / BLU 0%");
+	AssertStrEq("percent spelled out (#1283)", text, "RED 40 percent / BLU 0 percent");
 	SideQuest_RaceScoreTextAs(12.5, 7.0, SQ_SCORE_SECONDS, text, sizeof(text));
 	AssertStrEq("seconds", text, "RED 12 s / BLU 7 s");
 }
