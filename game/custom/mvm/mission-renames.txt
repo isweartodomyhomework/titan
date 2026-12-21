@@ -476,6 +476,7 @@ mvm_lotus_b6_watershed_waylay	mvm_lotus_b6_adv_watershed_waylay	// judged
 mvm_ma_ep10_3_v4	mvm_ma_ep10_3_v4_adv_default	// judged
 mvm_ma_ep10b_3_v3	mvm_ma_ep10b_3_v3_adv_default	// judged
 mvm_ma_ep11_3_v5	mvm_ma_ep11_3_v5_int_default	// judged
+mvm_ma_ep12_3_v6	mvm_ma_ep12_3_v6_nor_default	// judged
 mvm_ma_ep12b1_3_v3	mvm_ma_ep12b1_3_v3_nor_default	// judged
 mvm_ma_ep12b2_3_v3	mvm_ma_ep12b2_3_v3_nor_default	// judged
 mvm_ma_ep12b3_3_v3	mvm_ma_ep12b3_3_v3_nor_default	// judged
