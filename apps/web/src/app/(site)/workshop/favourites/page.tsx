@@ -18,14 +18,9 @@ import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import {
-	CollectionCard,
-	CollectionGrid,
-	Pager,
-} from "@/components/workshop/collection-card";
-import {
-	SubmissionCard,
-	SubmissionGrid,
-} from "@/components/workshop/submission-card";
+	EndlessCollections,
+	EndlessSubmissions,
+} from "@/components/workshop/endless-cards";
 import { apiGetForPage } from "@/lib/api";
 import { countLabel } from "@/lib/format";
 import { NOINDEX } from "@/lib/seo";
@@ -39,18 +34,12 @@ export const metadata: Metadata = {
 type SearchParams = Record<string, string | string[] | undefined>;
 
 const PAGE_NUMBER = /^\d{1,5}$/;
+const SUBMISSIONS_PATH = "/api/workshop/favourites/submissions";
+const COLLECTIONS_PATH = "/api/workshop/favourites/collections";
 
-const hrefFor = (collections: boolean, page: number): Route => {
-	const qs = new URLSearchParams();
-	if (collections) {
-		qs.set("tab", "collections");
-	}
-	if (page > 1) {
-		qs.set("page", String(page));
-	}
-	const text = qs.toString();
-	return `/workshop/favourites${text ? `?${text}` : ""}` as Route;
-};
+/** The tab's URL, never the page (the list is endless). */
+const hrefFor = (collections: boolean): Route =>
+	`/workshop/favourites${collections ? "?tab=collections" : ""}` as Route;
 
 function Nothing({ collections }: { collections: boolean }) {
 	return (
@@ -92,27 +81,23 @@ export default async function WorkshopFavouritesPage({
 		return (
 			<PageContainer>
 				<SignInRequired
-					callbackURL={hrefFor(collections, page)}
+					callbackURL={hrefFor(collections)}
 					description="Sign in with Steam to see the submissions and collections you favourited."
 				/>
 			</PageContainer>
 		);
 	}
-	const options = { callbackURL: hrefFor(collections, page) };
+	const options = { callbackURL: hrefFor(collections) };
 	const [submissionList, collectionList] = await Promise.all([
 		collections
 			? null
 			: apiGetForPage<FavouriteSubmissionList>(
-					"/api/workshop/favourites/submissions",
+					SUBMISSIONS_PATH,
 					{ page },
 					options
 				),
 		collections
-			? apiGetForPage<CollectionList>(
-					"/api/workshop/favourites/collections",
-					{ page },
-					options
-				)
+			? apiGetForPage<CollectionList>(COLLECTIONS_PATH, { page }, options)
 			: null,
 	]);
 	const list = submissionList ?? collectionList;
@@ -138,35 +123,32 @@ export default async function WorkshopFavouritesPage({
 			/>
 			<div className="space-y-4">
 				<nav aria-label="Kind of favourite" className="flex gap-1">
-					{tab("Submissions", !collections, hrefFor(false, 1))}
-					{tab("Collections", collections, hrefFor(true, 1))}
+					{tab("Submissions", !collections, hrefFor(false))}
+					{tab("Collections", collections, hrefFor(true))}
 				</nav>
 				{list?.total === 0 ? <Nothing collections={collections} /> : null}
 				{submissionList?.items.length ? (
-					<SubmissionGrid>
-						{submissionList.items.map((item, index) => (
-							<SubmissionCard item={item} key={item.id} priority={index < 4} />
-						))}
-					</SubmissionGrid>
+					<EndlessSubmissions
+						first={submissionList}
+						href={hrefFor(false)}
+						noun="favourites"
+						path={SUBMISSIONS_PATH}
+						query={{}}
+					/>
 				) : null}
 				{collectionList?.items.length ? (
-					<CollectionGrid>
-						{collectionList.items.map((card, index) => (
-							<CollectionCard card={card} key={card.id} priority={index < 4} />
-						))}
-					</CollectionGrid>
+					<EndlessCollections
+						first={collectionList}
+						href={hrefFor(true)}
+						noun="favourites"
+						path={COLLECTIONS_PATH}
+						query={{}}
+					/>
 				) : null}
 				{list ? (
-					<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
-						<span className="tabular-nums">
-							{countLabel(list.total, "favourite")}
-						</span>
-						<Pager
-							hrefFor={(target) => hrefFor(collections, target)}
-							page={list.page}
-							pages={list.pages}
-						/>
-					</div>
+					<p className="text-muted-foreground text-xs tabular-nums">
+						{countLabel(list.total, "favourite")}
+					</p>
 				) : null}
 			</div>
 		</PageContainer>

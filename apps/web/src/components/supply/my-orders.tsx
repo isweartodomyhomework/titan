@@ -7,6 +7,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryError } from "@/components/site/query-state";
 
 import { SUPPLY_KEY, useCancelOrder, useSupplyOrders } from "./hooks";
@@ -15,7 +16,7 @@ import { OrderRow } from "./order-row";
 /**
  * The signed-in player's supply orders, newest first. `preview` shows the
  * first few with a link to the full list (the /supply page); without it the
- * list pages with "Show more" (/supply/orders).
+ * list keeps loading as the reader scrolls (/supply/orders).
  */
 export function MyOrders({
 	preview = false,
@@ -31,8 +32,12 @@ export function MyOrders({
 	const refresh = () =>
 		queryClient.invalidateQueries({ queryKey: [...SUPPLY_KEY] });
 	const pages = orders.data?.pages ?? [];
+	// Each order once, even if one moved to an earlier page meanwhile.
+	const seen = new Set<string>();
 	const rows = pages.flatMap((page) =>
-		page.items.map((order) => ({ now: page.now, order }))
+		page.items
+			.filter((order) => !seen.has(order.id) && seen.add(order.id))
+			.map((order) => ({ now: page.now, order }))
 	);
 	if (orders.isPending) {
 		return (
@@ -77,16 +82,14 @@ export function MyOrders({
 					All my orders
 				</Button>
 			) : null}
-			{!preview && orders.hasNextPage ? (
-				<Button
-					className="w-full"
-					disabled={orders.isFetchingNextPage}
-					onClick={() => orders.fetchNextPage()}
-					variant="outline"
-				>
-					{orders.isFetchingNextPage ? "Loading" : "Show more"}
-				</Button>
-			) : null}
+			{preview ? null : (
+				<InfiniteEnd
+					count={rows.length}
+					noun="orders"
+					query={orders}
+					skeletonClassName="h-32 rounded-xl"
+				/>
+			)}
 		</div>
 	);
 }

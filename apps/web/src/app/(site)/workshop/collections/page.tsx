@@ -18,12 +18,8 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
-import {
-	CollectionCard,
-	CollectionGrid,
-	Pager,
-} from "@/components/workshop/collection-card";
 import { CollectionsToolbar } from "@/components/workshop/collections-toolbar";
+import { EndlessCollections } from "@/components/workshop/endless-cards";
 import { FeaturedCollectionsRow } from "@/components/workshop/featured-collections";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
 import { countLabel } from "@/lib/format";
@@ -65,12 +61,10 @@ function readQuery(params: SearchParams) {
 	return query;
 }
 
-const hrefWith = (query: Record<string, string>, page?: number): Route => {
+/** The list's URL: filters and sort, never the page (the list is endless). */
+const hrefWith = (query: Record<string, string>): Route => {
 	const qs = new URLSearchParams(query);
 	qs.delete("page");
-	if (page && page > 1) {
-		qs.set("page", String(page));
-	}
 	const text = qs.toString();
 	return `/workshop/collections${text ? `?${text}` : ""}` as Route;
 };
@@ -143,6 +137,8 @@ export default async function CollectionsPage({
 	);
 	const empty = emptyCopy(query);
 	const byName = query.by ? list.items[0]?.author.name : undefined;
+	// An old `?page=N` link starts there; the next pages load in the browser.
+	const { page: _page, ...filters } = query;
 
 	return (
 		<PageContainer className="max-w-7xl">
@@ -202,26 +198,18 @@ export default async function CollectionsPage({
 						)}
 					</Empty>
 				) : (
-					<CollectionGrid>
-						{list.items.map((card, index) => (
-							<CollectionCard
-								card={card}
-								key={card.id}
-								priority={index < 4 && !featured?.items.length}
-							/>
-						))}
-					</CollectionGrid>
-				)}
-				<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
-					<span className="tabular-nums">
-						{countLabel(list.total, "collection")}
-					</span>
-					<Pager
-						hrefFor={(page) => hrefWith(query, page)}
-						page={list.page}
-						pages={list.pages}
+					<EndlessCollections
+						eager={!featured?.items.length}
+						first={list}
+						href={hrefWith(query)}
+						noun="collections"
+						path="/api/workshop/collections"
+						query={filters}
 					/>
-				</div>
+				)}
+				<p className="text-muted-foreground text-xs tabular-nums">
+					{countLabel(list.total, "collection")}
+				</p>
 			</div>
 		</PageContainer>
 	);

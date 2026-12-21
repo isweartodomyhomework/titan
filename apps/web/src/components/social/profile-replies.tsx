@@ -12,8 +12,8 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 
+import { InfiniteEnd, uniqueItems } from "@/components/site/infinite-list";
 import { QueryView } from "@/components/site/query-state";
-import { FeedEnd } from "@/components/social/feed-end";
 import { SAMPLE_FEED_COMMENTS } from "@/components/social/social-samples";
 import type { FeedPost } from "@/components/social/types";
 import { useMe } from "@/hooks/use-me";
@@ -89,7 +89,7 @@ export function ProfileReplies({ steamId }: { steamId: string }) {
 					}
 				: old
 		);
-	const items = replies.data?.pages.flatMap((p) => p.items) ?? [];
+	const items = uniqueItems(replies.data?.pages, (r) => r.reply.id);
 	const viewerId = me.data?.user.id ?? null;
 	return (
 		<div>
@@ -126,14 +126,9 @@ export function ProfileReplies({ steamId }: { steamId: string }) {
 					</ul>
 				)}
 			</QueryView>
-			<FeedEnd
-				failed={replies.isFetchNextPageError}
-				hasMore={replies.hasNextPage}
-				// No "first post" note: the list ends where the replies do.
-				hasPosts={false}
-				loading={replies.isFetchingNextPage}
-				onMore={() => replies.fetchNextPage({ cancelRefetch: false })}
-			/>
+			{replies.data ? (
+				<InfiniteEnd count={items.length} noun="replies" query={replies} />
+			) : null}
 		</div>
 	);
 }

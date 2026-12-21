@@ -12,7 +12,11 @@ import { LockIcon, PinIcon, PinOffIcon, ShieldMinusIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
-import { MoreSkeleton } from "@/components/site/load-more";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { errorToast } from "@/components/social/feedback";
 import { PostCard } from "@/components/social/post-card";
 import { api } from "@/lib/api-client";
@@ -21,7 +25,7 @@ import type { GuildFeedPost } from "./guild-composer";
 
 export type GuildPostsPage = GuildPostPage<GuildFeedPost>;
 
-/** Posts on the guild's page at first; "Load more" brings the rest. */
+/** Posts on the guild's page at first; the rest load as the reader scrolls. */
 export const GUILD_POSTS_FIRST = 5;
 const NEXT_PAGE = 10;
 
@@ -36,7 +40,7 @@ function useGuildPosts(tag: string, initial: GuildPostsPage) {
 	const path = `/api/guilds/${encodeURIComponent(tag)}/posts`;
 	const key = ["guilds", tag, "posts"] as const;
 	const query = useInfiniteQuery({
-		getNextPageParam: (last: GuildPostsPage) => last.nextCursor ?? undefined,
+		getNextPageParam: nextPageParam,
 		initialData: { pageParams: [undefined], pages: [initial] },
 		initialPageParam: undefined as string | undefined,
 		queryFn: ({ pageParam }) =>
@@ -165,7 +169,7 @@ export function GuildPosts({
 	const { pages } = query.data;
 	const pinned = pages[0]?.pinned ?? null;
 	const canPost = pages[0]?.viewer.canPost ?? false;
-	const items = pages.flatMap((page) => page.items);
+	const items = uniqueItems(pages, (p) => p.id);
 	const empty = !pinned && items.length === 0;
 	if (empty && !canPost) {
 		return null;
@@ -209,27 +213,14 @@ export function GuildPosts({
 					No posts yet. Write the first one.
 				</p>
 			) : null}
-			{query.isFetchingNextPage ? (
-				<div className="px-4 pt-3">
-					<MoreSkeleton
-						className="h-24 rounded-xl"
-						label="Loading more posts"
-					/>
-				</div>
-			) : null}
-			{query.hasNextPage && !query.isFetchingNextPage ? (
-				<div className="flex justify-center px-4 pt-3">
-					<Button
-						className="rounded-full px-5"
-						onClick={() => query.fetchNextPage()}
-						variant="outline"
-					>
-						{query.isFetchNextPageError
-							? "Couldn't load more. Retry"
-							: "Load more"}
-					</Button>
-				</div>
-			) : null}
+			<div className="px-4">
+				<InfiniteEnd
+					count={items.length}
+					noun="posts"
+					query={query}
+					skeletonClassName="h-24 rounded-xl"
+				/>
+			</div>
 			<ConfirmDialog
 				confirmLabel="Remove"
 				description={`Hides ${removing?.author?.name ?? "this player"}'s post for everyone. The guild log shows members that you removed it.`}

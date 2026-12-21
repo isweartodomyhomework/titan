@@ -2,11 +2,15 @@
 
 import type { CursorPage } from "@hype/contracts/pagination";
 import type { RewardTicketEntry } from "@hype/contracts/reward-tickets";
-import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
@@ -63,7 +67,7 @@ function EntryRow({ entry }: { entry: RewardTicketEntry }) {
 }
 
 /**
- * A reward ticket ledger, newest first, 25 at a time: the player's own
+ * A reward ticket ledger, newest first, 25 at a time, the rest as the reader scrolls: the player's own
  * (/gems/tickets) and the staff view of a player (admin user page).
  */
 export function TicketEntries({
@@ -75,8 +79,7 @@ export function TicketEntries({
 	empty: ReactNode;
 }) {
 	const query = useInfiniteQuery({
-		getNextPageParam: (last: CursorPage<RewardTicketEntry>) =>
-			last.nextCursor ?? undefined,
+		getNextPageParam: nextPageParam,
 		initialPageParam: undefined as string | undefined,
 		queryFn: ({ pageParam }) =>
 			api.get<CursorPage<RewardTicketEntry>>(
@@ -85,7 +88,7 @@ export function TicketEntries({
 			),
 		queryKey: ticketEntriesKey(path),
 	});
-	const items = query.data?.pages.flatMap((p) => p.items) ?? [];
+	const items = uniqueItems(query.data?.pages, (e) => e.id);
 	return (
 		<QueryState
 			empty={empty}
@@ -101,23 +104,13 @@ export function TicketEntries({
 					<EntryRow entry={entry} key={entry.id} />
 				))}
 			</ul>
-			{query.hasNextPage || query.isFetchNextPageError ? (
-				<div className="flex items-center justify-center gap-3 pt-3">
-					{query.isFetchNextPageError ? (
-						<span className="text-destructive text-sm">
-							Couldn't load more.
-						</span>
-					) : null}
-					<Button
-						disabled={query.isFetchingNextPage}
-						onClick={() => query.fetchNextPage()}
-						size="sm"
-						variant="outline"
-					>
-						{query.isFetchNextPageError ? "Retry" : "Load more"}
-					</Button>
-				</div>
-			) : null}
+			<InfiniteEnd
+				count={items.length}
+				noun="entries"
+				query={query}
+				restoreId={path}
+				skeletonClassName="h-14"
+			/>
 		</QueryState>
 	);
 }

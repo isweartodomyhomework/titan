@@ -12,12 +12,10 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { SearchIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
-import Link from "next/link";
 
+import { GuildList } from "@/components/guilds/guild-list";
 import { MyGuildPanel } from "@/components/guilds/my-guild-panel";
-import { BoardView } from "@/components/guilds-hq/board/board-view";
 import { GuildsNav } from "@/components/guilds-hq/guilds-nav";
-import { boardFromList } from "@/components/guilds-hq/live/board-from-list";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { ScopeChip } from "@/components/stats/board-scope-bar";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
@@ -43,16 +41,14 @@ const one = (v: string | string[] | undefined) =>
 
 const guildHref = (tag: string) => `/guilds/${encodeURIComponent(tag)}`;
 
-function pageHref(page: number, q: string, board: GuildRankingBoard): Route {
+/** The board with a search: the list starts at the top. */
+function boardHref(q: string, board: GuildRankingBoard): Route {
 	const params = new URLSearchParams();
 	if (board === "all") {
 		params.set("board", "all");
 	}
 	if (q) {
 		params.set("q", q);
-	}
-	if (page > 1) {
-		params.set("page", String(page));
 	}
 	const qs = params.toString();
 	return (qs ? `/guilds?${qs}` : "/guilds") as Route;
@@ -93,52 +89,12 @@ function BoardSwitch({ board, q }: { board: GuildRankingBoard; q: string }) {
 			{tabs.map((tab) => (
 				<ScopeChip
 					active={tab.id === board}
-					href={pageHref(1, q, tab.id)}
+					href={boardHref(q, tab.id)}
 					key={tab.id}
 				>
 					{tab.title}
 				</ScopeChip>
 			))}
-		</nav>
-	);
-}
-
-function Pager({
-	board,
-	page,
-	pages,
-	q,
-}: {
-	board: GuildRankingBoard;
-	page: number;
-	pages: number;
-	q: string;
-}) {
-	if (pages <= 1) {
-		return null;
-	}
-	return (
-		<nav
-			aria-label="Leaderboard pages"
-			className="flex items-center justify-between text-sm"
-		>
-			{page > 1 ? (
-				<Link className="hover:underline" href={pageHref(page - 1, q, board)}>
-					Previous
-				</Link>
-			) : (
-				<span />
-			)}
-			<span className="text-muted-foreground">
-				Page {page} of {pages}
-			</span>
-			{page < pages ? (
-				<Link className="hover:underline" href={pageHref(page + 1, q, board)}>
-					Next
-				</Link>
-			) : (
-				<span />
-			)}
 		</nav>
 	);
 }
@@ -197,12 +153,12 @@ export default async function GuildsPage({ searchParams }: Props) {
 				</h2>
 				<BoardSwitch board={board} q={q} />
 				{list.items.length > 0 ? (
-					<BoardView
-						board={boardFromList(list.items, own, board)}
-						hrefFor={guildHref}
-						pinMine={!q}
-						podium={page === 1 && !q}
-						scoreLabel={board === "all" ? "Total XP" : "Season score"}
+					<GuildList
+						board={board}
+						first={list}
+						limit={PAGE_SIZE}
+						own={own}
+						q={q}
 					/>
 				) : (
 					<p className="rounded-xl bg-tint p-6 text-center text-muted-foreground text-sm">
@@ -211,7 +167,6 @@ export default async function GuildsPage({ searchParams }: Props) {
 							: "No guilds yet. Be the first to start one."}
 					</p>
 				)}
-				<Pager board={board} page={list.page} pages={list.pages} q={q} />
 			</section>
 		</PageContainer>
 	);

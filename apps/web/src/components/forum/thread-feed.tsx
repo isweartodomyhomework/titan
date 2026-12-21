@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -10,9 +9,7 @@ import {
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { SnowCap } from "@/components/seasonal/snow-cap";
-import { MoreSkeleton } from "@/components/site/load-more";
-
-import { QueryError } from "@/components/site/query-state";
+import { InfiniteEnd } from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
 import { forumNewThreadsKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
@@ -98,7 +95,7 @@ function LiveUpdates({
 	return null;
 }
 
-/** Thread list with cursor Load More (15 per page) and optional live polling. */
+/** Endless thread list (15 per page) and optional live polling. */
 export function ThreadFeed({
 	feed,
 	category,
@@ -187,30 +184,7 @@ export function ThreadFeed({
 				/>
 			) : null}
 			<ThreadRows fresh={seen} search={feed === "search"} threads={items} />
-			{query.isFetchNextPageError ? (
-				<QueryError
-					error={query.error}
-					onRetry={() => query.fetchNextPage()}
-					title="Could not load more threads"
-				/>
-			) : null}
-			{query.isFetchingNextPage ? (
-				<MoreSkeleton label="Loading more threads" />
-			) : null}
-			{query.hasNextPage && !query.isFetchingNextPage ? (
-				<Button
-					className="w-full"
-					onClick={() => query.fetchNextPage()}
-					variant="outline"
-				>
-					Load more
-				</Button>
-			) : null}
-			{query.hasNextPage ? null : (
-				<p className="py-2 text-center text-muted-foreground text-xs">
-					No more threads found.
-				</p>
-			)}
+			<InfiniteEnd count={items.length} noun="threads" query={query} />
 		</div>
 	);
 }

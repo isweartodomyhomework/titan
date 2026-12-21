@@ -12,13 +12,12 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { cn } from "@hype/ui/lib/utils";
 import { BriefcaseIcon, PlusIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Num } from "@/components/core/num";
 import { BoardControls } from "@/components/player-contracts/board-controls";
-import { JobCard } from "@/components/player-contracts/job-card";
+import { JobBoard } from "@/components/player-contracts/job-board";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -58,11 +57,6 @@ function cleanQuery(params: SearchParams): Record<string, string> {
 	return out;
 }
 
-function pageHref(query: Record<string, string>, page: number): Route {
-	const qs = new URLSearchParams({ ...query, page: String(page) });
-	return `/workshop/contracts?${qs.toString()}` as Route;
-}
-
 export default async function PlayerJobsPage({
 	searchParams,
 }: {
@@ -73,7 +67,8 @@ export default async function PlayerJobsPage({
 		"/api/player-contracts",
 		query
 	);
-	const pager = buttonVariants({ size: "sm", variant: "secondary" });
+	// An old `?page=N` link starts there; the next pages load in the browser.
+	const { page: _page, ...filters } = query;
 	return (
 		<PageContainer className="max-w-7xl">
 			<JsonLd
@@ -115,45 +110,12 @@ export default async function PlayerJobsPage({
 						</EmptyHeader>
 					</Empty>
 				) : (
-					<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-						{board.items.map((job) => (
-							<JobCard job={job} key={job.id} />
-						))}
-					</div>
+					<JobBoard first={board} query={filters} />
 				)}
-				<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
-					<span>
-						<Num value={board.total} /> live contract
-						{board.total === 1 ? "" : "s"}
-					</span>
-					{board.pages > 1 ? (
-						<div className="flex items-center gap-2">
-							<Link
-								aria-disabled={board.page <= 1}
-								className={cn(
-									pager,
-									board.page <= 1 && "pointer-events-none opacity-50"
-								)}
-								href={pageHref(query, Math.max(1, board.page - 1))}
-							>
-								Previous
-							</Link>
-							<span>
-								{board.page} / {board.pages}
-							</span>
-							<Link
-								aria-disabled={board.page >= board.pages}
-								className={cn(
-									pager,
-									board.page >= board.pages && "pointer-events-none opacity-50"
-								)}
-								href={pageHref(query, Math.min(board.pages, board.page + 1))}
-							>
-								Next
-							</Link>
-						</div>
-					) : null}
-				</div>
+				<p className="text-muted-foreground text-xs">
+					<Num value={board.total} /> live contract
+					{board.total === 1 ? "" : "s"}
+				</p>
 			</div>
 		</PageContainer>
 	);

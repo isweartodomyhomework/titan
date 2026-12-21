@@ -1,4 +1,3 @@
-import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -7,13 +6,10 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
-import type { Metadata, Route } from "next";
-import Link from "next/link";
-import { Flag } from "@/components/core/flag";
+import type { Metadata } from "next";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { AuthorAvatar, AuthorLine } from "@/components/social/author";
-import { PlayerLink } from "@/components/social/profile-hover";
+import { ProfileDirectoryList } from "@/components/social/profile-directory-list";
 import { ProfileLookup } from "@/components/social/profile-lookup";
 import type { ProfileDirectory } from "@/components/social/types";
 import { apiGet } from "@/lib/api";
@@ -34,6 +30,7 @@ const PAGE_SIZE = 30;
 
 /** Legacy profiles.php search form + a player directory. */
 export default async function ProfilesPage({ searchParams }: Props) {
+	// The list scrolls on by itself; a ?page= link (no script) starts there.
 	const { q = "", page = "1" } = await searchParams;
 	const pageNum = Math.max(1, Number.parseInt(page, 10) || 1);
 	const data = await apiGet<ProfileDirectory>("/api/social/profiles", {
@@ -41,8 +38,6 @@ export default async function ProfilesPage({ searchParams }: Props) {
 		page: pageNum,
 		q: q || undefined,
 	});
-	const pageHref = (p: number) =>
-		`/profiles?${new URLSearchParams({ ...(q ? { q } : {}), page: String(p) })}` as Route;
 	return (
 		<PageContainer>
 			<JsonLd
@@ -74,55 +69,8 @@ export default async function ProfilesPage({ searchParams }: Props) {
 							</EmptyHeader>
 						</Empty>
 					) : (
-						<ul className="divide-y rounded-lg border">
-							{data.items.map((p) => (
-								<li className="flex items-center gap-3 px-3 py-2" key={p.id}>
-									<PlayerLink aria-label={p.name} steamId={p.steamId}>
-										<AuthorAvatar author={p} size="sm" />
-									</PlayerLink>
-									<AuthorLine author={p} className="flex-1" />
-									{p.country ? (
-										<span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs">
-											<Flag code={p.countryCode} />
-											<span className="hidden sm:inline">{p.country}</span>
-										</span>
-									) : null}
-									{p.online ? <Badge variant="outline">Online</Badge> : null}
-								</li>
-							))}
-						</ul>
+						<ProfileDirectoryList first={data} limit={PAGE_SIZE} q={q} />
 					)}
-					{data.pages > 1 ? (
-						<div className="flex items-center justify-between text-sm">
-							<Button
-								disabled={pageNum <= 1}
-								render={
-									pageNum > 1 ? (
-										<Link href={pageHref(pageNum - 1)} />
-									) : undefined
-								}
-								size="sm"
-								variant="outline"
-							>
-								Previous
-							</Button>
-							<span className="text-muted-foreground">
-								Page {pageNum} of {data.pages}
-							</span>
-							<Button
-								disabled={pageNum >= data.pages}
-								render={
-									pageNum < data.pages ? (
-										<Link href={pageHref(pageNum + 1)} />
-									) : undefined
-								}
-								size="sm"
-								variant="outline"
-							>
-								Next
-							</Button>
-						</div>
-					) : null}
 				</section>
 				<aside>
 					<ProfileLookup />

@@ -1,7 +1,6 @@
 "use client";
 
 import type { CursorPage } from "@hype/contracts/pagination";
-import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -17,6 +16,11 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SAMPLE_PROFILE_SESSIONS } from "@/components/social/social-samples";
@@ -36,8 +40,7 @@ export function formatSessionLength(seconds: number): string {
 /** profiles.php Sessions tab: recent game sessions (disconnects), newest first. */
 export function ProfileSessions({ steamId }: { steamId: string }) {
 	const sessions = useInfiniteQuery({
-		getNextPageParam: (last: CursorPage<ProfileSession>) =>
-			last.nextCursor ?? undefined,
+		getNextPageParam: nextPageParam,
 		initialPageParam: undefined as string | undefined,
 		queryFn: ({ pageParam }) =>
 			api.get<CursorPage<ProfileSession>>(
@@ -46,7 +49,7 @@ export function ProfileSessions({ steamId }: { steamId: string }) {
 			),
 		queryKey: ["social", "profile-sessions", steamId],
 	});
-	const items = sessions.data?.pages.flatMap((p) => p.items) ?? [];
+	const items = uniqueItems(sessions.data?.pages, (s) => s.id);
 	return (
 		<QueryView
 			data={sessions.data ? items : undefined}
@@ -102,16 +105,7 @@ export function ProfileSessions({ steamId }: { steamId: string }) {
 							))}
 						</TableBody>
 					</Table>
-					{sessions.hasNextPage ? (
-						<Button
-							className="w-full"
-							disabled={sessions.isFetchingNextPage}
-							onClick={() => sessions.fetchNextPage()}
-							variant="outline"
-						>
-							Load more
-						</Button>
-					) : null}
+					<InfiniteEnd count={rows.length} noun="sessions" query={sessions} />
 				</div>
 			)}
 		</QueryView>
