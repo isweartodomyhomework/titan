@@ -55,8 +55,9 @@ const communityChallengeComplete = defineJob({
 const ensureSeasonPackJob = defineJob({
 	name: "challenges-ensure-season-pack",
 	async run(ctx) {
-		const results = [];
+		const results: Awaited<ReturnType<typeof ensureSeasonPack>>[] = [];
 		for (const pack of SEASON_PACKS) {
+			// biome-ignore lint/performance/noAwaitInLoops: packs are put in place one at a time
 			const result = await ensureSeasonPack(pack);
 			if (
 				result.created ||
