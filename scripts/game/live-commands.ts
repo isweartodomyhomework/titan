@@ -9,8 +9,9 @@
  * Each table row is `| `sm_x` | [aliases |] type | flag | description | ...`.
  * Rows of type `server` (console hooks between plugins) are left out; rows of
  * one section with the same type, flag and description are aliases of one
- * command. A player or staff row with no description throws, so the snapshot
- * cannot add a command the page would show without saying what it does.
+ * command. A row with no description is left out too: the page never shows a
+ * command without saying what it does, and the command appears once its row
+ * gets one.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -73,7 +74,7 @@ function accessOf(type: string, flag: string): string | null {
 }
 
 /** Player and staff commands of one snapshot file, aliases merged. */
-export function parseLiveCommands(text: string, file: string): CommandSource[] {
+export function parseLiveCommands(text: string): CommandSource[] {
 	const byKey = new Map<string, CommandSource>();
 	let section = "";
 	let columns: Columns | null = null;
@@ -100,7 +101,7 @@ export function parseLiveCommands(text: string, file: string): CommandSource[] {
 		}
 		const help = cells[columns.description] ?? "";
 		if (!help) {
-			throw new Error(`${file}: ${first} (${section}) has no description`);
+			continue;
 		}
 		const admin = accessOf(type, cells[columns.flag] ?? "");
 		const aliases =
@@ -129,6 +130,6 @@ export function parseLiveCommands(text: string, file: string): CommandSource[] {
  */
 export function liveOnlyCommands(known: ReadonlySet<string>): CommandSource[] {
 	return LIVE_COMMAND_FILES.flatMap((file) =>
-		parseLiveCommands(readFileSync(join(ROOT, file), "utf8"), file)
+		parseLiveCommands(readFileSync(join(ROOT, file), "utf8"))
 	).filter((c) => !c.names.some((n) => known.has(n.toLowerCase())));
 }
