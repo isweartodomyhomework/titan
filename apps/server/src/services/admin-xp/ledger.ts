@@ -9,6 +9,9 @@
 //   gets `revokedAt`.
 // - Every grant and take-back that moves XP writes a staff audit line
 //   (/admin/logs), except backfill rows (one summary line per run instead).
+// - One that changes the rank syncs the staff member's rank title (#945,
+//   ../titles/admin-rank-titles.ts) once it commits; backfill rows leave
+//   that to the 15-minute role title job.
 //
 // Hooks call the `…Safely` forms after their own transaction commits: an XP
 // failure is logged and never undoes or blocks the moderation action.
@@ -24,6 +27,8 @@ import { isSteamId64 } from "@hype/db/lib/steamid";
 
 import { logEvent } from "../../lib/request-log";
 import { logStaffAction } from "../admin/logs";
+import { adminRankTitleKeyForXp } from "../titles/admin-rank-titles";
+import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
 import { adminXpPay, cutNote, utcDayStart } from "./rules";
 
 type Id = string | mongoose.Types.ObjectId;
@@ -186,6 +191,34 @@ async function hadSameTarget(
 }
 
 /**
+ * After a write moved `userId`'s XP by `delta`: when that changed their rank
+ * title (or brought or ended it), sync their role titles once the write
+ * commits. Never throws: the 15-minute job catches up on anything missed.
+ */
+async function syncRankTitleIfMoved(
+	userId: mongoose.Types.ObjectId,
+	delta: number,
+	session?: Session
+): Promise<void> {
+	try {
+		const [row] = await AdminXpEventModel.aggregate<{ xp: number }>([
+			{ $match: { userId } },
+			{ $group: { _id: null, xp: { $sum: "$xp" } } },
+		]).session(session ?? null);
+		const xp = row?.xp ?? 0;
+		if (adminRankTitleKeyForXp(xp) !== adminRankTitleKeyForXp(xp - delta)) {
+			syncRoleTitlesSoon(userId, session);
+		}
+	} catch (error) {
+		logEvent(
+			"warn",
+			{ action: "admin_xp.rank_title_check_failed", userId: String(userId) },
+			error
+		);
+	}
+}
+
+/**
  * Grant XP for one staff action. Idempotent on `source:sourceId`. Throws on
  * database errors; hooks use `grantAdminXpSafely`.
  */
@@ -251,6 +284,7 @@ export async function grantAdminXp(
 			`earned ${pay.xp} admin XP: ${reason}`,
 			{ hostname: where, session }
 		);
+		await syncRankTitleIfMoved(staff._id, pay.xp, session);
 	}
 	return { status: "granted", xp: pay.xp };
 }
@@ -324,6 +358,7 @@ export async function takeBackAdminXp(
 				{ session }
 			);
 		}
+		await syncRankTitleIfMoved(grant.userId, -grant.xp, session);
 	}
 	return grant.xp;
 }

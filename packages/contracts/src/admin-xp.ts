@@ -24,6 +24,20 @@ export const ADMIN_RANK_NAMES: Record<AdminRank, string> = {
 	warden: "Warden",
 };
 
+/**
+ * Each rank's colour on the site: the rank badge's symbol
+ * (web components/admin-xp/rank-badge.tsx) and the rank title (#945). At
+ * least 3:1 contrast on the light and the dark page.
+ */
+export const ADMIN_RANK_COLORS: Record<AdminRank, string> = {
+	marshal: "#c2621a",
+	overseer: "#8a45ee",
+	paragon: "#b8860b",
+	recruit: "#6b7280",
+	sentinel: "#0f9488",
+	warden: "#2b7fd0",
+};
+
 /** First level of each rank (1-4 Recruit, 5-9 Warden, … 30+ Paragon). */
 export const ADMIN_RANK_MIN_LEVEL: Record<AdminRank, number> = {
 	marshal: 15,

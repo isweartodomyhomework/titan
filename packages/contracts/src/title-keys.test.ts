@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { ADMIN_RANK_NAMES, ADMIN_RANKS } from "./admin-xp";
 import {
 	donorTitleKey,
 	earnedTitleKey,
@@ -32,6 +33,17 @@ describe("title key registry", () => {
 		expect([...ROLE_TITLE_KEYS]).toEqual(["role.admin", "role.mod"]);
 		expect(isRoleTitleKey("role.admin")).toBe(true);
 		expect(isRoleTitleKey("plus")).toBe(false);
+		expect(isRoleTitleKey("role.rank.warden")).toBe(false);
+	});
+
+	test("each admin rank has a title key", () => {
+		for (const rank of ADMIN_RANKS) {
+			expect(isTitleKey(`role.rank.${rank}`)).toBe(true);
+			expect(titleKeyLabel(`role.rank.${rank}`)).toBe(
+				`Admin rank ${ADMIN_RANK_NAMES[rank]}`
+			);
+		}
+		expect(isTitleKey("role.rank.legend")).toBe(false);
 	});
 
 	test.each([

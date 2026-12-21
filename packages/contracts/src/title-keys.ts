@@ -16,6 +16,12 @@ export const TITLE_KEY_MAX_LENGTH = 64;
 export const FIXED_TITLE_KEYS = [
 	"role.admin",
 	"role.mod",
+	"role.rank.recruit",
+	"role.rank.warden",
+	"role.rank.sentinel",
+	"role.rank.marshal",
+	"role.rank.overseer",
+	"role.rank.paragon",
 	"plus",
 	"contributor",
 	"event.host",
@@ -26,7 +32,10 @@ export const FIXED_TITLE_KEYS = [
 ] as const;
 export type FixedTitleKey = (typeof FIXED_TITLE_KEYS)[number];
 
-/** Staff role titles. They mark staff, so they always show. */
+/**
+ * Staff role titles. They mark staff, so they always show. The admin XP rank
+ * titles ("role.rank.<rank>", contracts/admin-xp.ts) are not among them.
+ */
 export const ROLE_TITLE_KEYS = [
 	"role.admin",
 	"role.mod",
@@ -116,6 +125,12 @@ const FIXED_LABELS: Record<FixedTitleKey, string> = {
 	plus: "Titan+",
 	"role.admin": "Admin role",
 	"role.mod": "Moderator role",
+	"role.rank.marshal": "Admin rank Marshal",
+	"role.rank.overseer": "Admin rank Overseer",
+	"role.rank.paragon": "Admin rank Paragon",
+	"role.rank.recruit": "Admin rank Recruit",
+	"role.rank.sentinel": "Admin rank Sentinel",
+	"role.rank.warden": "Admin rank Warden",
 	sponsor: "Sponsor",
 };
 
