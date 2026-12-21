@@ -1,8 +1,9 @@
 "use client";
 
 // The robot builder of a TFBot spawner (#919): class, skill, health, scale,
-// behaviour, the stock Attributes flags, items and their attributes. Keys
-// without a field (rafmod's included) are typed as KeyValues below them.
+// behaviour, the stock Attributes flags, items (typed, or picked from the TF2
+// item list) and their attributes. Keys without a field (rafmod's included)
+// are typed as KeyValues below them.
 
 import { Button } from "@hype/ui/components/button";
 import type { PickOptions } from "@hype/ui/components/option-select";
@@ -19,13 +20,8 @@ import {
 	WEAPON_RESTRICTIONS,
 } from "@/lib/mvm/mission";
 
-import {
-	AttributeRows,
-	KvField,
-	ListField,
-	PickField,
-	TextField,
-} from "./fields";
+import { AttributeRows, KvField, PickField, TextField } from "./fields";
+import { ItemNameField, ItemsField } from "./item-pick";
 
 const NONE = "none";
 
@@ -156,25 +152,20 @@ export function BotFields({
 					})}
 				</div>
 			</fieldset>
-			<ListField
-				hint="Item names from the item schema, split by commas"
-				label="Items"
+			<ItemsField
+				botClass={bot.botClass}
+				items={bot.items}
 				onChange={(items) => set({ items })}
-				placeholder="The Black Box, Bonk Helm"
-				value={bot.items}
 			/>
 			<div className="grid gap-3">
 				{bot.itemAttributes.map((entry) => (
 					<div className="grid gap-3 rounded-lg border p-3" key={entry.id}>
 						<div className="flex items-end gap-2">
-							<div className="min-w-0 flex-1">
-								<TextField
-									label="Item attributes for"
-									onChange={(item) => setItemAttributes(entry.id, { item })}
-									placeholder="TF_WEAPON_ROCKETLAUNCHER"
-									value={entry.item}
-								/>
-							</div>
+							<ItemNameField
+								botClass={bot.botClass}
+								onChange={(item) => setItemAttributes(entry.id, { item })}
+								value={entry.item}
+							/>
 							<Button
 								aria-label="Remove item attributes"
 								onClick={() =>

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
+import { ATTRIBUTE_NAMES } from "@/lib/mvm/attribute-names";
 import { type KvNode, parseKv, writeKv } from "@/lib/mvm/keyvalues";
 import { type AttributeRow, newId } from "@/lib/mvm/mission";
 
@@ -193,7 +194,10 @@ export function KvField({
 	);
 }
 
-/** Attribute name and value pairs, as in CharacterAttributes. */
+/**
+ * Attribute name and value pairs, as in CharacterAttributes. The name field
+ * suggests the attributes robots are often given, with what a value means.
+ */
 export function AttributeRows({
 	label,
 	onChange,
@@ -203,18 +207,26 @@ export function AttributeRows({
 	onChange: (rows: AttributeRow[]) => void;
 	rows: readonly AttributeRow[];
 }) {
+	const names = useId();
 	const set = (id: string, patch: Partial<AttributeRow>) =>
 		onChange(rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
 	return (
 		<fieldset className="grid min-w-0 gap-2">
 			<legend className="mb-1.5 font-medium text-sm">{label}</legend>
+			<datalist id={names}>
+				{ATTRIBUTE_NAMES.map(([name, means]) => (
+					<option key={name} label={means} value={name} />
+				))}
+			</datalist>
 			{rows.map((row) => (
 				<div className="flex items-center gap-2" key={row.id}>
 					<Input
 						aria-label="Attribute name"
 						className="min-w-0 flex-[2]"
+						list={names}
 						onChange={(event) => set(row.id, { name: event.target.value })}
 						placeholder="move speed bonus"
+						spellCheck={false}
 						value={row.name}
 					/>
 					<Input
