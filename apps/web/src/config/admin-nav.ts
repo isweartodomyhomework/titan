@@ -50,6 +50,7 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 
+import { ADMIN_XP_NAV_ITEM } from "@/components/admin-xp/admin-xp-nav";
 import { SETUP_NAV } from "@/components/servers/admin/configs/configs-nav";
 import { TEMPLATES_NAV_ITEM } from "@/components/servers/admin/templates/templates-nav";
 
@@ -145,6 +146,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				minRole: "root",
 				title: "Team",
 			},
+			ADMIN_XP_NAV_ITEM,
 			{
 				description: "Your @titan.tf address, forwarded to your own inbox",
 				href: "/admin/email",

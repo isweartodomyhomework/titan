@@ -15,6 +15,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BadgeShelf } from "@/components/achievements/shelf";
+import { AdminRankBadge, adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { Flag } from "@/components/core/flag";
 import { AVATAR_PICKER_HREF } from "@/components/flair/look-slots";
 import { PlayerName } from "@/components/flair/player-name";
@@ -259,6 +260,8 @@ export function ProfileHeader({
 								{user.name}
 							</PlayerName>
 							<RoleBadge badge={user.badge} />
+							{/* Staff rank from admin XP (#1164); staff viewers see the level. */}
+							<AdminRankBadge badge={adminBadgeOf(data)} />
 							<ContributorBadge contributor={view?.contributor} />
 							<SeasonRankBadgesLazy steamId={user.steamId} />
 							<StreakChip author={user} days={streak} />

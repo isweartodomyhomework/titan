@@ -12,11 +12,11 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { PencilIcon } from "lucide-react";
-
 import { Person } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { RolePill, StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel } from "@/components/admin/kit/surface";
+import { AdminRankBadge, adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { Num } from "@/components/core/num";
 
 import { dayCount, roleEnd } from "./people-format";
@@ -122,9 +122,18 @@ function TeamTable({
 								steamId={m.steamId}
 								sub={memberSub(m)}
 							/>
+							{/* Phones have no Role column: the admin rank sits here. */}
+							<AdminRankBadge
+								badge={adminBadgeOf(m)}
+								className="mt-1.5 sm:hidden"
+							/>
 						</TableCell>
 						<TableCell className="hidden sm:table-cell">
-							<RolePill role={highestRole(m.role)} />
+							<div className="flex flex-wrap items-center gap-1.5">
+								<RolePill role={highestRole(m.role)} />
+								{/* Admin rank from admin XP (#1164). */}
+								<AdminRankBadge badge={adminBadgeOf(m)} />
+							</div>
 						</TableCell>
 						<TableCell className="hidden lg:table-cell">
 							<GameRights flags={m.flags} servers={m.servers} />
