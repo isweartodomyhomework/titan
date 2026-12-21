@@ -39,6 +39,8 @@
 // ready: AFK defenders are readied up between waves (#1154). fast: Fast mode,
 // 30,000 starting cash and waves that ready up on their own (titan_mvm_fast or
 // a !fastmode vote, #1150).
+// stall: staff alert when robots stop spawning in an active wave or the wave
+// stays at 0 with humans on (admin.log mvmStalled, #411).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -59,6 +61,7 @@
 #include <titan/common/chat>
 #include <titan/common/particle>
 #include <titan/events/presentation-gamemodes>
+#include <titan/events/server-admin>
 #include <titan/spots>
 #include <entitylump>
 #include <titan/giant>
@@ -96,6 +99,7 @@
 #include "titan-mvm/chaos-mission.sp"
 #include "titan-mvm/fast.sp"
 #include "titan-mvm/ready.sp"
+#include "titan-mvm/stall.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-mvm/livetest.sp"
@@ -134,6 +138,7 @@ public void OnPluginStart()
 	Chaos_Init();
 	Fast_Init();
 	Ready_Init();
+	Stall_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Mvm_ResetClient(client);
@@ -179,6 +184,7 @@ public void OnMapStart()
 	MaIntel_OnMapStart();
 	Chaos_OnMapStart();
 	Ready_OnMapStart();
+	Stall_OnMapStart();
 }
 
 public void OnConfigsExecuted()

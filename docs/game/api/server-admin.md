@@ -387,11 +387,11 @@ Result:
 
 ### `admin.log`
 
-Staff action logged in game (`OnLogAction`) → admin `ServerLog` (status optional); `action` names a kick, mute, gag, silence (or their undo) or `sm_warn` warning when the plugin recognised the line. Or a fail-open ban check while the API was degraded (`kind: banCheckSkipped`, reviewable on the website). The actor is the event's player.
+Staff action logged in game (`OnLogAction`) → admin `ServerLog` (status optional); `action` names a kick, mute, gag, silence (or their undo) or `sm_warn` warning when the plugin recognised the line. Or a fail-open ban check while the API was degraded (`kind: banCheckSkipped`, reviewable on the website). Or an MvM stall (`kind: mvmStalled`, titan-mvm: no robot spawn in an active wave, or the wave stuck at 0 with players on), which opens the server's staff alert once per incident. The actor is the event's player.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `admin` | no | – | player | 1 | 60/min per player, 600/min per server | 400 d | titan-admin |
+| `admin` | no | – | player | 1 | 60/min per player, 600/min per server | 400 d | titan-admin, titan-mvm |
 
 Payload:
 
@@ -425,7 +425,8 @@ Payload:
       "enum": [
         "action",
         "banCheckSkipped",
-        "rolesCheckSkipped"
+        "rolesCheckSkipped",
+        "mvmStalled"
       ]
     },
     "message": {

@@ -66,12 +66,15 @@ export const PLUS_GAME_FLAGS = "rt";
 
 /**
  * `admin.log` kinds: a staff action (`LogAction`), a fail-open ban check
- * (§7.5) or a join without a live `roles` answer (last cached flags kept).
+ * (§7.5), a join without a live `roles` answer (last cached flags kept) or an
+ * MvM / Machine Attacks stall seen by titan-mvm (no robot spawn in an active
+ * wave, or the wave stuck at 0 with players on; #411).
  */
 export const ADMIN_LOG_KINDS = [
 	"action",
 	"banCheckSkipped",
 	"rolesCheckSkipped",
+	"mvmStalled",
 ] as const;
 export type AdminLogKind = (typeof ADMIN_LOG_KINDS)[number];
 
@@ -109,9 +112,9 @@ export const AdminLogPayload = z
 export const adminLog = defineEvent({
 	class: "admin",
 	description:
-		"Staff action logged in game (`OnLogAction`) → admin `ServerLog` (status optional); `action` names a kick, mute, gag, silence (or their undo) or `sm_warn` warning when the plugin recognised the line. Or a fail-open ban check while the API was degraded (`kind: banCheckSkipped`, reviewable on the website). The actor is the event's player.",
+		"Staff action logged in game (`OnLogAction`) → admin `ServerLog` (status optional); `action` names a kick, mute, gag, silence (or their undo) or `sm_warn` warning when the plugin recognised the line. Or a fail-open ban check while the API was degraded (`kind: banCheckSkipped`, reviewable on the website). Or an MvM stall (`kind: mvmStalled`, titan-mvm: no robot spawn in an active wave, or the wave stuck at 0 with players on), which opens the server's staff alert once per incident. The actor is the event's player.",
 	domain: "server-admin",
-	emitters: ["titan-admin"],
+	emitters: ["titan-admin", "titan-mvm"],
 	limits: { perPlayerPerMinute: 60, perServerPerMinute: 600 },
 	payload: AdminLogPayload,
 	result: z.object({ logId: ObjectIdString.nullable() }).strict(),
