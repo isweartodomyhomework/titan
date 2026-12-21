@@ -14,6 +14,36 @@ process.env.JOBS_ENABLED = "false";
 // No outbound calls from job bodies in this test.
 process.env.STEAM_API_KEY = "";
 process.env.DISCORD_ALERT_WEBHOOK_URL = "";
+// server-cost-sync asks the public Azure Retail Prices API, which rate limits
+// (429) and times out on CI runners: answer it here with one Linux VM row and
+// one row for the asked disk tier (retail-prices.test.ts covers the parsing).
+const realFetch = globalThis.fetch;
+const SKU_NAME_RE = /skuName eq '([^']+)'/;
+const azurePrices = (url: string): Response => {
+	const tier = SKU_NAME_RE.exec(decodeURIComponent(url))?.[1];
+	const row = { effectiveStartDate: "2026-01-01", type: "Consumption" };
+	return Response.json({
+		Items: [
+			{ ...row, retailPrice: 0.1, unitOfMeasure: "1 Hour" },
+			{
+				...row,
+				meterName: `${tier} Disk`,
+				retailPrice: 5,
+				unitOfMeasure: "1/Month",
+			},
+		],
+		NextPageLink: null,
+	});
+};
+globalThis.fetch = Object.assign(
+	(input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+		const url = input instanceof Request ? input.url : String(input);
+		return url.startsWith("https://prices.azure.com/")
+			? Promise.resolve(azurePrices(url))
+			: realFetch(input, init);
+	},
+	realFetch
+);
 
 const { JobRunModel, mongoose, ProfileModel, RoleGrantModel, UserModel } =
 	await import("@hype/db");
@@ -31,6 +61,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
+	globalThis.fetch = realFetch;
 	await clearTestDatabase();
 	await mongoose.disconnect();
 }, 60_000);
