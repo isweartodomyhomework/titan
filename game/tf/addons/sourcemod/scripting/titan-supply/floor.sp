@@ -86,9 +86,7 @@ static bool Floor_Launch(int entity, const float pos[3], bool spin)
 	SetEntityMoveType(entity, MOVETYPE_FLYGRAVITY);
 	Floor_SetFlyFlags(entity);
 	float vel[3], ang[3];
-	vel[0] = GetRandomFloat(-300.0, 300.0);
-	vel[1] = GetRandomFloat(-300.0, 300.0);
-	vel[2] = GetRandomFloat(300.0, 500.0);
+	Spots_LootThrow(pos, vel); // lands where players can walk (#1295)
 	if (spin)
 	{
 		ang[1] = GetRandomFloat(0.0, 360.0);
