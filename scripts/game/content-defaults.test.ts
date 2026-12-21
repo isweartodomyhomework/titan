@@ -175,8 +175,22 @@ describe("defaults reach the game server and the players", () => {
 		const load = content.slice(at);
 		expect(at).toBeGreaterThan(-1);
 		expect(load).toContain('"configs/titan/content-defaults.txt"');
-		expect(load).toContain("FileExists(path, true)");
+		expect(load).toContain("Content_ServerHas(path)");
 		expect(load).toContain("AddFileToDownloadsTable(path);");
+	});
+
+	test("the server-has check finds the mixed-case files in custom/titan-defaults, not only through the lowercasing Valve file system", () => {
+		// Linux srcds lowercases relative paths, so FileExists(path, true) alone found 0 of 1323 (#53).
+		const at = content.indexOf("static bool Content_ServerHas(");
+		expect(at).toBeGreaterThan(-1);
+		const has = content.slice(at, content.indexOf("\n}", at));
+		expect(content).toContain(
+			'#define CONTENT_DEFAULTS_DIR "custom/titan-defaults/"'
+		);
+		expect(has).toContain("CONTENT_DEFAULTS_DIR");
+		expect(has).toContain("FileExists(onDisk)");
+		expect(has).toContain("FileExists(path, true)");
+		expect(helper).toContain("d=$TF/custom/titan-defaults");
 	});
 
 	test("setup.sh installs the list and runs the fetch and install of setup-defaults.sh", () => {
