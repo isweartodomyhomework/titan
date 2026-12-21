@@ -193,14 +193,20 @@ bool Actions_Sell(int client)
 }
 
 /**
- * Equip the selected item (into the loadout slot being filled, if any). The
- * slot is written at once when it is known: the one being filled, or the only
- * slot of the type. Otherwise the server picks it and the result writes it.
+ * Equip the selected item into `chosen` (a slot key picked in the consumable
+ * slot menu), else into the loadout slot being filled, if any. The slot is
+ * written at once when it is known: one of those, or the only slot of the
+ * type. Otherwise the server picks it and the result writes it.
  */
-bool Actions_Equip(int client)
+bool Actions_Equip(int client, const char[] chosen = "")
 {
 	char slot[SLOT_KEY_LEN];
-	if (g_Menu[client].region[0] != '\0')
+	bool named = chosen[0] != '\0' || g_Menu[client].region[0] != '\0';
+	if (chosen[0] != '\0')
+	{
+		strcopy(slot, sizeof(slot), chosen);
+	}
+	else if (named)
 	{
 		strcopy(slot, sizeof(slot), g_Menu[client].region);
 	}
@@ -212,9 +218,9 @@ bool Actions_Equip(int client)
 	Actions_Remember(client, act, slot);
 	JSONObject p = new JSONObject();
 	p.SetString("inventoryId", g_Selected[client].inventoryId);
-	if (g_Menu[client].region[0] != '\0')
+	if (named)
 	{
-		p.SetString("slot", g_Menu[client].region);
+		p.SetString("slot", slot);
 	}
 	if (!Actions_EmitPending(client, TITAN_EV_ITEMS_EQUIP, p, TITAN_EV_ITEMS_EQUIP_FLAGS, act))
 	{
@@ -237,6 +243,94 @@ bool Actions_Equip(int client)
 	Actions_ReopenLater(client, 2.0);
 	TitanPerf_Log("equip", "cache", act.pressedAt);
 	return true;
+}
+
+/** Consumable slots the Equip menu lists: "consumable1".."consumable8" (titan-items/slots.sp). */
+#define ACTIONS_CONSUMABLE_SLOTS 8
+
+/** What a slot holds, for a menu row or a log line: its name, "Random Item" or `empty`. */
+static void Actions_SlotHolds(int client, const char[] key, const char[] empty, char[] out, int maxlen)
+{
+	SlotContent content;
+	Slots_Read(client, key, content);
+	if (content.random)
+	{
+		strcopy(out, maxlen, "Random Item");
+	}
+	else if (content.name[0] != '\0')
+	{
+		strcopy(out, maxlen, content.name);
+		Titan_RemoveHexColors(out, maxlen);
+	}
+	else
+	{
+		strcopy(out, maxlen, empty);
+	}
+}
+
+/**
+ * Equip of a consumable from the inventory (#1316): a second menu lists each
+ * consumable slot and what it holds now; the item goes into the slot picked,
+ * replacing what was there. Back returns to the item, Exit closes.
+ */
+void Actions_EquipSlotMenu(int client)
+{
+	char text[192];
+	Format(text, sizeof(text), "Equip %s %s in which slot?", g_Selected[client].quality, g_Selected[client].name);
+	Titan_RemoveHexColors(text, sizeof(text));
+	Menu menu = new Menu(Actions_EquipSlotHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
+	menu.SetTitle(text);
+	char key[SLOT_KEY_LEN], holds[ITEM_NAME_LEN], info[SLOT_KEY_LEN + ITEM_ID_LEN];
+	for (int n = 1; n <= ACTIONS_CONSUMABLE_SLOTS; n++)
+	{
+		FormatEx(key, sizeof(key), "consumable%d", n);
+		Actions_SlotHolds(client, key, "(empty)", holds, sizeof(holds));
+		FormatEx(text, sizeof(text), "Slot %d: %s", n, holds);
+		// The item travels with the row: a panel opened since must not be equipped.
+		FormatEx(info, sizeof(info), "%s|%s", key, g_Selected[client].inventoryId);
+		menu.AddItem(info, text);
+	}
+	menu.ExitBackButton = true;
+	menu.Display(client, MENU_TIME_FOREVER);
+}
+
+public int Actions_EquipSlotHandler(Menu menu, MenuAction action, int client, int item)
+{
+	if (action == MenuAction_End)
+	{
+		delete menu;
+	}
+	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack && Items_IsHuman(client))
+	{
+		Inspect_Panel(client);
+	}
+	else if (action == MenuAction_Select && Items_IsHuman(client))
+	{
+		char info[SLOT_KEY_LEN + ITEM_ID_LEN], key[SLOT_KEY_LEN];
+		menu.GetItem(item, info, sizeof(info));
+		int bar = SplitString(info, "|", key, sizeof(key));
+		if (bar == -1 || !StrEqual(info[bar], g_Selected[client].inventoryId))
+		{
+			PrintToChat(client, "%s That item is no longer selected: open it again to equip it.", CHAT_TAG);
+			return 0;
+		}
+		int n = StringToInt(key[10]); // after "consumable"
+		char before[ITEM_NAME_LEN], name[ITEM_NAME_LEN];
+		Actions_SlotHolds(client, key, "nothing", before, sizeof(before));
+		strcopy(name, sizeof(name), g_Selected[client].name);
+		Titan_RemoveHexColors(name, sizeof(name));
+		if (Actions_Equip(client, key))
+		{
+			LogMessage("Inventory Equip: %L equipped %s (%s) in slot %d, replacing %s", client, name,
+				g_Selected[client].itemFn, n, before);
+		}
+		else
+		{
+			LogMessage("Inventory Equip: %L could not equip %s (%s) in slot %d: the API is unavailable", client, name,
+				g_Selected[client].itemFn, n);
+		}
+	}
+	return 0;
 }
 
 /** Set the loadout slot being filled to "random from favourites" (rolled by the server). */

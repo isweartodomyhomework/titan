@@ -209,7 +209,15 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int ke
 		// Equip, unequip and favourite answer at once (titan-items/actions.sp).
 		case Action_Equip:
 		{
-			Actions_Equip(client);
+			// A consumable asks which slot (#1316), unless the loadout is filling one.
+			if (Inspect_TypeContains(client, "Consumable") && g_Menu[client].region[0] == '\0')
+			{
+				Actions_EquipSlotMenu(client);
+			}
+			else
+			{
+				Actions_Equip(client);
+			}
 		}
 		case Action_Unequip:
 		{
