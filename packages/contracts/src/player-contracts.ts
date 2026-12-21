@@ -15,6 +15,13 @@ import {
 	PLAYER_CONTRACT_TEAMS,
 	type PlayerContractLawCode,
 } from "./player-contract-rules";
+import {
+	PLAYER_CONTRACT_KILL_TYPE_IDS,
+	PLAYER_CONTRACT_MAP_TYPE_IDS,
+	PLAYER_CONTRACT_WEAPON_GROUP_IDS,
+	PLAYER_CONTRACT_WEAPON_IDS,
+	PLAYER_CONTRACT_TARGET_LIMITS as T,
+} from "./player-contract-targets";
 
 export * from "./player-contract-rules";
 
@@ -32,14 +39,31 @@ const lawCodeSchema = z.enum(
 const nameList = (max: number) =>
 	z.array(z.string().trim().min(1).max(64)).max(max).default([]);
 
-/** One task as the designer sends it: a law module, a goal and structured filters. */
+/** A wildcard target list (#1003): left out or empty means "any". */
+const pickList = (ids: readonly string[], max: number) =>
+	z
+		.array(z.enum(ids as [string, ...string[]]))
+		.max(max)
+		.optional();
+
+/**
+ * One task as the designer sends it: a law module, a goal and structured
+ * filters. Every target list is a wildcard: empty is "any", a group (weapon
+ * group, map type) or a list of picks.
+ */
 export const playerContractTaskInputSchema = z.object({
 	classes: z.array(z.enum(PLAYER_CONTRACT_CLASSES)).max(9).default([]),
 	code: lawCodeSchema,
 	gamemodes: nameList(L.filterMaxGamemodes),
 	goal: z.number().int().min(1),
+	killTypes: pickList(PLAYER_CONTRACT_KILL_TYPE_IDS, T.killTypes),
 	maps: nameList(L.filterMaxMaps),
+	mapTypes: pickList(PLAYER_CONTRACT_MAP_TYPE_IDS, T.mapTypes),
+	/** Server ids from the designer options (`servers`). */
+	servers: z.array(objectIdString).max(T.servers).optional(),
 	teams: z.array(z.enum(PLAYER_CONTRACT_TEAMS)).max(2).default([]),
+	weaponGroups: pickList(PLAYER_CONTRACT_WEAPON_GROUP_IDS, T.weaponGroups),
+	weapons: pickList(PLAYER_CONTRACT_WEAPON_IDS, T.weapons),
 });
 export type PlayerContractTaskInput = z.infer<
 	typeof playerContractTaskInputSchema
@@ -97,15 +121,23 @@ export const playerContractIdParamSchema = z.object({ id: objectIdString });
 
 /* -------------------------------- responses -------------------------------- */
 
+/** A task; every target list empty means "any". */
 export const playerContractTaskSchema = z.object({
 	classes: z.array(z.enum(PLAYER_CONTRACT_CLASSES)),
 	code: z.string(),
 	gamemodes: z.array(z.string()),
 	goal: z.number().int(),
+	killTypes: z.array(z.string()),
 	label: z.string(),
 	maps: z.array(z.string()),
+	mapTypes: z.array(z.string()),
 	name: z.string(),
+	/** Names of the servers it counts on (same order as `servers`). */
+	serverNames: z.array(z.string()),
+	servers: z.array(z.string()),
 	teams: z.array(z.enum(PLAYER_CONTRACT_TEAMS)),
+	weaponGroups: z.array(z.string()),
+	weapons: z.array(z.string()),
 });
 export type PlayerContractTask = z.infer<typeof playerContractTaskSchema>;
 
@@ -217,6 +249,8 @@ export const playerContractOptionsSchema = z.object({
 			label: z.string(),
 		})
 	),
+	/** Servers a task can be limited to (official servers that run jobs). */
+	servers: z.array(z.object({ id: z.string(), name: z.string() })),
 	teams: z.array(z.enum(PLAYER_CONTRACT_TEAMS)),
 	todayFundedCents: z.number().int(),
 	trusted: z.boolean(),

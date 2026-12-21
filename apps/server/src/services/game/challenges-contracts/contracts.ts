@@ -29,6 +29,7 @@ import type { z } from "zod";
 import { grantSeasonContractRewards } from "../../flair/season";
 import { guildPicksOf } from "../../guilds/guild-picks";
 import { releasePlayerSlots } from "../../player-contracts/slots";
+import { taskCountsOn } from "../../player-contracts/targets";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -56,8 +57,11 @@ import {
 } from "./contract-info";
 import { takeOffer } from "./contract-offers";
 import { authorFor } from "./guild-author";
-import { filterOf } from "./law";
-import { playerJobsAllowed, turnInPlayerJob } from "./player-jobs";
+import {
+	playerJobsAllowed,
+	taskFilterOn,
+	turnInPlayerJob,
+} from "./player-jobs";
 import { grantResolved } from "./rewards";
 import { taskObjectives } from "./task-objective";
 
@@ -110,14 +114,7 @@ export async function loadContractsSection(
 			score: Math.max(0, Math.floor(run.score ?? 0)),
 			status: run.status === "complete" ? "complete" : "active",
 			tasks: tasks.map((t, i) => ({
-				filter: filterOf({
-					filter: t.filter,
-					...((t.data ?? {}) as {
-						gamemode?: string;
-						map?: string;
-						parameters?: string;
-					}),
-				}),
+				filter: taskFilterOn(t, ctx.server),
 				goal: Math.max(0, Math.floor(t.goal ?? 0)),
 				id: String(t._id),
 				module: modules.get(String(t.lawModuleId)) ?? "",
@@ -365,7 +362,11 @@ function accumulate(
 			isObjectId(taskId);
 		const i = ok ? index.get(taskId) : undefined;
 		const task = i === undefined ? undefined : tasks[i];
-		if (i === undefined || !task) {
+		// A task limited to other servers (#1003) counts nothing here.
+		if (
+			i === undefined ||
+			!(task && taskCountsOn(task.data, ctx.server._id))
+		) {
 			out.ignored.push(entry.key);
 			continue;
 		}

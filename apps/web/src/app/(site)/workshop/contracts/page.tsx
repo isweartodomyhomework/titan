@@ -1,4 +1,4 @@
-// Player bounties board: live contracts players designed and paid for (Workshop).
+// Workshop contracts board: live contracts players designed and paid for (Workshop).
 import {
 	PLAYER_CONTRACT_CLASSES,
 	PLAYER_CONTRACT_LAW_CODES,
@@ -29,7 +29,7 @@ export const metadata: Metadata = pageMetadata({
 	description:
 		"Contracts designed and paid for by Titan players. Take one in TF2 from the ConTracker, finish it in time and get paid from the author's escrow.",
 	path: "/workshop/contracts",
-	title: "Player bounties",
+	title: "Workshop contracts",
 });
 
 const NUMBER_RE = /^\d{1,7}$/;
@@ -79,7 +79,7 @@ export default async function PlayerJobsPage({
 			<JsonLd
 				data={breadcrumbList([
 					{ name: "Workshop", path: "/workshop" },
-					{ name: "Player bounties", path: "/workshop/contracts" },
+					{ name: "Workshop contracts", path: "/workshop/contracts" },
 				])}
 			/>
 			<BackLink href="/workshop">Workshop</BackLink>
@@ -90,16 +90,16 @@ export default async function PlayerJobsPage({
 							className={buttonVariants({ variant: "secondary" })}
 							href={"/workshop/contracts/mine" as Route}
 						>
-							My bounties
+							My contracts
 						</Link>
 						<Link className={buttonVariants()} href="/workshop/contracts/new">
 							<PlusIcon />
-							Design a bounty
+							Design a contract
 						</Link>
 					</>
 				}
 				description="Contracts designed and paid for by players. Take one in game from the ConTracker, finish it in time and get paid from the author's escrow."
-				title="Player bounties"
+				title="Workshop contracts"
 			/>
 			<div className="space-y-4">
 				<BoardControls query={query} />

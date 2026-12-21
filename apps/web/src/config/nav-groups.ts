@@ -180,8 +180,8 @@ export const navGroups: NavGroup[] = [
 					},
 					{
 						href: "/workshop/contracts",
-						keywords: ["player contracts", "jobs", "escrow"],
-						title: "Player jobs",
+						keywords: ["player contracts", "player jobs", "escrow"],
+						title: "Workshop contracts",
 					},
 					{
 						href: "/workshop/designer",

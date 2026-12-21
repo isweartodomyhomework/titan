@@ -43,14 +43,20 @@ function toTask(t: {
 		code,
 		gamemodes: strings(data.gamemodes),
 		goal: t.goal ?? 0,
+		killTypes: strings(data.killTypes),
 		label: isPlayerContractLawCode(code)
 			? PLAYER_CONTRACT_LAW[code].label
 			: code,
 		maps: strings(data.maps),
+		mapTypes: strings(data.mapTypes),
 		name: t.description ?? "",
+		serverNames: strings(data.serverNames),
+		servers: strings(data.servers),
 		teams: strings(data.teams).filter((c): c is PlayerContractTeam =>
 			(PLAYER_CONTRACT_TEAMS as readonly string[]).includes(c)
 		),
+		weaponGroups: strings(data.weaponGroups),
+		weapons: strings(data.weapons),
 	};
 }
 

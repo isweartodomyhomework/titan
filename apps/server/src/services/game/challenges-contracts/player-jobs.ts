@@ -6,23 +6,49 @@
 // accepts, counts nor pays a player job. Official servers and the website
 // always do; the flag used to hold them off there too, so every workshop
 // contract listed in the ConTracker answered "Failed to fetch" (#1174).
+// A workshop contract task can be limited to some servers (#1003): any other
+// server gets a filter that never matches and its counters are ignored.
 import type { mongoose } from "@hype/db";
-import type { RewardView } from "@hype/game-contract";
+import type { LawFilter, RewardView } from "@hype/game-contract";
 
 import { featureOn } from "../../../lib/feature-gate";
 import {
 	acceptPlayerContract,
 	payPlayerTurnIn,
 } from "../../player-contracts/game";
+import { taskCountsOn } from "../../player-contracts/targets";
 import type { EventCtx } from "../core/registry";
 import type { GameServerCtx } from "../core/types";
 import type { ContractInfo } from "./contract-info";
+import { filterOf } from "./law";
 
 type Id = mongoose.Types.ObjectId;
 
 /** Whether this server (or the website, `official`) may offer, count and pay player jobs. */
 export const playerJobsAllowed = (server: Pick<GameServerCtx, "trust">) =>
 	server.trust === "official" || featureOn("PLAYER_JOBS_COMMUNITY_ENABLED");
+
+/** Never matches: a task limited to other servers counts nothing here. */
+const OTHER_SERVER: LawFilter = { gamemodes: { any: ["!other-server"] }, v: 1 };
+
+/**
+ * The filter a server gets for a run task: its stored law, or one that never
+ * matches when the task names servers and this server is not one of them.
+ */
+export function taskFilterOn(
+	t: { data?: unknown; filter?: unknown },
+	server: Pick<GameServerCtx, "_id">
+): LawFilter {
+	if (!taskCountsOn(t.data, server._id)) {
+		return OTHER_SERVER;
+	}
+	const data = (t.data ?? {}) as {
+		gamemode?: string;
+		map?: string;
+		parameters?: string;
+	};
+	return filterOf({ filter: t.filter, ...data });
+}
 
 function rejectWhenOff(ctx: EventCtx): void {
 	if (!playerJobsAllowed(ctx.server)) {

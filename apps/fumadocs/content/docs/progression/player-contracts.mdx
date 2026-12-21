@@ -1,11 +1,11 @@
 ---
-title: Player jobs
+title: Workshop contracts
 description: Design your own contract in the Workshop, pay its rewards up front, and let other players complete it on the servers.
 ---
 
-Player jobs are contracts that players design and pay for. You build one in the
+Workshop contracts (once called player jobs) are contracts that players design and pay for. You build one in the
 <SiteLink href="/workshop/contracts/new">Contract Designer</SiteLink>, pay the whole reward pool
-plus a listing fee, and the job appears on the <SiteLink href="/workshop/contracts">Player Jobs board</SiteLink>.
+plus a listing fee, and the job appears on the <SiteLink href="/workshop/contracts">Workshop contracts board</SiteLink>.
 Other players take it in game from the ConTracker exactly like any other contract, complete it, turn it in,
 and are paid from the money you put in. No credits are created: every payout was paid in by the author first.
 
@@ -37,8 +37,20 @@ healing, captures, ubercharges and more) with a goal:
 - Objectives that add amounts (damage, healing) need a goal of at least **2,000**.
 - The goal can never be more than a player could reach inside the run time limit.
 
-A task can be limited to classes, a team, maps and gamemodes the servers run. Objectives about contracts,
-challenges, spending credits or time played are not available.
+Every target of a task is a wildcard: leave it at "any", or pick a group or a list. A task can be limited to:
+
+- **Classes**: one or more, or a role (Offense, Defense, Support).
+- **Weapons**: weapon groups (rocket launchers, melee, knives and more) and single weapons. Only weapons the
+  chosen classes can use are offered.
+- **Kill types** on kill and assist objectives: headshots, backstabs, taunt kills, sentry kills and more.
+- **A team**: RED or BLU.
+- **Maps**: map types (any Payload map, any King of the Hill map and so on) and single maps.
+- **Gamemodes** the servers run, and **servers**: a task limited to servers only counts on those servers.
+
+Objectives about contracts, challenges, spending credits or time played are not available.
+
+To start from an existing contract, open it and press **Duplicate**: the designer opens with its name,
+description, money, time limit and tasks filled in, ready to change.
 
 ## Time limits
 
@@ -88,7 +100,7 @@ flowchart TD
 ## Fair play
 
 - One player can be paid at most **3 times per author** in any **7 days**.
-- Completing a player job never counts toward other objectives: no XP, no contract ranks, no community goals, no achievements.
+- Completing a workshop contract never counts toward other objectives: no XP, no contract ranks, no community goals, no achievements.
 - You can cancel your own job while nobody holds a run on it: the unpaid escrow comes back, the listing fee is kept.
 
 You get a notification when your job is approved, rejected or taken down, every time someone completes it, and when the final refund is paid.

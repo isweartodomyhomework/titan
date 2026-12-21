@@ -21,6 +21,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { logEvent } from "../../lib/request-log";
 import { toSummaries } from "./dto";
 import { contractInvalid, PlayerContractError } from "./errors";
 import { authorReasons, standingOf } from "./gates";
@@ -172,6 +173,24 @@ export async function createPlayerContract(
 		throw new Error("player contract: missing after create");
 	}
 	const [contract] = await toSummaries([pc], now);
+	// #1003: which wildcard targets workshop contracts use, per task.
+	logEvent("info", {
+		action: "workshop_contracts.created",
+		workshopContract: {
+			id: String(created.pcId),
+			targets: tasks.map((t) =>
+				[
+					t.data.weaponGroups.length > 0 ? "weaponGroups" : "",
+					t.data.weapons.length > 0 ? "weapons" : "",
+					t.data.mapTypes.length > 0 ? "mapTypes" : "",
+					t.data.killTypes.length > 0 ? "killTypes" : "",
+					t.data.servers.length > 0 ? "servers" : "",
+				]
+					.filter(Boolean)
+					.join("+") || "any"
+			),
+		},
+	});
 	return {
 		balanceCents: created.balance,
 		contract: contract as NonNullable<typeof contract>,

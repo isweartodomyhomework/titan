@@ -10,7 +10,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
 import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { ...NOINDEX, title: "My bounties" };
+export const metadata: Metadata = { ...NOINDEX, title: "My contracts" };
 
 export default async function MyJobsPage() {
 	const mine = await apiGetForPage<PlayerContractMine>(
@@ -27,12 +27,12 @@ export default async function MyJobsPage() {
 	] as const;
 	return (
 		<PageContainer className="max-w-7xl">
-			<BackLink href="/workshop/contracts">Player bounties</BackLink>
+			<BackLink href="/workshop/contracts">Workshop contracts</BackLink>
 			<PageHeader
 				actions={
 					mine.author.eligibility.ok ? (
 						<Link className={buttonVariants()} href="/workshop/contracts/new">
-							Design a bounty
+							Design a contract
 						</Link>
 					) : null
 				}
@@ -41,7 +41,7 @@ export default async function MyJobsPage() {
 						? "Your contracts go live at once."
 						: "Your contracts wait for staff review before they go live."
 				}
-				title="My bounties"
+				title="My contracts"
 			/>
 			<div className="space-y-4">
 				<div className="grid grid-cols-2 gap-2 sm:grid-cols-5">

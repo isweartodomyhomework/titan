@@ -8,6 +8,13 @@
  * limits and the cost summary.
  */
 import { GAME_MODE_PLAYER_LAW } from "./game-modes.generated";
+import {
+	killTypeWords,
+	mapTypeWords,
+	type PlayerContractTargets,
+	serverWords,
+	weaponWords,
+} from "./player-contract-targets";
 
 /** Gates, money, slots, text and timing limits. Money is in cents. */
 export const PLAYER_CONTRACT_LIMITS = {
@@ -200,7 +207,7 @@ export function playerContractCost(
 }
 
 /** The parts of a task its generated name is built from. */
-export interface PlayerContractTaskShape {
+export interface PlayerContractTaskShape extends PlayerContractTargets {
 	classes: readonly string[];
 	code: string;
 	gamemodes: readonly string[];
@@ -224,17 +231,44 @@ export function playerContractTaskName(
 	t: PlayerContractTaskShape
 ): string {
 	const parts = [`${index + 1}. ${playerContractLawLabel(t.code)}`];
+	parts.push(...playerContractTargetWords(t));
+	return parts.join(" ").slice(0, 200);
+}
+
+/**
+ * The target words of a task after its objective: "as Soldier with Rocket
+ * launchers by headshots on RED in pl_upward or any Payload map (Deathmatch)
+ * on Titan #1". A target left at "any" adds nothing.
+ */
+export function playerContractTargetWords(
+	t: PlayerContractTaskShape
+): string[] {
+	const parts: string[] = [];
 	if (t.classes.length > 0) {
 		parts.push(`as ${t.classes.map(capitalize).join(" or ")}`);
+	}
+	const weapons = weaponWords(t);
+	if (weapons) {
+		parts.push(weapons);
+	}
+	const kills = killTypeWords(t);
+	if (kills) {
+		parts.push(kills);
 	}
 	if (t.teams.length === 1) {
 		parts.push(`on ${t.teams[0] === "red" ? "RED" : "BLU"}`);
 	}
-	if (t.maps.length > 0) {
-		parts.push(`in ${t.maps.join(" or ")}`);
+	const mapType = mapTypeWords(t);
+	const where = mapType ? [...t.maps, mapType] : [...t.maps];
+	if (where.length > 0) {
+		parts.push(`in ${where.join(" or ")}`);
 	}
 	if (t.gamemodes.length > 0) {
 		parts.push(`(${t.gamemodes.join(" or ")})`);
 	}
-	return parts.join(" ").slice(0, 200);
+	const servers = serverWords(t);
+	if (servers) {
+		parts.push(servers);
+	}
+	return parts;
 }

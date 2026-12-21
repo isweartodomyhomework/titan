@@ -78,7 +78,7 @@ function TabLinks({ tab }: { tab: ContractsTab }) {
 				Wanted players
 			</HeaderLink>
 			<HeaderLink href="/workshop/contracts" icon={<BriefcaseIcon />}>
-				Player bounties
+				Workshop contracts
 			</HeaderLink>
 		</>
 	);

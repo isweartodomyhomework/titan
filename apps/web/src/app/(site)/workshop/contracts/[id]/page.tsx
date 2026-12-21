@@ -1,8 +1,11 @@
-// One player bounty: tasks, slots, completions, whether the viewer can take it;
+// One workshop contract: tasks, slots, completions, whether the viewer can take it;
 // the author also sees the escrow and can cancel. Anyone signed in can report it.
 import type { PlayerContractDetail } from "@hype/contracts/player-contracts";
 import { Badge } from "@hype/ui/components/badge";
-import type { Metadata } from "next";
+import { buttonVariants } from "@hype/ui/components/button";
+import { CopyIcon } from "lucide-react";
+import type { Metadata, Route } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, type ReactNode } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
@@ -44,7 +47,7 @@ const load = cache(async (id: string) => {
 	return job;
 });
 
-/** "Player bounty by Heavy paying $20: Get 10 kills as Scout on any map, and 2 more tasks. 3 of 5 slots left." */
+/** "Workshop contract by Heavy paying $20: Get 10 kills as Scout on any map, and 2 more tasks. 3 of 5 slots left." */
 function jobDescription(job: PlayerContractDetail): string {
 	const [first, ...rest] = job.tasks;
 	const more =
@@ -52,7 +55,7 @@ function jobDescription(job: PlayerContractDetail): string {
 			? `, and ${rest.length} more task${rest.length === 1 ? "" : "s"}`
 			: "";
 	return sentences(
-		`Player bounty by ${job.author.name} paying ${dollars(job.rewardCents)}${first ? `: ${taskSentence(first)}${more}` : ""}.`,
+		`Workshop contract by ${job.author.name} paying ${dollars(job.rewardCents)}${first ? `: ${taskSentence(first)}${more}` : ""}.`,
 		job.status === "live"
 			? `${job.slotsLeft} of ${job.slots} slots left.`
 			: `${STATUS_LABEL[job.status]}.`,
@@ -67,7 +70,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		// Only a live bounty can be taken; pending, rejected, ended and the rest are not.
 		noindex: job.status !== "live",
 		path: `/workshop/contracts/${job.id}`,
-		title: `${job.name} · Player bounties`,
+		title: `${job.name} · Workshop contracts`,
 	});
 }
 
@@ -96,11 +99,11 @@ export default async function PlayerJobPage({ params }: Props) {
 			<JsonLd
 				data={breadcrumbList([
 					{ name: "Workshop", path: "/workshop" },
-					{ name: "Player bounties", path: "/workshop/contracts" },
+					{ name: "Workshop contracts", path: "/workshop/contracts" },
 					{ name: job.name, path: `/workshop/contracts/${job.id}` },
 				])}
 			/>
-			<BackLink href="/workshop/contracts">Player bounties</BackLink>
+			<BackLink href="/workshop/contracts">Workshop contracts</BackLink>
 			<PageHeader
 				actions={
 					<>
@@ -110,6 +113,13 @@ export default async function PlayerJobPage({ params }: Props) {
 								id={job.id}
 							/>
 						) : null}
+						<Link
+							className={buttonVariants({ size: "sm", variant: "ghost" })}
+							href={`/workshop/contracts/new?from=${job.id}` as Route}
+						>
+							<CopyIcon />
+							Duplicate
+						</Link>
 						<ReportJobButton id={job.id} />
 					</>
 				}
