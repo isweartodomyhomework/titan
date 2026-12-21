@@ -39,6 +39,7 @@ import {
 	type AdminXpTakeBackInput,
 	adminXpKey,
 	grantAdminXp,
+	refreshGameAdminLevels,
 	takeBackAdminXp,
 } from "./ledger";
 import type { ServerIssueDeps } from "./sweep-server-issues";
@@ -376,6 +377,11 @@ export async function runAdminXpBackfill(
 			logEvent("warn", { action: "admin_xp.backfill_titles_failed" }, error);
 			return null;
 		}
+	);
+	// Connected staff refetch their game profile, so the in-game level is the
+	// board's without a reconnect.
+	await refreshGameAdminLevels(
+		[...earners.keys()].map((id) => ctx.staff.get(id))
 	);
 	const line = summaryLine(s);
 	await ServerLogModel.create({
