@@ -63,7 +63,9 @@ const PULSE_EVERY_MS = 30_000;
  * The market page: the tape of recent sales, the header with search and live
  * facts, the sections (Listings, Mystery boxes, The Outpost for trades of
  * titan and TF2 items, My market), and on Listings the shelves and the
- * grid. Tab, filters, sort and page live in the page link (`useMarketView`).
+ * grid. The Outpost has a header of its own and none of the market's data
+ * (#1356). Tab, filters, sort and page live in the page link
+ * (`useMarketView`).
  *
  * Nothing here moves credits or items: the grid and the shelves only read,
  * and every buy, sell and trade goes through the market's and the Supply
@@ -89,6 +91,8 @@ export function MarketBrowser({
 	const [sellOpen, setSellOpen] = useState(false);
 	const [boxOpen, setBoxOpen] = useState(false);
 	const pulse = useQuery({
+		// The Outpost shows no market data.
+		enabled: view.tab !== "tf2",
 		initialData: initialPulse,
 		queryFn: fetchPulse,
 		queryKey: [...MARKET_KEY, "pulse"],
@@ -105,6 +109,7 @@ export function MarketBrowser({
 		? { credits: me.balances.credits, userId: me.user.id }
 		: null;
 	const { filters, tab } = view;
+	const outpost = tab === "tf2";
 	const setTab = (next: MarketTab) => update((v) => ({ ...v, tab: next }));
 	const setFilters = (
 		patch: Partial<MarketFilters>,
@@ -146,18 +151,22 @@ export function MarketBrowser({
 	return (
 		<PageContainer>
 			<MarketTabs onTab={setTab} view={view} />
-			<MarketTicker sales={pulse.data?.ticker ?? []} />
-			<MarketHeader
-				facts={pulse.data?.facts ?? null}
-				limited={limitedLive > 0 ? limitedLive : null}
-				onCreateBox={() => setBoxOpen(true)}
-				onSearch={(q) => setFilters({ page: 1, q }, "replace")}
-				onSell={openSell}
-				q={filters.q}
-				signedIn={signedIn}
-			/>
+			{outpost ? null : (
+				<>
+					<MarketTicker sales={pulse.data?.ticker ?? []} />
+					<MarketHeader
+						facts={pulse.data?.facts ?? null}
+						limited={limitedLive > 0 ? limitedLive : null}
+						onCreateBox={() => setBoxOpen(true)}
+						onSearch={(q) => setFilters({ page: 1, q }, "replace")}
+						onSell={openSell}
+						q={filters.q}
+						signedIn={signedIn}
+					/>
+				</>
+			)}
 			<div className="space-y-6 pt-4">
-				<ItemCounter />
+				{outpost ? null : <ItemCounter />}
 				{tab === "listings" ? (
 					<>
 						{/* Someone searching wants the results first, not the shelves. */}
@@ -192,7 +201,7 @@ export function MarketBrowser({
 						<MysteryboxGrid initial={initialBoxes} />
 					</div>
 				) : null}
-				<OutpostTab open={tab === "tf2"} />
+				<OutpostTab open={outpost} />
 				{tab === "mine" ? (
 					<div>
 						<PhoneBar action={sellAction} />

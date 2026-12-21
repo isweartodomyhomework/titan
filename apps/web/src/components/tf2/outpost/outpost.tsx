@@ -15,6 +15,7 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { MyPosts } from "@/components/market/posts/my-posts";
+import { PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
@@ -346,28 +347,26 @@ export function Outpost({ tf2 }: { tf2: boolean }) {
 
 	return (
 		<section aria-label="The Outpost" className="space-y-4">
-			<div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-				<h2 className="mr-2 font-display font-extrabold text-2xl uppercase leading-none">
-					The Outpost
-				</h2>
-				<nav aria-label="Outpost lists" className="flex flex-wrap gap-1.5">
-					{lists
-						.filter((list) => list.on)
-						.map((list) => (
-							<Choice
-								className={PICK}
-								key={list.id}
-								on={!address.trade && show === list.id}
-								onClick={() => goTo({ show: list.id, trade: "" })}
-							>
-								{list.name}
-							</Choice>
-						))}
-				</nav>
-				{show === "post" && !address.trade ? null : (
-					<span className="ml-auto">{post}</span>
-				)}
-			</div>
+			<PageHeader
+				actions={show === "post" && !address.trade ? null : post}
+				className="pb-0"
+				description="Trade titan and TF2 items with other players: say what you have and what you want, then swap item for item."
+				title="The Outpost"
+			/>
+			<nav aria-label="Outpost lists" className="flex flex-wrap gap-1.5">
+				{lists
+					.filter((list) => list.on)
+					.map((list) => (
+						<Choice
+							className={PICK}
+							key={list.id}
+							on={!address.trade && show === list.id}
+							onClick={() => goTo({ show: list.id, trade: "" })}
+						>
+							{list.name}
+						</Choice>
+					))}
+			</nav>
 			{tf2 ? null : (
 				<p className="text-muted-foreground text-sm">
 					TF2 trading is switched off on titan.tf right now. Trades for titan
