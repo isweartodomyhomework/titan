@@ -294,3 +294,16 @@ static void Inspect_Use(int client)
 		TitanPerf_Log("chest", "cache", startedAt);
 	}
 }
+
+/** TitanItems_GetUsedItem: the item open in the inspect panel (its "Use" is being answered, #1316). */
+public any Native_GetUsedItem(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	if (client < 1 || client > MaxClients || g_Selected[client].inventoryId[0] == '\0')
+	{
+		return false;
+	}
+	SetNativeString(2, g_Selected[client].name, GetNativeCell(3));
+	SetNativeString(4, g_Selected[client].quality, GetNativeCell(5));
+	return true;
+}

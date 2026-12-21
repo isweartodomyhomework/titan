@@ -12,10 +12,14 @@
 //
 // The gate's per-item rules are in slots_rules.sp, the emit in slots_emit.sp.
 
-char g_sSlotRef[MAXPLAYERS + 1][CONS_SLOTS][CONS_REF_LEN];
-char g_sSlotName[MAXPLAYERS + 1][CONS_SLOTS][96];
-char g_sSlotQuality[MAXPLAYERS + 1][CONS_SLOTS][24];
-char g_sSlotFunction[MAXPLAYERS + 1][CONS_SLOTS][48];
+// Slot CONS_PICK (row CONS_SLOTS) is the consumable picked in the inventory
+// that is in no slot (#1316): it goes through the same Slots_Use as !c.
+#define CONS_PICK (CONS_SLOTS + 1)
+
+char g_sSlotRef[MAXPLAYERS + 1][CONS_PICK][CONS_REF_LEN];
+char g_sSlotName[MAXPLAYERS + 1][CONS_PICK][96];
+char g_sSlotQuality[MAXPLAYERS + 1][CONS_PICK][24];
+char g_sSlotFunction[MAXPLAYERS + 1][CONS_PICK][48];
 
 enum struct ConsumePending
 {
@@ -61,7 +65,7 @@ void Slots_Init()
 
 void Slots_ResetClient(int client)
 {
-	for (int i = 0; i < CONS_SLOTS; i++)
+	for (int i = 0; i < CONS_PICK; i++)
 	{
 		g_sSlotRef[client][i][0] = '\0';
 	}
@@ -328,7 +332,7 @@ static bool Slots_CheckUsable(int client, const char[] fn)
 /** The menu of a slot was answered: the slot still holds `fn`, owned, and usable now. */
 bool Slots_StillUsable(int client, int slot, const char[] fn)
 {
-	if (slot < 1 || slot > CONS_SLOTS || !Cons_IsHuman(client))
+	if (slot < 1 || slot > CONS_PICK || !Cons_IsHuman(client))
 	{
 		return false;
 	}
@@ -357,7 +361,7 @@ static void Slots_OpenSprays(int client)
 	Cons_Log(client, "Item_EmoteSpray", "use path=menu");
 }
 
-/** Use the consumable in `slot` (1..8): gate locally, then emit `store.consume`. */
+/** Use the consumable in `slot` (1..8, or CONS_PICK): gate locally, then emit `store.consume`. */
 void Slots_Use(int client, int slot, bool roomRetried = false)
 {
 	int index = slot - 1;
@@ -406,7 +410,7 @@ void Slots_Use(int client, int slot, bool roomRetried = false)
 	}
 	if (StrEqual(g_sSlotFunction[client][index], TOURTICKET_FUNCTION))
 	{
-		TourTicket_Arm(client, slot, g_sSlotRef[client][index], g_sSlotName[client][index], g_sSlotQuality[client][index]);
+		TourTicket_Arm(client, Slots_WireSlot(slot), g_sSlotRef[client][index], g_sSlotName[client][index], g_sSlotQuality[client][index]);
 		return;
 	}
 	Slots_Emit(client, slot, 0);
@@ -414,11 +418,10 @@ void Slots_Use(int client, int slot, bool roomRetried = false)
 
 /**
  * titan-items' inventory "Use" button (forward TitanItems_OnItemUse) on a
- * consumable (#1149): the item is used from the slot it is equipped in, through
- * the same gate as !c, so only the rules of that item apply (a Legend Egg's
- * game mode block, #1125, stays with Legend Eggs). Without this hook nothing
- * answered the button and every consumable read "cannot be used right now".
- * A consumable that is in no slot is not used: the player is told how.
+ * consumable (#1149): the item goes through the same Slots_Use as !c (same
+ * gate, cooldowns, mode rules and refusal lines). An equipped item is used
+ * from its slot; one in no slot from the pick slot (#1316): slots are only a
+ * shortcut. Each press writes one server log line with the result.
  */
 public Action TitanItems_OnItemUse(int client, const char[] inventoryId, const char[] itemRef, const char[] type, const char[] itemFunction)
 {
@@ -427,19 +430,41 @@ public Action TitanItems_OnItemUse(int client, const char[] inventoryId, const c
 		return Plugin_Continue;
 	}
 	int slot = Slots_Holding(client, itemRef, itemFunction);
-	Cons_Log(client, itemFunction, slot > 0 ? "inventory use" : "inventory use unequipped");
-	if (slot > 0)
+	if (slot == 0)
 	{
-		Slots_Use(client, slot);
+		slot = Slots_Pick(client, itemRef, itemFunction);
 	}
-	else
-	{
-		Titan_PrintToChat(client, "Equip this consumable in a slot first, then press Use again or type /c with its slot number. Nothing was used.");
-	}
+	Cons_Log(client, itemFunction, slot <= CONS_SLOTS ? "inventory use" : "inventory use unequipped");
+	g_sConsLastLog[0] = '\0';
+	Slots_Use(client, slot);
+	LogMessage("Inventory Use: %L used %s (%s, %s): %s", client, g_sSlotName[client][slot - 1], itemFunction,
+		slot <= CONS_SLOTS ? "from its slot" : "in no slot", g_sConsLastLog[0] != '\0' ? g_sConsLastLog : "choice menu opened");
 	return Plugin_Handled;
 }
 
-/** The slot (1..8) that holds this item, matched by item id, else by item function; 0 when none. */
+/** Put an inventory item that is in no slot in the pick slot; its name and quality come from titan-items. */
+static int Slots_Pick(int client, const char[] itemRef, const char[] itemFunction)
+{
+	int index = CONS_PICK - 1;
+	strcopy(g_sSlotRef[client][index], sizeof(g_sSlotRef[][]), itemRef);
+	strcopy(g_sSlotFunction[client][index], sizeof(g_sSlotFunction[][]), itemFunction);
+	if (GetFeatureStatus(FeatureType_Native, "TitanItems_GetUsedItem") != FeatureStatus_Available
+		|| !TitanItems_GetUsedItem(client, g_sSlotName[client][index], sizeof(g_sSlotName[][]), g_sSlotQuality[client][index], sizeof(g_sSlotQuality[][])))
+	{
+		int start = StrContains(itemFunction, "Item_") == 0 ? 5 : 0; // "Item_Nuke" reads "Nuke"
+		strcopy(g_sSlotName[client][index], sizeof(g_sSlotName[][]), itemFunction[start]);
+		strcopy(g_sSlotQuality[client][index], sizeof(g_sSlotQuality[][]), "Common");
+	}
+	return CONS_PICK;
+}
+
+/** The slot sent with `store.consume` (1..8). The pick slot sends 1: the server's unequip matches the item id too, so it empties nothing. */
+int Slots_WireSlot(int slot)
+{
+	return slot > CONS_SLOTS ? 1 : slot;
+}
+
+/** The slot (1..8) that holds this item by item id (by function only without one, so another variant is never used); 0 when none. */
 static int Slots_Holding(int client, const char[] itemRef, const char[] itemFunction)
 {
 	for (int i = 0; i < CONS_SLOTS; i++)
@@ -451,7 +476,7 @@ static int Slots_Holding(int client, const char[] itemRef, const char[] itemFunc
 	}
 	for (int i = 0; i < CONS_SLOTS; i++)
 	{
-		if (itemFunction[0] != '\0' && g_sSlotRef[client][i][0] != '\0' && StrEqual(g_sSlotFunction[client][i], itemFunction))
+		if (itemRef[0] == '\0' && itemFunction[0] != '\0' && g_sSlotRef[client][i][0] != '\0' && StrEqual(g_sSlotFunction[client][i], itemFunction))
 		{
 			return i + 1;
 		}

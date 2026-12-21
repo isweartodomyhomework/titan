@@ -60,6 +60,7 @@
 #include <titan/seasonal>
 #include <titan/supply>
 #include <titan/legends>
+#include <titan/items>
 #include <basecomm>
 #include <tf2attributes>
 

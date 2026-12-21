@@ -71,6 +71,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	CreateNative("TitanItems_AnnounceItem", Native_AnnounceItem);
 	CreateNative("TitanItems_OfferChest", Native_OfferChest);
+	CreateNative("TitanItems_GetUsedItem", Native_GetUsedItem);
 	RegPluginLibrary(TITAN_ITEMS_LIBRARY);
 	return APLRes_Success;
 }

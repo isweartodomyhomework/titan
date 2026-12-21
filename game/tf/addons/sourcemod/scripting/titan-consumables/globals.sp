@@ -139,9 +139,12 @@ int Cons_FreeRoom()
 	return freed;
 }
 
+char g_sConsLastLog[96]; // `what` of the last Cons_Log (the result of an inventory Use, #1316)
+
 /** One line per consumable use or refusal (#39): logs/titan-consumables.log. */
 void Cons_Log(int client, const char[] fn, const char[] what)
 {
+	strcopy(g_sConsLastLog, sizeof(g_sConsLastLog), what);
 	static char s_File[PLATFORM_MAX_PATH];
 	if (s_File[0] == '\0')
 	{
