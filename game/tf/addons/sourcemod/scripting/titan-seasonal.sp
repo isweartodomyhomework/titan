@@ -16,7 +16,7 @@
 // participant). Law progress goes through titan-law when loaded. Both are
 // optional dependencies (§10.2).
 //
-// Modules (titan-seasonal/*.sp): globals, calendar, halloween, spells,
+// Modules (titan-seasonal/*.sp): globals, calendar, halloween, zombiemob, spells,
 // horde, boss, winter, fools, rickmay, gamemodes. Natives (include
 // <titan/seasonal>): TitanSeasonal_StartSnow / TitanSeasonal_IsSnowing, the
 // Weather Machine consumable of titan-consumables (winter.sp, #1064).
@@ -52,6 +52,7 @@
 #include "titan-seasonal/globals.sp"
 #include "titan-seasonal/calendar.sp"
 #include "titan-seasonal/halloween.sp"
+#include "titan-seasonal/zombiemob.sp"
 #include "titan-seasonal/spells.sp"
 #include "titan-seasonal/horde.sp"
 #include "titan-seasonal/boss.sp"
@@ -84,6 +85,7 @@ public void OnPluginStart()
 	Globals_LoadGameData();
 	Calendar_Init();
 	Halloween_Init();
+	ZombieMob_Init();
 	Spells_Init();
 	Horde_Init();
 	Boss_Init();
@@ -174,6 +176,11 @@ public void OnConfigsExecuted()
 	Calendar_ApplyCvars();
 }
 
+public void OnPluginEnd()
+{
+	ZombieMob_Restore();
+}
+
 public void OnClientDisconnect(int client)
 {
 	Winter_KillSnow(client);
@@ -213,6 +220,7 @@ public void OnEntityCreated(int entity, const char[] classname)
 	Seasonal_OnEntityCreated(entity, classname);
 	Halloween_OnEntityCreated(entity, classname);
 	Horde_OnEntityCreated(entity, classname);
+	ZombieMob_OnEntityCreated(entity, classname);
 }
 
 public void TF2_OnConditionAdded(int client, TFCond condition)
