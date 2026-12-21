@@ -4,6 +4,7 @@ import { casinoGameJobs } from "../services/game/casino/jobs";
 import { challengesContractsGameJobs } from "../services/game/challenges-contracts/jobs";
 import { compactEvents } from "../services/game/core/audit";
 import { bumpBirthdayFlips } from "../services/game/core/birthday-revs";
+import { replayHeldEvents } from "../services/game/core/budget-hold";
 import { sweepPresence } from "../services/game/core/presence";
 import { refreshListedPresence } from "../services/game/core/presence-live";
 import { economyGameJobs } from "../services/game/economy/jobs";
@@ -56,10 +57,29 @@ const birthdayRevs = defineJob({
 	timeoutMs: 5 * 60_000,
 });
 
+/**
+ * Apply value-flow events held over their server's budget once it has room
+ * (#1134, budget-hold.ts). Every 5 min: an hourly budget frees up at the top
+ * of the hour, so a held event lands within minutes of that.
+ */
+const budgetReplay = defineJob({
+	name: "game-budget-replay",
+	run: async (ctx) => {
+		const outcomes = await replayHeldEvents(new Date(), {
+			log: (message, error) => ctx.log(message, { error: String(error) }),
+			signal: ctx.signal,
+		});
+		ctx.log("replayed held game events", outcomes);
+	},
+	schedule: "*/5 * * * *",
+	timeoutMs: 4 * 60_000,
+});
+
 export const gameJobs: Job[] = [
 	presenceSweep,
 	eventCompact,
 	birthdayRevs,
+	budgetReplay,
 	...economyGameJobs,
 	...itemsGameJobs,
 	...storeGameJobs,

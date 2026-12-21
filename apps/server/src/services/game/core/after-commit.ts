@@ -5,7 +5,8 @@
 import type { EventEnvelope } from "@hype/game-contract";
 
 import type { BatchState } from "./batch-state";
-import { addBudgetUsage, type BudgetUsage, warnBudget } from "./budgets";
+import { warnBudget } from "./budget-alerts";
+import { addBudgetUsage, type BudgetUsage } from "./budgets";
 import type { AttemptState } from "./event-ctx";
 import { bulkBumpRevs, bumpRevs, revFromDate, revFromTimestamp } from "./revs";
 

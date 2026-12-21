@@ -281,7 +281,7 @@ describe("trust, capabilities and budgets", () => {
 		expect(r2.results.get(stranger)?.code).toBe("DEV_STEAMID_NOT_ALLOWED");
 	});
 
-	test("breaching an hourly budget rejects only that event, alerts once and keeps the token live (#825)", async () => {
+	test("breaching an hourly budget holds only that event, alerts once and keeps the token live (#825, #1134)", async () => {
 		const sim = await createSimServer(app);
 		await GameServerModel.updateOne(
 			{ _id: sim.serverId },
@@ -296,8 +296,9 @@ describe("trust, capabilities and budgets", () => {
 		const over = sim.emit("debug.testGrant", A, { cents: 600 });
 		const { results } = await sim.flush();
 		expect(results.get(sim.eventId(ok.seq))?.status).toBe("applied");
+		// A background value event is held for replay, not dropped (#1134).
 		expect(results.get(sim.eventId(over.seq))).toMatchObject({
-			code: "BUDGET_EXCEEDED",
+			code: "BUDGET_HELD",
 			status: "rejected",
 		});
 		expect(await credits(A)).toBe(600);
@@ -318,9 +319,7 @@ describe("trust, capabilities and budgets", () => {
 		const fits = sim.emit("debug.testGrant", A, { cents: 300 });
 		const other = sim.emit("debug.testLimited", A, { n: 1 });
 		const next = await sim.flush();
-		expect(next.results.get(sim.eventId(again.seq))?.code).toBe(
-			"BUDGET_EXCEEDED"
-		);
+		expect(next.results.get(sim.eventId(again.seq))?.code).toBe("BUDGET_HELD");
 		expect(next.results.get(sim.eventId(fits.seq))?.status).toBe("applied");
 		expect(next.results.get(sim.eventId(other.seq))?.status).toBe("applied");
 		expect(await credits(A)).toBe(900);

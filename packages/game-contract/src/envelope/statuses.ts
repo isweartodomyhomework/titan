@@ -41,6 +41,9 @@ export const ERROR_CODES = [
 	"INVALID_STEAMID",
 	"RATE_LIMITED",
 	"BUDGET_EXCEEDED",
+	// A value-flow event over its server's budget, stored and applied later
+	// when there is room (not lost; `rejected` to the plugin, #1134).
+	"BUDGET_HELD",
 	"SUSPENDED",
 	// install
 	"INSTALL_BOUND",

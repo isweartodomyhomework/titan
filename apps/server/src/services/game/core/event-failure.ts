@@ -1,7 +1,8 @@
 // The answer for an event whose checks or transaction threw (ARCHITECTURE.md
 // §5.2, §5.3 step 4): a concurrent duplicate, a stored terminal row
 // (rejected / expired), or a retry, with budget breaches alerting (never
-// suspending, #825) and unexpected errors giving up after `maxAttempts`.
+// suspending, #825), background value-flow breaches held for replay (#1134)
+// and unexpected errors giving up after `maxAttempts`.
 import type {
 	EventEnvelope,
 	EventResult,
@@ -9,7 +10,9 @@ import type {
 } from "@hype/game-contract";
 
 import type { BatchState } from "./batch-state";
-import { alertBudgetExceeded, BudgetExceeded } from "./budgets";
+import { alertBudgetExceeded } from "./budget-alerts";
+import { holdEvent } from "./budget-hold";
+import { BudgetExceeded, isValueFlow } from "./budgets";
 import { isDuplicateKey, toOutcome } from "./errors";
 import { countAttempt } from "./event-attempts";
 import { Expired } from "./event-checks";
@@ -39,6 +42,8 @@ interface FailureInfo {
 	cls: string;
 	gapSkipped: boolean;
 	hash: string;
+	/** A type a player waits on (`maxLatencyMs`): never applied late. */
+	immediate: boolean;
 	maxAttempts: number;
 	retention: Retention;
 	userId: ObjectId | null;
@@ -79,7 +84,19 @@ export async function handleFailure(
 		return terminal("expired", error.code, error.message);
 	}
 	if (error instanceof BudgetExceeded) {
-		await alertBudgetExceeded(b.server._id, error.field, b.receivedAt);
+		// A background value flow over its cap is held, not lost: stored as
+		// rejected `BUDGET_HELD` with the envelope, and applied by the replay
+		// job once the budget has room (budget-hold.ts). An immediate event
+		// (casino, store) is refused: its player is told nothing moved, so
+		// applying it later would charge or pay someone told it failed.
+		let fate: "held" | "refused" | "account" = "account";
+		if (isValueFlow(error.field)) {
+			fate = info.immediate ? "refused" : "held";
+		}
+		await alertBudgetExceeded(b.server, error, b.receivedAt, fate);
+		if (fate === "held") {
+			return holdEvent(b, env, error, info);
+		}
 	}
 	const outcome = toOutcome(error);
 	if (outcome.kind === "rejected") {

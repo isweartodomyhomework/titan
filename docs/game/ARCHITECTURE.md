@@ -1210,11 +1210,11 @@ is on that server. The server therefore bounds what each token can do.
   `creditsSpentCents`; consumed, used, sold and deleted items as `itemsDestroyed`).
   Game-originated player-to-player flows (duels, bounties) are additionally capped per
   player (1 000 000 cents lost per UTC day) and per pair (20 settled duels per day):
-  official: 2 000 000 cents out/h, 250 000 000 cents spent/h, 500 000 cents player-to-player/h, 60 new users/h;
+  official: 2 000 000 cents out/h, 250 000 000 cents spent/h, 5 000 000 cents player-to-player/h (sized from real traffic in #1134: about 10 × the busiest real hour), 60 new users/h;
   community: 200 000 / 0 / 10. Before applying an event, the current hour is read; an event whose own flow would go over a limit is
-  rejected `BUDGET_EXCEEDED`, and only that event: a budget **never suspends the token** (#825, one purchase used to cut a public
+  stopped, and only that event: a background value-flow event is **held** (stored `rejected` `BUDGET_HELD` with its envelope) and applied by the `game-budget-replay` job (every 5 min, oldest first per server) once the budget has room, at most once, given up as `BUDGET_EXCEEDED` after 24 h (#1134); an immediate event (casino, store: a player waits on it) and `newUsers` are rejected `BUDGET_EXCEEDED`. A budget **never suspends the token** (#825, one purchase used to cut a public
   server off for hours). The first breach of a field in an hour raises one `budgetExceeded` alert; for a value flow it also pages
-  the admins (notification `game.server.budgetExceeded`), who can suspend the token by hand (`GameServer.suspendedAt`,
+  the admins (notification `game.server.budgetExceeded`, in plain words: server name, what went over with the numbers, what became of the event, and a link to `/admin/servers/game-api?server=<id>`), who can suspend the token by hand (`GameServer.suspendedAt`,
   `suspendReason`; every later request gets 403 `SUSPENDED` except ban-only snapshot lookups for servers allowed private reads).
   Unsuspending resolves the server's open `suspended` alerts. `newUsers` is not a value flow: a breach rejects that `session.start`
   and alerts without paging (players who already have an account keep playing). A limit of **0 forbids** the flow (or new users)
@@ -2453,7 +2453,7 @@ registerRewardHandler("battlepassXp" | "chest", async (ctx, { reward, userId, st
 | `notice(steamId \| null, kind, data)` | delivered as `TitanAPI_OnNotice`. |
 | `afterCommit(fn)` | Discord, HTTP, notifications. Never write to the database inside the event transaction for these. |
 | `audit(fields)` | merged into `GameEvent.extra`. `{ clamped: true }` sets `GameEvent.clamped`. |
-| `budget(field, amount)` | count value flow (`creditsOutCents`, `gemsOut`, `itemsOut`, `levelUps`, `newUsers`, `p2pTransfersCents`). A breach throws `BUDGET_EXCEEDED`, rejects only this event and alerts (value flows also page the admins); it never suspends the token. A limit of 0 forbids the flow. |
+| `budget(field, amount)` | count value flow (`creditsOutCents`, `gemsOut`, `itemsOut`, `levelUps`, `newUsers`, `p2pTransfersCents`). A breach throws `BUDGET_EXCEEDED` and stops only this event (a background value flow is held as `BUDGET_HELD` and replayed when there is room, #1134) and alerts (value flows also page the admins); it never suspends the token. A limit of 0 forbids the flow. |
 | `reject(code, msg?)`, `retry(code, retryAfterMs?)` | throw `GameRejection` (stored, permanent) or `GameRetry` (not stored). |
 
 Errors (`core/errors.ts#toOutcome`):

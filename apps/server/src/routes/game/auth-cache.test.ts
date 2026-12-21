@@ -250,8 +250,9 @@ describe("token cache on read requests", () => {
 		sim.emit("debug.testGrant", A, { cents: 600 });
 		const over = sim.emit("debug.testGrant", A, { cents: 600 });
 		const { results } = await sim.flush();
+		// A background value event over the cap is held for replay (#1134).
 		expect(results.get(sim.eventId(over.seq))).toMatchObject({
-			code: "BUDGET_EXCEEDED",
+			code: "BUDGET_HELD",
 			status: "rejected",
 		});
 		expect(serverTokenCacheKeys()).toEqual([]);

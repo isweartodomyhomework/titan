@@ -1,14 +1,15 @@
 // Value-flow budgets per server and UTC hour (ARCHITECTURE.md §9.2), also
 // bound per rolling 24 h (`BUDGET_DAILY_HOURS` × the hourly limit). A limit
 // of 0 forbids the flow entirely (everywhere: `budgetMeter` and the
-// `newUsers` check). A breach rejects only the event whose own flow would go
-// over the limit (`BUDGET_EXCEEDED`); every other event, value or not, keeps
-// working, and the token is never suspended by a budget (#825: one purchase
-// cut a public server off for four hours). The first breach of a field in an
-// hour opens one `budgetExceeded` alert, and for a value flow it also pages
-// the admins, who can suspend the token by hand. The flow of an applied event
-// is added after commit (best effort `$inc`), and crossing
-// `BUDGET_WARN_FRACTION` of a limit raises an admin alert.
+// `newUsers` check). A breach stops only the event whose own flow would go
+// over the limit; every other event, value or not, keeps working, and the
+// token is never suspended by a budget (#825: one purchase cut a public
+// server off for four hours). A background value-flow event over the limit
+// is held (`BUDGET_HELD`) and replayed when there is room (budget-hold.ts,
+// #1134); an event a player waits on (casino, store) and `newUsers` are
+// rejected (`BUDGET_EXCEEDED`). Alerts and the admin page in plain words:
+// budget-alerts.ts. The flow of an applied event is added after commit (best
+// effort `$inc`).
 import { adminRoleQuery } from "@hype/auth";
 import {
 	GameAlertModel,
@@ -17,13 +18,10 @@ import {
 	NotificationModel,
 	UserModel,
 } from "@hype/db";
-import {
-	BUDGET_DAILY_HOURS,
-	BUDGET_WARN_FRACTION,
-	type ServerBudgets,
-} from "@hype/game-contract";
+import { BUDGET_DAILY_HOURS, type ServerBudgets } from "@hype/game-contract";
 
 import { forgetServerTokens } from "../../servers/tokens";
+import { type BudgetBreach, serverAdminHref, serverLabel } from "./budget-text";
 import { GameRejection, isDuplicateKey } from "./errors";
 import type { BudgetField, GameServerCtx, ObjectId } from "./types";
 
@@ -87,9 +85,10 @@ export const dailyLimit = (server: GameServerCtx, field: BudgetField) =>
 	server.budgets[field] * BUDGET_DAILY_HOURS;
 
 /** A system notification to every admin (at most 50), best effort. */
-async function notifyAdmins(note: {
+export async function notifyAdmins(note: {
 	message: string;
-	payload: Record<string, string>;
+	/** `href`: the staff page the notification opens (same site). */
+	payload: Record<string, string> & { href: string };
 	title: string;
 	type: string;
 }): Promise<void> {
@@ -104,7 +103,7 @@ async function notifyAdmins(note: {
 		admins.map((a) => ({
 			category: "system",
 			message: note.message,
-			payload: { href: "/admin/servers/game-api", ...note.payload },
+			payload: note.payload,
 			recipientId: a._id,
 			title: note.title,
 			type: note.type,
@@ -134,9 +133,22 @@ export async function suspendServer(
 		message: `Game server token suspended: ${reason}`,
 		serverId,
 	}).catch(() => undefined);
+	const doc = await GameServerModel.findById(serverId)
+		.select("address alias")
+		.lean<{ address?: string; alias?: string | null }>()
+		.catch(() => null);
+	const who = serverLabel({
+		_id: serverId,
+		address: doc?.address ?? "",
+		name: doc?.alias ?? "",
+	});
 	await notifyAdmins({
-		message: `Server ${String(serverId)} was suspended: ${reason}`,
-		payload: { reason, serverId: String(serverId) },
+		message: `${who} was suspended: ${reason}`,
+		payload: {
+			href: serverAdminHref(serverId),
+			reason,
+			serverId: String(serverId),
+		},
 		title: "Game server suspended",
 		type: "game.server.suspended",
 	});
@@ -168,15 +180,18 @@ export async function unsuspendServer(
 }
 
 /**
- * Thrown by `ctx.budget` when a grant would breach an hourly budget. Only
- * the event is rejected. `drain` = false marks one event that is larger than
- * the whole limit on its own (a priced item above the hourly cap), which only
- * changes the message.
+ * Thrown by `ctx.budget` when a grant would breach an hourly or rolling daily
+ * budget. Only this event is stopped: a value flow is held and replayed
+ * (event-failure.ts, budget-hold.ts), `newUsers` is rejected. `drain` =
+ * false marks one event that is larger than the whole limit on its own (a
+ * priced item above the hourly cap). `breach` carries the numbers for the
+ * staff alert.
  */
 export class BudgetExceeded extends GameRejection {
 	readonly field: BudgetField;
 	readonly drain: boolean;
-	constructor(field: BudgetField, drain = true) {
+	readonly breach: BudgetBreach | null;
+	constructor(field: BudgetField, drain = true, breach?: BudgetBreach) {
 		super(
 			"BUDGET_EXCEEDED",
 			drain
@@ -185,10 +200,11 @@ export class BudgetExceeded extends GameRejection {
 		);
 		this.field = field;
 		this.drain = drain;
+		this.breach = breach ?? null;
 	}
 }
 
-/** Fields whose breach pages the admins (every value flow; not `newUsers`). */
+/** Fields whose breach pages the admins and may hold the event (every value flow; not `newUsers`). */
 export const isValueFlow = (field: BudgetField) => field !== "newUsers";
 
 /** Would `amount` more of `field` breach the hourly or rolling daily limit? 0 forbids. */
@@ -202,6 +218,30 @@ export function wouldBreach(
 		(usage[field] ?? 0) + amount > server.budgets[field] ||
 		(usage.daily?.[field] ?? 0) + amount > dailyLimit(server, field)
 	);
+}
+
+/** The window a breaching `amount` breaks (hour first) and its numbers. */
+export function breachOf(
+	server: GameServerCtx,
+	usage: BudgetUsage,
+	field: BudgetField,
+	amount: number
+): BudgetBreach {
+	const hourUsed = usage[field] ?? 0;
+	if (hourUsed + amount > server.budgets[field]) {
+		return {
+			eventAmount: amount,
+			limit: server.budgets[field],
+			used: hourUsed,
+			window: "hour",
+		};
+	}
+	return {
+		eventAmount: amount,
+		limit: dailyLimit(server, field),
+		used: usage.daily?.[field] ?? 0,
+		window: "day",
+	};
 }
 
 /**
@@ -229,130 +269,16 @@ export function budgetMeter(server: GameServerCtx, usage: BudgetUsage) {
 			}
 			const next = (flow[field] ?? 0) + amount;
 			if (wouldBreach(server, usage, field, next)) {
-				throw new BudgetExceeded(field, !isOversize(server, field, next));
+				throw new BudgetExceeded(
+					field,
+					!isOversize(server, field, next),
+					breachOf(server, usage, field, next)
+				);
 			}
 			flow[field] = next;
 		},
 		flow,
 	};
-}
-
-const openingAlerts = new Map<string, Promise<void>>();
-
-/**
- * Open the (server, kind, field, hour) budget alert once. The upsert has no
- * unique index behind it, so concurrent player groups of one batch would
- * each insert a row: calls for the same key in this process share one
- * in-flight upsert.
- */
-function openHourlyAlert(
-	serverId: ObjectId,
-	kind: "budgetExceeded" | "budgetWarning",
-	field: BudgetField,
-	now: Date,
-	message: string,
-	onOpened?: () => Promise<void>
-): Promise<void> {
-	const hour = hourOf(now);
-	const key = `${String(serverId)}|${kind}|${field}|${hour}`;
-	const inFlight = openingAlerts.get(key);
-	if (inFlight) {
-		return inFlight;
-	}
-	const run = GameAlertModel.updateOne(
-		{
-			"data.field": field,
-			"data.hour": hour,
-			kind,
-			resolvedAt: null,
-			serverId,
-		},
-		{ $setOnInsert: { message } },
-		{ upsert: true }
-	)
-		.then(async (res) => {
-			// Only the call that opened the alert runs the follow-up.
-			if (res.upsertedCount > 0 && onOpened) {
-				await onOpened();
-			}
-		})
-		.catch(() => undefined)
-		.finally(() => {
-			openingAlerts.delete(key);
-		});
-	openingAlerts.set(key, run);
-	return run;
-}
-
-/**
- * A budget breach: one open `budgetExceeded` alert per server, field and
- * hour. A value flow also pages the admins once for that hour; the token
- * stays live, so they decide whether to suspend it.
- */
-export async function alertBudgetExceeded(
-	serverId: ObjectId,
-	field: BudgetField,
-	now: Date
-): Promise<void> {
-	await openHourlyAlert(
-		serverId,
-		"budgetExceeded",
-		field,
-		now,
-		`Budget ${field} exceeded; events that would go over it are rejected until the hour has room`,
-		isValueFlow(field) ? () => pageBudgetExceeded(serverId, field) : undefined
-	);
-}
-
-/** Tell the admins a value budget was breached; the server keeps running. */
-function pageBudgetExceeded(
-	serverId: ObjectId,
-	field: BudgetField
-): Promise<void> {
-	return notifyAdmins({
-		message: `Server ${String(serverId)} went over its hourly ${field} budget. Events that would go over it are rejected; the server keeps running.`,
-		payload: { field, serverId: String(serverId) },
-		title: "Game server over budget",
-		type: "game.server.budgetExceeded",
-	});
-}
-
-/**
- * After commit: alert admins (once per server, field and hour) when this
- * flow pushed a field past `BUDGET_WARN_FRACTION` of its hourly or daily limit.
- */
-export async function warnBudget(
-	server: GameServerCtx,
-	usage: BudgetUsage,
-	flow: Partial<Record<BudgetField, number>>,
-	now: Date
-): Promise<void> {
-	for (const [k, v] of Object.entries(flow)) {
-		const field = k as BudgetField;
-		if (!(typeof v === "number" && v > 0)) {
-			continue;
-		}
-		const hourly = server.budgets[field];
-		const daily = dailyLimit(server, field);
-		const hourAfter = (usage[field] ?? 0) + v;
-		const dayAfter = (usage.daily?.[field] ?? 0) + v;
-		const crossed =
-			(hourAfter >= hourly * BUDGET_WARN_FRACTION &&
-				hourAfter - v < hourly * BUDGET_WARN_FRACTION) ||
-			(dayAfter >= daily * BUDGET_WARN_FRACTION &&
-				dayAfter - v < daily * BUDGET_WARN_FRACTION);
-		if (!crossed || hourly <= 0) {
-			continue;
-		}
-		// biome-ignore lint/performance/noAwaitInLoops: rare, one alert per crossed field
-		await openHourlyAlert(
-			server._id,
-			"budgetWarning",
-			field,
-			now,
-			`Budget ${field} is above ${Math.round(BUDGET_WARN_FRACTION * 100)}% of its limit`
-		);
-	}
 }
 
 /**
@@ -368,8 +294,13 @@ export async function reserveBudget(
 	amount: number,
 	now: Date
 ): Promise<void> {
-	if (wouldBreach(server, await currentUsage(server._id, now), field, amount)) {
-		throw new BudgetExceeded(field);
+	const usage = await currentUsage(server._id, now);
+	if (wouldBreach(server, usage, field, amount)) {
+		throw new BudgetExceeded(
+			field,
+			true,
+			breachOf(server, usage, field, amount)
+		);
 	}
 	const filter = { hour: hourOf(now), serverId: server._id };
 	const update = { $inc: { [field]: amount } };
@@ -392,9 +323,15 @@ export async function reserveBudget(
 				options
 			).lean<Partial<ServerBudgets>>();
 		});
-	if ((doc?.[field] ?? amount) > server.budgets[field]) {
+	const after = doc?.[field] ?? amount;
+	if (after > server.budgets[field]) {
 		await releaseBudget(server._id, field, amount, now);
-		throw new BudgetExceeded(field);
+		throw new BudgetExceeded(field, true, {
+			eventAmount: amount,
+			limit: server.budgets[field],
+			used: after - amount,
+			window: "hour",
+		});
 	}
 }
 

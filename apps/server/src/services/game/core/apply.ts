@@ -178,6 +178,7 @@ export async function applyEvent(
 			cls,
 			gapSkipped,
 			hash,
+			immediate: (def?.maxLatencyMs ?? null) !== null,
 			maxAttempts: def?.maxAttempts ?? LIMITS.defaultMaxAttempts,
 			retention,
 			userId,

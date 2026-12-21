@@ -77,6 +77,41 @@ export interface ServerBudgets {
 	xpOut: number;
 }
 
+/**
+ * Plain words for each budget field, for staff alerts and admin views
+ * (#1134: alerts named the raw field). `money`: the amounts are credits in
+ * cents (shown like the site, "$4,740.25"); otherwise a plain count.
+ */
+export const BUDGET_FIELD_TEXT: Readonly<
+	Record<keyof ServerBudgets, { label: string; money: boolean }>
+> = {
+	battlepassXpOut: { label: "battle pass XP given to players", money: false },
+	creditsOutCents: {
+		label: "credits given to players (rewards, refunds, sales)",
+		money: true,
+	},
+	creditsSpentCents: {
+		label: "credits players spent (purchases, fees, stakes)",
+		money: true,
+	},
+	gemsOut: { label: "gems given to players", money: false },
+	itemsDestroyed: {
+		label: "items used up, sold or deleted",
+		money: false,
+	},
+	itemsOut: { label: "items given to players", money: false },
+	levelUps: { label: "level-ups", money: false },
+	luckycoinsOut: { label: "lucky coins given to players", money: false },
+	newUsers: { label: "new player accounts created", money: false },
+	p2pTransfersCents: {
+		label:
+			"player-to-player transfers (bounties, coinflips and other duels, jackpots, player contract payouts)",
+		money: true,
+	},
+	tokensOut: { label: "tokens given to players", money: false },
+	xpOut: { label: "XP given to players", money: false },
+};
+
 /** Daily (rolling 24 h) budget = this many hours at the hourly limit. */
 export const BUDGET_DAILY_HOURS = 8;
 /** Fraction of an hourly or daily budget at which admins are alerted. */
@@ -119,7 +154,17 @@ export const DEFAULT_BUDGETS: Readonly<Record<Trust, ServerBudgets>> = {
 		levelUps: 2000,
 		luckycoinsOut: 20_000,
 		newUsers: 60,
-		p2pTransfersCents: 500_000,
+		// $50,000 an hour ($400,000 a rolling day), sized from real traffic
+		// (#1134): about 10 times the busiest real hour and 5 times one
+		// player's daily casino loss cap (P2P_DAILY_LOSS_CENTS, $10,000).
+		// Busiest hour on any server, 13 to 20 Dec 2026: the Gathering night,
+		// 20 Dec 12:00 UTC on HK x1000, $4,740.25 applied and $5,480.50 asked
+		// for (the old $5,000 cap refused one $740.25 bounty claim ten times);
+		// at 14:00 it also refused one $6,767 bounty, which no hour could ever
+		// fit. Abuse stays bound per player and pair (P2P_DAILY_LOSS_CENTS,
+		// P2P_PAIR_DUELS_PER_DAY), not by this cap. Every official server
+		// shares this default; the admin `budgets` override sets one server's.
+		p2pTransfersCents: 5_000_000,
 		tokensOut: 10_000,
 		xpOut: 50_000_000,
 	},
