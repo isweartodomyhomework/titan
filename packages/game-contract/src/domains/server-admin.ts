@@ -453,6 +453,8 @@ export const ServerCommandsQuery = z
 	.object({
 		category: z.string().trim().max(64).optional(),
 		page: z.coerce.number().int().min(1).max(1000).default(1),
+		/** `!commands <words>`: every word in the command, alias or description (the site's /commands search). */
+		q: z.string().trim().max(64).optional(),
 	})
 	.strict();
 
