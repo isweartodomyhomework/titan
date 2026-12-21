@@ -40,6 +40,7 @@
 // a !fastmode vote, #1150).
 // stall: staff alert when robots stop spawning in an active wave or the wave
 // stays at 0 with humans on (admin.log mvmStalled, #411).
+// cash: MvM cash past TF2's 30,000 cap (CTFPlayer::AddCurrency detour, #1381).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -96,6 +97,7 @@
 #include "titan-mvm/fast.sp"
 #include "titan-mvm/ready.sp"
 #include "titan-mvm/stall.sp"
+#include "titan-mvm/cash.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-mvm/livetest.sp"
@@ -135,6 +137,7 @@ public void OnPluginStart()
 	Fast_Init();
 	Ready_Init();
 	Stall_Init();
+	Cash_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Mvm_ResetClient(client);
