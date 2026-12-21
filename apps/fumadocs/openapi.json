@@ -7220,6 +7220,481 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/admin/partner-servers": {
+			"get": {
+				"operationId": "get_api_admin_partner_servers",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"createdAt": {"type":"string"},
+											"id": {"type":"string"},
+											"keyHint": {"type":"string"},
+											"lastReportAt": {"type":["string","null"]},
+											"name": {"type":"string"},
+											"note": {"type":"string"},
+											"pausedReason": {"type":"string"},
+											"reports": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+											"status": {"type":"string","enum":["active","paused","revoked"]},
+											"tier": {"type":"string","enum":["trial","partner"]},
+											"xpPaid": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+										},
+										"required": [
+											"createdAt",
+											"id",
+											"keyHint",
+											"lastReportAt",
+											"name",
+											"note",
+											"pausedReason",
+											"reports",
+											"status",
+											"tier",
+											"xpPaid"
+										],
+										"additionalProperties": false
+									}
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Every partner server, newest first",
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"post": {
+				"operationId": "post_api_admin_partner_servers",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"key": {"type":"string"},
+										"server": {
+											"type": "object",
+											"properties": {
+												"createdAt": {"type":"string"},
+												"id": {"type":"string"},
+												"keyHint": {"type":"string"},
+												"lastReportAt": {"type":["string","null"]},
+												"name": {"type":"string"},
+												"note": {"type":"string"},
+												"pausedReason": {"type":"string"},
+												"reports": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"status": {"type":"string","enum":["active","paused","revoked"]},
+												"tier": {"type":"string","enum":["trial","partner"]},
+												"xpPaid": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": [
+												"createdAt",
+												"id",
+												"keyHint",
+												"lastReportAt",
+												"name",
+												"note",
+												"pausedReason",
+												"reports",
+												"status",
+												"tier",
+												"xpPaid"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": ["key","server"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Register a partner server",
+				"description": "Registers a server titan does not run. The answer holds its key once; only a hash is stored.",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {"type":"string","minLength":2,"maxLength":64},
+									"note": {"type":"string","maxLength":300},
+									"tier": {"type":"string","enum":["trial","partner"]}
+								},
+								"required": ["name"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/partner-servers/{id}": {
+			"patch": {
+				"operationId": "patch_api_admin_partner_servers_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"createdAt": {"type":"string"},
+										"id": {"type":"string"},
+										"keyHint": {"type":"string"},
+										"lastReportAt": {"type":["string","null"]},
+										"name": {"type":"string"},
+										"note": {"type":"string"},
+										"pausedReason": {"type":"string"},
+										"reports": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"status": {"type":"string","enum":["active","paused","revoked"]},
+										"tier": {"type":"string","enum":["trial","partner"]},
+										"xpPaid": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": [
+										"createdAt",
+										"id",
+										"keyHint",
+										"lastReportAt",
+										"name",
+										"note",
+										"pausedReason",
+										"reports",
+										"status",
+										"tier",
+										"xpPaid"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Change a partner server's tier or note, pause or resume it",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"note": {"type":"string","maxLength":300},
+									"status": {"type":"string","enum":["active","paused"]},
+									"tier": {"type":"string","enum":["trial","partner"]}
+								}
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/partner-servers/{id}/revoke": {
+			"post": {
+				"operationId": "post_api_admin_partner_servers_id_revoke",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"createdAt": {"type":"string"},
+										"id": {"type":"string"},
+										"keyHint": {"type":"string"},
+										"lastReportAt": {"type":["string","null"]},
+										"name": {"type":"string"},
+										"note": {"type":"string"},
+										"pausedReason": {"type":"string"},
+										"reports": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"status": {"type":"string","enum":["active","paused","revoked"]},
+										"tier": {"type":"string","enum":["trial","partner"]},
+										"xpPaid": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": [
+										"createdAt",
+										"id",
+										"keyHint",
+										"lastReportAt",
+										"name",
+										"note",
+										"pausedReason",
+										"reports",
+										"status",
+										"tier",
+										"xpPaid"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Revoke a partner server for good",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/partner-servers/{id}/rotate": {
+			"post": {
+				"operationId": "post_api_admin_partner_servers_id_rotate",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"key": {"type":"string"},
+										"server": {
+											"type": "object",
+											"properties": {
+												"createdAt": {"type":"string"},
+												"id": {"type":"string"},
+												"keyHint": {"type":"string"},
+												"lastReportAt": {"type":["string","null"]},
+												"name": {"type":"string"},
+												"note": {"type":"string"},
+												"pausedReason": {"type":"string"},
+												"reports": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"status": {"type":"string","enum":["active","paused","revoked"]},
+												"tier": {"type":"string","enum":["trial","partner"]},
+												"xpPaid": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": [
+												"createdAt",
+												"id",
+												"keyHint",
+												"lastReportAt",
+												"name",
+												"note",
+												"pausedReason",
+												"reports",
+												"status",
+												"tier",
+												"xpPaid"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": ["key","server"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Give a partner server a new key (the old one stops at once)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/admin/preview": {
 			"post": {
 				"operationId": "post_api_admin_preview",
@@ -28892,6 +29367,67 @@
 				},
 				"tags": ["core"],
 				"summary": "The birthday email's picture: the year's birthday hat on a Steam avatar",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "year",
+						"required": true,
+						"schema": {"type":"integer","minimum":2000,"maximum":2999}
+					},
+					{
+						"in": "path",
+						"name": "file",
+						"required": true,
+						"schema": {"type":"string","pattern":"^([0-9a-f]{40}|default)\\.png$"}
+					}
+				]
+			}
+		},
+		"/api/core/email/titan-hat/{year}/{file}": {
+			"get": {
+				"operationId": "get_api_core_email_titan_hat_year_file",
+				"responses": {
+					"200": {"content":{"image/png":{"schema":{"type":"string"}}},"description":"Success"},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "The Titan birthday email's picture: the year's Titan birthday hat on a Steam avatar",
 				"parameters": [
 					{
 						"in": "path",
@@ -70448,6 +70984,122 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/partner/v1/xp-reports": {
+			"post": {
+				"operationId": "post_api_partner_v1_xp_reports",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"duplicate": {"type":"boolean"},
+										"players": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"held": {"type":"boolean"},
+													"steamId": {"type":"string"},
+													"xp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["held","steamId","xp"],
+												"additionalProperties": false
+											}
+										},
+										"reportId": {"type":"string"}
+									},
+									"required": ["duplicate","players","reportId"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`INVALID_REPORT`",
+						"x-error-codes": ["INVALID_REPORT"]
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`UNAUTHORIZED`",
+						"x-error-codes": ["UNAUTHORIZED"]
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PARTNER_PAUSED`",
+						"x-error-codes": ["PARTNER_PAUSED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["partner"],
+				"summary": "Partner server XP report",
+				"description": "Called by the titan-partner SourceMod plugin only. Headers: `Authorization: Bearer tpk_<partner id>`, `x-titan-timestamp` (unix seconds, within 5 minutes) and `x-titan-signature`, the hex HMAC-SHA256 of `titan-partner-v1\\n<partner id>\\n<timestamp>\\n<sha256 hex of payload>` keyed with the sha256 hex of the key's secret part. The body is `{ payload }`, the report as a JSON string. A report id is paid once: a retry answers the stored result with `duplicate: true`. A paused server is answered 403 (keep the report and retry later), an unknown or revoked key or a bad signature 401.",
+				"security": [],
+				"x-required-role": "partner-server"
+			}
+		},
 		"/api/play/live": {
 			"get": {
 				"operationId": "get_api_play_live",
@@ -70472,6 +71124,24 @@
 														"percent": {"type":"number"},
 														"progress": {"type":"number"},
 														"reward": {"type":"string"},
+														"rewardItem": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"description": {"type":"string"},
+																		"image": {"type":"string"},
+																		"itemId": {"type":"string"},
+																		"name": {"type":"string"},
+																		"quality": {"type":"string"},
+																		"type": {"type":"string"}
+																	},
+																	"required": ["description","image","itemId","name","quality","type"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
 														"startedAt": {"type":"string"},
 														"status": {"type":"string","enum":["active","completed"]},
 														"topContributors": {

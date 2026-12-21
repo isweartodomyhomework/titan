@@ -1275,7 +1275,7 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_newyear [utc offset] [seconds]",
-		"description": "New Year countdown: sm_newyear [test [utc offset] [seconds] / stop]. Staff only (admin flag z)."
+		"description": "New Year countdown: sm_newyear [preview / info / test [utc offset] [seconds] / stop]. Staff only (admin flag z)."
 	},
 	{
 		"alias": "",
@@ -1324,6 +1324,18 @@
 		"category": "Staff",
 		"command": "sm_robotweapon <player> [giant]",
 		"description": "sm_robotweapon <player> [giant]: drop a robot copy of the player's active weapon in front of them (a test). Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_titan_partner",
+		"description": "titan-partner status: key, queued reports, last answer. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_titan_partner_selftest",
+		"description": "Checks the report signature against the titan.tf test vector. Staff only (admin flag z)."
 	},
 	{
 		"alias": "!dd",
