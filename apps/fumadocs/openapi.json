@@ -8628,9 +8628,14 @@
 													"joinedAt": {"description":"Profile join date (sort=joined)","type":["string","null"]},
 													"lastSeenWebAt": {"type":["string","null"]},
 													"name": {"type":"string"},
+													"online": {"description":"On the site or in game now; only with near=1","type":"boolean"},
 													"plusLifetime": {"type":"boolean"},
 													"plusStaffPerk": {"type":"boolean","description":"Titan Plus is only the staff perk: not a subscriber"},
 													"plusUntil": {"description":"End of Titan Plus; may be in the past","type":["string","null"]},
+													"reason": {
+														"description": "Why they are suggested (\"Played together 2h ago\"); near=1",
+														"type": ["string","null"]
+													},
 													"role": {"type":"string"},
 													"steamId": {"type":"string"},
 													"username": {"type":["string","null"]}
@@ -8702,6 +8707,7 @@
 					},
 					{"in":"query","name":"banned","required":false,"schema":{"type":"string","enum":["0","1"]}},
 					{"in":"query","name":"counts","required":false,"schema":{"type":"string","enum":["0","1"]}},
+					{"in":"query","name":"near","required":false,"schema":{"type":"string","enum":["0","1"]}},
 					{"in":"query","name":"plus","required":false,"schema":{"type":"string","enum":["0","1"]}},
 					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":64}},
 					{
@@ -33951,6 +33957,11 @@
 														{"type":"null"}
 													]
 												},
+												"rankLabels": {
+													"type": "object",
+													"propertyNames": {"type":"string"},
+													"additionalProperties": {"type":"string"}
+												},
 												"top": {
 													"maxItems": 5,
 													"type": "array",
@@ -33969,7 +33980,7 @@
 												},
 												"status": {"type":"string","const":"ok"}
 											},
-											"required": ["guild","lastWeek","top","status"],
+											"required": ["guild","lastWeek","rankLabels","top","status"],
 											"additionalProperties": false
 										},
 										{
@@ -49882,7 +49893,11 @@
 													"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"name": {"type":"string"},
 													"nameColor": {"type":"string"},
-													"rank": {"type":"string","enum":["owner","officer","member"]},
+													"rank": {
+														"type": "string",
+														"enum": ["owner","officer","member"],
+														"description": "Stored rank. Shown as Guildmaster (owner), Officer (officer), Member (member)."
+													},
 													"rebirths": {"type":"integer","minimum":1,"maximum":9007199254740991},
 													"steamId": {"type":"string"},
 													"userId": {"type":"string"},
@@ -49971,7 +49986,16 @@
 												"canJoin": {"type":"boolean"},
 												"guildTag": {"type":["string","null"]},
 												"pending": {"anyOf":[{"type":"string","enum":["invite","request"]},{"type":"null"}]},
-												"rank": {"anyOf":[{"type":"string","enum":["owner","officer","member"]},{"type":"null"}]},
+												"rank": {
+													"anyOf": [
+														{
+															"type": "string",
+															"enum": ["owner","officer","member"],
+															"description": "Stored rank. Shown as Guildmaster (owner), Officer (officer), Member (member)."
+														},
+														{"type":"null"}
+													]
+												},
 												"signedIn": {"type":"boolean"},
 												"staff": {
 													"type": "object",
@@ -54065,7 +54089,11 @@
 															],
 															"additionalProperties": false
 														},
-														"rank": {"type":"string","enum":["owner","officer","member"]}
+														"rank": {
+															"type": "string",
+															"enum": ["owner","officer","member"],
+															"description": "Stored rank. Shown as Guildmaster (owner), Officer (officer), Member (member)."
+														}
 													},
 													"required": ["guild","rank"],
 													"additionalProperties": false

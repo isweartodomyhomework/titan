@@ -206,7 +206,7 @@ Config file: `cfg/sourcemod/titan-missions.cfg`.
 | `titan_sidequests_crits_cond` | `0` | 0 … 2 | Crit window boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits elsewhere. |
 | `titan_sidequests_npc_damage_cap` | `12` | 0 … 100 | Most damage the Civilian and the quest Engineers take a second, in percent of their max health (0 turns the cap off). |
 | `titan_sidequests_npc_hit_cap` | `10` | 0 … 100 | Most damage one hit does to the Civilian and the quest Engineers, in percent of their max health (0 turns the cap off). |
-| `titan_sidequests_markers` | `1` | 0 … 1 | Side quest markers over the objective, the zone ring and the MvM last robot markers (1 on, 0 off; chat and the status line stay). |
+| `titan_sidequests_markers` | `1` | 0 … 1 | Side quest markers over the objective, the zone ring and the MvM last robot markers (1 on, 0 off; chat and the side panel stay). |
 | `titan_sidequests_last_robots` | `3` | 0 … 8 | MvM: mark each robot for RED when this many or fewer are left in the wave (0 off). |
 | `titan_sidequests_fort_damage` | `0` | 0 … 1000 | Damage factor of the Defend the Fort contract's health (0: 11 on x1000 servers, times the robots' damage multiplier on MvM; 1 stock). |
 | `titan_sidequests_fort_hit_cap` | `2` | 0 … 100 | Most percent of the fort's max health one hit may take (0 off, #1091). |

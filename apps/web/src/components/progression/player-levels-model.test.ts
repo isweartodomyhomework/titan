@@ -22,7 +22,6 @@ describe("levelsFromResponse", () => {
 				cards: { complete: false, level: 3 },
 				career: 120,
 				items: { complete: true, level: 25 },
-				pastSeason: true,
 				season: 9,
 			})
 		).toEqual([
@@ -48,18 +47,6 @@ describe("levelsFromResponse", () => {
 		).toEqual([{ kind: "career", level: 245, lifetime: 1200, rebirths: 4 }]);
 	});
 
-	test("no past season: the career level alone, no season chip (#1323)", () => {
-		const kinds = levelsFromResponse({
-			battlepass: null,
-			cards: null,
-			career: 12,
-			items: null,
-			season: 12,
-			seasonRank: { place: 3, season: 1 },
-		}).map((l) => l.kind);
-		expect(kinds).toEqual(["career"]);
-	});
-
 	test("no season chip below level 1", () => {
 		const kinds = levelsFromResponse({
 			battlepass: null,
@@ -77,7 +64,6 @@ describe("levelsFromResponse", () => {
 			cards: null,
 			career: 10,
 			items: null,
-			pastSeason: true,
 			season: 4,
 			seasonRank: { place: 37, season: 12 },
 		}).find((l) => l.kind === "season");
@@ -90,7 +76,6 @@ describe("levelsFromResponse", () => {
 			cards: null,
 			career: 10,
 			items: null,
-			pastSeason: true,
 			season: 4,
 			seasonRank: null,
 		}).find((l) => l.kind === "season");

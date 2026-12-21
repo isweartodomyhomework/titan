@@ -40,12 +40,6 @@ export const playerLevelsResponseSchema = z.object({
 	careerLifetime: z.number().int().min(1).optional(),
 	/** Item collector level (the collection book). */
 	items: collectorLevelSchema.nullable(),
-	/**
-	 * Season XP in a season before the running one (#1323). Absent without
-	 * one: the season level then only repeats the career level and the chips
-	 * leave it out (`seasonLevelShown`, season-level.ts).
-	 */
-	pastSeason: z.boolean().optional(),
 	/** Rebirths so far: the R mark beside the career level. Absent without one. */
 	rebirths: z.number().int().min(1).optional(),
 	/** Level in the running season. */

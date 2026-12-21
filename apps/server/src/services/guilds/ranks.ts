@@ -3,9 +3,9 @@
 // permission model there).
 import {
 	canKickRank,
-	GUILD_RANK_LABELS as RANK,
 	type GuildRank,
 	guildCan,
+	GUILD_RANK_LABELS as RANK,
 } from "@hype/contracts/guilds-limits";
 import {
 	GuildContractWeekModel,

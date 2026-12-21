@@ -171,7 +171,6 @@ describe("season XP (reward kernel)", () => {
 			endsAt: Math.floor((season?.endsAt.getTime() ?? 0) / 1000),
 			level: p.level,
 			number: 1,
-			past: false,
 			xp,
 			xpForNextLevel: p.xpForNextLevel,
 			xpIntoLevel: p.xpIntoLevel,

@@ -20,9 +20,6 @@
 //   season.level   season level, 1 at 0 season XP
 //   season.xp      season XP; 0 = no season level yet, nothing shown
 //   season.endsAt  end of the season (unix seconds); none shown after it
-//   season.past    season XP in a season before this one (#1323); without
-//                  one the season level only repeats the career level, so
-//                  none is shown (contracts season-level.ts, same rule)
 #if defined _titan_level_included
  #endinput
 #endif
@@ -298,18 +295,10 @@ stock void TitanLevel_ReadRebirth(int client, int &rebirths, int &spentXp, int &
  * Season level of a loaded player from the snapshot (call on load or a
  * section update, never on a HUD tick): 0 without one, that is before the
  * first season XP of the current season, after its end or with no season.
- * Also 0 without a past season (#1323): nobody played a season before
- * Season 1, so until then the season level only repeats the career level
- * and the chat tag, HUDs and lines show the career level alone.
  */
 stock int TitanLevel_ReadSeason(int client)
 {
 	int xp, level, endsAt;
-	bool past;
-	if (!TitanAPI_GetBool(client, "season.past", past) || !past)
-	{
-		return 0;
-	}
 	if (!TitanAPI_GetInt(client, "season.xp", xp) || xp <= 0
 		|| !TitanAPI_GetInt(client, "season.level", level) || level < 1)
 	{

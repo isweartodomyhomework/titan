@@ -1,7 +1,6 @@
 // The level chips' model (pure, unit tested): one answer of GET
 // /api/social/profiles/:steamId/levels as the chips to show, in a fixed order.
 import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
-import { seasonLevelShown } from "@hype/contracts/season-level";
 
 import type { LevelKind } from "./level-badge";
 
@@ -21,16 +20,9 @@ export interface PlayerLevel {
 	season?: number;
 }
 
-/**
- * The season chip: its level, and its place on the board when it has one.
- * None until the player has a past season (#1323): before that the season
- * level only repeats the career level.
- */
+/** The season chip: its level, and its place on the board when it has one. */
 function seasonChip(res: PlayerLevelsResponse): PlayerLevel | null {
-	if (
-		res.season === null ||
-		!seasonLevelShown({ pastSeason: res.pastSeason, season: res.season })
-	) {
+	if (res.season === null || res.season < 1) {
 		return null;
 	}
 	const rank = res.seasonRank;
