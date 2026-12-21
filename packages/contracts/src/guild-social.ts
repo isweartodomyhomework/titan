@@ -14,6 +14,7 @@ import {
 } from "./guilds";
 import { historyItemSchema } from "./item-history";
 import type { ItemQuality } from "./items";
+import { linkCardChoiceSchema } from "./link-card-schemas";
 import {
 	contentBodySchema,
 	POST_MAX_LENGTH,
@@ -196,6 +197,7 @@ export const createGuildPostSchema = contentBodySchema(POST_MAX_LENGTH).extend({
 	/** true: members of the guild only; false: also in the main feed. */
 	guildOnly: z.boolean(),
 	...replyOptionsSchema.shape,
+	...linkCardChoiceSchema.shape,
 });
 export type CreateGuildPostInput = z.infer<typeof createGuildPostSchema>;
 

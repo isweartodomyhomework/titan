@@ -10,7 +10,9 @@
 //   checked the same way; no connection pooling (`agent: false`);
 // - one deadline for the whole exchange, a byte cap on the raw and on the
 //   decompressed body (gzip, deflate, br);
-// - conditional GET: `If-None-Match` / `If-Modified-Since`, 304 is "nothing new".
+// - conditional GET: `If-None-Match` / `If-Modified-Since`, 304 is "nothing new";
+// - optionally a partial read (`truncate`, `until`): link previews keep only
+//   the start of a page or picture and close the socket early.
 import { lookup as dnsLookup } from "node:dns/promises";
 import http, { type IncomingMessage } from "node:http";
 import https from "node:https";
@@ -60,6 +62,16 @@ export interface FetchRequest {
 	maxBytes: number;
 	signal?: AbortSignal;
 	timeoutMs: number;
+	/**
+	 * Keep the first `maxBytes` of the body instead of failing with TOO_LARGE
+	 * (link previews only read the head of a page or picture).
+	 */
+	truncate?: boolean;
+	/**
+	 * Stop reading once the decoded body contains this marker (ASCII, any
+	 * case), for example `</head>`. The body read so far is the result.
+	 */
+	until?: string;
 	url: string;
 	/** Who is asking; news bots by default (the updates importer names itself). */
 	userAgent?: string;
@@ -147,8 +159,31 @@ const tooLarge = (maxBytes: number) =>
 		`The feed is larger than ${Math.round(maxBytes / 1024)} KB.`
 	);
 
-/** Reads a response body into memory, raw and decoded bytes both capped. */
-function readBody(res: IncomingMessage, maxBytes: number): Promise<Buffer> {
+interface BodyLimits {
+	maxBytes: number;
+	truncate?: boolean;
+	until?: string;
+}
+
+/**
+ * How many bytes of `chunk` to keep so the body ends with `marker` (which
+ * may start in `tail`, the end of the previous chunk), or -1 without it.
+ */
+function markerEnd(tail: string, chunk: Buffer, marker: string): number {
+	const at = (tail + chunk.toString("latin1")).toLowerCase().indexOf(marker);
+	return at < 0 ? -1 : at + marker.length - tail.length;
+}
+
+/**
+ * Reads a response body into memory, raw and decoded bytes both capped. With
+ * `truncate` the cap ends the read instead of failing; with `until` the read
+ * also ends at the marker.
+ */
+function readBody(
+	res: IncomingMessage,
+	{ maxBytes, truncate = false, until }: BodyLimits
+): Promise<Buffer> {
+	const marker = until?.toLowerCase();
 	return new Promise((resolve, reject) => {
 		let raw = 0;
 		const counter = new Transform({
@@ -171,17 +206,49 @@ function readBody(res: IncomingMessage, maxBytes: number): Promise<Buffer> {
 		}
 		const chunks: Buffer[] = [];
 		let size = 0;
+		let tail = "";
+		const finish = () => {
+			resolve(Buffer.concat(chunks));
+			stream.destroy();
+			res.destroy();
+		};
 		stream.on("data", (chunk: Buffer) => {
-			size += chunk.length;
-			if (size > maxBytes) {
+			if (size + chunk.length > maxBytes) {
+				if (truncate) {
+					chunks.push(chunk.subarray(0, maxBytes - size));
+					size = maxBytes;
+					finish();
+					return;
+				}
 				stream.destroy(tooLarge(maxBytes));
 				res.destroy();
 				return;
+			}
+			size += chunk.length;
+			if (marker) {
+				const end = markerEnd(tail, chunk, marker);
+				if (end >= 0) {
+					chunks.push(chunk.subarray(0, end));
+					finish();
+					return;
+				}
+				tail = chunk
+					.subarray(Math.max(0, chunk.length - marker.length))
+					.toString("latin1");
 			}
 			chunks.push(chunk);
 		});
 		stream.on("error", (error) => {
 			res.destroy();
+			// A partial read that hit the raw cap keeps what it decoded so far.
+			if (
+				truncate &&
+				error instanceof FeedFetchError &&
+				error.code === "TOO_LARGE"
+			) {
+				resolve(Buffer.concat(chunks));
+				return;
+			}
 			reject(
 				error instanceof FeedFetchError
 					? error
@@ -303,11 +370,11 @@ async function finalAnswer(
 		});
 	}
 	const length = Number(header(res, "content-length") ?? "0");
-	if (length > req.maxBytes) {
+	if (length > req.maxBytes && !req.truncate) {
 		res.destroy();
 		throw tooLarge(req.maxBytes);
 	}
-	const body = await readBody(res, req.maxBytes);
+	const body = await readBody(res, req);
 	return {
 		body,
 		contentType: header(res, "content-type") ?? "",

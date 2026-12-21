@@ -37,6 +37,7 @@ describe("zod-free contract entry points", () => {
 		"creator-limits.ts",
 		"maps-limits.ts",
 		"item-text-rules.ts",
+		"link-cards.ts",
 		"market-limits.ts",
 		"money.ts",
 		"news-limits.ts",

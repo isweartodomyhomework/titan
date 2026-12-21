@@ -106,6 +106,8 @@ const postSchema = new Schema(
 		/** (new) `message` holds clean text, not the raw legacy import (lib/legacy-content). */
 		legacyTextFixedAt: { type: Date },
 		likeCount: { default: 0, min: 0, type: Number }, // COUNT(post_likes)
+		/** (new, #237) The author removed the link preview before posting. Left out: shown. */
+		linkCardOff: { type: Boolean },
 		/** Set by the temperature-of-love job once this post's likes were rewarded. */
 		loveRewardedAt: { type: Date },
 		/** Markdown for user posts; raw legacy payload for system posts. */

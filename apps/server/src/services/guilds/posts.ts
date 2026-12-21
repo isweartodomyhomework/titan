@@ -201,7 +201,11 @@ export async function listGuildPosts(
 export async function createGuildPost(
 	viewer: Author,
 	tag: string,
-	input: { content: string; guildOnly: boolean } & ReplyOptions
+	input: {
+		content: string;
+		guildOnly: boolean;
+		linkCard?: boolean;
+	} & ReplyOptions
 ): Promise<{ post: GuildFeedPost; reward: CreatePostResult["reward"] }> {
 	const guild = await loadGuildByTag(tag);
 	await requireRank(guild, viewer.id, "post");
@@ -209,7 +213,11 @@ export async function createGuildPost(
 		viewer,
 		input.content,
 		{ guildId: guild._id, only: input.guildOnly },
-		{ approveReplies: input.approveReplies, replyAudience: input.replyAudience }
+		{
+			approveReplies: input.approveReplies,
+			linkCard: input.linkCard,
+			replyAudience: input.replyAudience,
+		}
 	);
 	const doc = await getVisiblePost(postId, viewer);
 	const [post] = await withRights(guild, [doc], viewer);

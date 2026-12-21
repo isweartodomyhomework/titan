@@ -10,6 +10,7 @@ import { feedRoutes } from "./social/feed";
 import { followRoutes } from "./social/follows";
 import { insightRoutes } from "./social/insights";
 import { levelRoutes } from "./social/levels";
+import { linkCardRoutes } from "./social/link-cards";
 import { newsRoutes } from "./social/news";
 import { profileRoutes } from "./social/profiles";
 import { rssRoutes } from "./social/rss";
@@ -22,6 +23,7 @@ export const socialRoutes = new Hono<AppEnv>()
 	.route("/", insightRoutes)
 	.route("/", blogRoutes)
 	.route("/", newsRoutes)
+	.route("/", linkCardRoutes)
 	.route("/follows", followRoutes)
 	.route("/profiles", profileRoutes)
 	.route("/rss", rssRoutes)

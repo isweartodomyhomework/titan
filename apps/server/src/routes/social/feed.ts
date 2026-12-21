@@ -1,5 +1,6 @@
 // Activity feed endpoints: posts, comments, likes, subscriptions, preview, home.
 
+import { linkCardChoiceSchema } from "@hype/contracts/link-card-schemas";
 import { FEED_SCOPES } from "@hype/contracts/news";
 import {
 	approvedReplySchema,
@@ -126,13 +127,17 @@ export const feedRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate(
 			"json",
-			contentBody(POST_MAX_LENGTH).extend(replyOptionsSchema.shape)
+			contentBody(POST_MAX_LENGTH)
+				.extend(replyOptionsSchema.shape)
+				.extend(linkCardChoiceSchema.shape)
 		),
 		async (c) => {
 			const viewer = actorOf(c);
-			const { approveReplies, content, replyAudience } = c.req.valid("json");
+			const { approveReplies, content, linkCard, replyAudience } =
+				c.req.valid("json");
 			const result = await createPost(viewer, content, undefined, {
 				approveReplies,
+				linkCard,
 				replyAudience,
 			});
 			const [post] = await serializePosts(

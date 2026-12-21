@@ -2,6 +2,7 @@
 // are in ./post-reactions, comments in ./comments.
 
 import type { PostGuild } from "@hype/contracts/guild-social";
+import { cardLinkOf } from "@hype/contracts/link-cards";
 import type { NewsItem } from "@hype/contracts/news";
 import {
 	POST_MAX_LENGTH,
@@ -71,6 +72,8 @@ export interface PostLean {
 	legacyId?: unknown;
 	legacyTextFixedAt?: Date | null;
 	likeCount?: number;
+	/** The author removed the link preview before posting (#237). */
+	linkCardOff?: boolean | null;
 	message?: string;
 	payload?: unknown;
 	refId?: string | null;
@@ -102,6 +105,12 @@ export interface FeedPost {
 	kind: PostKind;
 	likeCount: number;
 	liked: boolean;
+	/**
+	 * The link that gets a preview card under the text (#237): the first one
+	 * that is not a picture, a video or a mention. Null without one, or when
+	 * the author removed the preview.
+	 */
+	linkCard: string | null;
 	/** Raw markdown (user posts only) for edit / view-source. */
 	message: string;
 	/** A news bot's item (kind "news", visible posts only), else null. */
@@ -175,6 +184,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 	const visible = (p.deleted ?? 0) === DELETED.visible;
 	const body = p.kind === "user" && visible ? contentText(p) : "";
 	const guild = p.guildId ? ctx.guilds.get(String(p.guildId)) : undefined;
+	const html = body ? renderContentHtml(p, ctx.text) : "";
 	return {
 		...permissionsFor(p, ctx, visible),
 		approveReplies: Boolean(p.approveReplies),
@@ -201,11 +211,12 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 				}
 			: null,
 		homePinned: Boolean(p.homePinnedAt),
-		html: body ? renderContentHtml(p, ctx.text) : "",
+		html,
 		id,
 		kind: p.kind,
 		likeCount: p.likeCount ?? 0,
 		liked: ctx.liked.has(id),
+		linkCard: html && !p.linkCardOff ? cardLinkOf(html) : null,
 		message: body,
 		news: visible ? (ctx.news.get(id) ?? null) : null,
 		replyAudience: replyAudienceOf(p),
@@ -262,7 +273,7 @@ export async function serializePosts(
 }
 
 export const POST_FIELDS =
-	"guildId guildOnly guildPinnedAt homePinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt approveReplies replyAudience";
+	"guildId guildOnly guildPinnedAt homePinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt approveReplies replyAudience linkCardOff";
 
 /* ---------------------------------- posts --------------------------------- */
 
@@ -314,8 +325,11 @@ export async function createPost(
 	viewer: Viewer & { steamId: string },
 	rawContent: string,
 	on?: PostOnGuild,
-	/** Who may reply and whether replies wait for approval (#788). */
-	options: ReplyOptions = {}
+	/**
+	 * Who may reply and whether replies wait for approval (#788); `linkCard`
+	 * false: the author removed the link preview (#237).
+	 */
+	options: ReplyOptions & { linkCard?: boolean } = {}
 ): Promise<CreatePostResult> {
 	const content = cleanText(rawContent, POST_MAX_LENGTH);
 	if (!content) {
@@ -350,6 +364,7 @@ export async function createPost(
 						? { replyAudience: options.replyAudience }
 						: {}),
 					...(options.approveReplies ? { approveReplies: true } : {}),
+					...(options.linkCard === false ? { linkCardOff: true } : {}),
 				},
 			],
 			{ session }
