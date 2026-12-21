@@ -17,12 +17,14 @@ import { SponsoredFaq } from "@/components/support/sponsored-faq";
 import { pricesSentence } from "@/components/support/sponsored-price";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { apiGet } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
 		"Crowd-funded community servers: any gamemode, anywhere, fully managed.",
+	path: "/servers/sponsored",
 	title: "Sponsored servers",
-};
+});
 
 /** `art` is a card picture in public/art (see CardArt). */
 const FEATURES: { art: string; title: string; text: string }[] = [

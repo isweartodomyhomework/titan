@@ -7,13 +7,15 @@ import { JoinView } from "@/components/guilds-hq/join/join-view";
 import { openGuilds } from "@/components/guilds-hq/join/open-guilds";
 import { boardFromList } from "@/components/guilds-hq/live/board-from-list";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
 		"Titan guilds that take new members now, and what a guild gives you.",
+	path: "/guilds/discover",
 	title: "Join a guild",
-};
+});
 
 /** The most guilds one list read returns. */
 const LIST_LIMIT = 50;

@@ -3,12 +3,14 @@ import { Suspense } from "react";
 
 import { EasySfmLazy } from "@/components/tf2/sfm/easy-sfm-lazy";
 import { SfmWaiting } from "@/components/tf2/sfm/sfm-waiting";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
 		"Film a TF2 merc in a few taps: pick a set, a class, a taunt and a look, then render a poster, GIF or clip.",
+	path: "/studio/film",
 	title: "Studio",
-};
+});
 
 // Studio's first tab (the layout draws its header and tabs). Works signed
 // out: the film is made and saved in the browser.

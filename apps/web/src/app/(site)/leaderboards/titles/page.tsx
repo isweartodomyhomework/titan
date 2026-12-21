@@ -9,12 +9,14 @@ import { Num } from "@/components/core/num";
 import { PageHeader } from "@/components/site/page-header";
 import { TitlesBoardTable } from "@/components/titles/titles-board-table";
 import { apiGetForPage } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
 		"The Titan players who earned the most titles of the day and region owner titles.",
+	path: "/leaderboards/titles",
 	title: "Most titles",
-};
+});
 
 export default async function TitlesLeaderboardPage() {
 	const board = await apiGetForPage<TitlesBoard>("/api/titles/board", {

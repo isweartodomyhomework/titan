@@ -7,12 +7,14 @@ import { apiGet } from "@/lib/api";
 import { getFestiveOpen } from "@/lib/festive-contracts";
 import { getLegendsFeed } from "@/lib/legends-feed";
 import { getLegendsHunt } from "@/lib/legends-hunt";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
 		"The 2026 titan.tf major update: the seven legends, the Titan Launcher, a new Loadout, servers with your own ping, bounties, all 125 taunts and snow for the winter.",
+	path: "/return-of-the-legends",
 	title: `${UPDATE_NAME} Update`,
-};
+});
 
 export default async function ReturnOfTheLegendsPage() {
 	const [festiveOpen, hunt, advent, feed] = await Promise.all([

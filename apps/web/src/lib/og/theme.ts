@@ -29,6 +29,8 @@ export const CARD_CACHE = {
 	docs: 24 * 3600,
 	item: 24 * 3600,
 	profile: 6 * 3600,
+	/** A section card (lib/og/sections.ts): it changes only with a deploy. */
+	section: 24 * 3600,
 	server: 600,
 	thread: 3600,
 } as const;

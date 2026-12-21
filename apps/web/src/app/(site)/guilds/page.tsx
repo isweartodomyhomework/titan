@@ -22,13 +22,15 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { ScopeChip } from "@/components/stats/board-scope-bar";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
+import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
 		"Player guilds ranked by this season's XP and weekly contract points of their members.",
+	path: "/guilds",
 	title: "Guilds",
-};
+});
 
 const PAGE_SIZE = 25;
 

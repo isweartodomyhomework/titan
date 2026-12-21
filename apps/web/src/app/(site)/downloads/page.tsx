@@ -4,8 +4,14 @@ import { SECTIONS } from "@/components/downloads/catalogue";
 import { DownloadCard } from "@/components/downloads/download-card";
 import { LauncherPromo } from "@/components/launcher/launcher-promo";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Downloads" };
+export const metadata: Metadata = pageMetadata({
+	description:
+		"The Titan Launcher and free extras for Team Fortress 2: game content, UI, branding, sprays and more, ready to download.",
+	path: "/downloads",
+	title: "Downloads",
+});
 
 /**
  * Re-render every 300 s (LAUNCHER_FEED_REVALIDATE_SECONDS, a literal because

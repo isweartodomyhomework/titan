@@ -20,12 +20,14 @@ import {
 	UnnamedHolders,
 } from "@/components/titles/title-holders";
 import { apiGetForPage } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
 		"Every Titan title held right now: season, legend and event titles, the weekly region owners and the titles of the day, with who holds each and since when.",
+	path: "/titles/holders",
 	title: "Title holders",
-};
+});
 
 const KIND_LABEL: Record<TitleHolderKind, string> = {
 	daily: "Title of the day",

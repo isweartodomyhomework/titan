@@ -3,12 +3,14 @@ import type { Metadata } from "next";
 
 import { SantaPage } from "@/components/secret-santa/santa-page";
 import { apiGet } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
 		"A gift exchange between Titan players: put in a gift from your inventory, get matched with another player, open yours on 25 December.",
+	path: "/secret-santa",
 	title: "Secret Santa",
-};
+});
 
 /**
  * /secret-santa: one page that changes with the stage of the event. The
