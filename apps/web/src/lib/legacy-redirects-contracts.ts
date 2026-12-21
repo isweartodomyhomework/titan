@@ -45,6 +45,19 @@ export const CONTRACTS_QUERY_REDIRECTS: QueryRedirect[] = QUERY_RULES.map(
 );
 
 /**
+ * The MvM challenge pages (#435, app/(site)/challenges/<slug>): the catch-all
+ * of the old hub below lets them through. The test keeps this list in step
+ * with MVM_CHALLENGE_PAGES (components/mvm-challenges/packs.ts).
+ */
+export const MVM_CHALLENGE_SLUGS = ["machine-attacks", "30-waves"] as const;
+
+/**
+ * Any /challenges/<path> but an MvM challenge page. Next's path-to-regexp
+ * takes no pattern that starts with `?`, hence the outer `(?:...)`.
+ */
+const OLD_CHALLENGES_PATH = `/challenges/:path((?:(?!(?:${MVM_CHALLENGE_SLUGS.join("|")})$).+))`;
+
+/**
  * [old path, tab]: the quest pool, the challenges hub and its old tabs, and
  * LAW modules. Spread into LEGACY_REDIRECTS; order matters (law modules
  * before the catch-all of /challenges).
@@ -55,7 +68,7 @@ export const CONTRACTS_PATH_REDIRECTS: [string, string][] = [
 	["/challenges/law-modules", CONTRACTS_TAB_PATHS.lawModules],
 	["/law/modules", CONTRACTS_TAB_PATHS.lawModules],
 	["/challenges", CONTRACTS_TAB_PATHS.campaign],
-	["/challenges/:path+", CONTRACTS_TAB_PATHS.campaign],
+	[OLD_CHALLENGES_PATH, CONTRACTS_TAB_PATHS.campaign],
 	["/challenge", CONTRACTS_TAB_PATHS.campaign],
 	["/challengefactory", CONTRACTS_TAB_PATHS.campaign],
 ];
