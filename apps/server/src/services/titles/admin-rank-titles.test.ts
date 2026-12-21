@@ -139,6 +139,8 @@ describe("rank titles", () => {
 describe("backfill of the rank titles", () => {
 	test("staff who already have a rank get it silently, once", async () => {
 		await oldBackfillDone();
+		// The title items exist on a live site; beforeEach cleared them here.
+		await ensureRoleTitleDefinitions();
 		const mod = await makePlayer();
 		await staffUser(mod, "mod");
 		await giveXp(mod, 1200);
