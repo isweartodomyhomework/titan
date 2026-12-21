@@ -68,7 +68,7 @@ Every `RegAdminCmd` of the plugins in `game/plugins.txt` (61 commands). Run them
 
 | Command | Aliases | Flag | Description |
 | --- | --- | --- | --- |
-| `sm_qc [kind 1-12]` |  | `i` | sm_qc [kind 1-12] — start a quick challenge now. |
+| `sm_qc [kind 1-13]` |  | `i` | sm_qc [kind 1-13] — start a quick challenge now. |
 
 ## titan-minigames (Minigames)
 

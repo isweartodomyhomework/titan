@@ -656,8 +656,8 @@
 	{
 		"alias": "",
 		"category": "Staff",
-		"command": "sm_qc [kind 1-12]",
-		"description": "sm_qc [kind 1-12] — start a quick challenge now. Staff only (admin flag i)."
+		"command": "sm_qc [kind 1-13]",
+		"description": "sm_qc [kind 1-13] — start a quick challenge now. Staff only (admin flag i)."
 	},
 	{
 		"alias": "!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs",

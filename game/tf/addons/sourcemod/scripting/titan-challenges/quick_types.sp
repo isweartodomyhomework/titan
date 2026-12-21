@@ -3,6 +3,7 @@
 //  1 type the words      2 math (a op b)        3 math (a op b op c)   4 switch class
 //  5 taunt               6 place a building     7 kill (type)          8 use a pack
 //  9 memorise an order  10 word that appeared  11 word that did not   12 find the sentence
+// 13 type the words backwards (any case)
 // Fix vs legacy: a division never uses 0 as divisor (legacy could produce inf).
 
 #define QC_MATH_MAX 100
@@ -38,6 +39,21 @@ static void Qc_Words(int count, bool classes, char[] out, int maxlen)
 		}
 		StrCat(out, maxlen, word);
 	}
+}
+
+/** `text` written backwards (the word lists are plain ASCII). */
+static void Qc_Reverse(const char[] text, char[] out, int maxlen)
+{
+	int len = strlen(text);
+	if (len > maxlen - 1)
+	{
+		len = maxlen - 1;
+	}
+	for (int i = 0; i < len; i++)
+	{
+		out[i] = text[len - 1 - i];
+	}
+	out[len] = '\0';
 }
 
 static int Qc_Operator()
@@ -218,6 +234,15 @@ void Qc_Generate(bool set, char[] out, int maxlen)
 			{
 				strcopy(g_sQcMemorize, sizeof(g_sQcMemorize), text);
 				Qc_MenuFindSentence(text);
+			}
+		}
+		case 13:
+		{
+			Qc_Words(2, false, text, sizeof(text));
+			Format(out, maxlen, "Type '%s' backwards into chat", text);
+			if (set)
+			{
+				Qc_Reverse(text, g_sQcAnswer, sizeof(g_sQcAnswer));
 			}
 		}
 	}
