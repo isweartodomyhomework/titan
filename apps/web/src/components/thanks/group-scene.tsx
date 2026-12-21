@@ -379,7 +379,6 @@ export function GroupScene({
 			) : null}
 		</div>
 	);
-
 }
 
 /** The key of the head nearest `at`, within NEAR pixels. */
