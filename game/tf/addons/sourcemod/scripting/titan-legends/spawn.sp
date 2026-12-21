@@ -157,6 +157,7 @@ bool Spawn_Promote(int client, const Legend legend, int origin)
 	}
 	g_iLastSlot = legend.slot;
 
+	MvmBoss_Capture(client, slot); // its robot's wave icon, before the class changes (#1294)
 	TFClassType cls = view_as<TFClassType>(legend.classType);
 	if (TF2_GetPlayerClass(client) != cls)
 	{
@@ -216,6 +217,7 @@ bool Spawn_Promote(int client, const Legend legend, int origin)
 	FightLog_Start(slot, client); // its damage line when it leaves (#1155)
 	HitGuard_Promoted(client, slot); // fights as the legend, health checked in a second (#1152)
 	FightRules_Promoted(client, slot); // its bot at Expert, no player heals it (#1208)
+	MvmBoss_Promoted(client, slot); // robot servers: no bomb, not a wave member, hunts the defenders, full damage (#1294)
 
 	char color[8], health[16];
 	Legends_TeamColor(legend, color, sizeof(color));

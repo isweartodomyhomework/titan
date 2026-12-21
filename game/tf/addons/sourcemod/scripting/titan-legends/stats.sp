@@ -369,6 +369,13 @@ public void Stats_FrameBody(int userid)
 	Stats_ParseDefaults(s_sStatsBody, body);
 	Stats_ReadOverrides(kv, s_iStrongClass[client], s_sStrongId[client], "body", body, client);
 	delete kv;
+	if (g_bRobotServer && Legends_IsLegend(client))
+	{
+		// Robot servers: no blast, bullet or fire resistance, its health is what players hit (#1294).
+		body.Put(64, 1.0);
+		body.Put(66, 1.0);
+		body.Put(60, 1.0);
+	}
 	for (int i = 0; i < body.count; i++)
 	{
 		TF2Attrib_SetByDefIndex(client, body.index[i], body.value[i]);
