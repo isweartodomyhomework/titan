@@ -2,6 +2,7 @@
 
 import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
+import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -34,10 +35,9 @@ export function GameApiPanel({
 	const [serverId, setServerId] = useState<string>(initialServerId ?? ANY);
 	const pick = (id: string) => {
 		setServerId(id);
-		router.replace(
-			id === ANY ? pathname : `${pathname}?server=${encodeURIComponent(id)}`,
-			{ scroll: false }
-		);
+		const href =
+			id === ANY ? pathname : `${pathname}?server=${encodeURIComponent(id)}`;
+		router.replace(href as Route, { scroll: false });
 	};
 	const selected = serverId === ANY ? null : serverId;
 	return (
