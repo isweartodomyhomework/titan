@@ -88,6 +88,7 @@
 #include "titan-legends/spawn-items.sp"
 #include "titan-legends/fight.sp"
 #include "titan-legends/fight-log.sp"
+#include "titan-legends/hit-guard.sp"
 #include "titan-legends/larper.sp"
 #include "titan-legends/powers.sp"
 #include "titan-legends/signature.sp"

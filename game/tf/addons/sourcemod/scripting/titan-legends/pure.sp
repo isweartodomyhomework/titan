@@ -330,6 +330,22 @@ int Legends_Credit(float capped, int health)
 }
 
 /**
+ * Health a legend robot keeps after one hit (#1152): its health `before` the
+ * hit less what the damage hook let through (`allowed`). TF2 adds crit and
+ * headshot damage after that hook, so the post hook holds the robot here. -1
+ * when nothing holds it: no hit seen, no limit set, or the hit may kill.
+ */
+int Legends_HitFloor(int before, int allowed)
+{
+	if (before <= 0 || allowed < 0)
+	{
+		return -1;
+	}
+	int kept = before - allowed;
+	return kept > 0 ? kept : -1;
+}
+
+/**
  * Health of the robot on this server: the legend's robot health, never more
  * than the pool has left (so the robot holding the last points is the final
  * blow), at least 1, at most LEGENDS_ROBOT_MAX.

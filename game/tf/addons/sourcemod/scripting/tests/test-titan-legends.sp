@@ -190,6 +190,11 @@ void Test_CapAndCredit()
 	AssertEq("credit rounds", Legends_Credit(42.6, 1000), 43);
 	AssertEq("credit at most the health left", Legends_Credit(150.0, 90), 90);
 	AssertEq("dead robot scores nothing", Legends_Credit(150.0, 0), 0);
+	AssertEq("hit held to the cap", Legends_HitFloor(110000, 150), 109850);
+	AssertEq("fatal hit not held", Legends_HitFloor(120, 120), -1);
+	AssertEq("no hit seen", Legends_HitFloor(-1, 150), -1);
+	AssertEq("no limit set", Legends_HitFloor(5000, -1), -1);
+	AssertEq("zeroed hit keeps all", Legends_HitFloor(900, 0), 900);
 }
 
 void Test_RobotHealth()

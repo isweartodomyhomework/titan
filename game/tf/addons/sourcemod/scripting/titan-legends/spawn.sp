@@ -198,6 +198,9 @@ bool Spawn_Promote(int client, const Legend legend, int origin)
 	s_iStillTicks[slot] = 0;
 	SetEntProp(client, Prop_Send, "m_bIsMiniBoss", 1);
 	SetEntityHealth(client, robotHealth);
+	// The fight hooks go on before Stats_Apply's, so each hit is held to the cap (#1152) before the enrage reads it.
+	SDKHook(client, SDKHook_OnTakeDamageAlive, Fight_OnTakeDamage);
+	SDKHook(client, SDKHook_OnTakeDamageAlivePost, Fight_OnTakeDamagePost);
 	Stats_Apply(client, legend); // giant robot strength (#1083)
 	BossBar_Update(client); // the boss health bar (#1082)
 
@@ -207,9 +210,8 @@ bool Spawn_Promote(int client, const Legend legend, int origin)
 	SetClientName(client, title);
 	Spawn_NameTag(client, slot, title);
 
-	SDKHook(client, SDKHook_OnTakeDamageAlive, Fight_OnTakeDamage);
-	SDKHook(client, SDKHook_OnTakeDamageAlivePost, Fight_OnTakeDamagePost);
 	FightLog_Start(slot, client); // its damage line when it leaves (#1155)
+	HitGuard_Promoted(client, slot); // fights as the legend, health checked in a second (#1152)
 
 	char color[8], health[16];
 	Legends_TeamColor(legend, color, sizeof(color));

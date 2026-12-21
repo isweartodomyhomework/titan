@@ -96,25 +96,24 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 		return Plugin_Continue;
 	}
 	int health = GetClientHealth(victim);
-	if (attacker == victim)
-	{
-		damage = 0.0;
-		return Plugin_Changed;
-	}
-	if (attacker < 1 || attacker > MaxClients || !IsClientInGame(attacker))
+	bool world = attacker < 1 || attacker > MaxClients || !IsClientInGame(attacker);
+	if (world && damage >= float(health))
 	{
 		// A kill trigger (pit, trigger_hurt) still kills: its health is `remaining`.
-		if (damage >= float(health))
-		{
-			g_iBossFatalRemaining[slot] = health;
-			return Plugin_Continue;
-		}
+		HitGuard_Before(slot, -1, 0);
+		g_iBossFatalRemaining[slot] = health;
+		return Plugin_Continue;
+	}
+	if (world || attacker == victim)
+	{
+		HitGuard_Before(slot, health, 0); // its own and the world's other hits take nothing (#1152)
 		damage = 0.0;
 		return Plugin_Changed;
 	}
 	// Robot servers: the legend's own robots do not score. A neutral legend scores from both teams.
 	if (!g_bBossNeutral[slot] && GetClientTeam(attacker) == GetClientTeam(victim))
 	{
+		HitGuard_Before(slot, -1, 0);
 		return Plugin_Continue;
 	}
 	float capped = Legends_CapHit(damage);
@@ -142,6 +141,7 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 		// so a kill from its own side of the moment is credited as any other.
 		g_iBossFatalRemaining[slot] = health - credited;
 	}
+	HitGuard_Before(slot, health, RoundToCeil(capped)); // the hit can grow after this hook (#1152)
 	if (capped != damage)
 	{
 		damage = capped;
@@ -153,9 +153,9 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 public void Fight_OnTakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype,
 	int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
 {
-	// Runs before TF2 kills the player: health <= 0 here means this hit kills.
+	// Runs before TF2 kills the player (health <= 0 here: this hit kills), once a hit above what Fight_OnTakeDamage let through is held to it (#1152).
 	int slot = Legends_SlotOf(victim);
-	int health = slot != -1 ? GetClientHealth(victim) : 0;
+	int health = slot != -1 ? HitGuard_After(victim, slot, damage, Fight_Defindex(weapon), damagetype, damagecustom) : 0;
 	if (health <= 0)
 	{
 		return;

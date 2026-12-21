@@ -372,11 +372,11 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   the configured robot health: each scored hit reports the share of the configured health it
   took (at most 150) and the kill's `remaining` is the rest. Above the giant size a legend stuck
   for 6 s still shrinks to 1.75x.
+- Hit guard (#1152, `titan-legends/hit-guard.sp`): a hit that takes more in TF2 than the 150 `Fight_OnTakeDamage` let through (it grew after that hook) is held to it in the post hook, before TF2 checks for a death; the first held hit of a life and every 100th are logged as `legend hit held to the cap` with the weapon, damage type and custom kill. A second after a spawn the max health is checked against the robot health (`legend health check`). A promoted MvM bot drops its popfile's weapon restrictions, `SuppressFire`, `IgnoreEnemies` and its sniper, spy or engineer mission, so it fights as the legend.
 - Boss health bar (#1082, `titan-legends/bossbar.sp`, server side): TF2's own bar of MONOCULUS
   and the Horsemann (`monster_resource`, `m_iBossHealthPercentageByte`; one is created when the
   map has none) shows the legend's health over its robot health on its spawn, on every hit and
-  every 0.5 s, and empties when it dies or leaves. While a MONOCULUS, Horsemann, Merasmus or MvM
-  tank is alive the bar is theirs. With several legends the bar shows the one with the lowest health share and moves to the next when it dies (#1080).
+  every 0.5 s, and empties when it dies or leaves. While a MONOCULUS, Horsemann, Merasmus or MvM tank is alive the bar is theirs. With several legends the bar shows the one with the lowest health share and moves to the next when it dies (#1080).
 - Legend Eggs (#1075, `titan-legends/egg.sp`, pure logic in `egg-pure.sp`, natives in
   `include/titan/legends.inc`): seven consumables, "Legend Egg I" to "Legend Egg VII" (Exotic,
   the Horsemann Egg's price), each hatches the legend in that roster slot through the same
