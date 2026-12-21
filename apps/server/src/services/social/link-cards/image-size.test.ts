@@ -5,10 +5,17 @@ import { describe, expect, test } from "bun:test";
 import { pictureInfo, pictureType } from "./image-size";
 
 const ascii = (text: string) => [...text].map((ch) => ch.charCodeAt(0));
-const be16 = (n: number) => [(n >> 8) & 0xff, n & 0xff];
-const be32 = (n: number) => [...be16(Math.floor(n / 0x1_00_00)), ...be16(n)];
-const le16 = (n: number) => [n & 0xff, (n >> 8) & 0xff];
-const le24 = (n: number) => [...le16(n), (n >> 16) & 0xff];
+/** The bytes `write` puts into a fresh buffer of `size` bytes. */
+const encode = (size: number, write: (view: DataView) => void) => {
+	const view = new DataView(new ArrayBuffer(size));
+	write(view);
+	return [...new Uint8Array(view.buffer)];
+};
+const be16 = (n: number) => encode(2, (v) => v.setUint16(0, n));
+const be32 = (n: number) => encode(4, (v) => v.setUint32(0, n));
+const le16 = (n: number) => encode(2, (v) => v.setUint16(0, n, true));
+const le24 = (n: number) =>
+	encode(4, (v) => v.setUint32(0, n, true)).slice(0, 3);
 const bytes = (...parts: number[][]) => Uint8Array.from(parts.flat());
 
 const png = (width: number, height: number) =>
@@ -53,16 +60,13 @@ const riff = (chunk: string, payload: number[]) =>
 const webpExtended = (width: number, height: number) =>
 	riff("VP8X", [0, 0, 0, 0, ...le24(width - 1), ...le24(height - 1)]);
 
-const webpLossless = (width: number, height: number) => {
-	const bits = (width - 1) | ((height - 1) << 14);
-	return riff("VP8L", [
+const webpLossless = (width: number, height: number) =>
+	riff("VP8L", [
 		0x2f,
-		bits & 0xff,
-		(bits >>> 8) & 0xff,
-		(bits >>> 16) & 0xff,
-		(bits >>> 24) & 0xff,
+		...encode(4, (v) =>
+			v.setUint32(0, width - 1 + (height - 1) * 0x40_00, true)
+		),
 	]);
-};
 
 const webpLossy = (width: number, height: number) =>
 	riff("VP8 ", [0, 0, 0, 0x9d, 0x01, 0x2a, ...le16(width), ...le16(height)]);

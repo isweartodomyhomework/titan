@@ -175,6 +175,38 @@ function markerEnd(tail: string, chunk: Buffer, marker: string): number {
 }
 
 /**
+ * Counts the raw (still encoded) bytes of `res`. Past `maxBytes` it fails
+ * with TOO_LARGE; with `truncate` it passes the bytes up to the cap instead,
+ * then closes the socket and ends, so the body is what was read until then.
+ */
+function rawCounter(res: IncomingMessage, maxBytes: number, truncate: boolean) {
+	let raw = 0;
+	const state = { capped: false };
+	const counter = new Transform({
+		transform(chunk: Buffer, _enc, done) {
+			const room = maxBytes - raw;
+			raw += chunk.length;
+			if (raw <= maxBytes) {
+				done(null, chunk);
+				return;
+			}
+			if (!truncate) {
+				done(tooLarge(maxBytes));
+				return;
+			}
+			done(null, room > 0 ? chunk.subarray(0, room) : undefined);
+			if (!state.capped) {
+				state.capped = true;
+				res.unpipe(counter);
+				res.destroy();
+				counter.end();
+			}
+		},
+	});
+	return { counter, state };
+}
+
+/**
  * Reads a response body into memory, raw and decoded bytes both capped. With
  * `truncate` the cap ends the read instead of failing; with `until` the read
  * also ends at the marker.
@@ -185,13 +217,6 @@ function readBody(
 ): Promise<Buffer> {
 	const marker = until?.toLowerCase();
 	return new Promise((resolve, reject) => {
-		let raw = 0;
-		const counter = new Transform({
-			transform(chunk: Buffer, _enc, done) {
-				raw += chunk.length;
-				done(raw > maxBytes ? tooLarge(maxBytes) : null, chunk);
-			},
-		});
 		let decoder: Transform | null;
 		try {
 			decoder = decoderFor(res.headers["content-encoding"]);
@@ -199,6 +224,7 @@ function readBody(
 			reject(error);
 			return;
 		}
+		const { counter, state } = rawCounter(res, maxBytes, truncate);
 		let stream: Readable = res.pipe(counter);
 		if (decoder) {
 			stream = stream.pipe(decoder);
@@ -207,17 +233,17 @@ function readBody(
 		const chunks: Buffer[] = [];
 		let size = 0;
 		let tail = "";
-		const finish = () => {
+		const finish = (last: Buffer) => {
+			chunks.push(last);
 			resolve(Buffer.concat(chunks));
-			stream.destroy();
+			res.unpipe(counter);
 			res.destroy();
+			stream.destroy();
 		};
 		stream.on("data", (chunk: Buffer) => {
 			if (size + chunk.length > maxBytes) {
 				if (truncate) {
-					chunks.push(chunk.subarray(0, maxBytes - size));
-					size = maxBytes;
-					finish();
+					finish(chunk.subarray(0, maxBytes - size));
 					return;
 				}
 				stream.destroy(tooLarge(maxBytes));
@@ -225,13 +251,12 @@ function readBody(
 				return;
 			}
 			size += chunk.length;
+			const end = marker ? markerEnd(tail, chunk, marker) : -1;
+			if (end >= 0) {
+				finish(chunk.subarray(0, end));
+				return;
+			}
 			if (marker) {
-				const end = markerEnd(tail, chunk, marker);
-				if (end >= 0) {
-					chunks.push(chunk.subarray(0, end));
-					finish();
-					return;
-				}
 				tail = chunk
 					.subarray(Math.max(0, chunk.length - marker.length))
 					.toString("latin1");
@@ -240,12 +265,9 @@ function readBody(
 		});
 		stream.on("error", (error) => {
 			res.destroy();
-			// A partial read that hit the raw cap keeps what it decoded so far.
-			if (
-				truncate &&
-				error instanceof FeedFetchError &&
-				error.code === "TOO_LARGE"
-			) {
+			// A partial read cut at the raw cap keeps what it decoded so far (a
+			// decoder may fail on the cut-off end).
+			if (state.capped) {
 				resolve(Buffer.concat(chunks));
 				return;
 			}

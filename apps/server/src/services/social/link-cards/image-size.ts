@@ -12,14 +12,24 @@ const startsWith = (bytes: Uint8Array, at: number, ascii: string) =>
 	bytes.length >= at + ascii.length &&
 	[...ascii].every((ch, i) => bytes[at + i] === ch.charCodeAt(0));
 
+// Whole-byte reads through a DataView; past the end of the bytes reads 0.
+const fits = (b: Uint8Array, at: number, size: number) =>
+	at >= 0 && at + size <= b.length;
+const view = (b: Uint8Array) =>
+	new DataView(b.buffer, b.byteOffset, b.byteLength);
 const u16be = (b: Uint8Array, at: number) =>
-	((b[at] ?? 0) << 8) | (b[at + 1] ?? 0);
+	fits(b, at, 2) ? view(b).getUint16(at) : 0;
 const u16le = (b: Uint8Array, at: number) =>
-	(b[at] ?? 0) | ((b[at + 1] ?? 0) << 8);
+	fits(b, at, 2) ? view(b).getUint16(at, true) : 0;
 const u24le = (b: Uint8Array, at: number) =>
-	u16le(b, at) | ((b[at + 2] ?? 0) << 16);
+	u16le(b, at) + (b[at + 2] ?? 0) * 0x1_00_00;
 const u32be = (b: Uint8Array, at: number) =>
-	u16be(b, at) * 0x1_00_00 + u16be(b, at + 2);
+	fits(b, at, 4) ? view(b).getUint32(at) : 0;
+const u32le = (b: Uint8Array, at: number) =>
+	fits(b, at, 4) ? view(b).getUint32(at, true) : 0;
+
+/** 14-bit fields, as WebP packs its sizes. */
+const FOURTEEN_BITS = 0x40_00;
 
 const sized = (
 	type: PictureInfo["type"],
@@ -82,19 +92,24 @@ function webpInfo(b: Uint8Array): PictureInfo | null {
 		return sized("webp", u24le(b, 24) + 1, u24le(b, 27) + 1);
 	}
 	if (startsWith(b, 12, "VP8L") && b.length >= 25) {
-		const bits =
-			(b[21] ?? 0) |
-			((b[22] ?? 0) << 8) |
-			((b[23] ?? 0) << 16) |
-			((b[24] ?? 0) << 24);
-		return sized("webp", (bits & 0x3f_ff) + 1, ((bits >>> 14) & 0x3f_ff) + 1);
+		// Width and height less one, 14 bits each, after the signature byte.
+		const bits = u32le(b, 21);
+		return sized(
+			"webp",
+			(bits % FOURTEEN_BITS) + 1,
+			(Math.floor(bits / FOURTEEN_BITS) % FOURTEEN_BITS) + 1
+		);
 	}
 	if (startsWith(b, 12, "VP8 ") && b.length >= 30) {
 		// The key frame's start code, then 14-bit width and height.
 		if (b[23] !== 0x9d || b[24] !== 0x01 || b[25] !== 0x2a) {
 			return null;
 		}
-		return sized("webp", u16le(b, 26) & 0x3f_ff, u16le(b, 28) & 0x3f_ff);
+		return sized(
+			"webp",
+			u16le(b, 26) % FOURTEEN_BITS,
+			u16le(b, 28) % FOURTEEN_BITS
+		);
 	}
 	return null;
 }

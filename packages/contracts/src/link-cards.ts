@@ -89,6 +89,52 @@ export function cardableUrl(href: string): string | null {
 	return url.href;
 }
 
+/** The spoiler a tag walk is inside of: its tag name and nesting depth. */
+interface Spoiler {
+	depth: number;
+	tag: string;
+}
+
+/**
+ * Whether a tag is inside a spoiler (and so skipped). Tags named like the
+ * spoiler's own tag open and close nested levels.
+ */
+function insideSpoiler(
+	spoiler: Spoiler,
+	tag: string,
+	closing: boolean
+): boolean {
+	if (spoiler.depth === 0) {
+		return false;
+	}
+	if (tag === spoiler.tag) {
+		spoiler.depth += closing ? -1 : 1;
+	}
+	return true;
+}
+
+/**
+ * The card address an opening tag offers, or null. A tag with the spoiler
+ * class starts a spoiler; mentions and tags other than `<a>` offer none.
+ */
+function openingTagLink(
+	tag: string,
+	rawAttributes: string,
+	spoiler: Spoiler
+): string | null {
+	const attrs = attributesOf(rawAttributes);
+	const className = attrs.get("class") ?? "";
+	if (SPOILER_CLASS.test(className)) {
+		spoiler.tag = tag;
+		spoiler.depth = 1;
+		return null;
+	}
+	if (tag !== "a" || MENTION_CLASS.test(className)) {
+		return null;
+	}
+	return cardableUrl(attrs.get("href") ?? "");
+}
+
 /**
  * The link of a post's sanitized HTML that gets the card, or null. Links in
  * a spoiler, @mentions, site paths and media files are skipped. A post with
@@ -98,33 +144,17 @@ export function cardLinkOf(html: string): string | null {
 	if (!html.includes("<a")) {
 		return null;
 	}
-	let spoilerTag = "";
-	let spoilerDepth = 0;
+	const spoiler: Spoiler = { depth: 0, tag: "" };
 	for (const match of html.matchAll(TAG_RE)) {
 		const closing = match[1] === "/";
 		const tag = (match[2] ?? "").toLowerCase();
 		if (tag === "iframe") {
 			return null;
 		}
-		if (spoilerDepth > 0) {
-			if (tag === spoilerTag) {
-				spoilerDepth += closing ? -1 : 1;
-			}
+		if (insideSpoiler(spoiler, tag, closing) || closing) {
 			continue;
 		}
-		if (closing) {
-			continue;
-		}
-		const attrs = attributesOf(match[3] ?? "");
-		if (SPOILER_CLASS.test(attrs.get("class") ?? "")) {
-			spoilerTag = tag;
-			spoilerDepth = 1;
-			continue;
-		}
-		if (tag !== "a" || MENTION_CLASS.test(attrs.get("class") ?? "")) {
-			continue;
-		}
-		const url = cardableUrl(attrs.get("href") ?? "");
+		const url = openingTagLink(tag, match[3] ?? "", spoiler);
 		if (url) {
 			// An embed later in the post still wins over the link.
 			return html.includes("<iframe") ? null : url;
