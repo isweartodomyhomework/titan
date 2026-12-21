@@ -319,8 +319,21 @@ export async function runAdminXpBackfill(
 		// biome-ignore lint/performance/noAwaitInLoops: one source at a time keeps the database load flat
 		read.push(...(await collect(ctx)));
 	}
+	// A source row without a usable date (old imports, legacy rows) can't be
+	// placed in time for the caps, so it is left out and counted in a note.
+	const undated = new Map<string, number>();
+	const dated = read.filter((step) => {
+		const ok = step.at instanceof Date && !Number.isNaN(step.at.getTime());
+		if (!ok) {
+			undated.set(step.source, (undated.get(step.source) ?? 0) + 1);
+		}
+		return ok;
+	});
+	for (const [source, n] of undated) {
+		notes.push(`${n} ${source} rows without a date skipped`);
+	}
 	const steps = orderSteps(
-		read.filter((step) => !ctx.since || step.at >= ctx.since)
+		dated.filter((step) => !ctx.since || step.at >= ctx.since)
 	);
 	const perSource: BackfillSummary["perSource"] = {};
 	for (const step of steps) {
