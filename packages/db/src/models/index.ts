@@ -3,6 +3,8 @@
 
 export * from "./account-deletions";
 export * from "./admin";
+// Admin XP ledger (#1164).
+export * from "./admin-xp";
 export * from "./advent";
 export * from "./auth.model";
 export * from "./ban-reviews";
