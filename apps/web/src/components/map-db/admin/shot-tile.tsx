@@ -10,6 +10,7 @@ import { shotCaption } from "./map-admin-logic";
 
 const KIND: Record<MapAdminShot["kind"], string> = {
 	overview: "Top-down",
+	scraped: "Workshop or Wiki",
 	spectator: "Spectator camera",
 	upload: "Upload",
 };
