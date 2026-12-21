@@ -13,7 +13,7 @@ import type {
 } from "@hype/contracts/stats-regions";
 import { ProfileModel } from "@hype/db";
 
-import { cached } from "./cache";
+import { cached, STALE_MS } from "./cache";
 import { countryLeaderboard } from "./leaderboards";
 import { countryRef, regionRef, type Scope } from "./scope";
 
@@ -22,7 +22,12 @@ export const STANDINGS_TTL_MS = 5 * 60_000;
 
 /** `GET /leaderboards/countries`: one row per country, most total XP first. */
 export function countryStandings(): Promise<CountryRow[]> {
-	return cached("lb:countries", STANDINGS_TTL_MS, () => countryLeaderboard());
+	return cached(
+		"lb:countries",
+		STANDINGS_TTL_MS,
+		() => countryLeaderboard(),
+		STALE_MS
+	);
 }
 
 /** The better of two best players: more XP, then the lower SteamID. */

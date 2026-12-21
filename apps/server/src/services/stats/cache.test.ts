@@ -1,0 +1,71 @@
+// bun test apps/server/src/services/stats/cache.test.ts
+// The stale-while-revalidate side of the stats cache (titan#475); its bound
+// is tested in stats.test.ts.
+import { describe, expect, test } from "bun:test";
+
+import { cached, clearCache } from "./cache";
+
+/** A load whose answers are released by hand, counting its calls. */
+function gatedLoad() {
+	const calls: Array<{
+		resolve: (v: number) => void;
+		reject: (e: Error) => void;
+	}> = [];
+	const load = () =>
+		new Promise<number>((resolve, reject) => {
+			calls.push({ reject, resolve });
+		});
+	return { calls, load };
+}
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+describe("stale cache", () => {
+	test("an expired value answers at once while one reload runs", async () => {
+		clearCache("stale:");
+		const { calls, load } = gatedLoad();
+		const first = cached("stale:a", 1, load, 60_000);
+		calls[0]?.resolve(1);
+		expect(await first).toBe(1);
+		await tick();
+		// Expired: the old value answers, and only one reload starts.
+		expect(await cached("stale:a", 60_000, load, 60_000)).toBe(1);
+		expect(await cached("stale:a", 60_000, load, 60_000)).toBe(1);
+		expect(calls).toHaveLength(2);
+		calls[1]?.resolve(2);
+		await tick();
+		expect(await cached("stale:a", 60_000, load, 60_000)).toBe(2);
+		expect(calls).toHaveLength(2);
+	});
+
+	test("a failed reload keeps the old value and is tried again", async () => {
+		clearCache("stale:");
+		const { calls, load } = gatedLoad();
+		const first = cached("stale:b", 1, load, 60_000);
+		calls[0]?.resolve(1);
+		await first;
+		await tick();
+		expect(await cached("stale:b", 1, load, 60_000)).toBe(1);
+		calls[1]?.reject(new Error("db down"));
+		await tick();
+		expect(await cached("stale:b", 60_000, load, 60_000)).toBe(1);
+		expect(calls).toHaveLength(3);
+		calls[2]?.resolve(3);
+		await tick();
+		expect(await cached("stale:b", 60_000, load, 60_000)).toBe(3);
+	});
+
+	test("without staleMs an expired value is worked out again first", async () => {
+		clearCache("stale:");
+		expect(await cached("stale:c", 1, async () => 1)).toBe(1);
+		await tick();
+		expect(await cached("stale:c", 1, async () => 2)).toBe(2);
+	});
+
+	test("a value past its stale window is worked out again first", async () => {
+		clearCache("stale:");
+		expect(await cached("stale:d", 1, async () => 1, 1)).toBe(1);
+		await tick();
+		expect(await cached("stale:d", 1, async () => 2, 1)).toBe(2);
+	});
+});

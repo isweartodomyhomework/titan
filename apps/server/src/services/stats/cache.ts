@@ -2,8 +2,21 @@
 // public, read-only aggregates (leaderboards, world map).
 interface Entry {
 	expires: number;
+	/** The value loaded (a stale value is served only once it has). */
+	ready: boolean;
+	refreshing: boolean;
+	/** Until then an expired value is still served while a fresh one loads. */
+	staleUntil: number;
 	value: Promise<unknown>;
 }
+
+/**
+ * How long the slow boards (country standings, world map, scoped player and
+ * activity boards: 3-9 s on prod, titan#475) serve their last value after it
+ * expires while the next one is worked out in the background, so a visitor
+ * never waits for the recount.
+ */
+export const STALE_MS = 60 * 60_000;
 
 const entries = new Map<string, Entry>();
 
@@ -34,26 +47,70 @@ function makeRoom(now: number): void {
 /** Number of cached keys (tests). */
 export const cacheSize = (): number => entries.size;
 
+/**
+ * `compute()`'s value under `key` for `ttlMs`. With `staleMs`, an expired
+ * value is still answered for that long while one background `compute()`
+ * replaces it (a failed one keeps the old value and is tried again later).
+ */
 export function cached<T>(
 	key: string,
 	ttlMs: number,
-	compute: () => Promise<T>
+	compute: () => Promise<T>,
+	staleMs = 0
 ): Promise<T> {
 	const now = Date.now();
 	const hit = entries.get(key);
 	if (hit && hit.expires > now) {
 		return hit.value as Promise<T>;
 	}
-	const value = compute();
+	if (hit?.ready && hit.staleUntil > now) {
+		if (!hit.refreshing) {
+			hit.refreshing = true;
+			const next = compute();
+			next.then(
+				() => {
+					if (entries.get(key) === hit) {
+						store(key, ttlMs, staleMs, next);
+					}
+				},
+				() => {
+					hit.refreshing = false;
+				}
+			);
+		}
+		return hit.value as Promise<T>;
+	}
+	return store(key, ttlMs, staleMs, compute());
+}
+
+function store<T>(
+	key: string,
+	ttlMs: number,
+	staleMs: number,
+	value: Promise<T>
+): Promise<T> {
+	const now = Date.now();
 	entries.delete(key);
 	makeRoom(now);
-	entries.set(key, { expires: now + ttlMs, value });
-	// Do not cache failures.
-	value.catch(() => {
-		if (entries.get(key)?.value === value) {
-			entries.delete(key);
+	const entry: Entry = {
+		expires: now + ttlMs,
+		ready: false,
+		refreshing: false,
+		staleUntil: now + ttlMs + staleMs,
+		value,
+	};
+	entries.set(key, entry);
+	value.then(
+		() => {
+			entry.ready = true;
+		},
+		// Do not cache failures.
+		() => {
+			if (entries.get(key) === entry) {
+				entries.delete(key);
+			}
 		}
-	});
+	);
 	return value;
 }
 

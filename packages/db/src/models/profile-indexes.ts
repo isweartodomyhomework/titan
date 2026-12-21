@@ -10,6 +10,11 @@ export function indexProfileSchema(schema: Schema): void {
 	// Directory + admin search sort on (lastSeenWebAt, _id); the prefix also serves range scans.
 	schema.index({ lastSeenWebAt: -1, _id: -1 });
 	schema.index({ joinedAt: -1 });
+	// World map "last 24 h" (services/stats/worldmap.ts) is an $or of
+	// lastSeenWebAt and lastPlayedAt; Mongo only uses indexes for an $or when
+	// every branch has one, so without this it read the whole collection
+	// (17 s on 9 Dec, titan#475).
+	schema.index({ lastPlayedAt: -1 });
 	// Home "Birthdays today": only players who saved a birthday are indexed.
 	schema.index(
 		{ "birthday.month": 1, "birthday.day": 1 },

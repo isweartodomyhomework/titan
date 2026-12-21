@@ -33,7 +33,7 @@ import { describe } from "../lib/route-meta";
 import { readItemCount } from "../services/inventory";
 import { activityLeaderboard } from "../services/stats/activity-leaderboard";
 import { bountyBoard } from "../services/stats/bounty-board";
-import { cached, clearCache } from "../services/stats/cache";
+import { cached, clearCache, STALE_MS } from "../services/stats/cache";
 import { casinoLeaderboard } from "../services/stats/casino-leaderboard";
 import {
 	dodgeballLeaderboard,
@@ -89,10 +89,15 @@ function scopedBoard<Row>(
 	scope: Scope,
 	load: () => Promise<Row[]>
 ): Promise<ScopedLeaderboard<Row>> {
-	return cached(`lb:${name}:${scopeKey(scope)}`, TTL_MS, async () => {
-		const [items, info] = await Promise.all([load(), describeScope(scope)]);
-		return { items, rows: items, scope: info };
-	});
+	return cached(
+		`lb:${name}:${scopeKey(scope)}`,
+		TTL_MS,
+		async () => {
+			const [items, info] = await Promise.all([load(), describeScope(scope)]);
+			return { items, rows: items, scope: info };
+		},
+		STALE_MS
+	);
 }
 
 /**
@@ -175,7 +180,8 @@ const leaderboardRoutes = new Hono<AppEnv>()
 					]);
 					await withNameTags(board.items);
 					return { ...board, scope: info };
-				}
+				},
+				STALE_MS
 			);
 			publicCache(c);
 			return c.json(body);
@@ -383,7 +389,12 @@ export const statsRoutes = new Hono<AppEnv>()
 	)
 	/** GET /worldmap — players per country (all time / 24 h) + server markers (worldmap.php). */
 	.get("/worldmap", async (c) => {
-		const data = await cached("stats:worldmap", TTL_MS, () => worldMap());
+		const data = await cached(
+			"stats:worldmap",
+			TTL_MS,
+			() => worldMap(),
+			STALE_MS
+		);
 		publicCache(c);
 		return c.json(data);
 	});
