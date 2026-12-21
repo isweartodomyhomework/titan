@@ -1,20 +1,35 @@
 #!/usr/bin/env bun
 // Fast pre-push check (the Husky pre-push hook): the usual causes of a red
-// main, on what this push changes. Biome on the changed files, the file
-// length rule, and the type check of the touched packages and their
-// dependents (turbo-cached). Seconds, not a CI run; CI still runs everything.
+// main, on the commits being pushed, never on the working tree. Many agents
+// share one folder, so its uncommitted files are other people's half-done
+// work and must not fail your push.
 //
-//   bun run check:push                    all three
+//   - Biome on the pushed files whose disk copy matches the pushed commit
+//     (a file someone edited since is skipped; CI checks it).
+//   - File length on the pushed files as committed (pure git).
+//   - Type check of the touched packages and their dependents (turbo-cached).
+//     tsc reads the disk, so while the folder has uncommitted TypeScript only
+//     errors in pushed, unedited files block; the rest is printed as a note.
+//
+//   bun run check:push                    all three, on origin/main..HEAD
 //   PRECHECK_TYPES=0 bun run check:push   Biome and file length only
 //   HUSKY=0 git push                    skip the hook (red-main fixes only)
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
+import { text as readAll } from "node:stream/consumers";
 import { spawnSync } from "bun";
+import { workspacesWith } from "./workspaces";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const LINTED = /\.(?:[cm]?[jt]sx?|jsonc?|css)$/;
-// Above this many files Biome checks the whole repository instead (the
-// Windows command line holds about 32k characters).
+const TYPED = /\.(?:[cm]?tsx?|json)$/;
+const ZERO = /^0+$/;
+const SPACES = /\s+/;
+// "web:check-types: src/a.ts(3,5): error TS2322: ..." (turbo prefix, tsc line).
+const TSC_ERROR = /^(\S+?):check-types: (.+?)\(\d+,\d+\): error TS\d+/;
+// biome-ignore lint/suspicious/noControlCharactersInRegex: strips terminal colours
+const ANSI = /\u001b\[[0-9;]*m/g;
+// Files per Biome call (the Windows command line holds about 32k characters).
 const MAX_FILE_ARGS = 200;
 
 function git(args: string[]): string {
@@ -22,10 +37,26 @@ function git(args: string[]): string {
 	return out.exitCode === 0 ? out.stdout.toString().trim() : "";
 }
 
-function changedSince(from: string): string[] {
-	const out = git(["diff", "--name-only", "--diff-filter=d", from, "HEAD"]);
-	const paths = out.split("\n").filter((path) => path !== "");
-	return paths.filter((path) => existsSync(join(ROOT, path)));
+const lines = (text: string) => text.split("\n").filter((line) => line !== "");
+
+/**
+ * The pushed range: from git's pre-push stdin ("<local ref> <local sha>
+ * <remote ref> <remote sha>"), else origin/main..HEAD for a manual run.
+ */
+async function pushedRange(): Promise<{ from: string; to: string } | null> {
+	const stdin = process.stdin.isTTY ? "" : await readAll(process.stdin);
+	const refs = lines(stdin)
+		.map((line) => line.trim().split(SPACES))
+		.filter(([, local = ""]) => local !== "" && !ZERO.test(local));
+	if (stdin.trim() !== "" && refs.length === 0) {
+		return null; // only branch deletions
+	}
+	const [, to = "HEAD", , remote = ""] = refs[0] ?? [];
+	const known =
+		remote !== "" && !ZERO.test(remote) && git(["cat-file", "-t", remote]);
+	const from =
+		(known ? remote : git(["merge-base", to, "origin/main"])) || `${to}~1`;
+	return { from, to };
 }
 
 function step(label: string, cmd: string[]): boolean {
@@ -35,28 +66,121 @@ function step(label: string, cmd: string[]): boolean {
 		stderr: "inherit",
 		stdout: "inherit",
 	});
-	const seconds = ((performance.now() - started) / 1000).toFixed(1);
-	console.log(`${exitCode === 0 ? "ok" : "FAILED"}: ${label} (${seconds} s)`);
-	return exitCode === 0;
+	return done(label, exitCode === 0, started);
 }
 
-const base = git(["merge-base", "HEAD", "origin/main"]) || "HEAD~1";
-const files = changedSince(base);
-const linted = files.filter((path) => LINTED.test(path));
+function done(label: string, ok: boolean, started: number): boolean {
+	const seconds = ((performance.now() - started) / 1000).toFixed(1);
+	console.log(`${ok ? "ok" : "FAILED"}: ${label} (${seconds} s)`);
+	return ok;
+}
+
+/** Repo-relative path of a tsc error path printed in a package folder. */
+function repoPath(pkg: string, file: string, dirs: Map<string, string>) {
+	const dir = dirs.get(pkg);
+	return dir
+		? posix.normalize(posix.join(dir, file.replaceAll("\\", "/")))
+		: file;
+}
+
+function typeCheck(span: { from: string; to: string }, files: Set<string>) {
+	const started = performance.now();
+	const label = "Type check of the touched packages";
+	const status = git(["status", "--porcelain", "--untracked-files=all"]);
+	const dirty = new Set(
+		lines(status).map((line) => line.slice(3).split(" -> ").pop()?.trim() ?? "")
+	);
+	const dirtyTyped = [...dirty].filter((path) => TYPED.test(path));
+	const out = spawnSync(
+		[
+			"bunx",
+			"turbo",
+			"run",
+			"check-types",
+			`--filter=...[${span.from}...${span.to}]`,
+			"--continue",
+			"--output-logs=errors-only",
+		],
+		{ cwd: ROOT, stderr: "pipe", stdout: "pipe" }
+	);
+	if (out.exitCode === 0) {
+		return done(label, true, started);
+	}
+	const text = `${out.stdout.toString()}\n${out.stderr.toString()}`.replace(
+		ANSI,
+		""
+	);
+	if (dirtyTyped.length === 0) {
+		console.error(text); // the disk is the pushed commit: every error counts
+		return done(label, false, started);
+	}
+	const dirs = new Map(
+		workspacesWith("check-types").map(({ dir, name }) => [name, dir])
+	);
+	const blocking: string[] = [];
+	const others: string[] = [];
+	for (const line of lines(text)) {
+		const match = TSC_ERROR.exec(line);
+		if (!match) {
+			continue;
+		}
+		const path = repoPath(match[1] ?? "", match[2] ?? "", dirs);
+		(files.has(path) && !dirty.has(path) ? blocking : others).push(line);
+	}
+	if (others.length > 0) {
+		console.log(
+			`note: ${others.length} type errors outside your pushed files, with ${dirtyTyped.length} uncommitted TypeScript files in the folder (not blocking; CI checks the commit):`
+		);
+		console.log(others.slice(0, 10).join("\n"));
+	}
+	if (blocking.length > 0) {
+		console.error(blocking.join("\n"));
+		console.error(
+			"These are in files you push. If someone's uncommitted change causes them, push with PRECHECK_TYPES=0."
+		);
+	}
+	return done(label, blocking.length === 0, started);
+}
+
+const range = await pushedRange();
+if (range === null) {
+	process.exit(0);
+}
+const changed = lines(
+	git(["diff", "--name-only", "--diff-filter=d", range.from, range.to])
+);
+const pushed = new Set(changed);
+const edited = new Set(lines(git(["diff", "--name-only", range.to, "--"])));
+const linted = changed.filter(
+	(path) =>
+		LINTED.test(path) && !edited.has(path) && existsSync(join(ROOT, path))
+);
+const skipped = changed.filter((path) => LINTED.test(path) && edited.has(path));
 const results: boolean[] = [];
 
-if (linted.length > 0) {
-	const args = linted.length > MAX_FILE_ARGS ? [] : linted;
-	const cmd = ["bun", "x", "ultracite", "check", ...args];
-	results.push(step(`Biome, ${linted.length} changed files`, cmd));
+if (skipped.length > 0) {
+	console.log(
+		`Biome skips ${skipped.length} pushed files edited on disk since (CI checks them).`
+	);
+}
+for (let at = 0; at < linted.length; at += MAX_FILE_ARGS) {
+	const batch = linted.slice(at, at + MAX_FILE_ARGS);
+	const cmd = ["bun", "x", "ultracite", "check", ...batch];
+	results.push(step(`Biome, ${batch.length} pushed files`, cmd));
 }
 
-results.push(step("File length", ["bun", "scripts/file-lines/cli.ts"]));
+results.push(
+	step("File length", [
+		"bun",
+		"scripts/file-lines/cli.ts",
+		"--range",
+		range.from,
+		range.to,
+	])
+);
 
-if (files.length > 0 && process.env.PRECHECK_TYPES !== "0") {
-	const filter = `--filter=...[${base}]`;
-	const cmd = ["bunx", "turbo", "run", "check-types", filter];
-	results.push(step("Type check of the touched packages", cmd));
+if (changed.length > 0 && process.env.PRECHECK_TYPES !== "0") {
+	results.push(typeCheck(range, pushed));
 }
 
 if (results.includes(false)) {

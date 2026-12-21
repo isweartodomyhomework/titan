@@ -6,11 +6,15 @@
 //   bun scripts/file-lines/cli.ts --staged
 //                                  the Husky pre-commit hook: staged files
 //                                  only; tightens and stages the baseline
+//   bun scripts/file-lines/cli.ts --range FROM TO
+//                                  the pre-push hook: the files the pushed
+//                                  commits change, as committed at TO
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BASELINE_PATH } from "./config";
 import {
 	ROOT,
+	rangeFiles,
 	readBaseline,
 	sparseSkipped,
 	stage,
@@ -92,7 +96,27 @@ function checkAll(fix: boolean): number {
 	return failed ? 1 : 0;
 }
 
-const args = new Set(process.argv.slice(2).map((arg) => arg.trim()));
-process.exit(
-	args.has("--staged") ? checkStaged() : checkAll(args.has("--fix"))
-);
+/** The files a pushed commit range changes, as committed (the pre-push hook). */
+function checkRange(from: string, to: string): number {
+	const { deleted, files } = rangeFiles(from, to);
+	const { offenders } = judge(files, deleted, readBaseline({ commit: to }));
+	if (offenders.length > 0) {
+		console.error(report(offenders));
+		return 1;
+	}
+	console.log(`File length OK: ${files.length} pushed files.`);
+	return 0;
+}
+
+const argv = process.argv.slice(2).map((arg) => arg.trim());
+const args = new Set(argv);
+const rangeAt = argv.indexOf("--range");
+let code: number;
+if (rangeAt >= 0) {
+	code = checkRange(argv[rangeAt + 1] ?? "HEAD~1", argv[rangeAt + 2] ?? "HEAD");
+} else if (args.has("--staged")) {
+	code = checkStaged();
+} else {
+	code = checkAll(args.has("--fix"));
+}
+process.exit(code);

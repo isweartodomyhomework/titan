@@ -75,15 +75,24 @@ function blobLines(shas: readonly string[]): Map<string, number | null> {
 }
 
 /** The staged text files of the commit being made, and staged deletions. */
-export function stagedFiles(): { deleted: string[]; files: FileLines[] } {
+export const stagedFiles = () => diffFiles(["--cached"]);
+
+/**
+ * The text files a commit range changes, as committed at `to`, and its
+ * deletions (the pre-push check: never the working tree, which other people
+ * may be editing).
+ */
+export const rangeFiles = (from: string, to: string) => diffFiles([from, to]);
+
+function diffFiles(range: string[]): { deleted: string[]; files: FileLines[] } {
 	const raw = git([
 		"diff",
-		"--cached",
 		"--raw",
 		"-z",
 		"-M",
 		"--no-abbrev",
 		"--no-ext-diff",
+		...range,
 	]).toString();
 	const { blobs, deleted } = parseRaw(raw);
 	const counts = blobLines(blobs.map(({ sha }) => sha));
@@ -124,12 +133,20 @@ export function sparseSkipped(): Set<string> {
 	);
 }
 
-/** The baseline in the index (what the commit will hold) or on disk. */
-export function readBaseline(source: "index" | "disk"): Baseline {
-	const text =
-		source === "index"
-			? git(["show", `:${BASELINE_PATH}`]).toString()
-			: readFileSync(join(ROOT, BASELINE_PATH), "utf8");
+/**
+ * The baseline in the index (what the commit will hold), on disk, or in a
+ * commit (`{ commit: sha }`).
+ */
+export function readBaseline(
+	source: "index" | "disk" | { commit: string }
+): Baseline {
+	let text: string;
+	if (source === "disk") {
+		text = readFileSync(join(ROOT, BASELINE_PATH), "utf8");
+	} else {
+		const rev = source === "index" ? "" : source.commit;
+		text = git(["show", `${rev}:${BASELINE_PATH}`]).toString();
+	}
 	return JSON.parse(text) as Baseline;
 }
 
