@@ -32,7 +32,7 @@
 #include <titan/version>
 #include <titan/common/format>
 #include <titan/common/utc>
-#include <titan/loading>
+#include <titan/common/loading>
 #include <titan/events/players-chat>
 #include <titan/events/items>
 #include <geoip>

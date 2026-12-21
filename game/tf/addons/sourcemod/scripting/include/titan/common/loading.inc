@@ -1,6 +1,8 @@
 // The "loading" panel with moving dots, shown while a menu waits for titan-api
 // (legacy titan/function/loading.sp). Ask: Titan_ShowLoading before the request.
 // Answer: `if (!Titan_HideLoading(client)) return;` before the menu or the error.
+// Frames stay ASCII (plus an em dash): the braille spinner glyphs are missing from
+// the fonts some TF2 clients draw menus with, so they would show as boxes.
 #if defined _titan_loading_included
  #endinput
 #endif

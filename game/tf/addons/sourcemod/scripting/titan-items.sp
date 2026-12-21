@@ -31,7 +31,7 @@
 #include <titan/common/format>
 #include <titan/common/motd>
 #include <titan/common/wrap>
-#include <titan/loading>
+#include <titan/common/loading>
 #include <titan/perf>
 #include <titan/items>
 #include <titan/arcade>
