@@ -19,6 +19,7 @@
 //                                                 unbans of others' bans go to a staff vote
 //   /ban-reviews/*                        mod     staff votes on bans, see ./admin/ban-reviews.ts
 //   /ip-bans/*                            mod     IP bans on the game servers, see ./admin/ip-bans.ts
+//   GET    /admin-xp, /admin-xp/:userId  mod     staff admin XP and levels (#1164), see ./admin/admin-xp.ts
 //   POST   /users/:id/revoke-sessions    admin
 //   POST   /users/:id/balance            root    wallet adjustment (ledger reason "admin", Idempotency-Key = ledger ref)
 //   GET    /users/:id/creator            mod     creator tag (YouTuber / Twitch Streamer chat prefix)
@@ -43,6 +44,7 @@ import { Hono } from "hono";
 import { type AppEnv, currentUser, requireRole } from "../lib/http";
 import { describe } from "../lib/route-meta";
 import { activityRoutes } from "./admin/activity";
+import { adminXpRoutes } from "./admin/admin-xp";
 import { banReviewRoutes } from "./admin/ban-reviews";
 import { contentRoutes } from "./admin/content";
 import { creatorRoutes } from "./admin/creator";
@@ -101,6 +103,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", activityRoutes)
 	.route("/", usersRoutes)
 	.route("/", banReviewRoutes)
+	.route("/", adminXpRoutes)
 	.route("/", ipBanRoutes)
 	.route("/", creatorRoutes)
 	.route("/", staffRoutes)

@@ -1,8 +1,9 @@
 // Admin XP badges (#1164) for profiles, the staff list and the game chat tag.
 // Read from the ledger. Only current staff with XP above 0 get one: past XP
 // stays in the ledger when someone leaves staff, but the badge is hidden.
+import { staffRoleQuery } from "@hype/auth";
 import { type AdminBadge, adminBadgeForXp } from "@hype/contracts/admin-xp";
-import { AdminXpEventModel, mongoose, STAFF_ROLES, UserModel } from "@hype/db";
+import { AdminXpEventModel, mongoose, UserModel } from "@hype/db";
 
 export interface AdminBadgeOptions {
 	/** Staff viewers also see the level number. */
@@ -37,7 +38,7 @@ export async function adminBadgesFor(
 	const staff = await UserModel.find(
 		{
 			_id: { $in: ids.map((id) => new ObjectId(id)) },
-			role: { $in: STAFF_ROLES },
+			role: staffRoleQuery(),
 		},
 		{ _id: 1 }
 	).lean<{ _id: mongoose.Types.ObjectId }[]>();
@@ -61,7 +62,7 @@ export async function adminBadgesBySteamId(
 		return new Map();
 	}
 	const staff = await UserModel.find(
-		{ role: { $in: STAFF_ROLES }, steamId: { $in: ids } },
+		{ role: staffRoleQuery(), steamId: { $in: ids } },
 		{ _id: 1, steamId: 1 }
 	).lean<{ _id: mongoose.Types.ObjectId; steamId?: string | null }[]>();
 	const totals = await adminXpTotals(staff.map((u) => u._id));

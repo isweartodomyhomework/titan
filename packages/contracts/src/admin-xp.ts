@@ -152,9 +152,13 @@ export function adminXpAfterDiminishing(base: number, nth: number): number {
 export interface AdminXpSummary {
 	bySource: { source: AdminXpSource; xp: number; count: number }[];
 	level: number;
+	/** The staff member's name (the API always sends it). */
+	name?: string;
 	nextLevelXp: number;
 	rank: AdminRank;
 	rankName: string;
+	/** SteamID64, null without one (the API always sends it). */
+	steamId?: string | null;
 	today: { xp: number; cap: number };
 	userId: string;
 	xp: number;

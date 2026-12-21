@@ -1,0 +1,371 @@
+// Admin XP ledger writes (#1164): grant XP for a staff action and take it
+// back when the action is overturned. Rules in ./rules.ts.
+//
+// - Only current staff earn. Actions on yourself, on bots (no SteamID) or on
+//   other staff pay nothing and leave no row.
+// - Every other action leaves a row (0 XP when the same-target rule or a cap
+//   cut it), keyed `source:sourceId:grant`, so a replay never pays twice.
+// - A take-back is a negative row keyed `source:sourceId:revoke`; the grant
+//   gets `revokedAt`.
+// - Every grant and take-back that moves XP writes a staff audit line
+//   (/admin/logs), except backfill rows (one summary line per run instead).
+//
+// Hooks call the `…Safely` forms after their own transaction commits: an XP
+// failure is logged and never undoes or blocks the moderation action.
+import { hasRole } from "@hype/auth";
+import {
+	ADMIN_XP_BASE,
+	ADMIN_XP_SAME_TARGET_MS,
+	type AdminXpSource,
+} from "@hype/contracts/admin-xp";
+import { AdminXpEventModel, mongoose, UserModel } from "@hype/db";
+import { isSteamId64 } from "@hype/db/lib/steamid";
+
+import { logEvent } from "../../lib/request-log";
+import { logStaffAction } from "../admin/logs";
+import { adminXpPay, cutNote, utcDayStart } from "./rules";
+
+type Id = string | mongoose.Types.ObjectId;
+type Session = mongoose.ClientSession;
+
+const DAY_MS = 86_400_000;
+const REASON_MAX = 300;
+
+export const adminXpKey = (
+	source: AdminXpSource,
+	sourceId: string,
+	kind: "grant" | "revoke"
+) => `${source}:${sourceId}:${kind}`;
+
+export interface AdminXpTarget {
+	steamId?: string | null;
+	userId?: Id | null;
+}
+
+export interface AdminXpGrantInput {
+	/** When the action happened (default now). */
+	at?: Date;
+	backfill?: boolean;
+	/** What was done, e.g. `banned "Name"`. */
+	reason: string;
+	session?: Session;
+	source: AdminXpSource;
+	sourceId: string;
+	/** Who the action was on; omit for actions without one (events, server time). */
+	target?: AdminXpTarget | null;
+	/** The staff member who earns. */
+	userId: Id;
+	/** "Website" or the game server's name. */
+	where?: string;
+}
+
+export type AdminXpGrantStatus =
+	| "granted"
+	| "duplicate"
+	| "not_staff"
+	| "self"
+	| "bot"
+	| "staff_target";
+
+export interface AdminXpGrantResult {
+	status: AdminXpGrantStatus;
+	xp: number;
+}
+
+interface UserDoc {
+	_id: mongoose.Types.ObjectId;
+	name?: string | null;
+	role?: string | null;
+	steamId?: string | null;
+}
+
+const toOid = (id: Id) =>
+	typeof id === "string" ? new mongoose.Types.ObjectId(id) : id;
+
+const clip = (text: string) => text.slice(0, REASON_MAX);
+
+const isDuplicateKey = (error: unknown) =>
+	(error as { code?: number } | null)?.code === 11_000;
+
+async function findUser(
+	query: Record<string, unknown>,
+	session?: Session
+): Promise<UserDoc | null> {
+	return await UserModel.findOne(query, { name: 1, role: 1, steamId: 1 })
+		.session(session ?? null)
+		.lean<UserDoc>();
+}
+
+const staffActor = (staff: UserDoc) => ({
+	id: staff._id,
+	name: staff.name || staff.steamId || String(staff._id),
+	steamId: staff.steamId ?? null,
+});
+
+type TargetCheck =
+	| { key: string | null; ok: true }
+	| { ok: false; status: AdminXpGrantStatus };
+
+/** The target rules: not yourself, not a bot, not staff. */
+async function checkTarget(
+	staff: UserDoc,
+	target: AdminXpTarget | null | undefined,
+	session?: Session
+): Promise<TargetCheck> {
+	if (!target) {
+		return { key: null, ok: true };
+	}
+	const steamId = target.steamId ?? null;
+	const userId = target.userId ? String(target.userId) : null;
+	if (!(userId || (steamId && isSteamId64(steamId)))) {
+		return { ok: false, status: "bot" };
+	}
+	if (userId === String(staff._id) || (steamId && steamId === staff.steamId)) {
+		return { ok: false, status: "self" };
+	}
+	const user = await findUser(
+		userId ? { _id: toOid(userId) } : { steamId },
+		session
+	);
+	if (user && String(user._id) === String(staff._id)) {
+		return { ok: false, status: "self" };
+	}
+	if (user && hasRole(user.role, "mod")) {
+		return { ok: false, status: "staff_target" };
+	}
+	return { key: user ? String(user._id) : steamId, ok: true };
+}
+
+interface DayRow {
+	_id: string;
+	count: number;
+	xp: number;
+}
+
+/** What the staff member's grants paid on `at`'s UTC day, per source. */
+async function dayTotals(
+	userId: mongoose.Types.ObjectId,
+	at: Date,
+	session?: Session
+): Promise<DayRow[]> {
+	const start = utcDayStart(at);
+	return await AdminXpEventModel.aggregate<DayRow>([
+		{
+			$match: {
+				createdAt: { $gte: start, $lt: new Date(start.getTime() + DAY_MS) },
+				kind: "grant",
+				userId,
+			},
+		},
+		{ $group: { _id: "$source", count: { $sum: 1 }, xp: { $sum: "$xp" } } },
+	]).session(session ?? null);
+}
+
+/**
+ * An earlier paid grant on the same target within 24 h before `at` (the
+ * window runs from the action that paid, so repeats never extend it).
+ */
+async function hadSameTarget(
+	userId: mongoose.Types.ObjectId,
+	target: string | null,
+	at: Date,
+	session?: Session
+): Promise<boolean> {
+	if (!target) {
+		return false;
+	}
+	const found = await AdminXpEventModel.exists({
+		createdAt: {
+			$gt: new Date(at.getTime() - ADMIN_XP_SAME_TARGET_MS),
+			$lte: at,
+		},
+		kind: "grant",
+		target,
+		userId,
+		xp: { $gt: 0 },
+	}).session(session ?? null);
+	return Boolean(found);
+}
+
+/**
+ * Grant XP for one staff action. Idempotent on `source:sourceId`. Throws on
+ * database errors; hooks use `grantAdminXpSafely`.
+ */
+export async function grantAdminXp(
+	input: AdminXpGrantInput
+): Promise<AdminXpGrantResult> {
+	const { session, source } = input;
+	const at = input.at ?? new Date();
+	const key = adminXpKey(source, input.sourceId, "grant");
+	if (await AdminXpEventModel.exists({ key }).session(session ?? null)) {
+		return { status: "duplicate", xp: 0 };
+	}
+	const staff = await findUser({ _id: toOid(input.userId) }, session);
+	if (!(staff && hasRole(staff.role, "mod"))) {
+		return { status: "not_staff", xp: 0 };
+	}
+	const target = await checkTarget(staff, input.target, session);
+	if (!target.ok) {
+		return { status: target.status, xp: 0 };
+	}
+	const [days, sameTarget] = await Promise.all([
+		dayTotals(staff._id, at, session),
+		hadSameTarget(staff._id, target.key, at, session),
+	]);
+	const mine = days.find((d) => d._id === source);
+	const pay = adminXpPay(source, {
+		sameTarget,
+		sourceCount: mine?.count ?? 0,
+		sourceXp: mine?.xp ?? 0,
+		totalXp: days.reduce((sum, d) => sum + d.xp, 0),
+	});
+	const where = input.where || "Website";
+	const reason = clip(`${input.reason}${cutNote(pay.cut)}`);
+	try {
+		await AdminXpEventModel.create(
+			[
+				{
+					backfill: input.backfill ?? false,
+					baseXp: ADMIN_XP_BASE[source],
+					createdAt: at,
+					key,
+					kind: "grant",
+					reason,
+					source,
+					sourceId: input.sourceId,
+					target: target.key,
+					userId: staff._id,
+					where,
+					xp: pay.xp,
+				},
+			],
+			{ session }
+		);
+	} catch (error) {
+		if (!session && isDuplicateKey(error)) {
+			return { status: "duplicate", xp: 0 };
+		}
+		throw error;
+	}
+	if (pay.xp > 0 && !input.backfill) {
+		await logStaffAction(
+			staffActor(staff),
+			`earned ${pay.xp} admin XP: ${reason}`,
+			{ hostname: where, session }
+		);
+	}
+	return { status: "granted", xp: pay.xp };
+}
+
+export interface AdminXpTakeBackInput {
+	at?: Date;
+	backfill?: boolean;
+	/** Why it was taken back, e.g. `ban lifted on appeal`. */
+	reason: string;
+	session?: Session;
+	source: AdminXpSource;
+	sourceId: string;
+}
+
+/**
+ * Take back the XP of one granted action (a negative row). Returns the XP
+ * taken back: 0 when nothing was paid, it was already taken back, or there
+ * was no grant.
+ */
+export async function takeBackAdminXp(
+	input: AdminXpTakeBackInput
+): Promise<number> {
+	const { session, source, sourceId } = input;
+	const at = input.at ?? new Date();
+	const grant = await AdminXpEventModel.findOne({
+		key: adminXpKey(source, sourceId, "grant"),
+	})
+		.session(session ?? null)
+		.lean();
+	if (!grant || grant.revokedAt || grant.xp <= 0) {
+		return 0;
+	}
+	const reason = clip(input.reason);
+	try {
+		await AdminXpEventModel.create(
+			[
+				{
+					backfill: input.backfill ?? false,
+					baseXp: 0,
+					createdAt: at,
+					key: adminXpKey(source, sourceId, "revoke"),
+					kind: "revoke",
+					reason,
+					source,
+					sourceId,
+					target: grant.target ?? null,
+					userId: grant.userId,
+					where: grant.where,
+					xp: -grant.xp,
+				},
+			],
+			{ session }
+		);
+	} catch (error) {
+		if (!session && isDuplicateKey(error)) {
+			return 0;
+		}
+		throw error;
+	}
+	await AdminXpEventModel.updateOne(
+		{ _id: grant._id },
+		{ $set: { revokedAt: at } },
+		{ session }
+	);
+	if (!input.backfill) {
+		const staff = await findUser({ _id: grant.userId }, session);
+		if (staff) {
+			await logStaffAction(
+				staffActor(staff),
+				`lost ${grant.xp} admin XP: ${reason} (${source} ${sourceId})`,
+				{ session }
+			);
+		}
+	}
+	return grant.xp;
+}
+
+/** `grantAdminXp` for hooks: never throws (failures are logged). */
+export async function grantAdminXpSafely(
+	input: Omit<AdminXpGrantInput, "session">
+): Promise<AdminXpGrantResult | null> {
+	try {
+		return await grantAdminXp(input);
+	} catch (error) {
+		logEvent(
+			"warn",
+			{
+				action: "admin_xp.grant_failed",
+				source: input.source,
+				sourceId: input.sourceId,
+			},
+			error
+		);
+		return null;
+	}
+}
+
+/** `takeBackAdminXp` for hooks: never throws (failures are logged). */
+export async function takeBackAdminXpSafely(
+	input: Omit<AdminXpTakeBackInput, "session">
+): Promise<number> {
+	try {
+		return await takeBackAdminXp(input);
+	} catch (error) {
+		logEvent(
+			"warn",
+			{
+				action: "admin_xp.take_back_failed",
+				source: input.source,
+				sourceId: input.sourceId,
+			},
+			error
+		);
+		return 0;
+	}
+}
