@@ -152,7 +152,8 @@ function CommentCard({
 				<span className="text-muted-foreground">
 					<RelativeTime date={comment.createdAt} withTitle />
 				</span>
-				<div className="ml-auto flex items-center gap-0.5 text-muted-foreground">
+				{/* Finger-sized (40px) on phones. */}
+				<div className="ml-auto flex items-center gap-0.5 text-muted-foreground max-md:[&_button]:min-h-10 max-md:[&_button]:min-w-10">
 					<Button
 						aria-label={liked ? "Unlike" : "Like"}
 						aria-pressed={liked}
@@ -307,6 +308,7 @@ function Composer({
 						</span>
 						<Button
 							aria-label="Cancel reply"
+							className="max-md:size-10"
 							onClick={() => {
 								onCancelReply();
 								moveFocus(`#${REPLY_INPUT_ID}`);
