@@ -15,7 +15,10 @@ import { type CSSProperties, useState } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { itemKindLabel } from "@/components/items/item-type-info";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-import { ItemRevealCard, rolledLine } from "@/components/unbox/item-reveal-card";
+import {
+	ItemRevealCard,
+	rolledLine,
+} from "@/components/unbox/item-reveal-card";
 import { qualityColor } from "@/lib/items";
 
 import { previewCommand } from "../constants";
@@ -93,7 +96,10 @@ export function OpeningDialog({
 
 				{landed ? (
 					// After the spin the pull turns over on its own card (#852).
-					<div className="ir-inline" style={{ "--rar": color } as CSSProperties}>
+					<div
+						className="ir-inline"
+						style={{ "--rar": color } as CSSProperties}
+					>
 						<ItemRevealCard
 							item={{ ...featured.item, level: featured.level ?? null }}
 							key={featured.inventoryId}

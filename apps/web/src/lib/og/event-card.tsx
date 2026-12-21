@@ -8,7 +8,14 @@ import type { EventDetail } from "@hype/contracts/events";
 
 import { apiGetPublic } from "@/lib/api";
 
-import { Backdrop, body, type Drawable, Heading, muted, oneLine } from "./card-parts";
+import {
+	Backdrop,
+	body,
+	type Drawable,
+	Heading,
+	muted,
+	oneLine,
+} from "./card-parts";
 import { Frame, PAD, PanelMark } from "./frame";
 import { picture } from "./images";
 import type { TextStep } from "./layout";
@@ -26,9 +33,9 @@ export interface EventCardModel {
 	alt: string;
 	/** The host's banner, null when there is none. */
 	banner: string | null;
-	day: string;
 	/** "Saturday 21 December". */
 	date: string;
+	day: string;
 	/** Players going, null when the event takes no registrations. */
 	going: number | null;
 	host: string | null;
@@ -183,7 +190,9 @@ export function EventCard({
 				<div style={{ alignItems: "center", display: "flex", gap: 24 }}>
 					<CalendarPage day={model.day} month={model.month} />
 					<div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-						<div style={{ ...oneLine, fontSize: 32, fontWeight: 700, width: 380 }}>
+						<div
+							style={{ ...oneLine, fontSize: 32, fontWeight: 700, width: 380 }}
+						>
 							{model.date}
 						</div>
 						<div style={muted(28)}>{model.hours}</div>

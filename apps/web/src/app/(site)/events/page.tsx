@@ -26,9 +26,7 @@ export default async function EventsPage({
 	const past = view === "past";
 	// Each view loads only what it shows: Past the official history, Upcoming the live list.
 	const [initial, history, facets] = await Promise.all([
-		past
-			? null
-			: apiGetOrNull<LiveAndSoon>("/api/events").catch(() => null),
+		past ? null : apiGetOrNull<LiveAndSoon>("/api/events").catch(() => null),
 		past
 			? apiGetPublicOrNull<UpdatesPage>("/api/updates", {
 					type: "event",

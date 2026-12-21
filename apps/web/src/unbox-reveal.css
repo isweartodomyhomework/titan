@@ -129,8 +129,8 @@
 		display: inline-block;
 		min-width: 2ch;
 		font-weight: 800;
-		color: #fff;
 		font-variant-numeric: tabular-nums;
+		color: #fff;
 	}
 	.ir-level[data-landed] {
 		animation: ir-level-land 520ms

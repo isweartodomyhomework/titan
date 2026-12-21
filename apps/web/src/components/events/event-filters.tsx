@@ -58,8 +58,7 @@ export function applyFilters(
 	{ going, type }: { going: boolean; type: string | null }
 ): EventItem[] {
 	return events.filter(
-		(e) =>
-			(!type || e.tags.includes(type)) && (!going || e.myRsvp === "yes")
+		(e) => (!type || e.tags.includes(type)) && (!going || e.myRsvp === "yes")
 	);
 }
 

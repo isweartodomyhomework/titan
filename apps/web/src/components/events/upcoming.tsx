@@ -193,7 +193,11 @@ export function Upcoming() {
 			</QueryState>
 			<div className="space-y-8">
 				{nonEmpty.map((g) => (
-					<div className="scroll-mt-16 space-y-3" id={`day-${g.key}`} key={g.key}>
+					<div
+						className="scroll-mt-16 space-y-3"
+						id={`day-${g.key}`}
+						key={g.key}
+					>
 						<h3 className="flex items-baseline gap-2">
 							<span className="font-semibold">{weekday.format(g.day)}</span>
 							<span className="text-muted-foreground text-sm">

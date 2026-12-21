@@ -87,7 +87,9 @@ export function TagList({ tags }: { tags: string[] }) {
 	);
 }
 
-const MY_RSVP: Partial<Record<RsvpResponse, { className: string; label: string }>> = {
+const MY_RSVP: Partial<
+	Record<RsvpResponse, { className: string; label: string }>
+> = {
 	maybe: {
 		className: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
 		label: "Interested",

@@ -19,7 +19,11 @@ import { Upcoming } from "./upcoming";
 
 export type EventsView = "upcoming" | "past";
 
-const VIEWS: { href: "/events" | "/events?view=past"; id: EventsView; label: string }[] = [
+const VIEWS: {
+	href: "/events" | "/events?view=past";
+	id: EventsView;
+	label: string;
+}[] = [
 	{ href: "/events", id: "upcoming", label: "Upcoming" },
 	{ href: "/events?view=past", id: "past", label: "Past" },
 ];

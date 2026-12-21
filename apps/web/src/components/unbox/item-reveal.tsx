@@ -127,9 +127,7 @@ function RevealLayer({
 			data-leaving={leaving ? "" : undefined}
 			onClick={close}
 			role="dialog"
-			style={
-				{ "--bcr-tint": qualityColor(opts.item.quality) } as CSSProperties
-			}
+			style={{ "--bcr-tint": qualityColor(opts.item.quality) } as CSSProperties}
 		>
 			<div className="bcr-stage">
 				<ItemRevealCard calm={calm} item={opts.item} />
