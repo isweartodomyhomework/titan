@@ -12,7 +12,9 @@
 // `systemctl restart titan-tf2`: a SIGTERM stop, clean. Without that unit
 // (setup.sh not run yet) the server still quits after RESTART_FALLBACK seconds.
 
-#define RESTART_REQUEST "/srv/titan/state/restart.request"
+// SourceMod file natives put a path under the game folder (tf/) unless it
+// starts with file://, so an absolute path needs that prefix.
+#define RESTART_REQUEST "file:///srv/titan/state/restart.request"
 #define RESTART_FALLBACK 60.0
 
 /** Restart the server process now, through systemd when it can. */
