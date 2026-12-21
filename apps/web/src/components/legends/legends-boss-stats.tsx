@@ -2,7 +2,6 @@
 
 import type { Legend } from "@hype/contracts/legends-hunt";
 import type { LegendBossStats } from "@hype/contracts/legends-stats";
-import { fullNumber } from "@hype/contracts/number-format";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon } from "lucide-react";
 import type { Route } from "next";
@@ -10,6 +9,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 
+import { Num } from "@/components/core/num";
 import { profileHref } from "@/components/site/user-chip";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
@@ -62,11 +62,15 @@ function Summary({ stats }: { stats: LegendBossStats }) {
 		<dl className="rotl-boss-summary">
 			<div>
 				<dt>Players</dt>
-				<dd>{fullNumber(stats.participants)}</dd>
+				<dd>
+					<Num value={stats.participants} />
+				</dd>
 			</div>
 			<div>
 				<dt>Damage</dt>
-				<dd>{fullNumber(stats.totals.damage)}</dd>
+				<dd>
+					<Num value={stats.totals.damage} />
+				</dd>
 			</div>
 			{stats.beaten && blow ? (
 				<div>

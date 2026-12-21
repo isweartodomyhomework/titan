@@ -9,11 +9,12 @@ import {
 	legendHealthPercent,
 	legendWeakPoint,
 } from "@hype/contracts/legends-hunt";
-import { fullNumber } from "@hype/contracts/number-format";
+import { compactNumber, fullNumber } from "@hype/contracts/number-format";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
 import { PlayerName } from "@/components/flair/player-name";
 
@@ -90,6 +91,7 @@ function FightBar({ heal, legend }: { heal: HealTick | null; legend: Legend }) {
 	const health = Math.max(0, legend.health);
 	const percent = fightHealthPercent(health, legend.maxHealth);
 	const numbers = `${fullNumber(health)} of ${fullNumber(legend.maxHealth)}`;
+	const short = `${compactNumber(health)} of ${compactNumber(legend.maxHealth)}`;
 	return (
 		<div className="rotl-fight-health">
 			<div className="rotl-fight-health-head">
@@ -129,8 +131,12 @@ function FightBar({ heal, legend }: { heal: HealTick | null; legend: Legend }) {
 					/>
 				))}
 			</div>
-			<p aria-hidden="true" className="rotl-fight-health-numbers">
-				{numbers}
+			<p
+				aria-hidden="true"
+				className="rotl-fight-health-numbers"
+				title={numbers}
+			>
+				{short}
 			</p>
 			{heal ? (
 				<p className="rotl-fight-heal-tick" key={heal.id}>
@@ -158,7 +164,7 @@ function FightTop({ legend }: { legend: Legend }) {
 							<PlayerName>{entry.name}</PlayerName>
 						</span>
 						<span className="rotl-fight-top-damage">
-							{fullNumber(entry.damage)}
+							<Num value={entry.damage} />
 						</span>
 					</li>
 				))}

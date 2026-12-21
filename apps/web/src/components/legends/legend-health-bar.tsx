@@ -1,5 +1,6 @@
 import { legendHealthPercent } from "@hype/contracts/legends-hunt";
-import { fullNumber } from "@hype/contracts/number-format";
+
+import { Num } from "@/components/core/num";
 
 import type { HealTick } from "./legends-fight-heal";
 
@@ -59,7 +60,7 @@ export function LegendHealthBar({
 			</div>
 			<p className="mt-1 flex justify-between gap-2 text-muted-foreground text-xs tabular-nums">
 				<span className="truncate">
-					{fullNumber(left)} of {fullNumber(maxHealth)}
+					<Num value={left} /> of <Num value={maxHealth} />
 				</span>
 				<b className="text-foreground">{percent}%</b>
 			</p>
