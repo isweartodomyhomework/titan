@@ -25,12 +25,15 @@ for m in "${maps[@]}"; do
 		mv "$W/dumps/$m.json.tmp" "$W/dumps/$m.json"
 		rm -f "$W/$m.bsp"
 	fi
+	# The map's mission: <map>.pop, else its default difficulty (<map>_nor_default.pop and the like).
+	pop="$G/custom/mvm/population/$m.pop"
+	[[ -e $pop ]] || pop="$(ls "$G/custom/mvm/population/${m}"_*default.pop 2>/dev/null | head -n 1 || true)"
 	python3 "$HERE/matalk.py" "$W/dumps/$m.json" "$m" "$G/custom/mvm/maps_translation/$m.cfg" \
-		"$G/custom/mvm/population/$m.pop" "$W/out" > /dev/null
+		"$pop" "$W/out" > /dev/null
 	echo "$m: $(grep -c '^	"[0-9]*" {' "$W/out/$m.cfg") edits"
 	live="$G/custom/mvm/ma-talk/$m.cfg"
 	python3 "$HERE/pace.py" "$W/dumps/$m.json" "$m" "$G/custom/mvm/maps_translation/$m.cfg" \
-		"$G/custom/mvm/population/$m.pop" "$W/pace" "$live"
+		"$pop" "$W/pace" "$live"
 done
 python3 "$HERE/table.py" "$W/out" "$ROT" > "$W/table.md"
 { echo; echo "## Second pass (pace.py)"; echo; python3 "$HERE/pace.py" --table "$W/pace"; } >> "$W/table.md"
