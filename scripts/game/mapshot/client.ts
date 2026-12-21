@@ -205,6 +205,8 @@ export class RenderClient {
 			this.cfg.clientRconPassword,
 			"+sv_rcon_whitelist_address",
 			"127.0.0.1",
+			"+net_usesocketsforloopback",
+			"1",
 			"+net_start",
 			"+connect",
 			`${server.host}:${server.port}`,
