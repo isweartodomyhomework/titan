@@ -1,11 +1,9 @@
-import { hasRole } from "@hype/auth/role-rank";
 import { RssIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { ApiError, apiGet, apiGetPublicForPage } from "@/lib/api";
-import { getMe } from "@/lib/session";
 
 import { hexColor } from "./author-chip";
 import { ForumFeedSubNav, ForumMobileNav } from "./forum-mobile-nav";
@@ -158,13 +156,10 @@ export async function ForumListPage({
 	// Categories are a shared, cached read (apiGetPublic). The overview and
 	// feeds do not depend on them, so their threads load in parallel; only a
 	// category page needs the resolved category first.
-	const [{ items: categories }, overviewThreads, me] = await Promise.all([
+	const [{ items: categories }, overviewThreads] = await Promise.all([
 		apiGetPublicForPage<{ items: Category[] }>("/api/forum/categories"),
 		categoryId ? null : loadThreads(undefined),
-		getMe(),
 	]);
-	// Admins edit the tags at /forum/tags (it sends others to /forum).
-	const canManageTags = Boolean(me && hasRole(me.user.role, "admin"));
 	const category = findCategoryParam(categories, categoryId);
 	if (categoryId && !category) {
 		notFound();
@@ -203,7 +198,6 @@ export async function ForumListPage({
 					<ForumNav
 						activeCategory={activeCategory}
 						activeFeed={activeFeed}
-						canManageTags={canManageTags}
 						categories={categories}
 					/>
 				</aside>

@@ -57,7 +57,6 @@ const MAIN_TAB_PAGES: {
 			"/weare",
 			{ href: "/servers/sponsored", pages: "catalog" },
 			"/sponsorship",
-			"/forum/tags",
 			"/activity",
 			"/updates",
 			// The major updates, newest first (#505).

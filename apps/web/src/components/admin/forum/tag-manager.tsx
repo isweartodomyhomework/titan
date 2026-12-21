@@ -6,11 +6,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { hexColor } from "@/components/forum/author-chip";
+import type { Category } from "@/components/forum/types";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
-import { hexColor } from "./author-chip";
-import type { Category } from "./types";
 
 const KEY = ["forum", "categories"] as const;
 

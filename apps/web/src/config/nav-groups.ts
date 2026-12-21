@@ -63,14 +63,6 @@ export const navGroups: NavGroup[] = [
 	{
 		items: [
 			{
-				children: [
-					{
-						href: "/forum/tags",
-						keywords: ["categories"],
-						minRole: "admin",
-						title: "Manage tags",
-					},
-				],
 				href: "/forum",
 				icon: MessagesSquareIcon,
 				title: "Forum",

@@ -21,7 +21,7 @@ const STAFF: Role[] = ["mod", "admin", "root"];
 const APP = join(import.meta.dir, "..", "app");
 
 const titles = (groups: { title: string }[]) => groups.map((g) => g.title);
-// Staff pages live under (admin); a few staff tools (/forum/tags) are site pages.
+// Staff pages live under (admin); a staff tool may also be a site page.
 const pageFile = (href: string) =>
 	join(
 		APP,
