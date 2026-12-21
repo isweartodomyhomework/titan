@@ -154,7 +154,7 @@ describe("tryBatch", () => {
 		expect(res.result).toBe("unlocked");
 		expect(res.stop).toBe("won");
 		expect(res.winningCode).toBe(safe.code);
-		expect(res.codes).toEqual([before, safe.code]);
+		expect(res.codes).toEqual([before as number, safe.code]);
 		expect(res.spent).toBe(2 * SAFE_RULES.attemptCost);
 		expect(res.pot).toBe(SAFE_RULES.basePot + SAFE_RULES.failIncrement);
 		const p = await profileOf(user.id);

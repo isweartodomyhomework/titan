@@ -28,3 +28,11 @@ which pins the same release as HK 2). The old drop-in `titan-tf2.service.d/infra
 whole `ExecStart` with `+map cp_orange_transport_alpha3`) was removed in the switch, as HK 2 has none:
 the unit from `setup.sh` starts on `TITAN_MAP` through `boot-map.sh`. A copy is in
 `/srv/titan/state/backup-1193-20261221/`.
+
+`TITAN_PLUGINS` must list `titan-revives` (#901). The release follower only updates plugins a server
+already has, and setup moves every titan plugin it is not told to load into `plugins/disabled/`, so
+without it a setup run turns revive markers off. The line was added to `server.env` on all seven servers
+on 21 Dec (they had the hand-copied file only).
+
+On titan.tf the two servers have an empty registry `alias` and the tag `mvm` (admin servers page). The
+site then names them by their live hostname, as the alias field only takes a connect address now.
