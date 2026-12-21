@@ -130,5 +130,6 @@ export * from "./unreleased";
 export * from "./updates";
 export * from "./wardrobe";
 export * from "./workshop";
+export * from "./workshop-placements";
 export * from "./workshop-social";
 export * from "./workshop-uploads";

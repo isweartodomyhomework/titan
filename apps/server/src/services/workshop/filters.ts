@@ -1,4 +1,9 @@
 // Workshop lookup filters (item / map / mission types; legacy workshop_filter).
+// Item types are the shop's own categories (#1344): the one shared list the
+// site shop and the game's Browse Shop read, so every live category can be
+// submitted and a new one shows up here on its own. Map and mission types
+// are staff-made rows.
+import { WORKSHOP_ITEM_CATEGORIES } from "@hype/contracts/workshop-destinations";
 import {
 	WORKSHOP_FILTER_TYPES,
 	WorkshopFilterModel,
@@ -12,30 +17,9 @@ import {
 	toObjectId,
 } from "./common";
 
-/** Default lookup values used when the workshop_filter collection is empty. */
+/** Map and mission types used when the workshop_filter collection has none. */
 const DEFAULT_FILTERS: Record<WorkshopFilterType, string[]> = {
-	item: [
-		"Battle Call",
-		"Death Cry",
-		"Medic Cry",
-		"Name Tag",
-		"Chat Dye",
-		"Name Dye",
-		"Ubercharge Reaction",
-		"Taunt Reaction",
-		"Dispenser Theme",
-		// Round End Music, and the eight text kinds of the Item Designer.
-		"REM",
-		"Prefix Divider",
-		"Hud Title",
-		"Join Message",
-		"Leave Message",
-		"Join Team Message",
-		"Death Card",
-		"Spectator Tag",
-		"Dead Tag",
-		"Others",
-	],
+	item: [],
 	map: [],
 	mission: [],
 };
@@ -49,6 +33,10 @@ export async function listFilters() {
 	>;
 	for (const type of WORKSHOP_FILTER_TYPES) {
 		const typed = rows.filter((r) => r.type === type);
+		if (type === "item") {
+			out.item = WORKSHOP_ITEM_CATEGORIES.map((name) => ({ id: null, name }));
+			continue;
+		}
 		out[type] =
 			typed.length > 0
 				? typed.map((r) => ({ id: String(r._id), name: r.name }))

@@ -1,7 +1,7 @@
 // /api/workshop/submissions — community workshop.
 //
 //   GET    /?search&types&statuses&scope&items&maps&sort&page   (page result)
-//   POST   /                     create (needs 10 gems)
+//   POST   /                     create (needs 10 gems; item: `placement`, ./placements)
 //   GET    /:id[?view=0]
 //   PATCH  /:id                  edit + changelog (owner / mod)
 //   DELETE /:id                  soft delete (mod)
@@ -11,6 +11,7 @@
 //   POST   /:id/comments
 //
 // Every mutation requires an Idempotency-Key.
+import type { WorkshopPlacement } from "@hype/contracts/workshop-destinations";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -28,6 +29,11 @@ import {
 	addSubmissionComment,
 	listSubmissionComments,
 } from "../../services/workshop/comments";
+import { WorkshopError } from "../../services/workshop/common";
+import {
+	checkPlacement,
+	setPlacement,
+} from "../../services/workshop/destinations";
 import {
 	getSubmissionDetail,
 	listSubmissions,
@@ -40,6 +46,7 @@ import {
 	updateSubmission,
 } from "../../services/workshop/submissions";
 import { itemActor } from "../inventory/staff-items-write";
+import { createPlacementBody } from "./placements";
 import {
 	actorOf,
 	commentBody,
@@ -52,6 +59,22 @@ import {
 	submissionListQuery,
 	viewQuery,
 } from "./schemas";
+
+/** The `placement` sent with a new item, checked; undefined when none was sent. */
+async function placementOf(
+	body: unknown
+): Promise<WorkshopPlacement | undefined> {
+	const parsed = createPlacementBody.safeParse(body);
+	if (!parsed.success) {
+		throw new WorkshopError(
+			422,
+			"INVALID_PLACEMENT",
+			"Pick where the item goes and its price."
+		);
+	}
+	const { placement } = parsed.data;
+	return placement ? await checkPlacement(placement) : undefined;
+}
 
 export const submissionRoutes = new Hono<AppEnv>()
 	.get(
@@ -68,8 +91,21 @@ export const submissionRoutes = new Hono<AppEnv>()
 		rateLimit({ key: "workshop.submit", max: 10, windowMs: 3_600_000 }),
 		idempotent(),
 		validate("json", submissionBody),
-		async (c) =>
-			c.json(await createSubmission(actorOf(c), c.req.valid("json")), 201)
+		async (c) => {
+			const actor = actorOf(c);
+			const input = c.req.valid("json");
+			// Where the item goes and its price there (#1352), checked first so
+			// a pick that is not available creates nothing.
+			const placement =
+				input.type === "Item"
+					? await placementOf(await c.req.json().catch(() => ({})))
+					: undefined;
+			const created = await createSubmission(actor, input);
+			if (placement) {
+				await setPlacement(actor, created.id, placement);
+			}
+			return c.json(created, 201);
+		}
 	)
 	.get(
 		"/:id",

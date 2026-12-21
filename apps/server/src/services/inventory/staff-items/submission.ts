@@ -5,7 +5,6 @@
 // item submission in the workshop lists it in the shop the same way (#646).
 import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { normalizeQuality } from "@hype/contracts/items";
-import { SHOP_ITEM_CATEGORIES } from "@hype/contracts/shop-categories";
 import {
 	ITEM_FUNCTION_FORMATS,
 	ITEM_KIND_BY_ID,
@@ -23,6 +22,7 @@ import type {
 	StaffItemSaveResult,
 	StaffSubmissionPick,
 } from "@hype/contracts/staff-items";
+import { isWorkshopItemCategory } from "@hype/contracts/workshop-destinations";
 import {
 	type mongoose,
 	ProfileModel,
@@ -37,6 +37,13 @@ import { slotsForType } from "../catalog";
 import type { ItemActor } from "./audit";
 import { createStaffItem } from "./mutations";
 import { functionProblem, STAFF_ITEM_TYPES, StaffItemError } from "./rules";
+import {
+	placeItem,
+	planPlacement,
+	WORKSHOP_DEFAULT_PRICE,
+} from "./workshop-place";
+
+export { WORKSHOP_DEFAULT_PRICE } from "./workshop-place";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -268,6 +275,16 @@ export async function createItemFromSubmission(
 	submissionId: string
 ): Promise<StaffItemSaveResult> {
 	let accepted = false;
+	// Accepting here also puts it where it was meant to go (#1352): the
+	// item is the editor's, the Supply Store offer or battle pass reward
+	// follows the submission's destination.
+	const before = input.acceptSubmission
+		? await WorkshopSubmissionModel.findById(submissionId).lean<SubmissionDoc>()
+		: null;
+	const plan =
+		before && before.result !== "accepted"
+			? await planPlacement(before, STAFF_ITEM_DEFAULTS)
+			: null;
 	const link = async (session: Session) => {
 		const doc = assertUsable(
 			await WorkshopSubmissionModel.findById(submissionId)
@@ -282,6 +299,9 @@ export async function createItemFromSubmission(
 				session
 			);
 			accepted = true;
+			if (plan) {
+				await placeItem(session, plan, submissionId, actor.id);
+			}
 		}
 	};
 	const saved = await createStaffItem(actor, input, {
@@ -303,16 +323,6 @@ const NEEDS_FUNCTION = new Set([
 
 /** Reason on the history row of an item listed by a workshop accept. */
 export const WORKSHOP_LISTING_REASON = "Accepted in the workshop";
-
-/**
- * The price of a listing whose submitter suggested none (the form's default
- * is 0): 420.00 credits, the price the workshop items listed on 20 Dec got
- * (#646). Staff change it in the Item Editor (#1330).
- */
-export const WORKSHOP_DEFAULT_PRICE = 42_000;
-
-/** The shop's categories: the web shop and the game's Browse Shop (#1322). */
-const SHOP_TYPES: readonly string[] = SHOP_ITEM_CATEGORIES;
 
 /**
  * The store function of an accepted submission. The workshop designer
@@ -351,7 +361,8 @@ export function workshopListing(doc: SubmissionDoc): WorkshopListing {
 	if (doc.type !== "Item") {
 		return notListable("It is not an item.");
 	}
-	if (!SHOP_TYPES.includes(wantedType)) {
+	// The shop's categories, the ones the Workshop offers (#1344).
+	if (!isWorkshopItemCategory(wantedType)) {
 		return notListable(
 			`Its type "${wantedType || "none"}" is not a shop category.`
 		);
@@ -374,7 +385,9 @@ export function listingOf(doc: SubmissionDoc): StaffItemValues | null {
 }
 
 export interface WorkshopAcceptResult {
-	/** The store item the accept listed in the shop, or null. */
+	/** Where the accept put it ("Shop", "Supply Store", ...), when it made an item. */
+	destination?: string;
+	/** The store item the accept made, or null. */
 	itemId: string | null;
 	result: "accepted";
 	tickets: number;
@@ -423,16 +436,23 @@ export async function acceptWorkshopSubmission(
 			`This item cannot go in the shop as it is. ${listing.problem} Make it in the Item Editor from this submission ("Save and accept"), or close it.`
 		);
 	}
+	// Where its creator (or a moderator) said it goes, at that price (#1352).
+	const plan = await planPlacement(doc, listing.values);
 	let accepted = { result: "accepted" as const, tickets: 0 };
 	const saved = await createStaffItem(
 		{ ...actor, isRoot: true },
-		{ ...listing.values, reason: WORKSHOP_LISTING_REASON },
+		{ ...plan.values, reason: WORKSHOP_LISTING_REASON },
 		{
 			inTransaction: async (session) => {
 				accepted = await acceptSubmission(reviewer, submissionId, session);
+				await placeItem(session, plan, submissionId, actor.id);
 			},
 			submissionId,
 		}
 	);
-	return { ...accepted, itemId: saved.item.id };
+	return {
+		...accepted,
+		destination: plan.resolved.destination.label,
+		itemId: saved.item.id,
+	};
 }

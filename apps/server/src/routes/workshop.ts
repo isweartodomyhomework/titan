@@ -6,6 +6,7 @@
 //   /favourites/**     ./workshop/social.ts
 //   /collections/**    ./workshop/collections.ts
 //   /uploads/**        ./workshop/uploads.ts (Item Designer sounds)
+//   /destinations, /submissions/:id/placement   ./workshop/placements.ts
 //   GET    /filters    POST /filters    DELETE /filters/:id (mod)
 //   POST   /preview    markdown → sanitized HTML (pure, no key needed)
 
@@ -29,6 +30,7 @@ import {
 	removeFilter,
 } from "../services/workshop/filters";
 import { collectionRoutes } from "./workshop/collections";
+import { destinationRoutes, placementRoutes } from "./workshop/placements";
 import { idParam, text } from "./workshop/schemas";
 import { favouriteRoutes, submissionSocialRoutes } from "./workshop/social";
 import { submissionRoutes } from "./workshop/submissions";
@@ -39,6 +41,8 @@ export const workshopRoutes = new Hono<AppEnv>()
 	.route("/votes", voteRoutes)
 	.route("/submissions", submissionRoutes)
 	.route("/submissions", submissionSocialRoutes) // PUT /:id/vote, /:id/favourite
+	.route("/submissions", placementRoutes) // GET|PUT /:id/placement (#1352)
+	.route("/destinations", destinationRoutes)
 	.route("/favourites", favouriteRoutes)
 	.route("/collections", collectionRoutes)
 	.route("/uploads", uploadRoutes) // Item Designer sounds
