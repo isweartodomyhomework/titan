@@ -1,7 +1,9 @@
 // The checks of a featured stats choice (#963) before it is saved: at most
 // six, each once, each a stat this version knows, none the player's privacy
-// settings hide. No database: the route and the tests share it.
+// settings hide. A retired key is saved as its stat now ("quests" is
+// "contracts", #1331). No database: the route and the tests share it.
 import {
+	currentFeaturedKey,
 	FEATURED_STATS_MAX,
 	type FeaturedStatKey,
 	type FeaturedStatsPrivacy,
@@ -17,9 +19,10 @@ import { HttpError } from "../../lib/errors";
  * 403 STAT_PRIVATE (a stat the privacy settings hide, `details.keys`).
  */
 export function checkFeaturedPick(
-	stats: readonly string[],
+	picked: readonly string[],
 	privacy: FeaturedStatsPrivacy | null | undefined
 ): FeaturedStatKey[] {
+	const stats = picked.map(currentFeaturedKey);
 	if (stats.length > FEATURED_STATS_MAX) {
 		throw new HttpError(
 			400,

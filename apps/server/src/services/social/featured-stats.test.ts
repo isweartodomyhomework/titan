@@ -164,4 +164,17 @@ describe("a saved choice", () => {
 			picked: true,
 		});
 	});
+
+	test("a saved Quests completed shows Contracts completed (#1331)", () => {
+		expect(featuredKeysOf(["quests", "kills"], PUBLIC)).toEqual({
+			keys: ["contracts", "kills"],
+			picked: true,
+		});
+		// Both saved: one tile.
+		expect(featuredKeysOf(["contracts", "quests"], PUBLIC).keys).toEqual([
+			"contracts",
+		]);
+		expect(checkFeaturedPick(["quests"], PUBLIC)).toEqual(["contracts"]);
+		expect(FEATURED_STAT_KEYS).not.toContain("quests");
+	});
 });

@@ -216,9 +216,9 @@ export function ProfileStats({
 				/>
 				<Stat icon="tank" label="Robot deaths" value={n(stats.robotDeaths)} />
 				<Stat
-					icon="pennant"
-					label="Daily contracts completed"
-					value={n(stats.questsCompleted)}
+					icon="clipboard"
+					label="Contracts completed"
+					value={n(stats.contractsCompleted)}
 				/>
 			</Section>
 			<Section title="Ranking" tone="titan">

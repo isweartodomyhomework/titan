@@ -18,6 +18,22 @@
  * No zod here: the site's profile popover loads this file.
  */
 
+import {
+	FEATURED_STATS,
+	type FeaturedStatDef,
+	type FeaturedStatUnit,
+} from "./featured-stat-list";
+
+export {
+	FEATURED_STAT_GROUPS,
+	FEATURED_STAT_UNITS,
+	FEATURED_STATS,
+	type FeaturedStatDef,
+	type FeaturedStatGroup,
+	type FeaturedStatPrivacy,
+	type FeaturedStatUnit,
+} from "./featured-stat-list";
+
 export const FEATURED_STATS_PATH = "/api/me/featured-stats";
 
 /** `/api/social/profiles/<steamId>/featured-stats`. */
@@ -28,130 +44,6 @@ export const featuredStatsPath = (steamId: string) =>
 export const FEATURED_STATS_MAX = 6;
 /** Tiles the profile popover and the launcher's profile show. */
 export const FEATURED_STATS_SHORT = 3;
-
-/** How a value reads: the client formats it, the label says what it is. */
-export type FeaturedStatUnit =
-	| "count"
-	| "days"
-	| "hours"
-	| "level"
-	| "rank"
-	| "ratio"
-	| "rating"
-	| "speed";
-
-/** Which privacy setting hides a stat from other players. */
-export type FeaturedStatPrivacy = "inventory";
-
-export const FEATURED_STAT_GROUPS = [
-	"Career",
-	"Combat",
-	"Mann vs. Machine",
-	"Progression",
-	"Collection",
-	"Arcade",
-	"Dodgeball",
-] as const;
-export type FeaturedStatGroup = (typeof FEATURED_STAT_GROUPS)[number];
-
-export interface FeaturedStatDef {
-	group: FeaturedStatGroup;
-	key: string;
-	label: string;
-	privacy?: FeaturedStatPrivacy;
-	unit: FeaturedStatUnit;
-}
-
-/**
- * Every stat a player can feature, in the picker's order. Each one is a stat
- * the profile already tracks (Profile.stats, the playtime, the levels, the
- * contracts hub, the arcade). Keys are the API's; never rename one, a saved
- * choice holds it.
- */
-export const FEATURED_STATS = [
-	{ group: "Career", key: "level", label: "Level", unit: "level" },
-	{ group: "Career", key: "xp", label: "Experience", unit: "count" },
-	{ group: "Career", key: "playtime", label: "Hours played", unit: "hours" },
-	{ group: "Career", key: "rank", label: "Global rank", unit: "rank" },
-	{ group: "Career", key: "streak", label: "Days in a row", unit: "days" },
-	{ group: "Combat", key: "kills", label: "Kills", unit: "count" },
-	{ group: "Combat", key: "kdr", label: "KDR", unit: "ratio" },
-	{ group: "Combat", key: "assists", label: "Assists", unit: "count" },
-	{ group: "Combat", key: "headshots", label: "Headshots", unit: "count" },
-	{ group: "Combat", key: "backstabs", label: "Backstabs", unit: "count" },
-	{ group: "Combat", key: "damage", label: "Damage dealt", unit: "count" },
-	{ group: "Combat", key: "healing", label: "Healing given", unit: "count" },
-	{ group: "Combat", key: "roundsWon", label: "Rounds won", unit: "count" },
-	{
-		group: "Mann vs. Machine",
-		key: "robotKills",
-		label: "Robots destroyed",
-		unit: "count",
-	},
-	{
-		group: "Mann vs. Machine",
-		key: "giantsKilled",
-		label: "Giants destroyed",
-		unit: "count",
-	},
-	{
-		group: "Mann vs. Machine",
-		key: "robotAssists",
-		label: "Robot assists",
-		unit: "count",
-	},
-	{ group: "Progression", key: "season", label: "Season level", unit: "level" },
-	{
-		group: "Progression",
-		key: "battlepass",
-		label: "Battle pass level",
-		unit: "level",
-	},
-	{
-		group: "Progression",
-		key: "contracts",
-		label: "Contracts done",
-		unit: "count",
-	},
-	{
-		group: "Progression",
-		key: "quests",
-		label: "Quests completed",
-		unit: "count",
-	},
-	{
-		group: "Collection",
-		key: "itemCollector",
-		label: "Item collector",
-		unit: "level",
-	},
-	{
-		group: "Collection",
-		key: "cardCollector",
-		label: "Card collector",
-		privacy: "inventory",
-		unit: "level",
-	},
-	{
-		group: "Arcade",
-		key: "coinflipWins",
-		label: "Coinflip wins",
-		unit: "count",
-	},
-	{ group: "Arcade", key: "jackpotWins", label: "Jackpot wins", unit: "count" },
-	{
-		group: "Dodgeball",
-		key: "dodgeballRating",
-		label: "Dodgeball rating",
-		unit: "rating",
-	},
-	{
-		group: "Dodgeball",
-		key: "dodgeballSpeed",
-		label: "Dodgeball top speed",
-		unit: "speed",
-	},
-] as const satisfies readonly FeaturedStatDef[];
 
 export type FeaturedStatKey = (typeof FEATURED_STATS)[number]["key"];
 
@@ -168,6 +60,22 @@ export const featuredStatDef = (key: string): FeaturedStatDef | undefined =>
 
 export const isFeaturedStatKey = (key: string): key is FeaturedStatKey =>
 	BY_KEY.has(key);
+
+/**
+ * Retired keys a saved choice may still hold, and the stat each one reads as
+ * now. Quests are retired (#1331): "quests" shows Contracts completed.
+ */
+export const FEATURED_STAT_ALIASES: Record<string, FeaturedStatKey> = {
+	quests: "contracts",
+};
+
+const ALIASES: ReadonlyMap<string, FeaturedStatKey> = new Map(
+	Object.entries(FEATURED_STAT_ALIASES)
+);
+
+/** `key` as this version reads it: a retired key becomes its stat now. */
+export const currentFeaturedKey = (key: string): string =>
+	ALIASES.get(key) ?? key;
 
 /**
  * With nothing picked: the first six of these that have a value. Longer than
@@ -233,14 +141,15 @@ export interface FeaturedStatsSave {
 
 /**
  * The keys the hero shows for a saved choice, before values: the saved keys
- * this version knows that privacy allows, or the default list when none are
- * left. Duplicates count once; at most `FEATURED_STATS_MAX` from a choice.
+ * this version knows (a retired key read as its stat now) that privacy
+ * allows, or the default list when none are left. Duplicates count once; at
+ * most `FEATURED_STATS_MAX` from a choice.
  */
 export function featuredKeysOf(
 	saved: readonly string[] | null | undefined,
 	privacy: FeaturedStatsPrivacy | null | undefined
 ): { keys: FeaturedStatKey[]; picked: boolean } {
-	const keys = [...new Set(saved ?? [])]
+	const keys = [...new Set((saved ?? []).map(currentFeaturedKey))]
 		.filter(isFeaturedStatKey)
 		.filter((key) => !isPrivateStat(key, privacy))
 		.slice(0, FEATURED_STATS_MAX);

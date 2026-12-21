@@ -30,6 +30,7 @@ import {
 	THREAD_REACTIONS,
 	THREAD_SUBSCRIPTIONS,
 } from "./activity-leaderboard";
+import { contractRunsTotal, contractsCompleted } from "./contracts-done";
 import { countryCode } from "./countries";
 import { calculateLevel } from "./formulas";
 import { countLinkedTotal, NOT_DELETED, sumWhere } from "./sources";
@@ -51,7 +52,7 @@ const GEMS_PAYOUT_RATE = 0.83;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 async function generalTotals(): Promise<Record<string, Metric>> {
-	const [[totals], countryValues, itemsAvailable, inventory, hours] =
+	const [[totals], countryValues, itemsAvailable, inventory, hours, runs] =
 		await Promise.all([
 			ProfileModel.aggregate<Record<string, number>>([
 				{
@@ -86,6 +87,7 @@ async function generalTotals(): Promise<Record<string, Metric>> {
 					},
 				},
 			]),
+			contractRunsTotal(),
 		]);
 	const countries = new Set(
 		countryValues.map((c) => countryCode(String(c))).filter(Boolean)
@@ -97,6 +99,8 @@ async function generalTotals(): Promise<Record<string, Metric>> {
 	return {
 		assists: total("assists"),
 		communityLevel: calculateLevel(xp),
+		// Quests are retired (#1331): one count with the finished contract runs.
+		contractsCompleted: contractsCompleted(runs, total("questsCompleted")),
 		countries: countries.size,
 		credits: total("credits"),
 		deaths: total("deaths"),

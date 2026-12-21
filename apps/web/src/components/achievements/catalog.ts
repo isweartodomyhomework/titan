@@ -28,7 +28,7 @@ export const ACHIEVEMENT_GROUPS: {
 	name: string;
 }[] = [
 	{
-		blurb: "Kills, robots, rounds, daily contracts and the hours you put in.",
+		blurb: "Kills, robots, rounds, contracts and the hours you put in.",
 		id: "field",
 		name: "In the field",
 	},
@@ -133,9 +133,10 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
 		group: "field",
 		id: "contractor",
 		name: "Contractor",
-		read: (p) => p.stats.questsCompleted,
-		task: "Complete {n} daily contracts",
-		unit: "daily contracts",
+		// Quests are retired (#1331): contracts and the old daily contracts.
+		read: (p) => p.stats.contractsCompleted,
+		task: "Complete {n} contracts",
+		unit: "contracts",
 	},
 	{
 		emblem: "timer",

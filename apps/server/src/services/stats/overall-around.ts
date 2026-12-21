@@ -7,6 +7,7 @@ import type { OverallRow } from "@hype/contracts/stats";
 import { mongoose, ProfileModel } from "@hype/db";
 
 import { cached } from "./cache";
+import { addContractRuns } from "./contracts-done";
 import { globalRankIndex } from "./global-rank";
 import { OVERALL_FIELDS, overallRowOf } from "./leaderboards";
 import {
@@ -109,9 +110,15 @@ export function overallAround(
 			const rows = window.map((p, i) =>
 				overallRowOf(p, first + i, globalRanks)
 			);
-			await addNameTags(
-				rows.map((r, i) => ({ player: r.player, profile: window[i] }))
-			);
+			await Promise.all([
+				addNameTags(
+					rows.map((r, i) => ({ player: r.player, profile: window[i] }))
+				),
+				addContractRuns(
+					rows,
+					window.map((p) => p.userId)
+				),
+			]);
 			return rows;
 		}
 	);

@@ -70,6 +70,7 @@ function apiProfile(stats: Partial<Stats> = {}): ProfileView {
 			region: null,
 		},
 		stats: {
+			contractsCompleted: 25,
 			credits: 1250,
 			deaths: 6100,
 			dodgeball: {

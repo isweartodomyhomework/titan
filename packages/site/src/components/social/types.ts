@@ -358,6 +358,8 @@ export interface ProfileView extends ProfileBirthday {
 		} | null;
 	};
 	stats: {
+		/** Contracts completed: finished contract runs plus the legacy quests (#1331). */
+		contractsCompleted: number;
 		credits: number;
 		deaths: number;
 		dodgeball: {
@@ -378,6 +380,7 @@ export interface ProfileView extends ProfileBirthday {
 		level: number;
 		/** Level of all XP ever earned. Never drops. */
 		lifetimeLevel: number;
+		/** Deprecated (#1331): the legacy quests alone; show contractsCompleted. */
 		questsCompleted: number;
 		rebirths?: number;
 		robotAssists: number;

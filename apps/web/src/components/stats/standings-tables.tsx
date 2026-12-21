@@ -119,7 +119,7 @@ const COLUMNS: Column<Placed>[] = [
 	num("deaths", "Deaths", (r) => r.deaths),
 	num("kdr", "KDR", (r) => r.kdr, fmt2),
 	num("rounds", "Rounds Won", (r) => r.roundsWon),
-	num("quests", "Daily contracts", (r) => r.questsCompleted),
+	num("contracts", "Contracts completed", (r) => r.contractsCompleted),
 	num("kc", "Killing Camp BP", (r) => r.battlepassKillingCamp),
 ];
 

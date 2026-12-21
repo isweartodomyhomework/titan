@@ -10,6 +10,7 @@ import type {
 import { type mongoose, ProfileModel } from "@hype/db";
 
 import { levelTag } from "../core/shown-level";
+import { addContractRuns, contractRunsByCountry } from "./contracts-done";
 import { countryCode, countryName, isUnknownCountry } from "./countries";
 import { calculateLevel, kdr } from "./formulas";
 import { globalRankIndex } from "./global-rank";
@@ -50,6 +51,8 @@ export function overallRowOf(
 		assists: stat(p, "assists"),
 		battlepassKillingCamp: stat(p, "battlepassKillingCamp"),
 		battlepassTourOfDestruction: stat(p, "battlepassTourOfDestruction"),
+		// The legacy quests here; addContractRuns adds the contract runs.
+		contractsCompleted: stat(p, "questsCompleted"),
 		country: { code: countryCode(p.country), name: countryName(p.country) },
 		credits: p.credits ?? 0,
 		deaths,
@@ -83,9 +86,15 @@ export async function overallLeaderboard(
 		scope.kind === "global" ? null : globalRankIndex(),
 	]);
 	const rows = profiles.map((p, i) => overallRowOf(p, i + 1, globalRanks));
-	await addNameTags(
-		rows.map((r, i) => ({ player: r.player, profile: profiles[i] }))
-	);
+	await Promise.all([
+		addNameTags(
+			rows.map((r, i) => ({ player: r.player, profile: profiles[i] }))
+		),
+		addContractRuns(
+			rows,
+			profiles.map((p) => p.userId)
+		),
+	]);
 	return rows;
 }
 
@@ -139,6 +148,8 @@ export async function dodgeballLeaderboard(
 const COUNTRY_SUMS = {
 	assists: "$stats.assists",
 	battlepassKillingCamp: "$stats.battlepassKillingCamp",
+	// The legacy quests; countryLeaderboard adds each country's contract runs.
+	contractsCompleted: "$stats.questsCompleted",
 	credits: "$credits",
 	deaths: "$stats.deaths",
 	gems: "$gems",
@@ -180,6 +191,7 @@ function mergeCountryGroups(groups: CountryGroup[]): MergedCountry[] {
 			assists: 0,
 			battlepassKillingCamp: 0,
 			code,
+			contractsCompleted: 0,
 			credits: 0,
 			deaths: 0,
 			gems: 0,
@@ -210,26 +222,13 @@ function mergeCountryGroups(groups: CountryGroup[]): MergedCountry[] {
  * profiles: callers cache it (./standings `countryStandings`).
  */
 export async function countryLeaderboard(): Promise<CountryRow[]> {
-	const groups = await ProfileModel.aggregate<CountryGroup>([
-		{
-			$group: {
-				_id: "$country",
-				players: { $sum: 1 },
-				top: {
-					$top: {
-						output: ["$score", "$_id"],
-						sortBy: { score: -1, _id: 1 },
-					},
-				},
-				...Object.fromEntries(
-					Object.entries(COUNTRY_SUMS).map(([k, path]) => [
-						k,
-						{ $sum: { $ifNull: [path, 0] } },
-					])
-				),
-			},
-		},
+	const [groups, runs] = await Promise.all([
+		countryGroups(),
+		contractRunsByCountry(),
 	]);
+	for (const g of groups) {
+		g.contractsCompleted += runs.get(String(g._id ?? "")) ?? 0;
+	}
 	const merged = mergeCountryGroups(groups);
 	// One read for the best players' cards (at most one per country).
 	const tops = await ProfileModel.find({
@@ -254,4 +253,28 @@ export async function countryLeaderboard(): Promise<CountryRow[]> {
 					: null,
 			};
 		});
+}
+
+/** The profiles' sums per stored `country` value. */
+async function countryGroups(): Promise<CountryGroup[]> {
+	return await ProfileModel.aggregate<CountryGroup>([
+		{
+			$group: {
+				_id: "$country",
+				players: { $sum: 1 },
+				top: {
+					$top: {
+						output: ["$score", "$_id"],
+						sortBy: { score: -1, _id: 1 },
+					},
+				},
+				...Object.fromEntries(
+					Object.entries(COUNTRY_SUMS).map(([k, path]) => [
+						k,
+						{ $sum: { $ifNull: [path, 0] } },
+					])
+				),
+			},
+		},
+	]);
 }
