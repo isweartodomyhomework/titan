@@ -71,11 +71,7 @@ export function TeamLevelsSection({ viewerId }: { viewerId: string }) {
 				title={<span id={TITLE_ID}>Team levels</span>}
 			/>
 			{staff ? (
-				<StaffXpDetail
-					key={staff}
-					self={staff === viewerId}
-					userId={staff}
-				/>
+				<StaffXpDetail key={staff} self={staff === viewerId} userId={staff} />
 			) : (
 				<AdminXpLeaderboard hrefOf={(id) => hrefOf(id)} viewerId={viewerId} />
 			)}

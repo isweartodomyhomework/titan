@@ -55,10 +55,7 @@ export function OrdersTab() {
 
 	return (
 		<div className="space-y-3">
-			<OrderFilters
-				onChange={set}
-				view={view}
-			/>
+			<OrderFilters onChange={set} view={view} />
 			{orders.isPending ? (
 				<Skeleton className="h-64 w-full" />
 			) : (

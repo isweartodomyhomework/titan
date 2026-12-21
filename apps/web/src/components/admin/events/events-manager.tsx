@@ -193,7 +193,7 @@ export function EventsManager() {
 	const host = USER_ID.test(filters.host) ? filters.host : "";
 
 	const query = useInfiniteQuery({
-		getNextPageParam: nextPageParam,
+		getNextPageParam: (last: StaffEventList) => nextPageParam(last),
 		initialPageParam: 1,
 		placeholderData: keepPreviousData,
 		queryFn: ({ pageParam }) =>

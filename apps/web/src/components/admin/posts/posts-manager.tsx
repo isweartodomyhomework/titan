@@ -167,7 +167,7 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 		setSelection({ ids, scope });
 
 	const list = useInfiniteQuery({
-		getNextPageParam: nextPageParam,
+		getNextPageParam: (last: StaffContentPage) => nextPageParam(last),
 		initialPageParam: 1,
 		placeholderData: keepPreviousData,
 		queryFn: ({ pageParam }) =>

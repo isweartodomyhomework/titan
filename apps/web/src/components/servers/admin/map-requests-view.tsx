@@ -84,7 +84,7 @@ export function MapRequestsView({
 	const [search, setSearch] = useUrlSearch(filters.q, (q) => setFilters({ q }));
 
 	const requests = useInfiniteQuery({
-		getNextPageParam: nextPageParam,
+		getNextPageParam: (last: StaffMapRequestList) => nextPageParam(last),
 		initialPageParam: 1,
 		placeholderData: keepPreviousData,
 		queryFn: ({ pageParam }) =>

@@ -161,7 +161,7 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 	const actions = useForumActions();
 
 	const query = useInfiniteQuery({
-		getNextPageParam: nextPageParam,
+		getNextPageParam: (last: StaffReplyPage) => nextPageParam(last),
 		initialPageParam: 1,
 		placeholderData: keepPreviousData,
 		queryFn: ({ pageParam }) =>

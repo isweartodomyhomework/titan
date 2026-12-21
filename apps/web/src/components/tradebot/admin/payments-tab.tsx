@@ -55,10 +55,7 @@ export function PaymentsTab() {
 	const items = uniqueItems(payments.data?.pages, (p) => p.id);
 	return (
 		<div className="space-y-3">
-			<PaymentFilters
-				onChange={set}
-				view={view}
-			/>
+			<PaymentFilters onChange={set} view={view} />
 			{data ? (
 				<p className="text-muted-foreground text-sm">
 					{data.totals.payments} payments ·{" "}

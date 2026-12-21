@@ -151,7 +151,7 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 		queryKey: CATEGORIES_KEY,
 	});
 	const query = useInfiniteQuery({
-		getNextPageParam: nextPageParam,
+		getNextPageParam: (last: StaffThreadPage) => nextPageParam(last),
 		initialPageParam: 1,
 		placeholderData: keepPreviousData,
 		queryFn: ({ pageParam }) =>

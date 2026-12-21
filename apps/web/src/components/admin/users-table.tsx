@@ -161,7 +161,7 @@ export function UsersTable() {
 	const staff = filters.staff === "1" ? 1 : undefined;
 
 	const query = useInfiniteQuery({
-		getNextPageParam: nextPageParam,
+		getNextPageParam: (last: AdminUserPage) => nextPageParam(last),
 		initialPageParam: 1,
 		placeholderData: keepPreviousData,
 		queryFn: ({ pageParam }) =>

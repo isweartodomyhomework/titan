@@ -302,7 +302,7 @@ function useItemsPage(filters: ItemFilters) {
 	const state = stateOf(filters.state);
 	const kind = kindOf(filters.kind);
 	return useInfiniteQuery({
-		getNextPageParam: nextPageParam,
+		getNextPageParam: (last: StaffItemPage) => nextPageParam(last),
 		initialPageParam: 1,
 		placeholderData: keepPreviousData,
 		queryFn: ({ pageParam }) =>

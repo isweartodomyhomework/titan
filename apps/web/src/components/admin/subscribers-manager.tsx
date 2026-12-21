@@ -178,7 +178,7 @@ export function SubscribersManager({ viewerRole }: { viewerRole: string }) {
 	const renews = renewsOf(filters.renews);
 	const sort = sortOf(filters.sort);
 	const query = useInfiniteQuery({
-		getNextPageParam: nextPageParam,
+		getNextPageParam: (last: SubscriberPage) => nextPageParam(last),
 		initialPageParam: 1,
 		placeholderData: keepPreviousData,
 		queryFn: ({ pageParam }) =>
