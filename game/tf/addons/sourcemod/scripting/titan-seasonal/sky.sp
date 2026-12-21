@@ -14,6 +14,10 @@
 #define SKY_UP          16384.0
 #define SKY_MIN_ROOM    256.0   // the sky clock needs this much air above the ground
 #define SKY_MAX_POINTS  64
+#define SKY_CLOCK_MIN   160.0   // the smallest sky clock text worth putting up
+#define SKY_CLOCK_MAX   2048.0  // and the biggest (maps open up to the top of the world)
+#define SKY_CLOCK_GAP   48.0    // kept free under the sky
+#define SKY_CHAR_WIDTH  0.6     // a TF2 Build character is about this wide per text size
 
 static bool s_bSkyMeasured;
 static bool s_bSkyClock;          // there is room for the sky clock on this map
@@ -22,8 +26,9 @@ static float s_flSkyMaxs[3];
 static float s_flSkyGround;       // the average height of the play area's points
 static float s_flSkyCeiling;      // the lowest sky over the play area
 static float s_flSkyClockPos[3];
-static float s_flSkyClockSize;
-static int s_iSkyOutdoor;         // points of the play area under open sky
+static float s_flSkyClockSize;   // the biggest text the sky over the clock leaves room for
+static float s_flSkyExtent;      // the longer side of the play area
+static int s_iSkyOutdoor;        // points of the play area under open sky
 
 /** The entities that mark the play area; the objectives first, so a map with many spawn points still counts them. */
 static const char g_sSkyPointClasses[][] =
@@ -136,14 +141,20 @@ static void Sky_Measure()
 	{
 		extent = s_flSkyMaxs[1] - s_flSkyMins[1];
 	}
-	s_flSkyClockSize = Sky_Clamp(extent * 0.05, 120.0, 320.0);
-	float raise = Sky_Clamp(extent * 0.15, 640.0, 1200.0);
-	float top = s_flSkyCeiling - s_flSkyClockSize - 48.0;
-	float z = s_flSkyGround + raise < top ? s_flSkyGround + raise : top;
+	s_flSkyExtent = extent;
+	// The clock's foot well over the roofs; the text fills all the sky above
+	// it (#1301), lowered only as far as needed to leave the smallest text room.
+	float z = s_flSkyGround + Sky_Clamp(extent * 0.15, 640.0, 1200.0);
+	float top = s_flSkyCeiling - SKY_CLOCK_GAP;
+	if (top - z < SKY_CLOCK_MIN)
+	{
+		z = top - SKY_CLOCK_MIN;
+	}
 	if (z - s_flSkyGround < SKY_MIN_ROOM)
 	{
 		return; // a low skybox: the HUD shows the countdown
 	}
+	s_flSkyClockSize = Sky_Clamp(top - z, SKY_CLOCK_MIN, SKY_CLOCK_MAX);
 	// Over the middle of the play area, else over the play area point nearest to it.
 	float center[3];
 	center[0] = (s_flSkyMins[0] + s_flSkyMaxs[0]) * 0.5;
@@ -199,13 +210,25 @@ bool Sky_ClockSpot(float pos[3], float &size)
 	return s_bSkyClock;
 }
 
+/**
+ * The text size for a `chars` long line on the sky clock: as tall as the sky
+ * leaves room for, and no wider than the play area, so a long line stays in
+ * view while a countdown number fills the sky (#1301).
+ */
+float Sky_ClockTextSize(int chars)
+{
+	Sky_Measure();
+	float wide = s_flSkyExtent / (SKY_CHAR_WIDTH * float(chars > 0 ? chars : 1));
+	return Sky_Clamp(wide, SKY_CLOCK_MIN, s_flSkyClockSize);
+}
+
 /** One line for the log: the play area, the sky and the clock's spot. */
 void Sky_Describe(char[] out, int maxlen)
 {
 	Sky_Measure();
 	if (s_bSkyClock)
 	{
-		Format(out, maxlen, "sky clock at %.0f %.0f %.0f, text size %.0f (play area %.0f x %.0f, ground %.0f, sky %.0f)",
+		Format(out, maxlen, "sky clock at %.0f %.0f %.0f, text size up to %.0f (play area %.0f x %.0f, ground %.0f, sky %.0f)",
 			s_flSkyClockPos[0], s_flSkyClockPos[1], s_flSkyClockPos[2], s_flSkyClockSize,
 			s_flSkyMaxs[0] - s_flSkyMins[0], s_flSkyMaxs[1] - s_flSkyMins[1], s_flSkyGround, s_flSkyCeiling);
 		return;

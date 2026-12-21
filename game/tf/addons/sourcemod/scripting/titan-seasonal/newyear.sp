@@ -18,9 +18,12 @@
 // or a plugin reload in the middle picks the countdown up where it is. Nothing
 // touches the round, its timer or its result. Off with `titan_newyear 0`.
 //
-// `sm_newyear` (root) shows the next midnight and the sky clock's spot;
+// `sm_newyear` (root; or `sm_newyear preview`) plays the real show now: the
+// ten second countdown in the sky, then the fireworks (#1301);
+// `sm_newyear info` shows the next midnight and the sky clock's spot;
 // `sm_newyear test [utc offset] [seconds]` runs a full countdown now (default
-// UTC+14, midnight in 20 s), `sm_newyear stop` ends it. Every stage logs one
+// UTC+14, midnight in 20 s), `sm_newyear stop` ends it. The sky clock's text
+// is as tall as the sky over it allows and no wider than the play area. Every stage logs one
 // "New Year:" line (start, heads-up, each second, fireworks, done).
 //
 // Not yet in each player's own time zone (#960): the game has no player time
@@ -41,6 +44,7 @@ static int s_iStep;
 static int s_iCelebratedAt;     // fireworks started for this midnight on this map
 static int s_iClockRef = INVALID_ENT_REFERENCE;
 static bool s_bClockRainbow;
+static float s_flClockSize;
 static char s_sClockText[64];
 
 static const int g_iNYGold[4] = { 255, 215, 0, 255 };
@@ -49,7 +53,7 @@ void NewYear_Init()
 {
 	s_cvNewYear = CreateConVar("titan_newyear", "1", "New Year countdown and fireworks on 31 Dec / 1 Jan as each time zone reaches midnight (1 = on)", _, true, 0.0, true, 1.0);
 	s_hNewYearHud = CreateHudSynchronizer();
-	RegAdminCmd("sm_newyear", Command_NewYear, ADMFLAG_ROOT, "New Year countdown: sm_newyear [test [utc offset] [seconds] | stop]");
+	RegAdminCmd("sm_newyear", Command_NewYear, ADMFLAG_ROOT, "New Year countdown: sm_newyear [preview | info | test [utc offset] [seconds] | stop]");
 	CreateTimer(0.25, Timer_NewYear, _, TIMER_REPEAT);
 	int now = GetTime();
 	int turn = NY_YearNear(now);
@@ -255,16 +259,22 @@ static void NewYear_Hud(const char[] text, int r, int g, int b)
 /** Shows `text` on the sky clock (made on first use); false where the map has no room for it. */
 static bool NewYear_ShowClock(const char[] text, bool rainbow)
 {
-	int clock = EntRefToEntIndex(s_iClockRef);
-	if (clock != INVALID_ENT_REFERENCE && rainbow != s_bClockRainbow)
+	float pos[3], size;
+	if (!Sky_ClockSpot(pos, size))
 	{
-		RemoveEntity(clock); // the rainbow is a spawn key: a new clock
+		return false;
+	}
+	// As big as the sky allows, no wider than the play area (#1301).
+	size = Sky_ClockTextSize(strlen(text));
+	int clock = EntRefToEntIndex(s_iClockRef);
+	if (clock != INVALID_ENT_REFERENCE && (rainbow != s_bClockRainbow || FloatAbs(size - s_flClockSize) >= 1.0))
+	{
+		RemoveEntity(clock); // the rainbow and the size are spawn keys: a new clock
 		clock = INVALID_ENT_REFERENCE;
 	}
 	if (clock == INVALID_ENT_REFERENCE)
 	{
-		float pos[3], size;
-		if (!Sky_ClockSpot(pos, size) || !Titan_CanSpawnEntity())
+		if (!Titan_CanSpawnEntity())
 		{
 			return false;
 		}
@@ -286,6 +296,7 @@ static bool NewYear_ShowClock(const char[] text, bool rainbow)
 		TeleportEntity(clock, pos, NULL_VECTOR, NULL_VECTOR);
 		s_iClockRef = EntIndexToEntRef(clock);
 		s_bClockRainbow = rainbow;
+		s_flClockSize = size;
 		strcopy(s_sClockText, sizeof(s_sClockText), text);
 	}
 	else if (!StrEqual(text, s_sClockText))
@@ -308,11 +319,35 @@ static void NewYear_RemoveClock()
 	s_iClockRef = INVALID_ENT_REFERENCE;
 }
 
+/** Forces a midnight `lead` seconds from now in `zone`: the real stages run for it, exactly as on 31 Dec. */
+static void NewYear_StartTest(int client, int zone, int lead, const char[] kind)
+{
+	NewYear_RemoveClock();
+	Fireworks_Stop();
+	s_iTestAt = GetTime() + lead;
+	s_iTestZone = zone;
+	s_iStageAt = 0;
+	s_iNextCheck = 0;
+	char label[16], places[128], where[192];
+	NY_ZoneLabel(zone, label, sizeof(label));
+	NY_Places(zone, places, sizeof(places));
+	Sky_Describe(where, sizeof(where));
+	LogMessage("New Year: %s countdown started by %L: %s (%s), midnight in %d s; %s", kind, client, label, places, lead, where);
+	Seasonal_Reply(client, "New Year %s for %s: midnight in %d s, then the fireworks (sm_newyear stop ends it).", kind, label, lead);
+}
+
 public Action Command_NewYear(int client, int args)
 {
 	char sub[16];
 	GetCmdArg(1, sub, sizeof(sub));
 	int now = GetTime();
+	if (args == 0 || StrEqual(sub, "preview", false))
+	{
+		// The real show now (#1301): the ten second countdown in the sky, then
+		// the fireworks; one second of the heads-up first so "10" shows in full.
+		NewYear_StartTest(client, NY_FIRST_ZONE, NY_COUNT + 1, "preview");
+		return Plugin_Handled;
+	}
 	if (StrEqual(sub, "test", false))
 	{
 		int zone = NY_FIRST_ZONE;
@@ -334,18 +369,7 @@ public Action Command_NewYear(int client, int args)
 			Seasonal_Reply(client, "Usage: sm_newyear test [utc offset %d..%d] [seconds %d..%d]", NY_LAST_ZONE, NY_FIRST_ZONE, NY_COUNT + 1, NY_HEADS_UP);
 			return Plugin_Handled;
 		}
-		NewYear_RemoveClock();
-		Fireworks_Stop();
-		s_iTestAt = now + lead;
-		s_iTestZone = zone;
-		s_iStageAt = 0;
-		s_iNextCheck = 0;
-		char label[16], places[128], where[192];
-		NY_ZoneLabel(zone, label, sizeof(label));
-		NY_Places(zone, places, sizeof(places));
-		Sky_Describe(where, sizeof(where));
-		LogMessage("New Year: test countdown started by %L: %s (%s), midnight in %d s; %s", client, label, places, lead, where);
-		Seasonal_Reply(client, "Test countdown for %s: midnight in %d s.", label, lead);
+		NewYear_StartTest(client, zone, lead, "test");
 		return Plugin_Handled;
 	}
 	if (StrEqual(sub, "stop", false))
@@ -361,6 +385,11 @@ public Action Command_NewYear(int client, int args)
 			LogMessage("New Year: test countdown stopped by %L", client);
 		}
 		Seasonal_Reply(client, running ? "Test countdown stopped." : "No test countdown is running.");
+		return Plugin_Handled;
+	}
+	if (!StrEqual(sub, "info", false))
+	{
+		Seasonal_Reply(client, "Usage: sm_newyear [preview | info | test [utc offset] [seconds] | stop]");
 		return Plugin_Handled;
 	}
 	char where[192];
