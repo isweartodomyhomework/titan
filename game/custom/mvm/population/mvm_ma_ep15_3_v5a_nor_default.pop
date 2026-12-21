@@ -374,6 +374,37 @@ Wave
 	WaitWhenDone 65
 	Checkpoint Yes
 	
+	// titantf/titan#1345: the tanks and the level 5 robots come once this bot has spawned (mission 3 opens rb_trigger),
+	// not once it died in the map's 5 s hurt window, which it missed when no robot was free. First in the wave, so it
+	// takes the first free robot.
+	WaveSpawn // Trigger Bot
+	{
+			Where rb_trigger
+			TotalCount 1
+			MaxActive 1
+
+                                               Name "wave01"
+			SpawnCount 1
+			WaitBetweenSpawns 0
+			WaitBeforeStarting 0
+			TotalCurrency 0		
+			
+		
+                                                         
+
+                                         TFBot
+				{
+					Class Scout
+					Skill Easy
+                                                                                Name "Robot Trigger Tank"
+                                                                               Health 100
+					WeaponRestrictions PrimaryOnly
+									
+				}
+
+                               
+                       }
+
 	WaveSpawn // Cap mission
 	{
 			Where rb_mis1 
@@ -1776,7 +1807,7 @@ WaveSpawn // Level 5, Special robots 2
 	{
 			Where rb_1_lv5
 			TotalCount 300
-			WaitForAllDead "wave01"
+			WaitForAllSpawned "wave01"
 			MaxActive 2
 			SpawnCount 1
 			WaitBetweenSpawns 0
@@ -2937,7 +2968,7 @@ WaveSpawn // 1~9번째 탱크
 			TotalCount 9
 			MaxActive 4
                                     Name "tank_mob"                            
-                                                WaitForAllDead "wave01"               
+                                                WaitForAllSpawned "wave01"               
 			SpawnCount 1
 			WaitBetweenSpawns 15
 			WaitBeforeStarting 0
@@ -3000,33 +3031,6 @@ WaveSpawn // 10번째 탱크, 마지막
 
 
 
-WaveSpawn // Trigger Bot
-	{
-			Where rb_trigger
-			TotalCount 1
-			MaxActive 1
-
-                                               Name "wave01"
-			SpawnCount 1
-			WaitBetweenSpawns 0
-			WaitBeforeStarting 0
-			TotalCurrency 0		
-			
-		
-                                                         
-
-                                         TFBot
-				{
-					Class Scout
-					Skill Easy
-                                                                                Name "Robot Trigger Tank"
-                                                                               Health 100
-					WeaponRestrictions PrimaryOnly
-									
-				}
-
-                               
-                       }
 
 
 

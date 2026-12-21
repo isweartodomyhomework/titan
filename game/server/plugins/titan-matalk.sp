@@ -5,10 +5,18 @@
 // the map still has the old value, so a map that was updated keeps its own timing there. No file for
 // a map: nothing happens. titan_matalk_enabled 0 turns it off from the next map.
 // One log line per map with a file: "titan-matalk: <map> applied <n> of <total> talk timing edits".
+// Music (titantf/titan#1345): the maps start their tracks (looping wavs, some on several entities at once)
+// and never stop them, so tracks played over each other. On mvm_ma_ maps one track plays at a time: a new
+// track stops the one before, a copy of the playing track within a second is dropped, and the mission end
+// jingle (music/mvm_end_wave) and a new round stop the music. titan_matalk_music 0 leaves the maps' music
+// alone. Each stop and each tank spawn is a line in the game log ("titan-matalk: music ...", "titan-matalk:
+// tank spawned ...").
 // Built by setup.sh with TITAN_GAMEMODES=mvm.
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
+#include <sdktools>
+#include <sdkhooks>
 #include <titan/version>
 #include <entitylump>
 
@@ -31,7 +39,29 @@ enum MatalkState
 	State_Applied
 }
 
+// The engine's sound flags (soundflags.h); SourceMod's SND_* enum numbers them 1, 2, 3 instead of bits.
+#define FLAG_CHANGE_VOL (1 << 0)
+#define FLAG_CHANGE_PITCH (1 << 1)
+#define FLAG_STOP (1 << 2)
+#define FLAG_SPAWNING (1 << 3)
+#define FLAG_STOP_LOOPING (1 << 5)
+// A second start of the playing track within this time is a copy on another entity of the same name.
+#define COPY_WINDOW 1.0
+
+enum struct Track
+{
+	int ref;
+	float start;
+	float pos[3];
+	char sample[PLATFORM_MAX_PATH];  // lower case, without mixing marks: for comparing
+	char played[PLATFORM_MAX_PATH];  // as the map played it: for stopping
+}
+
 ConVar g_cvEnabled;
+ConVar g_cvMusic;
+ArrayList g_hTracks;
+bool g_bMaMap;
+int g_iTanks;
 MatalkState g_iState = State_NoMap;
 char g_sMap[PLATFORM_MAX_PATH];
 int g_iApplied;
@@ -51,6 +81,151 @@ public void OnPluginStart()
 {
 	g_cvEnabled = CreateConVar("titan_matalk_enabled", "1", "Shorter waits between Machine Attacks story lines (configs/ma-talk), read when a map loads (0 = the maps' own timing)", FCVAR_NONE, true, 0.0, true, 1.0);
 	RegAdminCmd("sm_matalk_status", Command_Status, ADMFLAG_GENERIC, "Talk timing edits of the current map: applied and skipped");
+	g_cvMusic = CreateConVar("titan_matalk_music", "1", "Machine Attacks maps play one music track at a time: a new track stops the one before, the mission end jingle and a new round stop it (0 = the maps' own music)", FCVAR_NONE, true, 0.0, true, 1.0);
+	g_hTracks = new ArrayList(sizeof(Track));
+	AddAmbientSoundHook(OnAmbientSound);
+	HookEvent("teamplay_round_start", Event_RoundStart, EventHookMode_PostNoCopy);
+	char map[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	g_bMaMap = StrContains(map, "mvm_ma_", false) == 0;
+}
+
+public void OnMapStart()
+{
+	char map[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	g_bMaMap = StrContains(map, "mvm_ma_", false) == 0;
+	g_hTracks.Clear();
+	g_iTanks = 0;
+}
+
+public void Event_RoundStart(Event event, const char[] name, bool dontBroadcast)
+{
+	g_iTanks = 0;
+	if (g_bMaMap && g_cvMusic.BoolValue)
+	{
+		StopTracks("a new round", "");
+	}
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	if (g_bMaMap && StrEqual(classname, "tank_boss"))
+	{
+		g_iTanks++;
+		LogToGame("titan-matalk: tank spawned (%d this round)", g_iTanks);
+	}
+}
+
+// "#" and "*" in front of a sample are mixing marks, not part of its path.
+void Bare(const char[] sample, char[] bare, int maxlen)
+{
+	int i;
+	while (sample[i] == '#' || sample[i] == '*' || sample[i] == ')' || sample[i] == '^')
+	{
+		i++;
+	}
+	strcopy(bare, maxlen, sample[i]);
+	for (int c = 0; bare[c] != '\0'; c++)
+	{
+		bare[c] = CharToLower(bare[c]);
+	}
+}
+
+// A music track: the maps' own (ma_music*), the game's startup tracks, or music/ other than the wave jingles.
+bool IsTrack(const char[] bare)
+{
+	return StrContains(bare, "ma_music") != -1 || StrContains(bare, "gamestartup") != -1
+		|| (strncmp(bare, "music/", 6) == 0 && StrContains(bare, "mvm_") == -1);
+}
+
+// The jingles that end a mission or the round.
+bool IsEnd(const char[] bare)
+{
+	return StrContains(bare, "mvm_end_wave") != -1 || StrContains(bare, "mvm_end_last_wave") != -1
+		|| StrContains(bare, "mvm_lost_wave") != -1;
+}
+
+public Action OnAmbientSound(char sample[PLATFORM_MAX_PATH], int &entity, float &volume, int &level, int &pitch, float pos[3], int &flags, float &delay)
+{
+	if (!g_bMaMap || !g_cvMusic.BoolValue)
+	{
+		return Plugin_Continue;
+	}
+	char bare[PLATFORM_MAX_PATH];
+	Bare(sample, bare, sizeof(bare));
+	if (flags & (FLAG_STOP | FLAG_STOP_LOOPING))
+	{
+		Forget(entity, bare);
+		return Plugin_Continue;
+	}
+	// A volume or pitch change, or a looping sound sent again to a player who joins: no new start.
+	if (flags & (FLAG_CHANGE_VOL | FLAG_CHANGE_PITCH | FLAG_SPAWNING))
+	{
+		return Plugin_Continue;
+	}
+	if (IsEnd(bare))
+	{
+		StopTracks("the mission end jingle", bare);
+		return Plugin_Continue;
+	}
+	if (!IsTrack(bare))
+	{
+		return Plugin_Continue;
+	}
+	float now = GetGameTime();
+	Track t;
+	for (int i = 0; i < g_hTracks.Length; i++)
+	{
+		g_hTracks.GetArray(i, t);
+		if (StrEqual(t.sample, bare) && now - t.start < COPY_WINDOW && EntRefToEntIndex(t.ref) != entity)
+		{
+			return Plugin_Stop;
+		}
+	}
+	StopTracks("the next track", bare);
+	t.ref = entity > 0 ? EntIndexToEntRef(entity) : entity;
+	t.start = now;
+	t.pos[0] = pos[0];
+	t.pos[1] = pos[1];
+	t.pos[2] = pos[2];
+	strcopy(t.sample, sizeof(t.sample), bare);
+	strcopy(t.played, sizeof(t.played), sample);
+	g_hTracks.PushArray(t);
+	return Plugin_Continue;
+}
+
+void Forget(int entity, const char[] bare)
+{
+	Track t;
+	for (int i = g_hTracks.Length - 1; i >= 0; i--)
+	{
+		g_hTracks.GetArray(i, t);
+		if (StrEqual(t.sample, bare) && EntRefToEntIndex(t.ref) == entity)
+		{
+			g_hTracks.Erase(i);
+		}
+	}
+}
+
+// Stops every playing track, as the ambient_generic itself stops one (an ambient sound with the stop flag).
+void StopTracks(const char[] why, const char[] by)
+{
+	Track t;
+	while (g_hTracks.Length > 0)
+	{
+		g_hTracks.GetArray(0, t);
+		g_hTracks.Erase(0);
+		int entity = EntRefToEntIndex(t.ref);
+		if (entity == INVALID_ENT_REFERENCE)
+		{
+			LogToGame("titan-matalk: music \"%s\" ended with its entity (%s)", t.sample, why);
+			continue;
+		}
+		EmitAmbientSound(t.played, t.pos, entity, SNDLEVEL_NONE, FLAG_STOP, 0.0);
+		StopSound(entity, SNDCHAN_STATIC, t.played);
+		LogToGame("titan-matalk: music \"%s\" stopped by %s%s%s%s after %.0f s", t.sample, why, by[0] != '\0' ? " \"" : "", by, by[0] != '\0' ? "\"" : "", GetGameTime() - t.start);
+	}
 }
 
 // Before the map's entities exist: the lump is read once they spawn.
