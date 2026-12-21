@@ -61,7 +61,7 @@ enum struct SelectedItem
 	char quality[32];
 	char type[ITEM_TYPE_LEN];
 	char itemFn[ITEM_FN_LEN];
-	char description[512];
+	char description[1024]; // the longest (Legend Egg) is over 512 bytes; wrapped and paged in the panel
 	char explanation[256];  // shared text of the item's type (server item-schema)
 	char equippedSlot[SLOT_KEY_LEN];
 	bool equippable;
@@ -99,6 +99,8 @@ enum struct MenuState
 	int listSig;
 	/** The inspect panel is on screen (redrawn when the item's detail arrives behind). */
 	bool inspectOpen;
+	/** Page of the item's text shown in the inspect or sell panel (from 0; #1104). */
+	int textPage;
 	/** When the player pressed the button a server answer is awaited for (titan-perf timings). */
 	float waitSince;
 	/** The item the player last used (store.use, titan-store): one copy less in the cached pages. */
@@ -126,7 +128,8 @@ enum InspectAction
 	Action_Delete,
 	Action_Back,
 	Action_Sell,
-	Action_Close
+	Action_Close,
+	Action_More
 }
 
 InspectAction g_InspectKeys[MAXPLAYERS + 1][11];

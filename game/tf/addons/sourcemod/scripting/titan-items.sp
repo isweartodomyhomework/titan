@@ -30,6 +30,7 @@
 #include <titan/common/number>
 #include <titan/common/format>
 #include <titan/common/motd>
+#include <titan/common/wrap>
 #include <titan/loading>
 #include <titan/perf>
 #include <titan/items>

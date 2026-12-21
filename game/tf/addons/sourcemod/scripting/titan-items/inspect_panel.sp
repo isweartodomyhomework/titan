@@ -2,6 +2,16 @@
 // drawing it for the selected item (titan-items/inspect.sp reads it) with the
 // buttons its type allows, and answering its keys. Each key is mapped to its
 // action while the panel is drawn (g_InspectKeys).
+// The name and text are wrapped (titan/common/wrap, #1104); a text longer than
+// the panel has room for is shown in pages, key 7 turns them.
+
+/**
+ * Bytes the panel needs besides its title and text: the spacers, the line end
+ * of the text, the longest set of action keys ("Use", "Unfavourite",
+ * "Unequip", "Delete"), "[More text n/n]", "[< Inventory]", "[> Sell]" and
+ * "[Close]" (SourceMod draws a key as "->N. label\n").
+ */
+#define INSPECT_TAIL_BYTES 128
 
 static const char g_EquippableTypes[][] =
 {
@@ -55,16 +65,17 @@ void Inspect_Panel(int client)
 	}
 	Format(title, sizeof(title), "%s%s %s\n%s", g_Selected[client].favourite ? "★" : "", g_Selected[client].quality, g_Selected[client].name, kind);
 	Titan_RemoveHexColors(title, sizeof(title));
+	Titan_WrapText(title, title, sizeof(title));
+	char text[512];
+	int pages = Inspect_TextPage(client, TITAN_PANEL_BYTES - (strlen(title) + 1) - INSPECT_TAIL_BYTES, text, sizeof(text));
 
 	Panel panel = new Panel();
 	panel.SetTitle(title);
 	int key = 0;
 	Inspect_Key(panel, client, key, " ", Action_None, ITEMDRAW_SPACER);
-	panel.DrawText(g_Selected[client].description);
-	if (g_Selected[client].explanation[0] != '\0')
+	if (text[0] != '\0')
 	{
-		panel.DrawText(" ");
-		panel.DrawText(g_Selected[client].explanation);
+		panel.DrawText(text);
 	}
 	Inspect_Key(panel, client, key, " ", Action_None, ITEMDRAW_SPACER);
 
@@ -108,7 +119,17 @@ void Inspect_Panel(int client)
 		Inspect_Key(panel, client, key, "Delete", Action_Delete);
 	}
 	panel.DrawText(" ");
-	while (key < 7)
+	while (key < 6)
+	{
+		Inspect_Key(panel, client, key, " ", Action_None, ITEMDRAW_NOTEXT);
+	}
+	if (pages > 1)
+	{
+		char more[32];
+		Format(more, sizeof(more), "[More text %d/%d]", g_Menu[client].textPage + 1, pages);
+		Inspect_Key(panel, client, key, more, Action_More, ITEMDRAW_CONTROL);
+	}
+	else
 	{
 		Inspect_Key(panel, client, key, " ", Action_None, ITEMDRAW_NOTEXT);
 	}
@@ -127,6 +148,30 @@ void Inspect_Panel(int client)
 	delete panel;
 	// After Send: the panel it replaces is cancelled inside the call.
 	g_Menu[client].inspectOpen = true;
+}
+
+/**
+ * Page g_Menu[client].textPage of the selected item's description and its
+ * type's explanation, wrapped, when a page holds `bytes` bytes. Returns the
+ * number of pages (0 without a text).
+ */
+int Inspect_TextPage(int client, int bytes, char[] page, int maxlen)
+{
+	char text[1600];
+	strcopy(text, sizeof(text), g_Selected[client].description);
+	if (g_Selected[client].explanation[0] != '\0')
+	{
+		if (text[0] != '\0')
+		{
+			StrCat(text, sizeof(text), "\n \n");
+		}
+		StrCat(text, sizeof(text), g_Selected[client].explanation);
+	}
+	Titan_WrapText(text, text, sizeof(text));
+	int shown = g_Menu[client].textPage;
+	int pages = Titan_TextPage(text, bytes, shown, page, maxlen);
+	g_Menu[client].textPage = shown;
+	return pages;
 }
 
 public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int key)
@@ -193,8 +238,14 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int ke
 		{
 			Backpack_ProcessPrevious(client);
 		}
+		case Action_More:
+		{
+			g_Menu[client].textPage++; // past the last page: back to the first
+			Inspect_Panel(client);
+		}
 		case Action_Sell:
 		{
+			g_Menu[client].textPage = 0;
 			if (g_Selected[client].detailed)
 			{
 				Sell_Panel(client);
