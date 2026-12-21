@@ -35,7 +35,9 @@ import { QuickTries } from "./safe-quick-tries";
 import type { SafeAttempt, SafeView, TryCodeResult } from "./types";
 import { UserChip } from "./user-chip";
 
-function safeOutcome(result: TryCodeResult): SafeOutcome {
+function safeOutcome(
+	result: Pick<TryCodeResult, "result"> & { exploded?: boolean }
+): SafeOutcome {
 	if (result.result === "unlocked") {
 		return "unlocked";
 	}
@@ -280,9 +282,22 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 						<QuickTries
 							cost={view.rules.attemptCost}
 							luckycoins={luckycoins}
-							onTry={attempt.mutateAsync}
-							ready={canPay}
-							taken={taken}
+							onTried={async (result) => {
+								const last = result.codes.at(-1);
+								if (last === undefined) {
+									return;
+								}
+								if (result.result === "failed" && !result.exploded) {
+									setMine((m) => [...m, ...result.codes]);
+								}
+								const outcome = safeOutcome(result);
+								ownRespawn.current = outcome !== "locked";
+								safe3d.current?.spin(last);
+								await safe3d.current?.react(outcome);
+							}}
+							ready={canTry}
+							safeId={view.safe.id}
+							untried={SAFE_CODES - taken.size}
 						/>
 						<div className="flex flex-wrap gap-1">
 							{BLOCKS.map((b) => (

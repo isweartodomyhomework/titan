@@ -103,6 +103,44 @@ export type TryCodeResult =
 			message: string;
 	  };
 
+/** Most codes one batch try (`POST /api/casino/safe/try-batch`) takes. */
+export const SAFE_BATCH_MAX = 100;
+
+/**
+ * Why a batch ended before its last requested code: `won` (a code opened the
+ * safe), `exploded` (the safe blew up), `balance` (out of lucky coins) or
+ * `codes` (no untried codes left). `null`: every requested code was tried.
+ */
+export const SAFE_BATCH_STOPS = [
+	"won",
+	"exploded",
+	"balance",
+	"codes",
+] as const;
+
+/** POST /api/casino/safe/try-batch: one batch of codes, each a normal try. */
+export const safeBatchResultSchema = z.object({
+	/** Codes tried, in order; a winning code is the last one. */
+	codes: z.array(z.number().int()),
+	exploded: z.boolean(),
+	/** Lucky coins left after the batch. */
+	luckycoins: z.number().int(),
+	/** One line for the player ("None of the 10 codes worked."). */
+	message: z.string(),
+	/** The pot after the batch (cents); the prize when the safe opened. */
+	pot: z.number().int(),
+	/** How many codes the player asked for. */
+	requested: z.number().int(),
+	result: z.enum(["unlocked", "failed"]),
+	safeNumber: z.number().int(),
+	/** Lucky coins spent (attempt cost × codes tried). */
+	spent: z.number().int(),
+	stop: z.enum(SAFE_BATCH_STOPS).nullable(),
+	winningCode: z.number().int().nullable(),
+});
+export type SafeBatchResult = z.infer<typeof safeBatchResultSchema>;
+export type SafeBatchStop = (typeof SAFE_BATCH_STOPS)[number];
+
 export interface SafeVerify {
 	code?: number;
 	ended?: boolean;

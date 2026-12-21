@@ -235,6 +235,29 @@ describe("POST /safe/try", () => {
 	});
 });
 
+describe("POST /safe/try-batch", () => {
+	test("one call tries the batch; a replay returns it without spending again", async () => {
+		const u = await makeUser({ luckycoins: 50 });
+		const key = crypto.randomUUID();
+		const first = await post("/safe/try-batch", u.id, { count: 5 }, key);
+		expect(first.status).toBe(200);
+		const body = (await first.json()) as { codes: number[]; spent: number };
+		expect(body.spent).toBe(body.codes.length * 5);
+		const replay = await post("/safe/try-batch", u.id, { count: 5 }, key);
+		expect(replay.headers.get(IDEMPOTENT_REPLAY_HEADER)).toBe("true");
+		expect(await replay.json()).toEqual(body);
+		expect((await profileOf(u.id))?.luckycoins).toBe(50 - body.spent);
+		expect(await SafeAttemptModel.countDocuments({})).toBe(body.codes.length);
+	});
+
+	test("rejects a batch over the cap before spending", async () => {
+		const u = await makeUser({ luckycoins: 5000 });
+		const res = await post("/safe/try-batch", u.id, { count: 101 });
+		expect(res.status).toBe(400);
+		expect((await profileOf(u.id))?.luckycoins).toBe(5000);
+	});
+});
+
 describe("POST /lottery/:id/tickets and /contribute", () => {
 	test("ticket replay returns the stored purchase and charges once", async () => {
 		const u = await makeUser({ luckycoins: 10 });

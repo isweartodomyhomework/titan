@@ -110,7 +110,7 @@ export async function ensureActiveSafe(): Promise<SafeDoc> {
 }
 
 /** Explode a safe (pot reached the cap) and spawn the next one. */
-async function explodeSafe(safeId: ObjectId, session: Session) {
+export async function explodeSafe(safeId: ObjectId, session: Session) {
 	const exploded = await SafeModel.findOneAndUpdate(
 		{ _id: safeId, status: "active" },
 		{ $set: { endedAt: new Date(), status: "exploded" } },
@@ -132,7 +132,7 @@ async function explodeSafe(safeId: ObjectId, session: Session) {
 	return { exploded, next };
 }
 
-function announceExplosion(exploded: SafeDoc, next: SafeDoc) {
+export function announceExplosion(exploded: SafeDoc, next: SafeDoc) {
 	announce({
 		color: 0xde_1f_56,
 		description:
@@ -159,13 +159,13 @@ export type TryCodeResult =
 			message: string;
 	  };
 
-interface Actor {
+export interface Actor {
 	id: string;
 	steamId?: string | null;
 }
 
 /** Debit 5 coins, record the attempt (unique per safe+code), bump bts_tried. */
-async function chargeAttempt(
+export async function chargeAttempt(
 	user: Actor,
 	safe: SafeDoc,
 	code: number,
@@ -214,7 +214,7 @@ async function chargeAttempt(
 }
 
 /** Correct code: close the safe (status CAS → single winner), pay the pot, spawn the next. */
-async function unlockSafe(user: Actor, safe: SafeDoc, session: Session) {
+export async function unlockSafe(user: Actor, safe: SafeDoc, session: Session) {
 	const won = await SafeModel.findOneAndUpdate(
 		{ _id: safe._id, status: "active" },
 		{

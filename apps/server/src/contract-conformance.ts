@@ -21,6 +21,7 @@ import type {
 	GiveawayDetail,
 	GiveawayOptions,
 	LotteryView,
+	SafeBatchResult,
 	SafeView,
 	TryCodeResult,
 } from "@hype/contracts/casino";
@@ -172,6 +173,7 @@ export type ContractConformance = [
 	Expect<Check<Json<"/casino/lottery", "$get">, LotteryView>>,
 	Expect<Check<Json<"/casino/safe", "$get">, SafeView>>,
 	Expect<Check<Json<"/casino/safe/try", "$post">, TryCodeResult>>,
+	Expect<Check<Json<"/casino/safe/try-batch", "$post">, SafeBatchResult>>,
 	// challenges
 	Expect<Check<Json<"/challenges/hub", "$get">, Hub>>,
 	Expect<Check<Json<"/challenges/factory", "$get">, FactoryOptions>>,

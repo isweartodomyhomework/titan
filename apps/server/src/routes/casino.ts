@@ -8,6 +8,8 @@ import {
 	casinoStakeGroupsSchema,
 	casinoStakeItemsSchema,
 	type GiveawayDetail,
+	SAFE_BATCH_MAX,
+	safeBatchResultSchema,
 } from "@hype/contracts/casino";
 import { SAFE_OUTCOMES, WON_WHO } from "@hype/contracts/casino-history";
 import { optionValues } from "@hype/contracts/list-options";
@@ -50,6 +52,7 @@ import {
 	verifyLottery,
 } from "../services/casino/lottery-reads";
 import { tryCode } from "../services/casino/safe";
+import { tryBatch } from "../services/casino/safe-batch";
 import {
 	currentSafeView,
 	listAttempts,
@@ -170,6 +173,37 @@ export const casinoRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { code, safeId } = c.req.valid("json");
 			return c.json(await tryCode(actor(c), code, safeId));
+		}
+	)
+	/**
+	 * POST /api/casino/safe/try-batch { count | codes, safeId? }: up to
+	 * SAFE_BATCH_MAX codes in one transaction, 5 lucky coins each; stops at the
+	 * first winning code. Shares the single try's rate limit as one request.
+	 */
+	.post(
+		"/safe/try-batch",
+		describe({
+			response: safeBatchResultSchema,
+			summary: `Try up to ${SAFE_BATCH_MAX} Break the Safe codes at once (5 lucky coins each)`,
+		}),
+		requireUser,
+		rateLimit({ key: "casino.safe.try", max: 120, windowMs: 60_000 }),
+		idempotent(),
+		validate(
+			"json",
+			z.object({
+				codes: z
+					.array(z.number().int().min(0).max(9999))
+					.min(1)
+					.max(SAFE_BATCH_MAX)
+					.optional(),
+				count: z.number().int().min(1).max(SAFE_BATCH_MAX).optional(),
+				safeId: objectId.optional(),
+			})
+		),
+		async (c) => {
+			const { codes, count, safeId } = c.req.valid("json");
+			return c.json(await tryBatch(actor(c), { codes, count }, safeId));
 		}
 	)
 	/**
