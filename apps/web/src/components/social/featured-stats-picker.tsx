@@ -40,9 +40,15 @@ import {
 import { useEffect, useState } from "react";
 import { errorMessage } from "@/components/core/use-settings";
 import {
+	FeaturedStatIcon,
 	FeaturedValue,
 	featuredStatsKey,
 } from "@/components/social/featured-stats";
+import {
+	FEATURED_GLYPH,
+	GROUP_TONE,
+	StatIcon,
+} from "@/components/stats/stat-icon";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -85,6 +91,30 @@ function Value({
 		return <span className="text-muted-foreground">None yet</span>;
 	}
 	return <FeaturedValue unit={def.unit} value={value} />;
+}
+
+/** A stat's icon on its chip, in its group's colour (#1204). */
+function PickIcon({
+	data,
+	statKey,
+}: {
+	data: FeaturedStatsSettings;
+	statKey: FeaturedStatKey;
+}) {
+	const group = featuredStatDef(statKey)?.group ?? "Career";
+	return (
+		<StatIcon
+			className="size-7"
+			glyph={FEATURED_GLYPH[statKey] ?? "achievements"}
+			tone={GROUP_TONE[group]}
+		>
+			<FeaturedStatIcon
+				className="size-4"
+				statKey={statKey}
+				value={data.values[statKey]}
+			/>
+		</StatIcon>
+	);
 }
 
 /** The picked stats in order, each with move and remove buttons. */
@@ -131,6 +161,7 @@ function Chosen({
 					<span className="w-4 shrink-0 text-muted-foreground text-xs tabular-nums">
 						{i + 1}
 					</span>
+					<PickIcon data={data} statKey={key} />
 					<span className="min-w-0 flex-1">
 						<span className="block truncate font-medium text-sm">
 							{labelOf(key)}
@@ -217,6 +248,7 @@ function Choices({
 											onClick={() => onToggle(stat.key)}
 											type="button"
 										>
+											<PickIcon data={data} statKey={stat.key} />
 											<span className="min-w-0 flex-1">
 												<span className="block truncate font-medium text-sm">
 													{stat.label}

@@ -20,6 +20,7 @@ import { MassDisconnects } from "./mass-disconnects";
 import { hasPlayerCounts } from "./series-data";
 import { EmptyPanel, RangePanels } from "./series-panels";
 import { ServerSessions } from "./server-sessions";
+import type { StatGlyphName } from "./stat-glyphs";
 import { statNum } from "./stat-num";
 import { Section, StatGrid, StatTile } from "./stat-tile";
 
@@ -35,9 +36,11 @@ const WINDOW_ORDER: (keyof WindowCounts)[] = ["24h", "1w", "1M", "1y"];
 function WindowTiles({
 	prefix,
 	counts,
+	icon,
 }: {
 	prefix: string;
 	counts: WindowCounts | null;
+	icon: StatGlyphName;
 }) {
 	if (!counts) {
 		return null;
@@ -46,6 +49,7 @@ function WindowTiles({
 		<>
 			{WINDOW_ORDER.map((w) => (
 				<StatTile
+					icon={icon}
 					key={w}
 					label={`${prefix} ${WINDOW_LABELS[w]}`}
 					value={statNum(counts[w])}
@@ -55,83 +59,96 @@ function WindowTiles({
 	);
 }
 
-const tile = (label: string, value: Metric, format = fmt) => (
-	<StatTile key={label} label={label} value={format(value)} />
-);
+const tile = (
+	icon: StatGlyphName,
+	label: string,
+	value: Metric,
+	format = fmt
+) => <StatTile icon={icon} key={label} label={label} value={format(value)} />;
 
 function Overview({ o }: { o: StatisticsData["overview"] }) {
 	const g = (key: string): Metric => o.general[key] ?? null;
 	return (
 		<div className="space-y-6">
-			<Section title="General">
+			<Section title="General" tone="yellow">
 				<StatGrid>
-					{tile("Unique players", g("players"))}
-					{tile("Unique countries", g("countries"))}
-					{tile("XP", g("xp"))}
-					{tile("Community level", g("communityLevel"))}
+					{tile("multiplayer", "Unique players", g("players"))}
+					{tile("globe", "Unique countries", g("countries"))}
+					{tile("achievements", "XP", g("xp"))}
+					{tile("chevrons", "Community level", g("communityLevel"))}
 					{tile(
+						"coin",
 						"Currency ($)",
 						g("credits") === null ? null : (g("credits") ?? 0) / 100,
 						fmt2
 					)}
-					{tile("Gems", g("gems"))}
-					{tile("Items available", g("itemsAvailable"))}
-					{tile("Items in circulation", g("itemsInCirculation"))}
-					{tile("Hours played", g("hoursPlayed"))}
-					{tile("Hours played (RED)", g("hoursRed"))}
-					{tile("Hours played (BLU)", g("hoursBlu"))}
-					{tile("Hours played (SPEC)", g("hoursSpec"))}
-					{tile("Kills", g("kills"))}
-					{tile("Assists", g("assists"))}
-					{tile("Deaths", g("deaths"))}
-					{tile("Robot kills", g("robotKills"))}
-					{tile("Robot assists", g("robotAssists"))}
-					{tile("Robot deaths", g("robotDeaths"))}
-					{tile("Rounds won", g("roundsWon"))}
-					{tile("Quests completed", g("questsCompleted"))}
+					{tile("gem", "Gems", g("gems"))}
+					{tile("items", "Items available", g("itemsAvailable"))}
+					{tile("items", "Items in circulation", g("itemsInCirculation"))}
+					{tile("clock", "Hours played", g("hoursPlayed"))}
+					{tile("clock", "Hours played (RED)", g("hoursRed"))}
+					{tile("clock", "Hours played (BLU)", g("hoursBlu"))}
+					{tile("clock", "Hours played (SPEC)", g("hoursSpec"))}
+					{tile("skull", "Kills", g("kills"))}
+					{tile("multiplayer", "Assists", g("assists"))}
+					{tile("tombstone", "Deaths", g("deaths"))}
+					{tile("robot", "Robot kills", g("robotKills"))}
+					{tile("engineer", "Robot assists", g("robotAssists"))}
+					{tile("tank", "Robot deaths", g("robotDeaths"))}
+					{tile("trophy", "Rounds won", g("roundsWon"))}
+					{tile("pennant", "Quests completed", g("questsCompleted"))}
 				</StatGrid>
 			</Section>
-			<Section title="Players">
+			<Section title="Players" tone="titan">
 				<StatGrid className="xl:grid-cols-4">
-					<WindowTiles counts={o.players.played} prefix="Played" />
-					<WindowTiles counts={o.players.new} prefix="New players" />
+					<WindowTiles counts={o.players.played} icon="clock" prefix="Played" />
+					<WindowTiles
+						counts={o.players.new}
+						icon="multiplayer"
+						prefix="New players"
+					/>
 					<WindowTiles
 						counts={o.players.returning}
+						icon="multiplayer"
 						prefix="Returning players"
 					/>
 				</StatGrid>
 			</Section>
-			<Section title="Website">
+			<Section title="Website" tone="titan">
 				<StatGrid>
-					<WindowTiles counts={o.website.loggedIn} prefix="Logged in" />
-					{tile("Emotes", o.website.emotes)}
-					{tile("Help articles", o.website.helpArticles)}
+					<WindowTiles
+						counts={o.website.loggedIn}
+						icon="globe"
+						prefix="Logged in"
+					/>
+					{tile("smile", "Emotes", o.website.emotes)}
+					{tile("clipboard", "Help articles", o.website.helpArticles)}
 				</StatGrid>
 			</Section>
 			<div className="grid gap-6 lg:grid-cols-2">
-				<Section title="Posts">
+				<Section title="Posts" tone="titan">
 					<StatGrid className="sm:grid-cols-4 lg:grid-cols-4 xl:grid-cols-4">
-						{tile("Posts", o.activity.posts)}
-						{tile("Comments", o.activity.comments)}
-						{tile("Likes", o.activity.likes)}
-						{tile("Subscribed", o.activity.subscribed)}
+						{tile("commentary", "Posts", o.activity.posts)}
+						{tile("chat", "Comments", o.activity.comments)}
+						{tile("heart", "Likes", o.activity.likes)}
+						{tile("bell", "Subscribed", o.activity.subscribed)}
 					</StatGrid>
 				</Section>
-				<Section title="Forums">
+				<Section title="Forums" tone="titan">
 					<StatGrid className="sm:grid-cols-4 lg:grid-cols-4 xl:grid-cols-4">
-						{tile("Threads", o.forums.threads)}
-						{tile("Comments", o.forums.comments)}
-						{tile("Reactions", o.forums.reactions)}
-						{tile("Subscribed", o.forums.subscribed)}
+						{tile("forums", "Threads", o.forums.threads)}
+						{tile("chat", "Comments", o.forums.comments)}
+						{tile("smile", "Reactions", o.forums.reactions)}
+						{tile("bell", "Subscribed", o.forums.subscribed)}
 					</StatGrid>
 				</Section>
 			</div>
-			<Section title="Others">
+			<Section title="Others" tone="orange">
 				<StatGrid className="xl:grid-cols-4">
-					{tile("Installed content pack", o.others.contentPack)}
-					{tile("Notifications", o.others.notifications)}
-					{tile("Gems exchange orders", o.others.gemsExchangeOrders)}
-					{tile("Refined cashed out", o.others.refinedCashedOut, fmt2)}
+					{tile("items", "Installed content pack", o.others.contentPack)}
+					{tile("bell", "Notifications", o.others.notifications)}
+					{tile("gem", "Gems exchange orders", o.others.gemsExchangeOrders)}
+					{tile("coin", "Refined cashed out", o.others.refinedCashedOut, fmt2)}
 					<StatTile
 						hint={
 							o.donations?.otherCurrencies.length
@@ -141,21 +158,31 @@ function Overview({ o }: { o: StatisticsData["overview"] }) {
 						label={`Titan+ payments received (${o.donations?.currency ?? "SGD"})`}
 						value={fmt2(o.others.donationsReceived)}
 					/>
-					{tile("Coupons claimed", o.others.couponsClaimed)}
-					{tile("Reports", o.others.reports)}
-					{tile("Applications", o.others.applications)}
+					{tile("ticket", "Coupons claimed", o.others.couponsClaimed)}
+					{tile("pennant", "Reports", o.others.reports)}
+					{tile("clipboard", "Applications", o.others.applications)}
 				</StatGrid>
 			</Section>
-			<Section title="Events">
+			<Section title="Events" tone="blue">
 				<StatGrid className="xl:grid-cols-5">
-					{tile("Summer Wars 2017 points", o.events.summerWar2017Points)}
+					{tile("sun", "Summer Wars 2017 points", o.events.summerWar2017Points)}
 					{tile(
+						"sun",
 						"Summer Challenge 2017 damage",
 						o.events.summerChallenge2017Damage
 					)}
-					{tile("Break the Safe attempts", o.events.breakTheSafeAttempts)}
-					{tile("Community Killing Camp level", o.events.killingCampLevel)}
 					{tile(
+						"safe",
+						"Break the Safe attempts",
+						o.events.breakTheSafeAttempts
+					)}
+					{tile(
+						"skull",
+						"Community Killing Camp level",
+						o.events.killingCampLevel
+					)}
+					{tile(
+						"tank",
 						"Community Tour of Destruction level",
 						o.events.tourOfDestructionLevel
 					)}

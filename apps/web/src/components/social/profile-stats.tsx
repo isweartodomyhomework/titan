@@ -7,20 +7,38 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import type { ProfileView } from "@/components/social/types";
 import { boardHref } from "@/components/stats/board-scope";
+import type { StatGlyphName } from "@/components/stats/stat-glyphs";
+import {
+	StatIcon,
+	type StatTone,
+	toneStyle,
+} from "@/components/stats/stat-icon";
 import { formatNumberFull } from "@/lib/format";
 
-export const TILE = "rounded-md bg-tint px-3 py-2";
+export const TILE =
+	"flex min-w-0 items-center gap-2.5 rounded-md bg-tint px-2.5 py-2";
 
-export function Stat({ label, value }: { label: string; value: ReactNode }) {
+/** A stat with its icon (#1204); the card sets the icon colour. */
+export function Stat({
+	icon,
+	label,
+	value,
+}: {
+	icon: StatGlyphName;
+	label: string;
+	value: ReactNode;
+}) {
 	return (
 		<div className={TILE}>
-			<p className="text-muted-foreground text-xs">{label}</p>
-			<p className="font-semibold text-lg tabular-nums">{value}</p>
+			<StatIcon glyph={icon} />
+			<div className="min-w-0">
+				<p className="text-muted-foreground text-xs">{label}</p>
+				<p className="font-semibold text-lg tabular-nums">{value}</p>
+			</div>
 		</div>
 	);
 }
@@ -31,11 +49,13 @@ export function Stat({ label, value }: { label: string; value: ReactNode }) {
  */
 function RankStat({
 	href,
+	icon,
 	label,
 	rank,
 	where,
 }: {
 	href: string | null;
+	icon: StatGlyphName;
 	label: string;
 	rank: { rank: number; total: number };
 	/** "Southeast Asia", "Germany"; omitted for the overall rank. */
@@ -43,19 +63,22 @@ function RankStat({
 }) {
 	const body = (
 		<>
-			<p className="text-muted-foreground text-xs">{label}</p>
-			<p className="font-semibold text-lg tabular-nums">
-				#{formatNumberFull(rank.rank)}{" "}
-				<span className="font-normal text-muted-foreground text-xs">
-					of <Num value={rank.total} />
-				</span>
-			</p>
-			{where ? <p className="truncate text-xs">in {where}</p> : null}
+			<StatIcon glyph={icon} />
+			<div className="min-w-0">
+				<p className="text-muted-foreground text-xs">{label}</p>
+				<p className="font-semibold text-lg tabular-nums">
+					#{formatNumberFull(rank.rank)}{" "}
+					<span className="font-normal text-muted-foreground text-xs">
+						of <Num value={rank.total} />
+					</span>
+				</p>
+				{where ? <p className="truncate text-xs">in {where}</p> : null}
+			</div>
 		</>
 	);
 	return href ? (
 		<Link
-			className={`${TILE} block outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring`}
+			className={`${TILE} outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring`}
 			href={href as Route}
 			prefetch={false}
 			title={`Open the ${where ?? "Global"} leaderboard`}
@@ -70,12 +93,15 @@ function RankStat({
 export function Section({
 	children,
 	title,
+	tone,
 }: {
 	title: string;
+	/** The colour of every icon on the card. */
+	tone: StatTone;
 	children: ReactNode;
 }) {
 	return (
-		<Card size="sm">
+		<Card size="sm" style={toneStyle(tone)}>
 			<CardHeader>
 				<CardTitle>{title}</CardTitle>
 			</CardHeader>
@@ -95,6 +121,7 @@ const mph = (value: number) => <Num suffix=" MPH" value={value} />;
 const BOARDS = "/leaderboards";
 
 interface RecordRow {
+	icon: StatGlyphName;
 	label: string;
 	show: (value: number) => ReactNode;
 	value: number;
@@ -104,7 +131,15 @@ interface RecordRow {
  * Event and mode records most players never set: a row only for a record the
  * player has (0 means none), and no section when none is left.
  */
-function RecordSection({ rows, title }: { rows: RecordRow[]; title: string }) {
+function RecordSection({
+	rows,
+	title,
+	tone,
+}: {
+	rows: RecordRow[];
+	title: string;
+	tone: StatTone;
+}) {
 	const held = rows.filter(
 		(row) => Number.isFinite(row.value) && row.value > 0
 	);
@@ -112,9 +147,14 @@ function RecordSection({ rows, title }: { rows: RecordRow[]; title: string }) {
 		return null;
 	}
 	return (
-		<Section title={title}>
+		<Section title={title} tone={tone}>
 			{held.map((row) => (
-				<Stat key={row.label} label={row.label} value={row.show(row.value)} />
+				<Stat
+					icon={row.icon}
+					key={row.label}
+					label={row.label}
+					value={row.show(row.value)}
+				/>
 			))}
 		</Section>
 	);
@@ -132,8 +172,9 @@ export function ProfileStats({
 	const { stats, activity, casino, ranking } = profile;
 	return (
 		<div className="space-y-3">
-			<Section title="General">
+			<Section title="General" tone="yellow">
 				<Stat
+					icon="chevrons"
 					label="Level"
 					value={
 						<span className="inline-flex items-center gap-1.5">
@@ -143,36 +184,50 @@ export function ProfileStats({
 					}
 				/>
 				{stats.rebirths ? (
-					<Stat label="Lifetime level" value={n(stats.lifetimeLevel)} />
+					<Stat
+						icon="crown"
+						label="Lifetime level"
+						value={n(stats.lifetimeLevel)}
+					/>
 				) : null}
-				<Stat label="Experience" value={n(stats.xp)} />
+				<Stat icon="achievements" label="Experience" value={n(stats.xp)} />
 				<Stat
+					icon="coin"
 					label="Titan Credits"
-					value={
-						<span className="inline-flex items-center gap-1.5">
-							<CreditsIcon className="size-4.5" />
-							<Credits cents={stats.credits} />
-						</span>
-					}
+					value={<Credits cents={stats.credits} />}
 				/>
-				<Stat label="Gems" value={n(stats.gems)} />
+				<Stat icon="gem" label="Gems" value={n(stats.gems)} />
 				<Stat
+					icon="clock"
 					label="Hours played"
 					value={
 						stats.hoursPlayed === null ? "Not tracked" : n(stats.hoursPlayed)
 					}
 				/>
-				<Stat label="Kills" value={n(stats.kills)} />
-				<Stat label="Deaths" value={n(stats.deaths)} />
-				<Stat label="KDR" value={stats.kdr.toFixed(3)} />
-				<Stat label="Rounds won" value={n(stats.roundsWon)} />
-				<Stat label="Robot kills" value={n(stats.robotKills)} />
-				<Stat label="Robot assists" value={n(stats.robotAssists)} />
-				<Stat label="Robot deaths" value={n(stats.robotDeaths)} />
-				<Stat label="Quests completed" value={n(stats.questsCompleted)} />
+				<Stat icon="skull" label="Kills" value={n(stats.kills)} />
+				<Stat icon="tombstone" label="Deaths" value={n(stats.deaths)} />
+				<Stat icon="sniper" label="KDR" value={stats.kdr.toFixed(3)} />
+				<Stat icon="trophy" label="Rounds won" value={n(stats.roundsWon)} />
+				<Stat icon="robot" label="Robot kills" value={n(stats.robotKills)} />
+				<Stat
+					icon="engineer"
+					label="Robot assists"
+					value={n(stats.robotAssists)}
+				/>
+				<Stat icon="tank" label="Robot deaths" value={n(stats.robotDeaths)} />
+				<Stat
+					icon="pennant"
+					label="Quests completed"
+					value={n(stats.questsCompleted)}
+				/>
 			</Section>
-			<Section title="Ranking">
-				<RankStat href={BOARDS} label="Overall" rank={ranking.overall} />
+			<Section title="Ranking" tone="titan">
+				<RankStat
+					href={BOARDS}
+					icon="medal"
+					label="Overall"
+					rank={ranking.overall}
+				/>
 				{ranking.region ? (
 					<RankStat
 						href={boardHref(BOARDS, { region: ranking.region.id })}
@@ -194,92 +249,149 @@ export function ProfileStats({
 					/>
 				) : null}
 			</Section>
-			<Section title="Activity">
-				<Stat label="Activity score" value={n(activity.score)} />
-				<Stat label="Posts" value={n(activity.posts)} />
-				<Stat label="Comments" value={n(activity.comments)} />
-				<Stat label="Likes received" value={n(activity.postLikes)} />
-				<Stat label="Posts liked" value={n(activity.postLiked)} />
-				<Stat label="Comment likes received" value={n(activity.commentLikes)} />
-				<Stat label="Comments liked" value={n(activity.commentLiked)} />
-				<Stat label="Subscriptions" value={n(activity.subscribed)} />
-			</Section>
-			<Section title="Forum">
-				<Stat label="Threads" value={n(activity.threads)} />
-				<Stat label="Comments" value={n(activity.forumComments)} />
+			<Section title="Activity" tone="titan">
+				<Stat icon="bolt" label="Activity score" value={n(activity.score)} />
+				<Stat icon="commentary" label="Posts" value={n(activity.posts)} />
+				<Stat icon="chat" label="Comments" value={n(activity.comments)} />
 				<Stat
+					icon="heart"
+					label="Likes received"
+					value={n(activity.postLikes)}
+				/>
+				<Stat icon="heart" label="Posts liked" value={n(activity.postLiked)} />
+				<Stat
+					icon="heart"
+					label="Comment likes received"
+					value={n(activity.commentLikes)}
+				/>
+				<Stat
+					icon="heart"
+					label="Comments liked"
+					value={n(activity.commentLiked)}
+				/>
+				<Stat
+					icon="bell"
+					label="Subscriptions"
+					value={n(activity.subscribed)}
+				/>
+			</Section>
+			<Section title="Forum" tone="titan">
+				<Stat icon="forums" label="Threads" value={n(activity.threads)} />
+				<Stat icon="chat" label="Comments" value={n(activity.forumComments)} />
+				<Stat
+					icon="heart"
 					label="Comment likes received"
 					value={n(activity.forumCommentLikes)}
 				/>
-				<Stat label="Comments liked" value={n(activity.forumCommentLiked)} />
-				<Stat label="Threads reacted" value={n(activity.threadsReacted)} />
 				<Stat
+					icon="heart"
+					label="Comments liked"
+					value={n(activity.forumCommentLiked)}
+				/>
+				<Stat
+					icon="smile"
+					label="Threads reacted"
+					value={n(activity.threadsReacted)}
+				/>
+				<Stat
+					icon="smile"
 					label="Reactions received"
 					value={n(activity.forumThreadReactions)}
 				/>
 				<Stat
+					icon="bell"
 					label="Threads subscribed"
 					value={n(activity.threadsSubscribed)}
 				/>
 			</Section>
-			<Section title="Arcade">
-				<Stat label="Coinflip wins" value={n(casino.coinflipWins)} />
-				<Stat label="Coinflip losses" value={n(casino.coinflipLosses)} />
-				<Stat label="Coinflip win rate" value={`${casino.coinflipWinRate}%`} />
-				<Stat label="Jackpot wins" value={n(casino.jackpotWins)} />
-				<Stat label="Safes opened" value={n(casino.safesOpened)} />
-				<Stat label="Lotteries won" value={n(casino.lotteriesWon)} />
+			<Section title="Arcade" tone="orange">
+				<Stat
+					icon="coinflip"
+					label="Coinflip wins"
+					value={n(casino.coinflipWins)}
+				/>
+				<Stat
+					icon="coinflip"
+					label="Coinflip losses"
+					value={n(casino.coinflipLosses)}
+				/>
+				<Stat
+					icon="coinflip"
+					label="Coinflip win rate"
+					value={`${casino.coinflipWinRate}%`}
+				/>
+				<Stat
+					icon="moneybag"
+					label="Jackpot wins"
+					value={n(casino.jackpotWins)}
+				/>
+				<Stat icon="safe" label="Safes opened" value={n(casino.safesOpened)} />
+				<Stat
+					icon="ticket"
+					label="Lotteries won"
+					value={n(casino.lotteriesWon)}
+				/>
 			</Section>
 			<RecordSection
 				rows={[
 					{
+						icon: "tank",
 						label: "Tour of Destruction",
 						show: level,
 						value: stats.events.tourOfDestruction,
 					},
 					{
+						icon: "skull",
 						label: "Killing Camp",
 						show: level,
 						value: stats.events.killingCamp,
 					},
 					{
+						icon: "sun",
 						label: "Summer Challenge 2017 (damage)",
 						show: n,
 						value: stats.events.summerChallenge,
 					},
 				]}
 				title="Events"
+				tone="blue"
 			/>
 			{legends}
 			<RecordSection
 				rows={[
 					{
+						icon: "pyro",
 						label: "Season 2 rating",
 						show: sr,
 						value: stats.dodgeball.s2.rating,
 					},
 					{
+						icon: "trophy",
 						label: "Season 2 season high",
 						show: sr,
 						value: stats.dodgeball.s2.seasonHigh,
 					},
 					{
+						icon: "gauge",
 						label: "Season 2 top speed",
 						show: mph,
 						value: stats.dodgeball.s2.topSpeed,
 					},
 					{
+						icon: "pyro",
 						label: "Season 1 final rating",
 						show: sr,
 						value: stats.dodgeball.s1.rating,
 					},
 					{
+						icon: "gauge",
 						label: "Season 1 top speed",
 						show: mph,
 						value: stats.dodgeball.s1.topSpeed,
 					},
 				]}
 				title="Dodgeball"
+				tone="red"
 			/>
 		</div>
 	);

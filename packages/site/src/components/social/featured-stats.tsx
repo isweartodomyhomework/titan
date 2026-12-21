@@ -8,6 +8,7 @@ import {
 	type FeaturedStatsView,
 	type FeaturedStatTile,
 	type FeaturedStatUnit,
+	featuredStatDef,
 	featuredStatsPath,
 } from "@hype/contracts/featured-stats";
 import { fullNumber } from "@hype/contracts/number-format";
@@ -16,6 +17,14 @@ import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { LevelNum, Num } from "@/components/core/num";
+import { StatGlyph } from "@/components/stats/stat-glyphs";
+import {
+	FEATURED_GLYPH,
+	GROUP_TONE,
+	STAT_INK,
+	toneStyle,
+} from "@/components/stats/stat-icon";
+import { StreakFire } from "@/components/streaks/streak-fire";
 import { api } from "@/lib/api-client";
 
 /** Under the profile's own key, so a profile refresh refreshes the tiles. */
@@ -66,6 +75,36 @@ export function FeaturedValue({
 	}
 }
 
+/**
+ * The stat's icon in its group's colour (#1204). A streak burns: the
+ * site's streak fire round its flame, in the streak's tier colour.
+ */
+export function FeaturedStatIcon({
+	className = "size-3.5",
+	statKey,
+	value,
+}: {
+	className?: string;
+	statKey: string;
+	value?: number;
+}) {
+	const glyph = FEATURED_GLYPH[statKey] ?? "achievements";
+	const group = featuredStatDef(statKey)?.group ?? "Career";
+	const icon = <StatGlyph className={className} name={glyph} />;
+	return (
+		<span
+			className={cn("inline-flex shrink-0", STAT_INK)}
+			style={toneStyle(GROUP_TONE[group])}
+		>
+			{statKey === "streak" && value ? (
+				<StreakFire days={value}>{icon}</StreakFire>
+			) : (
+				icon
+			)}
+		</span>
+	);
+}
+
 function Tile({ tile }: { tile: FeaturedStatTile }) {
 	return (
 		// Label first for screen readers, value on top on screen.
@@ -73,8 +112,11 @@ function Tile({ tile }: { tile: FeaturedStatTile }) {
 			<dt className="truncate text-[11px] text-muted-foreground">
 				{tile.label}
 			</dt>
-			<dd className="truncate font-semibold text-sm tabular-nums">
-				<FeaturedValue unit={tile.unit} value={tile.value} />
+			<dd className="flex min-w-0 items-center gap-1.5 font-semibold text-sm tabular-nums">
+				<FeaturedStatIcon statKey={tile.key} value={tile.value} />
+				<span className="truncate">
+					<FeaturedValue unit={tile.unit} value={tile.value} />
+				</span>
 			</dd>
 		</div>
 	);

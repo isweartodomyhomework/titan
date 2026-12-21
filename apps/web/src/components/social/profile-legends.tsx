@@ -21,6 +21,7 @@ import { MedalIcon } from "lucide-react";
 import { Credits, Num } from "@/components/core/num";
 import { LineChart } from "@/components/servers/sparkline-chart";
 import { Section, Stat } from "@/components/social/profile-stats";
+import { classGlyph } from "@/components/stats/stat-icon";
 import { formatDayUtc, formatNumberFull } from "@/lib/format";
 
 type Legend = LegendPlayerStatsBody["legends"][number];
@@ -153,45 +154,71 @@ export function ProfileLegends({
 	}));
 	return (
 		<>
-			<Section title="Legends">
-				<Stat label="Damage" value={n(s.totals.damage)} />
-				<Stat label="Defeats" value={n(defeats.length)} />
+			<Section title="Legends" tone="blue">
+				<Stat icon="soldier" label="Damage" value={n(s.totals.damage)} />
+				<Stat icon="skull" label="Defeats" value={n(defeats.length)} />
 				{s.bestRobotLife ? (
-					<Stat label="Best life" value={n(s.bestRobotLife.damage)} />
+					<Stat
+						icon="robot"
+						label="Best life"
+						value={n(s.bestRobotLife.damage)}
+					/>
 				) : null}
 				{s.bestMinute ? (
-					<Stat label="Best minute" value={n(s.bestMinute.damage)} />
+					<Stat
+						icon="clock"
+						label="Best minute"
+						value={n(s.bestMinute.damage)}
+					/>
 				) : null}
 				{favourite ? (
-					<Stat label="Favourite legend" value={favourite.name} />
+					<Stat icon="crown" label="Favourite legend" value={favourite.name} />
 				) : null}
 				{s.favouriteClass ? (
-					<Stat label="Favourite class" value={s.favouriteClass.label} />
+					<Stat
+						icon={classGlyph(s.favouriteClass.key ?? s.favouriteClass.label)}
+						label="Favourite class"
+						value={s.favouriteClass.label}
+					/>
 				) : null}
 				{s.favouriteWeapon ? (
-					<Stat label="Favourite weapon" value={s.favouriteWeapon.label} />
+					<Stat
+						icon="headshot"
+						label="Favourite weapon"
+						value={s.favouriteWeapon.label}
+					/>
 				) : null}
 				{s.season?.rank ? (
 					<Stat
+						icon="medal"
 						label={`Season ${s.season.season} rank`}
 						value={rankText(s.season.rank, s.season.participants)}
 					/>
 				) : null}
 				{s.season?.topPercent ? (
-					<Stat label="Top" value={`${s.season.topPercent}%`} />
+					<Stat icon="trophy" label="Top" value={`${s.season.topPercent}%`} />
 				) : null}
-				<Stat label="Servers" value={n(s.servers.length)} />
+				<Stat icon="server" label="Servers" value={n(s.servers.length)} />
 				{s.totals.legendKills > 0 ? (
-					<Stat label="Legend kills" value={n(s.totals.legendKills)} />
+					<Stat
+						icon="tank"
+						label="Legend kills"
+						value={n(s.totals.legendKills)}
+					/>
 				) : null}
 				{credits > 0 ? (
 					<Stat
+						icon="coin"
 						label="Credits earned"
 						value={<Credits cents={Math.round(credits * 100)} />}
 					/>
 				) : null}
-				{gems > 0 ? <Stat label="Gems earned" value={n(gems)} /> : null}
-				{items > 0 ? <Stat label="Items earned" value={n(items)} /> : null}
+				{gems > 0 ? (
+					<Stat icon="gem" label="Gems earned" value={n(gems)} />
+				) : null}
+				{items > 0 ? (
+					<Stat icon="items" label="Items earned" value={n(items)} />
+				) : null}
 			</Section>
 			{points.length > 1 ? (
 				<Card size="sm">
