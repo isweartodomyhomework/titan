@@ -272,7 +272,7 @@ describe("PATCH /api/core/player-settings", () => {
 			{ snow: false, volume: 33.5 },
 			{ radioVolume: 0 },
 			{ snow: "false" },
-			{ chatPrefix: 26 },
+			{ chatPrefix: 27 },
 			{ appearance: "pink" },
 			{ launchOptions: "x".repeat(513) },
 			{ launchOptions: "-novid\n-console" },

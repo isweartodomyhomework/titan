@@ -86,7 +86,7 @@ describe("accepting an item submission lists it in the shop (#646)", () => {
 		expect(item).toMatchObject({
 			description: "Shouts for a Medic, loudly.",
 			function: "E7B53B",
-			image: "https://img.example/tag.png",
+			image: "images/items/name_tag.png",
 			name: "Name Tag: The Quokka",
 			price: 42_000,
 			quality: "Rare",
