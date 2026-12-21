@@ -30,6 +30,7 @@ public void OnPluginStart()
 	Tests_Run("level text (include/titan/level.inc)", Test_LevelText);
 	Tests_Run("Boosts_Label", Test_BoostLabel);
 	Tests_Run("Boosts_TierFor", Test_TierFor);
+	Tests_Run("Boosts_MvMPct", Test_MvMPct);
 	Tests_Run("Display_RarityColor", Test_RarityColor);
 	Tests_Run("Display_Xp", Test_DisplayXp);
 	Tests_Run("Display_Progression", Test_Progression);
@@ -141,6 +142,19 @@ void Test_TierFor()
 	AssertEq("30 minutes", Boosts_TierFor(1800.0, tiers, sizeof(tiers)), 0);
 	AssertEq("between tiers", Boosts_TierFor(7199.0, tiers, sizeof(tiers)), 1);
 	AssertEq("past the last tier", Boosts_TierFor(30000.0, tiers, sizeof(tiers)), 5);
+}
+
+void Test_MvMPct()
+{
+	AssertEq("empty server", Boosts_MvMPct(0, 10), 100);
+	AssertEq("half full", Boosts_MvMPct(5, 10), 100);
+	AssertEq("6 of 10", Boosts_MvMPct(6, 10), 140);
+	AssertEq("9 of 10", Boosts_MvMPct(9, 10), 260);
+	AssertEq("full", Boosts_MvMPct(10, 10), 300);
+	AssertEq("5 of 6", Boosts_MvMPct(5, 6), 230);
+	AssertEq("1 slot reported is not full with 1", Boosts_MvMPct(1, 1), 100);
+	AssertEq("unknown slots need 10", Boosts_MvMPct(9, -1), 260);
+	AssertEq("32 slots clamp to 10", Boosts_MvMPct(10, 32), 300);
 }
 
 void Test_RarityColor()

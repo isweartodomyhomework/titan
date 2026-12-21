@@ -87,6 +87,40 @@ int Boosts_TierFor(float seconds, const int[] tierSeconds, int count)
 	return -1;
 }
 
+/* ------------------------------ MvM boost (#140) ---------------------------- */
+// Mirrors apps/server/src/services/game/economy/mvm-boost.ts (the server
+// applies the real boost per award; this is the display estimate).
+
+#define MVM_BOOST_BASE_PCT 100
+#define MVM_BOOST_FULL_PCT 300
+#define MVM_BOOST_MIN_SLOTS 6
+#define MVM_BOOST_MAX_SLOTS 10
+#define MVM_BOOST_STEP_PCT 10
+
+/** Defender slots the MvM fill is measured against: the visible slots clamped to 6..10 (unknown = 10). */
+int Boosts_MvMSlots(int visibleSlots)
+{
+	if (visibleSlots <= 0 || visibleSlots > MVM_BOOST_MAX_SLOTS)
+	{
+		return MVM_BOOST_MAX_SLOTS;
+	}
+	return visibleSlots < MVM_BOOST_MIN_SLOTS ? MVM_BOOST_MIN_SLOTS : visibleSlots;
+}
+
+/** MvM boost ×100: +100 up to half the slots, then 10-point steps to +300 when every slot holds a human. */
+int Boosts_MvMPct(int defenders, int visibleSlots)
+{
+	int slots = Boosts_MvMSlots(visibleSlots);
+	if (defenders >= slots)
+	{
+		return MVM_BOOST_FULL_PCT;
+	}
+	int half = slots / 2;
+	int above = defenders > half ? defenders - half : 0;
+	int steps = (MVM_BOOST_FULL_PCT - MVM_BOOST_BASE_PCT) * above / ((slots - half) * MVM_BOOST_STEP_PCT);
+	return MVM_BOOST_BASE_PCT + steps * MVM_BOOST_STEP_PCT;
+}
+
 /* --------------------------------- display --------------------------------- */
 
 /**

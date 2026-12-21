@@ -421,6 +421,8 @@ export const BoostsSectionSchema = z.object({
 		fridayNameTag: BoostFlag,
 		/** < 5 players (< 3 in MvM). */
 		lowPlayers: BoostFlag,
+		/** MvM (#140): +100 on any MvM server, ramping to +300 while every defender slot holds a human. */
+		mvm: BoostFlag,
 		sponsor: BoostFlag,
 		twilight: BoostFlag,
 	}),
@@ -468,7 +470,7 @@ export type BoostsSection = z.infer<typeof BoostsSectionSchema>;
 
 export const boostsServerSection = defineServerSection({
 	description:
-		"XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boosts, twilight, Friday, weekend, sponsor), time-reward rates, supercharge tiers, XP reasons and the level curve (display only; every value is recomputed server-side).",
+		"XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boosts, twilight, Friday, weekend, sponsor, MvM fill), time-reward rates, supercharge tiers, XP reasons and the level curve (display only; every value is recomputed server-side).",
 	domain: "economy",
 	name: "boosts",
 	schema: BoostsSectionSchema,

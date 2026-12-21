@@ -427,7 +427,7 @@ Hot paths: `wallet.*`
 
 ### Server section `boosts`
 
-XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boosts, twilight, Friday, weekend, sponsor), time-reward rates, supercharge tiers, XP reasons and the level curve (display only; every value is recomputed server-side).
+XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boosts, twilight, Friday, weekend, sponsor, MvM fill), time-reward rates, supercharge tiers, XP reasons and the level curve (display only; every value is recomputed server-side).
 
 ```json
 {
@@ -541,6 +541,27 @@ XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boos
             "name"
           ]
         },
+        "mvm": {
+          "type": "object",
+          "properties": {
+            "active": {
+              "type": "boolean"
+            },
+            "bonusPct": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "active",
+            "bonusPct",
+            "name"
+          ]
+        },
         "sponsor": {
           "type": "object",
           "properties": {
@@ -590,6 +611,7 @@ XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boos
         "friday",
         "fridayNameTag",
         "lowPlayers",
+        "mvm",
         "sponsor",
         "twilight"
       ]

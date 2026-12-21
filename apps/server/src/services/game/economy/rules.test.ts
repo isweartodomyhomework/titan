@@ -97,12 +97,13 @@ describe("XP boosts (legacy Client_AddXP, additive)", () => {
 			userId: "u",
 		};
 		expect(xpBonusPct({ ...base, state: state({ humans: 4 }) })).toBe(50);
+		// MvM adds its own +100 (#140, mvm-boost.test.ts).
 		expect(
 			xpBonusPct({ ...base, state: state({ humans: 4, isMvM: true }) })
-		).toBe(0);
+		).toBe(100);
 		expect(
 			xpBonusPct({ ...base, state: state({ humans: 2, isMvM: true }) })
-		).toBe(50);
+		).toBe(150);
 	});
 
 	test("supercharge tiers by session time", () => {
