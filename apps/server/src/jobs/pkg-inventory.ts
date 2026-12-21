@@ -6,6 +6,7 @@ import { fixAreaConsumableDurations } from "../services/inventory/consumable-dur
 import { backfillGiftDrops } from "../services/inventory/gift-drops-backfill";
 import { renameOldTypePrefixes } from "../services/inventory/item-name-prefixes";
 import { backfillItemOrigins } from "../services/inventory/item-origin-backfill";
+import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
 import { ensureReleasedItems } from "../services/inventory/released-items";
 import { defineJob, type Job } from "./types";
 
@@ -55,12 +56,14 @@ export const ensureCardSeriesJob = defineJob({
  * that can deliver it. Nothing to do (no read at all) while no item is ready.
  * It also sets the area consumables' descriptions to 60 seconds (#896) and
  * swaps old type names at the start of item names for the new ones
- * ("Battle Call: X" -> "Battle Cry: X", #846).
+ * ("Battle Call: X" -> "Battle Cry: X", #846). The meme sound items (#1267)
+ * are added once their files are on FastDL.
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
 	async run(ctx) {
-		const added = await ensureReleasedItems();
+		const added =
+			(await ensureReleasedItems()) + (await ensureMemeSoundItems());
 		if (added > 0) {
 			ctx.log("added released items to the catalog", { added });
 		}
