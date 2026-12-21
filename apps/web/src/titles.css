@@ -100,12 +100,18 @@
 		border-radius: 0.75rem;
 	}
 
-	/* The worn Titan+ title (name-tags/worn-title.tsx, #1256): the moving
-	   name of flair.css (`.flair-name--spectrum.flair-anim`, its drift and
-	   its reduced-motion still) with the Titan+ colour set, the seven stops
-	   as they are (titan-accent.css; the game draws the same ones), closing
-	   on the first. They are pale, so on the light theme the title sits on
-	   TF2's chat fill, like a tag that fails there. */
+	/* The worn Titan+ title (name-tags/worn-title.tsx, #1256): a name
+	   clipped gradient (flair.css `.flair-name--spectrum`) in the Titan+
+	   colour set, the seven stops as they are (titan-accent.css; the game
+	   draws the same ones), closing on the first so it tiles. Each letter
+	   shows its own colour (#1321): the strip is twice the word, so the word
+	   spans half the loop, three or four stops, like the game's per-letter
+	   title (TITAN_SHIMMER_SPREAD in shimmer-letters.inc). The colours move
+	   left to right, one loop in 7 s, the game's period: the strip slides
+	   right by one tile, so the loop never jumps. They are pale, so on the
+	   light theme the title sits on TF2's chat fill, like a tag that fails
+	   there. Reduced motion (flair.css) and the quiet look keep the
+	   gradient, still. Longhands, so a list's paused play state stays. */
 	.flair-name--spectrum.flair-name--titan-plus {
 		background-image: linear-gradient(
 			90deg,
@@ -118,9 +124,28 @@
 			var(--titan-accent-7),
 			var(--titan-accent-1)
 		);
+		background-repeat: repeat-x;
+		background-size: 200% 100%;
+	}
+	.flair-name--spectrum.flair-name--titan-plus.flair-anim {
+		background-size: 200% 100%;
+		animation-name: titan-plus-sweep;
+		animation-duration: 7s;
+		animation-timing-function: linear;
+		animation-iteration-count: infinite;
+		animation-direction: normal;
 	}
 	/* Quiet look: the colours stay, still. */
-	[data-quiet] .flair-name--titan-plus {
+	[data-quiet] .flair-name--spectrum.flair-name--titan-plus.flair-anim {
 		animation: none;
+	}
+	/* A 200% strip moves right by its own width (one tile) from 0 to -200%. */
+	@keyframes titan-plus-sweep {
+		from {
+			background-position: 0% 0;
+		}
+		to {
+			background-position: -200% 0;
+		}
 	}
 }

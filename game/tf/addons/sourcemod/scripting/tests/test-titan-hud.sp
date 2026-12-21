@@ -9,6 +9,7 @@
 #include "harness.sp"
 #include "../titan-hud/pure.sp"
 #include <titan/common/shimmer>
+#include <titan/common/shimmer-letters>
 #include <titan/common/utf8>
 
 public Plugin myinfo =
@@ -34,6 +35,7 @@ public void OnPluginStart()
 	Tests_Run("Hud_ParseRgb", Test_ParseRgb);
 	Tests_Run("Hud_TitleColor", Test_TitleColor);
 	Tests_Run("Titan_ShimmerColor", Test_Shimmer);
+	Tests_Run("Titan_LetterLayout", Test_Letters);
 	Tests_End();
 }
 
@@ -261,4 +263,44 @@ void Test_Shimmer()
 		Titan_ShimmerStop(TITAN_SHIMMER_RAINBOW, i, rgb);
 		AssertTrue("every rainbow stop reads on black", Hud_ContrastOnBlack(rgb) >= 4.5);
 	}
+}
+
+void Test_Letters()
+{
+	char title[] = "Titan+";
+	AssertEq("TF2 Build width of Titan+", Titan_BuildWidth(title), 221);
+	char odd[] = "Tix";
+	odd[2] = 0xE9;
+	AssertEq("non-ASCII has no width", Titan_BuildWidth(odd), -1);
+	char message[64];
+	float spacing, centre, last = -1.0;
+	int word = Titan_BuildWidth(title);
+	for (int i = 0; i < 6; i++)
+	{
+		AssertTrue("each letter of Titan+ is placed", Titan_LetterLayout(title, i, message, sizeof(message), spacing, centre));
+		int lead = 0;
+		while (message[lead] == ' ')
+		{
+			lead++;
+		}
+		AssertEq("the letter itself", message[lead], title[i]);
+		// The letter's pen on its own entity is its pen in the whole word.
+		float alone = Titan_BuildPen(message, spacing, lead);
+		float inWord = Titan_BuildPen(title, 0.0, i);
+		AssertTrue("the letter sits where it does in the word", FloatAbs(alone - inWord) < 0.01);
+		// As wide as the word: the same render bounds, never culled before the word.
+		AssertTrue("as wide as the word", -2.0 * Titan_BuildPen(message, spacing, 0) >= float(word) - 0.01);
+		AssertTrue("left to right", centre > last && centre > 0.0 && centre < 1.0);
+		last = centre;
+	}
+	AssertFalse("a space draws nothing", Titan_LetterLayout("Titan Plus", 5, message, sizeof(message), spacing, centre));
+	AssertTrue("the letter after a space", Titan_LetterLayout("Titan Plus", 6, message, sizeof(message), spacing, centre));
+	AssertFalse("past the end", Titan_LetterLayout(title, 6, message, sizeof(message), spacing, centre));
+	// The right edge shows what the left edge showed TITAN_SHIMMER_SPREAD seconds ago.
+	int left[3], right[3];
+	Titan_ShimmerLetterColor(TITAN_SHIMMER_PLUS, 10.0, 0.0, left);
+	Titan_ShimmerLetterColor(TITAN_SHIMMER_PLUS, 10.0 + TITAN_SHIMMER_SPREAD, 1.0, right);
+	AssertTrue("the gradient moves left to right", left[0] == right[0] && left[1] == right[1] && left[2] == right[2]);
+	Titan_ShimmerLetterColor(TITAN_SHIMMER_PLUS, 10.0, 1.0, right);
+	AssertTrue("letters differ at one time", left[0] != right[0] || left[1] != right[1] || left[2] != right[2]);
 }

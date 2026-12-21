@@ -14,9 +14,11 @@ const BASE = "ms-[0.3em] shrink-0 whitespace-nowrap font-normal text-[0.9em]";
  * colour, painted like a name tag (`ColouredRuns`: on TF2's chat fill where a
  * theme cannot carry the colour).
  *
- * The Titan+ title shimmers instead (#1256): the moving name gradient of
- * flair.css (`.flair-name--spectrum.flair-anim`) with the Titan+ colour set
- * of titles.css, the same stops the game draws. They are pale, so on the light theme it
+ * The Titan+ title shimmers instead (#1256): a text-clipped gradient
+ * (flair.css `.flair-name--spectrum`) in the Titan+ colour set of titles.css,
+ * the same stops the game draws, each letter its own colour and the colours
+ * moving left to right (#1321, like the game's title drawn letter by letter).
+ * They are pale, so on the light theme it
  * sits on TF2's dark chat fill, like a tag that fails there; the dark theme
  * has no fill. Reduced motion keeps the gradient, still.
  */

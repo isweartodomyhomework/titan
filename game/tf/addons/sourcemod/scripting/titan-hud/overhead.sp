@@ -7,7 +7,9 @@
 // - the title's own colour (its first run), made lighter until it reads on
 //   black at 4.5:1 (Hud_TitleColor), white without one; no team colour; the
 //   Titan+ title instead shimmers through the Titan+ gradient (#1256, the
-//   shared helper in include/titan/common/shimmer.inc, recoloured each tick);
+//   shared helper in include/titan/common/shimmer.inc), letter by letter: one
+//   entity per letter, each its own colour along the gradient, which moves
+//   left to right each tick (#1321, overhead-letters.sp);
 // - sent only to players within 2500 units (x1000 maps are wide), to the
 //   wearer only in third person or while taunting (in first person it would
 //   sit in their view), never to a spectator watching through the wearer's
@@ -16,7 +18,8 @@
 //   hides a fight;
 // - removed on death, team change and disconnect, made again on spawn;
 // - each minute one log line per title: who wears it and how many players it
-//   was sent to (proof that titles are drawn, #945), and its shimmer if any.
+//   was sent to (proof that titles are drawn, #945), and its shimmer if any
+//   (letter by letter, with its letter count).
 // Off on Slender Fortress, where floating text would give hiding players away.
 // The host of an event running on this server shows "Event host" in the role's
 // blue here instead of their title while it runs (event-host.sp, #836).
@@ -51,6 +54,7 @@ static int Overhead_Entity(int client)
 
 void Overhead_Remove(int client)
 {
+	OverheadLetters_Remove(client);
 	int text = Overhead_Entity(client);
 	if (text > MaxClients)
 	{
@@ -178,7 +182,29 @@ void Overhead_Update(int client)
 	Overhead_Color(client, Overhead_Alpha(client), color);
 	char message[64];
 	Overhead_Text(client, message, sizeof(message));
+	int shimmer = Overhead_Shimmer(client);
 	int text = Overhead_Entity(client);
+	// Letter by letter for a shimmer (#1321): a new set when the text or the
+	// kind changes, or the first letter is gone.
+	bool letters = OverheadLetters_Count(client) > 0;
+	if (letters != (shimmer != TITAN_SHIMMER_NONE)
+		|| (letters && (text <= MaxClients || !StrEqual(g_sOverheadText[client], message))))
+	{
+		Overhead_Remove(client);
+		text = -1;
+	}
+	if (text <= MaxClients && shimmer != TITAN_SHIMMER_NONE && OverheadLetters_Create(client, message, shimmer, color[3]))
+	{
+		strcopy(g_sOverheadText[client], sizeof(g_sOverheadText[]), message);
+		Overhead_Sent(client, color);
+		return;
+	}
+	if (OverheadLetters_Count(client) > 0)
+	{
+		OverheadLetters_Paint(client, shimmer, color[3]);
+		Overhead_Sent(client, color);
+		return;
+	}
 	if (text <= MaxClients)
 	{
 		text = Titan_CreateWorldText(client, message, OVERHEAD_HEIGHT, OVERHEAD_SIZE, color);
@@ -294,6 +320,11 @@ public Action Timer_Overhead(Handle timer)
 				&& GetVectorDistance(origin[owner], origin[v], true) <= range
 				&& !Overhead_InEyes(v, owner);
 		}
+		if (OverheadLetters_Count(owner) > 0)
+		{
+			OverheadLetters_Paint(owner, Overhead_Shimmer(owner), Overhead_Alpha(owner));
+			continue;
+		}
 		int color[4];
 		Overhead_Color(owner, Overhead_Alpha(owner), color);
 		if (color[3] != g_iOverheadAlpha[owner] || color[0] != g_iOverheadSent[owner][0]
@@ -347,9 +378,22 @@ static void Overhead_LogSent()
 				}
 			}
 		}
+		char shimmer[96];
+		shimmer[0] = '\0';
+		if (Overhead_Shimmer(owner) == TITAN_SHIMMER_PLUS)
+		{
+			int letters = OverheadLetters_Count(owner);
+			if (letters > 0)
+			{
+				FormatEx(shimmer, sizeof(shimmer), ", shimmering letter by letter (%d letters) left to right in the Titan+ gradient", letters);
+			}
+			else
+			{
+				strcopy(shimmer, sizeof(shimmer), ", shimmering in the Titan+ gradient");
+			}
+		}
 		LogMessage("Titles: \"%s\" above %N was drawn for %d other players in the last minute%s%s",
-			g_sOverheadText[owner], owner, sent, self ? " and for the wearer in third person" : "",
-			Overhead_Shimmer(owner) == TITAN_SHIMMER_PLUS ? ", shimmering in the Titan+ gradient" : "");
+			g_sOverheadText[owner], owner, sent, self ? " and for the wearer in third person" : "", shimmer);
 	}
 }
 

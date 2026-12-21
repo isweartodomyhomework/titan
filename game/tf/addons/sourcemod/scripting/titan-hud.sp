@@ -39,6 +39,7 @@
 #include <titan/perf>
 #include <titan/common/worldtext>
 #include <titan/common/shimmer>
+#include <titan/common/shimmer-letters>
 #include <titan/common/utf8>
 #undef REQUIRE_PLUGIN
 #include <idlesystem>
@@ -54,6 +55,7 @@
 #include "titan-hud/panel.sp"
 #include "titan-hud/event-host.sp"
 #include "titan-hud/overhead.sp"
+#include "titan-hud/overhead-letters.sp"
 
 public Plugin myinfo =
 {
