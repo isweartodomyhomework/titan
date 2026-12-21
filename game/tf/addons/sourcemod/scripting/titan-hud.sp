@@ -37,6 +37,7 @@
 #include <titan/common/chat>
 #include <titan/perf>
 #include <titan/common/worldtext>
+#include <titan/common/shimmer>
 #undef REQUIRE_PLUGIN
 #include <idlesystem>
 #include <titan/chat>

@@ -171,13 +171,17 @@ public void OnConfigsExecuted()
 public void OnPluginEnd()
 {
 	ZombieMob_Restore();
-	TitanSpots_Cleanup(); // the spot finder's script entity
 }
 
 public void OnClientDisconnect(int client)
 {
 	Winter_KillSnow(client);
 	Seasonal_ResetClient(client);
+}
+
+public void OnPluginEnd()
+{
+	TitanSpots_Cleanup(); // the spot finder's script entity
 }
 
 public void TitanAPI_OnBootstrap()
