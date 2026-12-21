@@ -28,7 +28,6 @@ const CI = { locale: "en", strength: 2 } as const;
 /** Menu info strings are short; descriptions longer than this are cut. */
 const COMMAND_DESCRIPTION_MAX = 240;
 const LT_RE = /&lt;/g;
-const COMMA_RE = /,/;
 
 const pages = (total: number, size: number) =>
 	Math.max(1, Math.ceil(total / size));
@@ -63,7 +62,7 @@ export async function welcomeSectionBody() {
 
 async function commandsState() {
 	const [categories, newest, count] = await Promise.all([
-		ServerCommandModel.distinct("category", { category: { $not: COMMA_RE } }),
+		ServerCommandModel.distinct("category"),
 		ServerCommandModel.findOne()
 			.sort({ updatedAt: -1 })
 			.select({ updatedAt: 1 })
@@ -121,7 +120,11 @@ async function searchServerCommands(q: string, page: number) {
 	};
 }
 
-/** Category list, one category's commands (legacy `type LIKE '%<category>%'`), or a search. */
+/**
+ * Category list, one category's commands, or a search. Categories match whole
+ * names, commas included, so the menu lists what the site lists (#1338):
+ * "Contracts" no longer pulls in "Your contracts (pool)".
+ */
 export async function serverCommands(input: {
 	category?: string;
 	page: number;
@@ -142,7 +145,7 @@ export async function serverCommands(input: {
 		};
 	}
 	const filter = {
-		category: { $options: "i", $regex: escapeRegex(input.category) },
+		category: { $options: "i", $regex: `^${escapeRegex(input.category)}$` },
 	};
 	const total = await ServerCommandModel.countDocuments(filter);
 	const rows = await ServerCommandModel.find(filter)
