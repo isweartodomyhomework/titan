@@ -15,6 +15,7 @@ enum struct ShopCategory
 }
 
 static ArrayList s_Categories;   // ShopCategory
+static bool s_bFromApi;          // false while the built-in list serves
 
 // Built-in list: types, and the names players see ("" = the type); the two
 // arrays have one entry per category, in the same order.
@@ -65,6 +66,31 @@ void Categories_Init()
 	{
 		Categories_Push(s_Categories, s_BuiltinTypes[i], s_BuiltinLabels[i]);
 	}
+	RegServerCmd("sm_shop_categories", Command_ShopCategories, "List the Browse Shop categories and their item counts");
+}
+
+/** Server console: the Browse Shop as players see it, with item counts. */
+public Action Command_ShopCategories(int args)
+{
+	PrintToServer("[titan-store] Browse Shop: %d categories (%s), %d catalog items",
+		Categories_Count(), s_bFromApi ? "from the API" : "built-in list", Catalog_Count());
+	ShopCategory cat;
+	CatalogItem item;
+	for (int i = 0; i < Categories_Count(); i++)
+	{
+		s_Categories.GetArray(i, cat);
+		int items;
+		for (int j = 0; j < Catalog_Count(); j++)
+		{
+			Catalog_GetAt(j, item);
+			if (StrEqual(item.type, cat.type))
+			{
+				items++;
+			}
+		}
+		PrintToServer("  %2d. %s [%s]: %d", i + 1, cat.label, cat.type, items);
+	}
+	return Plugin_Handled;
 }
 
 int Categories_Count()
@@ -117,6 +143,11 @@ void Categories_Read(JSONArray json)
 		delete list; // keep the list we have rather than an empty Browse Shop
 		return;
 	}
+	if (!s_bFromApi || list.Length != s_Categories.Length)
+	{
+		LogMessage("Browse Shop: %d categories from the API", list.Length);
+	}
+	s_bFromApi = true;
 	delete s_Categories;
 	s_Categories = list;
 }
