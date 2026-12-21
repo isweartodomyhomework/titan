@@ -190,7 +190,7 @@ function readDecl(st: ParseState, i: number): number {
 	const stock = STOCK_START_RE.test(t);
 	const read = stock
 		? readStock(st.lines, i)
-		: readUntil(st.lines, i, (code) => code.includes(";"));
+		: readUntil(st.lines, i, (line) => line.includes(";"));
 	const trailing: string[] = [];
 	const codes = read.chunk.map((line) => {
 		const parts = splitLineComment(line);
@@ -269,15 +269,15 @@ function step(st: ParseState, i: number): number {
 	}
 	let next = i + 1;
 	if (SKIPPED_BLOCK_RE.test(t)) {
-		next = readBraced(st.lines, i).next;
+		({ next } = readBraced(st.lines, i));
 	} else if (STOCK_VAR_RE.test(t)) {
-		next = readUntil(st.lines, i, (code) => code.includes(";")).next;
+		({ next } = readUntil(st.lines, i, (code) => code.includes(";")));
 	} else if (ENUM_START_RE.test(t) || TYPESET_START_RE.test(t)) {
 		next = readType(st, t, i);
 	} else if (SHARED_START_RE.test(t)) {
 		const read = readBraced(st.lines, i);
 		Object.assign(st.out, readShared(read.chunk, st.out.defines));
-		next = read.next;
+		({ next } = read);
 	} else {
 		const define = DEFINE_RE.exec(t)?.groups;
 		if (define?.name) {

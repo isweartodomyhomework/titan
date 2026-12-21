@@ -11818,6 +11818,146 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/casino/lottery/{id}/participants": {
+			"get": {
+				"operationId": "get_api_casino_lottery_id_participants",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"amount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"items": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"mine": {"type":"boolean"},
+													"player": {
+														"type": "object",
+														"properties": {
+															"avatar": {"type":"string"},
+															"name": {"type":"string"},
+															"nameColor": {"type":"string"},
+															"private": {"type":"boolean"},
+															"steamId": {"type":["string","null"]}
+														},
+														"required": ["avatar","name","nameColor","private","steamId"],
+														"additionalProperties": false
+													},
+													"rank": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"tickets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"winner": {"type":"boolean"}
+												},
+												"required": ["amount","items","mine","player","rank","tickets","winner"],
+												"additionalProperties": false
+											}
+										},
+										"lottery": {
+											"type": "object",
+											"properties": {
+												"endedAt": {"type":["string","null"]},
+												"id": {"type":"string"},
+												"itemCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"pot": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"rolledOver": {"type":"boolean"},
+												"status": {"type":"string","enum":["open","drawn"]},
+												"ticketCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"winningTicket": {
+													"anyOf": [
+														{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														{"type":"null"}
+													]
+												}
+											},
+											"required": [
+												"endedAt",
+												"id",
+												"itemCount",
+												"number",
+												"pot",
+												"rolledOver",
+												"status",
+												"ticketCount",
+												"winningTicket"
+											],
+											"additionalProperties": false
+										},
+										"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"winner": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"avatar": {"type":"string"},
+														"name": {"type":"string"},
+														"nameColor": {"type":"string"},
+														"private": {"type":"boolean"},
+														"steamId": {"type":["string","null"]}
+													},
+													"required": ["avatar","name","nameColor","private","steamId"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["items","lottery","total","winner"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["casino"],
+				"summary": "Players in a lottery round: tickets and item value each, the most put in first, and a drawn round's winner and prize. Private profiles show as a private player.",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				]
+			}
+		},
 		"/api/casino/lottery/{id}/tickets": {
 			"get": {
 				"operationId": "get_api_casino_lottery_id_tickets",

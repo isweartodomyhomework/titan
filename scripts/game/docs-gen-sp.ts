@@ -133,7 +133,7 @@ export function parseDoc(lines: string[]): DocComment {
 			}
 		} else if (target && line !== "") {
 			if (target.kind === "param") {
-				const name = target.name;
+				const { name } = target;
 				params.set(name, `${params.get(name) ?? ""} ${line}`.trim());
 			} else {
 				returns = `${returns} ${line}`.trim();
