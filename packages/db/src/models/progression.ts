@@ -97,9 +97,9 @@ export type QuestReport = InferSchemaType<typeof questReportSchema>;
  */
 export const CONTRACT_KINDS = ["player", "team"] as const;
 /** Query filter of every staff (not player, not team) contract. */
-export const STAFF_CONTRACT_FILTER: { kind: { $nin: string[] } } = {
-	kind: { $nin: ["player", "team"] },
-};
+export const STAFF_CONTRACT_FILTER: {
+	kind: { $nin: (typeof CONTRACT_KINDS)[number][] };
+} = { kind: { $nin: [...CONTRACT_KINDS] } };
 
 /* -------------------------------------------------------------------------- */
 /* job → Contract (definition)                                                */
