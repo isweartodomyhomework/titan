@@ -15629,7 +15629,30 @@
 										},
 										"death": {"anyOf":[{"type":"string","enum":["fall","time"]},{"type":"null"}]},
 										"floor": {"type":"integer","minimum":0,"maximum":9007199254740991},
-										"newBest": {"type":"boolean"}
+										"newBest": {"type":"boolean"},
+										"play": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"action": {"type":"string"},
+														"battlepassXp": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"capped": {"type":"boolean"},
+														"game": {"type":"string","enum":["farm","fortune","climb","chests"]},
+														"levelUps": {
+															"type": "array",
+															"items": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"xp": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"xpCap": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"xpToday": {"type":"integer","minimum":0,"maximum":9007199254740991}
+													},
+													"required": ["action","battlepassXp","capped","game","levelUps","xp","xpCap","xpToday"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
 									},
 									"required": ["allTime","coins","daily","death","floor","newBest"],
 									"additionalProperties": false
@@ -37196,6 +37219,29 @@
 									"type": "object",
 									"properties": {
 										"drips": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"play": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"action": {"type":"string"},
+														"battlepassXp": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"capped": {"type":"boolean"},
+														"game": {"type":"string","enum":["farm","fortune","climb","chests"]},
+														"levelUps": {
+															"type": "array",
+															"items": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"xp": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"xpCap": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"xpToday": {"type":"integer","minimum":0,"maximum":9007199254740991}
+													},
+													"required": ["action","battlepassXp","capped","game","levelUps","xp","xpCap","xpToday"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"seed": {"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},
 										"state": {
 											"type": "object",
@@ -37470,6 +37516,29 @@
 											"required": ["avatar","crop","eligibleAt","name","steamId","wateredToday"],
 											"additionalProperties": false
 										},
+										"play": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"action": {"type":"string"},
+														"battlepassXp": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"capped": {"type":"boolean"},
+														"game": {"type":"string","enum":["farm","fortune","climb","chests"]},
+														"levelUps": {
+															"type": "array",
+															"items": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"xp": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"xpCap": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"xpToday": {"type":"integer","minimum":0,"maximum":9007199254740991}
+													},
+													"required": ["action","battlepassXp","capped","game","levelUps","xp","xpCap","xpToday"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"poured": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"state": {
 											"type": "object",
@@ -37732,6 +37801,29 @@
 											"required": ["cropId","cappedCents","creditsCents","item","seedBack","xp"],
 											"additionalProperties": false
 										},
+										"play": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"action": {"type":"string"},
+														"battlepassXp": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"capped": {"type":"boolean"},
+														"game": {"type":"string","enum":["farm","fortune","climb","chests"]},
+														"levelUps": {
+															"type": "array",
+															"items": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"xp": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"xpCap": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"xpToday": {"type":"integer","minimum":0,"maximum":9007199254740991}
+													},
+													"required": ["action","battlepassXp","capped","game","levelUps","xp","xpCap","xpToday"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"state": {
 											"type": "object",
 											"properties": {
@@ -37899,6 +37991,29 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"play": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"action": {"type":"string"},
+														"battlepassXp": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"capped": {"type":"boolean"},
+														"game": {"type":"string","enum":["farm","fortune","climb","chests"]},
+														"levelUps": {
+															"type": "array",
+															"items": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"xp": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"xpCap": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"xpToday": {"type":"integer","minimum":0,"maximum":9007199254740991}
+													},
+													"required": ["action","battlepassXp","capped","game","levelUps","xp","xpCap","xpToday"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"state": {
 											"type": "object",
 											"properties": {
@@ -38283,6 +38398,29 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"play": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"action": {"type":"string"},
+														"battlepassXp": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"capped": {"type":"boolean"},
+														"game": {"type":"string","enum":["farm","fortune","climb","chests"]},
+														"levelUps": {
+															"type": "array",
+															"items": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"xp": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"xpCap": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"xpToday": {"type":"integer","minimum":0,"maximum":9007199254740991}
+													},
+													"required": ["action","battlepassXp","capped","game","levelUps","xp","xpCap","xpToday"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"poured": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"state": {
 											"type": "object",
@@ -65331,6 +65469,464 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/me/featured-stats": {
+			"get": {
+				"operationId": "get_api_me_featured_stats",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"locked": {
+											"type": "array",
+											"items": {
+												"type": "string",
+												"enum": [
+													"level",
+													"xp",
+													"playtime",
+													"rank",
+													"streak",
+													"kills",
+													"kdr",
+													"assists",
+													"headshots",
+													"backstabs",
+													"damage",
+													"healing",
+													"roundsWon",
+													"robotKills",
+													"giantsKilled",
+													"robotAssists",
+													"season",
+													"battlepass",
+													"contracts",
+													"quests",
+													"itemCollector",
+													"cardCollector",
+													"coinflipWins",
+													"jackpotWins",
+													"dodgeballRating",
+													"dodgeballSpeed"
+												]
+											},
+											"description": "Stats your privacy settings hide: they can't be featured"
+										},
+										"stats": {
+											"type": "array",
+											"items": {
+												"type": "string",
+												"enum": [
+													"level",
+													"xp",
+													"playtime",
+													"rank",
+													"streak",
+													"kills",
+													"kdr",
+													"assists",
+													"headshots",
+													"backstabs",
+													"damage",
+													"healing",
+													"roundsWon",
+													"robotKills",
+													"giantsKilled",
+													"robotAssists",
+													"season",
+													"battlepass",
+													"contracts",
+													"quests",
+													"itemCollector",
+													"cardCollector",
+													"coinflipWins",
+													"jackpotWins",
+													"dodgeballRating",
+													"dodgeballSpeed"
+												]
+											},
+											"description": "Your choice in order; empty means the default set"
+										},
+										"values": {
+											"type": "object",
+											"propertyNames": {"type":"string"},
+											"additionalProperties": {"type":["number","null"]},
+											"description": "Every stat's value now; null where you have none"
+										},
+										"view": {
+											"type": "object",
+											"properties": {
+												"picked": {
+													"type": "boolean",
+													"description": "False when the tiles are the default set (nothing picked)"
+												},
+												"tiles": {
+													"maxItems": 6,
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"key": {
+																"type": "string",
+																"enum": [
+																	"level",
+																	"xp",
+																	"playtime",
+																	"rank",
+																	"streak",
+																	"kills",
+																	"kdr",
+																	"assists",
+																	"headshots",
+																	"backstabs",
+																	"damage",
+																	"healing",
+																	"roundsWon",
+																	"robotKills",
+																	"giantsKilled",
+																	"robotAssists",
+																	"season",
+																	"battlepass",
+																	"contracts",
+																	"quests",
+																	"itemCollector",
+																	"cardCollector",
+																	"coinflipWins",
+																	"jackpotWins",
+																	"dodgeballRating",
+																	"dodgeballSpeed"
+																]
+															},
+															"label": {"type":"string"},
+															"unit": {
+																"type": "string",
+																"enum": ["count","days","hours","level","rank","ratio","rating","speed"]
+															},
+															"value": {"type":"number"}
+														},
+														"required": ["key","label","unit","value"],
+														"additionalProperties": false
+													},
+													"description": "In the player's order; stats with no value are left out"
+												}
+											},
+											"required": ["picked","tiles"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["locked","stats","values","view"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": ["VALIDATION_ERROR"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["me"],
+				"summary": "Your featured stats",
+				"description": "Your featured stats: the saved choice in order (empty: the default set), the stats your privacy settings lock, what your hero shows and every stat's live value for the picker.",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_me_featured_stats",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"locked": {
+											"type": "array",
+											"items": {
+												"type": "string",
+												"enum": [
+													"level",
+													"xp",
+													"playtime",
+													"rank",
+													"streak",
+													"kills",
+													"kdr",
+													"assists",
+													"headshots",
+													"backstabs",
+													"damage",
+													"healing",
+													"roundsWon",
+													"robotKills",
+													"giantsKilled",
+													"robotAssists",
+													"season",
+													"battlepass",
+													"contracts",
+													"quests",
+													"itemCollector",
+													"cardCollector",
+													"coinflipWins",
+													"jackpotWins",
+													"dodgeballRating",
+													"dodgeballSpeed"
+												]
+											},
+											"description": "Stats your privacy settings hide: they can't be featured"
+										},
+										"stats": {
+											"type": "array",
+											"items": {
+												"type": "string",
+												"enum": [
+													"level",
+													"xp",
+													"playtime",
+													"rank",
+													"streak",
+													"kills",
+													"kdr",
+													"assists",
+													"headshots",
+													"backstabs",
+													"damage",
+													"healing",
+													"roundsWon",
+													"robotKills",
+													"giantsKilled",
+													"robotAssists",
+													"season",
+													"battlepass",
+													"contracts",
+													"quests",
+													"itemCollector",
+													"cardCollector",
+													"coinflipWins",
+													"jackpotWins",
+													"dodgeballRating",
+													"dodgeballSpeed"
+												]
+											},
+											"description": "Your choice in order; empty means the default set"
+										},
+										"values": {
+											"type": "object",
+											"propertyNames": {"type":"string"},
+											"additionalProperties": {"type":["number","null"]},
+											"description": "Every stat's value now; null where you have none"
+										},
+										"view": {
+											"type": "object",
+											"properties": {
+												"picked": {
+													"type": "boolean",
+													"description": "False when the tiles are the default set (nothing picked)"
+												},
+												"tiles": {
+													"maxItems": 6,
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"key": {
+																"type": "string",
+																"enum": [
+																	"level",
+																	"xp",
+																	"playtime",
+																	"rank",
+																	"streak",
+																	"kills",
+																	"kdr",
+																	"assists",
+																	"headshots",
+																	"backstabs",
+																	"damage",
+																	"healing",
+																	"roundsWon",
+																	"robotKills",
+																	"giantsKilled",
+																	"robotAssists",
+																	"season",
+																	"battlepass",
+																	"contracts",
+																	"quests",
+																	"itemCollector",
+																	"cardCollector",
+																	"coinflipWins",
+																	"jackpotWins",
+																	"dodgeballRating",
+																	"dodgeballSpeed"
+																]
+															},
+															"label": {"type":"string"},
+															"unit": {
+																"type": "string",
+																"enum": ["count","days","hours","level","rank","ratio","rating","speed"]
+															},
+															"value": {"type":"number"}
+														},
+														"required": ["key","label","unit","value"],
+														"additionalProperties": false
+													},
+													"description": "In the player's order; stats with no value are left out"
+												}
+											},
+											"required": ["picked","tiles"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["locked","stats","values","view"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": ["VALIDATION_ERROR"]
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`STAT_PRIVATE`: Hidden by your privacy settings; `details.keys`",
+						"x-error-codes": ["STAT_PRIVATE"]
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`RATE_LIMITED`",
+						"x-error-codes": ["RATE_LIMITED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["me"],
+				"summary": "Save your featured stats",
+				"description": "Replaces your featured stats: at most 6 keys, each once, in the order the hero shows them. None is the default set. Only the choice is saved; values are always read live. An unknown key, a repeat or more than 6 is 400 VALIDATION_ERROR, a stat your privacy settings hide is 403 STAT_PRIVATE; both name the keys in details.keys and save nothing.",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"stats": {"maxItems":6,"type":"array","items":{"type":"string","minLength":1,"maxLength":32}}
+								},
+								"required": ["stats"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/me/nav-layout": {
 			"get": {
 				"operationId": "get_api_me_nav_layout",
@@ -77231,6 +77827,167 @@
 				"summary": "Secret Santa: the event and your side of it"
 			}
 		},
+		"/api/seo/sitemap": {
+			"get": {
+				"operationId": "get_api_seo_sitemap",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"chunks": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"lastModified": {"type":"string","description":"ISO 8601 time (UTC)"},
+													"page": {"type":"integer","minimum":1,"maximum":9007199254740991},
+													"type": {
+														"type": "string",
+														"enum": [
+															"profiles",
+															"forum-threads",
+															"forum-categories",
+															"items",
+															"servers",
+															"battlepasses",
+															"maps",
+															"guilds",
+															"workshop",
+															"workshop-collections",
+															"workshop-contracts",
+															"votes",
+															"help-articles",
+															"help-topics",
+															"events",
+															"calendar"
+														]
+													}
+												},
+												"required": ["lastModified","page","type"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["chunks"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["seo"],
+				"summary": "Every page of the sitemap's listings and its last change"
+			}
+		},
+		"/api/seo/sitemap/{type}": {
+			"get": {
+				"operationId": "get_api_seo_sitemap_type",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {"type":"string"},
+													"lastModified": {"type":"string","description":"ISO 8601 time (UTC)"}
+												},
+												"required": ["id","lastModified"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["seo"],
+				"summary": "One page of a sitemap listing: page ids and last changes",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "type",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"profiles",
+								"forum-threads",
+								"forum-categories",
+								"items",
+								"servers",
+								"battlepasses",
+								"maps",
+								"guilds",
+								"workshop",
+								"workshop-collections",
+								"workshop-contracts",
+								"votes",
+								"help-articles",
+								"help-topics",
+								"events",
+								"calendar"
+							]
+						}
+					},
+					{
+						"in": "query",
+						"name": "page",
+						"required": false,
+						"schema": {"default":1,"type":"integer","minimum":1,"maximum":5000}
+					}
+				]
+			}
+		},
 		"/api/servers": {
 			"get": {
 				"operationId": "get_api_servers",
@@ -88585,6 +89342,122 @@
 				},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			}
+		},
+		"/api/social/profiles/{steamId}/featured-stats": {
+			"get": {
+				"operationId": "get_api_social_profiles_steamId_featured_stats",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"picked": {
+											"type": "boolean",
+											"description": "False when the tiles are the default set (nothing picked)"
+										},
+										"tiles": {
+											"maxItems": 6,
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"key": {
+														"type": "string",
+														"enum": [
+															"level",
+															"xp",
+															"playtime",
+															"rank",
+															"streak",
+															"kills",
+															"kdr",
+															"assists",
+															"headshots",
+															"backstabs",
+															"damage",
+															"healing",
+															"roundsWon",
+															"robotKills",
+															"giantsKilled",
+															"robotAssists",
+															"season",
+															"battlepass",
+															"contracts",
+															"quests",
+															"itemCollector",
+															"cardCollector",
+															"coinflipWins",
+															"jackpotWins",
+															"dodgeballRating",
+															"dodgeballSpeed"
+														]
+													},
+													"label": {"type":"string"},
+													"unit": {
+														"type": "string",
+														"enum": ["count","days","hours","level","rank","ratio","rating","speed"]
+													},
+													"value": {"type":"number"}
+												},
+												"required": ["key","label","unit","value"],
+												"additionalProperties": false
+											},
+											"description": "In the player's order; stats with no value are left out"
+										}
+									},
+									"required": ["picked","tiles"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "A player's featured stats: up to 6 tiles (label, unit, live value) in the order they picked, or the default set when they picked none. A private profile has no tiles, except for its owner and staff; a stat hidden by a privacy setting is never answered.",
+				"parameters": [
+					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}
+				]
 			}
 		},
 		"/api/social/profiles/{steamId}/levels": {
