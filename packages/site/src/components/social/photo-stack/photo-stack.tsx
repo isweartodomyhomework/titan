@@ -25,8 +25,10 @@ import {
 	type ViewerItem,
 	ViewerTrigger,
 } from "@/components/media-viewer/media-viewer";
+import { platform } from "@/lib/platform";
 
 import "./photo-stack.css";
+import { PictureRetries } from "./picture-retries";
 import { StackCard } from "./stack-card";
 import {
 	boxRatio,
@@ -51,8 +53,19 @@ export function PhotoStack({
 }) {
 	const [handle] = useState(createViewerHandle);
 	// A picture that fails to load leaves the stack, rather than an empty frame.
+	// Where the platform says so it leaves a retry button (picture-retries).
 	const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set());
 	const drop = (id: string) => setBroken((current) => new Set(current).add(id));
+	const restore = (id: string) =>
+		setBroken((current) => {
+			const next = new Set(current);
+			next.delete(id);
+			return next;
+		});
+	const gone =
+		platform().failedPicture === "retry"
+			? photos.filter((photo) => broken.has(photo.id))
+			: [];
 	// The shape of a picture that came with no size, read once it loads.
 	const [measured, setMeasured] = useState<Readonly<Record<string, number>>>(
 		{}
@@ -91,7 +104,11 @@ export function PhotoStack({
 
 	const [first] = kept;
 	if (!first) {
-		return null;
+		return gone.length > 0 ? (
+			<div className={className}>
+				<PictureRetries onBack={restore} photos={gone} />
+			</div>
+		) : null;
 	}
 	const ring = kept.slice(0, RING_MAX);
 	const ratios = ring.map(
@@ -144,6 +161,7 @@ export function PhotoStack({
 					)}
 				</MediaViewer>
 			</div>
+			<PictureRetries onBack={restore} photos={gone} />
 		</div>
 	);
 }

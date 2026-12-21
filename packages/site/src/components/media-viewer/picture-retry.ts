@@ -4,11 +4,11 @@ import { cn } from "@hype/ui/lib/utils";
 /** The retry button of a picture that failed, by its picture. */
 const retries = new WeakMap<HTMLImageElement, HTMLButtonElement>();
 
-const LABEL = "Picture didn't load. Try again";
+export const RETRY_LABEL = "Picture didn't load. Try again";
 const HIDDEN_SPOILER = '.spoiler:not([aria-expanded="true"])';
 
 function setLoading(button: HTMLButtonElement, loading: boolean) {
-	button.textContent = loading ? "Loading picture" : LABEL;
+	button.textContent = loading ? "Loading picture" : RETRY_LABEL;
 	button.setAttribute("aria-disabled", String(loading));
 }
 
