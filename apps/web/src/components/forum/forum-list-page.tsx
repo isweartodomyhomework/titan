@@ -133,6 +133,14 @@ function ArchiveNote({ feed }: { feed: Feed }) {
 	);
 }
 
+/** Where sign-in returns to from the Subscribed feed. */
+function subscribedCallback(category: string | null): string {
+	if (category) {
+		return `/forum/category/${category}?feed=subscribed`;
+	}
+	return "/forum?feed=subscribed";
+}
+
 /** Legacy forum.php list view (overview / feeds / tag pages / search). */
 export async function ForumListPage({
 	searchParams,
@@ -176,6 +184,8 @@ export async function ForumListPage({
 	const description = category
 		? category.description
 		: "Discussions, guides, suggestions and announcements.";
+	// Only the search feed passes its term and filters on.
+	const searchProps = feed === "search" ? { q, search } : {};
 
 	return (
 		<PageContainer>
@@ -231,11 +241,7 @@ export async function ForumListPage({
 					) : null}
 					{signInRequired ? (
 						<SignInRequired
-							callbackURL={
-								activeCategory
-									? `/forum/category/${activeCategory}?feed=subscribed`
-									: "/forum?feed=subscribed"
-							}
+							callbackURL={subscribedCallback(activeCategory)}
 							description="Sign in to see the threads you are subscribed to."
 							title="You must be logged in to do this."
 						/>
@@ -246,8 +252,7 @@ export async function ForumListPage({
 							feed={feed}
 							initial={initial}
 							live={live}
-							q={feed === "search" ? q : undefined}
-							search={feed === "search" ? search : undefined}
+							{...searchProps}
 						/>
 					) : null}
 				</section>

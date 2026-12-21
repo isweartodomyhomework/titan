@@ -261,6 +261,44 @@ export type ForumBulkRequest =
 			target: ForumReplyBulkTarget;
 	  };
 
+/** Threads a bulk action covers: the ticked ones, or all the filters match. */
+export function threadBulkTarget(
+	selection: { allMatching: boolean; ids: string[] },
+	filters: { author: string; category: string; q: string },
+	state: StaffThreadStateFilter
+): ForumThreadBulkTarget {
+	if (!selection.allMatching) {
+		return { ids: selection.ids };
+	}
+	return {
+		filter: {
+			author: filters.author || undefined,
+			category: filters.category || undefined,
+			q: filters.q || undefined,
+			state,
+		},
+	};
+}
+
+/** Replies a bulk action covers: the ticked ones, or all the filters match. */
+export function replyBulkTarget(
+	selection: { allMatching: boolean; ids: string[] },
+	filters: { author: string; q: string; thread: string },
+	state: StaffContentStateFilter
+): ForumReplyBulkTarget {
+	if (!selection.allMatching) {
+		return { ids: selection.ids };
+	}
+	return {
+		filter: {
+			author: filters.author || undefined,
+			q: filters.q || undefined,
+			state,
+			thread: filters.thread || undefined,
+		},
+	};
+}
+
 /** Confirms one bulk action on `count` threads or replies, then runs it. */
 export function ForumBulkDialog({
 	request,

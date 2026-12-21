@@ -46,6 +46,7 @@ import {
 	ForumBulkDialog,
 	type ForumBulkRequest,
 	replyBulkActions,
+	replyBulkTarget,
 } from "./forum-bulk";
 import {
 	FORUM_FILTERS,
@@ -331,16 +332,7 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 					setBulk({
 						action,
 						kind: "replies",
-						target: selection.allMatching
-							? {
-									filter: {
-										author: filters.author || undefined,
-										q: filters.q || undefined,
-										state,
-										thread: filters.thread || undefined,
-									},
-								}
-							: { ids: selection.ids },
+						target: replyBulkTarget(selection, filters, state),
 					})
 				}
 				selection={selection}

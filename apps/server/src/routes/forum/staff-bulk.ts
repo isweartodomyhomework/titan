@@ -116,7 +116,5 @@ export const forumStaffBulkRoutes = new Hono<AppEnv>().post(
 	idempotent(),
 	validate("json", forumBulkBody),
 	async (c) =>
-		c.json(
-			await bulkForum(actorOf(c), c.req.valid("json") as ForumBulkInput)
-		)
+		c.json(await bulkForum(actorOf(c), c.req.valid("json") as ForumBulkInput))
 );
