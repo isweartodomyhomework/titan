@@ -1,29 +1,24 @@
 "use client";
 
-// The legend hunt on the home page's right panel (#996): the legend on the
-// stage (the boss card's pick) as their own 3D merc, in their team's light
+// The stage of the home page's Legend Hunt card (#996, #1198): the legend on
+// the stage (the fight's pick) as their own 3D merc, in their team's light
 // and their real loadout, with the seven marks under their feet telling how
 // the hunt stands. The merc's code and models load only once the card is on
 // screen; until then, and when WebGL is missing or the model fails, the same
 // render as a saved cut-out stands in, so the card is never a blank box.
 // The stage holds still with reduced motion (@hype/tf-stage) and stops
-// drawing off screen. Drag turns the merc; the words below are the link.
+// drawing off screen. Drag turns the merc; the card's button is the link.
 
-import type { LegendsHunt } from "@hype/contracts/legends-hunt";
 import type { MercSpec } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowRightIcon } from "lucide-react";
-import type { Route } from "next";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { type CSSProperties, useMemo, useRef, useState } from "react";
 
 import { BACKDROP } from "@/components/tf2/merc-poster";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { useCatalog } from "@/components/tf2/use-catalog";
 import { useReached } from "@/components/worn-look/use-reached";
-import { UPDATE_SLUG } from "./legends-data";
-import { type HuntCardPick, huntCardPick } from "./legends-hunt-card-pick";
+import type { HuntCardPick } from "./legends-hunt-card-pick";
 import type { SevenLegend } from "./legends-seven-data";
 import { sevenSpec } from "./legends-seven-spec";
 import "./legends.css";
@@ -113,31 +108,24 @@ function HuntMarks({ pick }: { pick: HuntCardPick }) {
 	);
 }
 
-/** The card for an open hunt, or null (the widget keeps the poster then). */
-export function LegendsHuntCard({
-	hunt,
-	nowMs,
+/** The stage for the hunt's pick (legends-hunt-card-pick.ts). */
+export function LegendsHuntStage({
+	pick,
 	className,
 }: {
-	hunt: LegendsHunt | null;
-	nowMs: number;
+	pick: HuntCardPick;
 	className?: string;
 }) {
-	const pick = useMemo(() => huntCardPick(hunt, nowMs), [hunt, nowMs]);
 	const stageRef = useRef<HTMLDivElement>(null);
 	const reached = useReached(stageRef);
 	const [merc, setMerc] = useState<MercStageState>("loading");
-	if (!pick) {
-		return null;
-	}
 	const { seven } = pick;
 	const style = {
 		...BACKDROP,
 		"--brand": TEAM_COLOUR[seven.team],
 	} as CSSProperties;
 	return (
-		<article
-			aria-label="Legend hunt"
+		<div
 			className={cn("rotl-hc", className)}
 			data-state={pick.state}
 			data-team={seven.team}
@@ -160,14 +148,6 @@ export function LegendsHuntCard({
 				<StageChip pick={pick} />
 				<HuntMarks pick={pick} />
 			</div>
-			<Link className="rotl-hc-text" href={`/${UPDATE_SLUG}#legends` as Route}>
-				<span className="rotl-hc-kicker">{pick.kicker}</span>
-				<span className="rotl-hc-name">{pick.name}</span>
-				<span className="rotl-hc-go">
-					<span className="sr-only">{pick.go}</span>
-					<ArrowRightIcon aria-hidden="true" className="size-4" />
-				</span>
-			</Link>
-		</article>
+		</div>
 	);
 }

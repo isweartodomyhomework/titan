@@ -1,8 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-
+import { legendPicture } from "@/components/legends/legend-picture";
 import { thumbLayers } from "../widget-card";
-import { legendPicture } from "./boss";
 import { DEFAULT_EVENT_BANNER, eventThumb } from "./events";
 
 describe("event pictures (#977)", () => {

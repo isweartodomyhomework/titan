@@ -78,7 +78,7 @@ const OWN_KEYS = new Set([
 	"components/arcade/climb/use-climb-board.ts",
 	"components/commerce/admin-metal-orders.tsx",
 	"components/commerce/exchange/metal-cards.tsx",
-	"components/home-widgets/widgets/boss.tsx",
+	"components/home-widgets/widgets/hunt.tsx",
 	"components/items/drops/drops-view.tsx",
 	"components/items/drops/use-drops-feed.ts",
 	"components/legends/legends-boss-stats.tsx",

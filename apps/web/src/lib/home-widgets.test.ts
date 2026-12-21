@@ -37,19 +37,14 @@ describe("arrangeWidgets", () => {
 		const { hidden, shown } = arrangeWidgets(null);
 		expect(hidden).toEqual([]);
 		expect(shown).toEqual([...HOME_WIDGET_IDS]);
-		expect(shown.slice(0, 5)).toEqual([
-			"boss",
-			"santa",
-			"season",
-			"hunt",
-			"advent",
-		]);
-		expect(shown.slice(0, 5)).toEqual([...HOME_EVENT_WIDGETS]);
+		expect(shown.slice(0, 4)).toEqual(["hunt", "santa", "season", "advent"]);
+		expect(shown.slice(0, 4)).toEqual([...HOME_EVENT_WIDGETS]);
+		expect(shown as string[]).not.toContain("boss");
 	});
 
 	test("a reset goes back to the event cards first", () => {
 		expect(arrangeWidgets(resetWidgets(T1)).all.slice(0, 2)).toEqual([
-			"boss",
+			"hunt",
 			"santa",
 		]);
 	});
@@ -59,7 +54,7 @@ describe("arrangeWidgets", () => {
 		expect(arrangeWidgets(saved(mine)).all).toEqual(mine);
 	});
 
-	test("a save made before the new top group keeps the Boss fight where it was", () => {
+	test("a save made before the new top group gets the Legend Hunt where the Boss fight was", () => {
 		// The default order of 19 Dec, saved by a player who hid one widget.
 		const before = [
 			"santa",
@@ -81,7 +76,12 @@ describe("arrangeWidgets", () => {
 			"renown",
 		];
 		const { all, hidden } = arrangeWidgets(saved(before, ["farm"]));
-		expect(all as string[]).toEqual(before.filter((id) => id !== "countdown"));
+		expect(all as string[]).toEqual(
+			before
+				.filter((id) => id !== "countdown" && id !== "hunt")
+				.map((id) => (id === "boss" ? "hunt" : id))
+		);
+		expect(all.indexOf("hunt")).toBe(all.indexOf("farm") + 1);
 		expect(hidden).toEqual(["farm"]);
 	});
 
@@ -96,7 +96,7 @@ describe("arrangeWidgets", () => {
 		expect(hidden).toEqual([]);
 		expect(shown).toHaveLength(HOME_WIDGET_IDS.length);
 		expect(all.indexOf("santa")).toBe(all.indexOf("season") - 1);
-		expect(all.indexOf("boss")).toBeGreaterThan(all.indexOf("season"));
+		expect(all.indexOf("hunt")).toBeGreaterThan(all.indexOf("season"));
 		// An edit keeps the retired id in the save, still hidden.
 		const next = toggleWidget(layout, "events", T1);
 		expect(next.sections[0]?.order).toContain("countdown");
@@ -124,10 +124,15 @@ describe("arrangeWidgets", () => {
 		const { all, hidden, shown } = arrangeWidgets(
 			saved(before, ["farm", "titles"])
 		);
-		expect((all as string[]).filter((id) => before.includes(id))).toEqual(
-			before.filter((id) => id !== "countdown")
+		const merged = before
+			.filter((id) => id !== "countdown")
+			.map((id) => (id === "boss" ? "hunt" : id));
+		expect((all as string[]).filter((id) => merged.includes(id))).toEqual(
+			merged
 		);
-		expect(all.slice(-4)).toEqual(["santa", "season", "hunt", "advent"]);
+		expect(all.slice(-2)).toEqual(["santa", "season"]);
+		// The advent calendar goes after the hunt, now where the Boss fight was.
+		expect(all.indexOf("advent")).toBe(all.indexOf("hunt") + 1);
 		expect(shown).toContain("santa");
 		expect(shown).toContain("hunt");
 		expect(shown).toContain("advent");
@@ -159,6 +164,50 @@ describe("arrangeWidgets", () => {
 	});
 });
 
+describe("the Boss fight folds into the Legend Hunt (#1198)", () => {
+	const count = (ids: string[], id: string) =>
+		ids.filter((x) => x === id).length;
+
+	test("a shown Boss fight becomes the Legend Hunt in its spot, once", () => {
+		const layout = saved(["events", "boss", "servers", "hunt", "season"]);
+		const { all, shown } = arrangeWidgets(layout);
+		expect(all.indexOf("hunt")).toBe(all.indexOf("events") + 1);
+		expect(all.indexOf("hunt")).toBeLessThan(all.indexOf("servers"));
+		expect(count(all, "hunt")).toBe(1);
+		expect(shown).toContain("hunt");
+		expect(all as string[]).not.toContain("boss");
+	});
+
+	test("a shown Boss fight shows the card even when the hunt was hidden", () => {
+		const { hidden, shown } = arrangeWidgets(saved(["boss", "hunt"], ["hunt"]));
+		expect(shown).toContain("hunt");
+		expect(hidden).toEqual([]);
+	});
+
+	test("a hidden Boss fight just goes; the hunt keeps its spot and choice", () => {
+		const layout = saved(["hunt", "events", "boss"], ["boss", "hunt"]);
+		const { all, hidden } = arrangeWidgets(layout);
+		expect(all.indexOf("hunt")).toBeLessThan(all.indexOf("events"));
+		expect(hidden).toEqual(["hunt"]);
+		expect(all as string[]).not.toContain("boss");
+	});
+
+	test("the next save names the hunt once and no Boss fight", () => {
+		const next = toggleWidget(saved(["boss", "events", "hunt"]), "events", T1);
+		const order = next.sections[0]?.order ?? [];
+		expect(order.indexOf("hunt")).toBeLessThan(order.indexOf("events"));
+		expect(order).not.toContain("boss");
+		expect(count(order, "hunt")).toBe(1);
+		expect(next.sections[0]?.hidden).toEqual(["events"]);
+	});
+
+	test("a saved old default is the new default", () => {
+		const old = ["boss", "santa", "season", "hunt", "advent"];
+		const rest = HOME_WIDGET_IDS.filter((id) => !old.includes(id));
+		expect(isDefaultWidgets(saved([...old, ...rest]))).toBe(true);
+	});
+});
+
 describe("edits", () => {
 	test("toggle hides a widget and shows it again", () => {
 		const off = toggleWidget(null, "hunt", T0);
@@ -169,19 +218,19 @@ describe("edits", () => {
 		expect(on.updatedAt).toBe(T1.toISOString());
 	});
 
-	test("toggling from the default keeps the Boss fight first", () => {
+	test("toggling from the default keeps the Legend Hunt first", () => {
 		const off = toggleWidget(null, "farm", T0);
-		expect(arrangeWidgets(off).all.slice(0, 5)).toEqual([
+		expect(arrangeWidgets(off).all.slice(0, 4)).toEqual([
 			...HOME_EVENT_WIDGETS,
 		]);
 	});
 
 	test("move puts a widget at an index, up and down", () => {
 		const up = moveWidget(null, "advent", 0, T0);
-		expect(arrangeWidgets(up).all.slice(0, 2)).toEqual(["advent", "boss"]);
+		expect(arrangeWidgets(up).all.slice(0, 2)).toEqual(["advent", "hunt"]);
 		const down = moveWidget(null, "santa", 2, T0);
 		expect(arrangeWidgets(down).all.slice(0, 3)).toEqual([
-			"boss",
+			"hunt",
 			"season",
 			"santa",
 		]);
@@ -189,8 +238,8 @@ describe("edits", () => {
 	});
 
 	test("move out of range or onto itself changes nothing", () => {
-		expect(moveWidget(null, "boss", 0, T0)).toBeNull();
-		expect(moveWidget(null, "boss", 99, T0)).toBeNull();
+		expect(moveWidget(null, "hunt", 0, T0)).toBeNull();
+		expect(moveWidget(null, "hunt", 99, T0)).toBeNull();
 	});
 
 	test("reset is the default set again, with its own time", () => {

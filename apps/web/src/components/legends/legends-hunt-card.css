@@ -1,8 +1,8 @@
 /*
  * The legend hunt card on the home page's right panel (legends-hunt-card.tsx):
  * a stage in the legend's team light with their 3D merc standing on it, the
- * seven marks at their feet, and one line of words under it. Same dusk fill,
- * fonts and words as the poster (legends-strip.css).
+ * seven marks at their feet; the Legend Hunt card's words sit under it. Same
+ * dusk fill and fonts as the poster (legends-strip.css).
  */
 @layer components {
 	.rotl-hc {
@@ -152,59 +152,5 @@
 	.rotl-hc[data-state="defeated"] .rotl-hc-still,
 	.rotl-hc[data-state="defeated"] .rotl-hc-canvas {
 		filter: grayscale(0.85) brightness(0.8);
-	}
-
-	/* The words: the hunt's count, the stage's legend, the arrow. */
-	.rotl-hc-text {
-		display: grid;
-		grid-template-areas:
-			"kicker go"
-			"name go";
-		grid-template-columns: minmax(0, 1fr) auto;
-		gap: 0.15rem 1rem;
-		align-items: center;
-		padding: 0.875rem 1.125rem 1rem;
-	}
-	.rotl-hc-text:focus-visible {
-		outline: 2px solid #ebe2ca;
-		outline-offset: -4px;
-		border-radius: 0.75rem;
-	}
-	.rotl-hc-kicker {
-		grid-area: kicker;
-		font-family: "TF2 Secondary", var(--font-sans);
-		font-size: 0.85rem;
-		color: #e78a3c;
-	}
-	.rotl-hc-name {
-		grid-area: name;
-		font-family: "TF2 Build", var(--font-display);
-		font-size: clamp(1.2rem, 6cqi, 1.75rem);
-		font-weight: 400;
-		font-synthesis: none;
-		line-height: 1.05;
-		text-transform: uppercase;
-	}
-	.rotl-hc-go {
-		display: inline-flex;
-		grid-area: go;
-		align-items: center;
-		justify-content: center;
-		width: 2.5rem;
-		height: 2.5rem;
-		color: #221c18;
-		background: #ebe2ca;
-		border-radius: 9999px;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.rotl-hc-go {
-			transition:
-				color 160ms ease-out,
-				background-color 160ms ease-out;
-		}
-	}
-	.rotl-hc-text:hover .rotl-hc-go {
-		color: #ebe2ca;
-		background: #b8383b;
 	}
 }

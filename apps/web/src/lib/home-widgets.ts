@@ -14,21 +14,24 @@
 // Retired ids: "countdown" (the Season countdown card, merged into the
 // Season card in #996) is no longer a widget. A save that still names it
 // keeps the id as an unknown one: not shown, and nothing else moves.
-import type { NavLayout } from "@hype/contracts/nav-layout";
+// "boss" (the Boss fight card, merged into the Legend Hunt card in #1198) is
+// rewritten when read (withoutBoss): a shown Boss fight becomes the Legend
+// Hunt card in its spot, so the next save names "hunt" once and no "boss".
+import type { NavLayout, NavLayoutSection } from "@hype/contracts/nav-layout";
 import { mergeOrder, sectionOf } from "@hype/contracts/nav-layout-merge";
 
 export const HOME_WIDGETS_SECTION = "widgets";
 
 /**
- * The event cards, the top group of the default panel (#996): the Boss fight
- * (live health bar), Secret Santa, the season, the legend hunt and the advent
- * calendar. A new event card goes in this list, so it lands in the top group.
+ * The event cards, the top group of the default panel (#996): the Legend
+ * Hunt (the hunt and its boss fight's live health bar, #1198), Secret Santa,
+ * the season and the advent calendar. A new event card goes in this list, so
+ * it lands in the top group.
  */
 export const HOME_EVENT_WIDGETS = [
-	"boss",
+	"hunt",
 	"santa",
 	"season",
-	"hunt",
 	"advent",
 ] as const;
 
@@ -49,10 +52,8 @@ export const HOME_WIDGET_IDS = [
 
 /**
  * Where a widget a save does not have yet goes in that save (mergeOrder puts
- * it after the widget before it here). This is the order saves were made in,
- * with the Boss fight still among the other widgets: moving it to the top of
- * the defaults must not move Secret Santa next to it in an older save. So
- * Secret Santa still goes just before the season, and the legend hunt and the
+ * it after the widget before it here). This is the order saves were made in:
+ * Secret Santa goes just before the season, and the legend hunt and the
  * advent calendar just after it, wherever the player moved the season. A new
  * event card goes after "advent" here too.
  */
@@ -68,7 +69,6 @@ const SAVED_SLOT_ORDER: readonly HomeWidgetId[] = [
 	"friends",
 	"drops",
 	"farm",
-	"boss",
 	"guild",
 	"titles",
 	"news",
@@ -80,13 +80,12 @@ export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number];
 /** The names in the Customise list. */
 export const HOME_WIDGET_TITLES: Record<HomeWidgetId, string> = {
 	advent: "Advent calendar",
-	boss: "Boss fight",
 	drops: "Recent drops",
 	events: "Live and upcoming events",
 	farm: "Farm",
 	friends: "Friends playing",
 	guild: "Guild",
-	hunt: "Legend hunt",
+	hunt: "Legend Hunt",
 	news: "Latest news",
 	renown: "Renown",
 	santa: "Secret Santa",
@@ -118,18 +117,45 @@ export interface ArrangedWidgets {
 }
 
 /**
+ * The saved widgets section with the retired Boss fight card (#1198) folded
+ * into the Legend Hunt card: a shown "boss" becomes "hunt" in its spot (the
+ * saved "hunt" leaves its own, so the card shows once, shown); a hidden
+ * "boss" just goes, and "hunt" keeps its own spot and visibility.
+ */
+export function withoutBoss(
+	section: NavLayoutSection | undefined
+): NavLayoutSection | undefined {
+	if (!section?.order.includes("boss")) {
+		return section;
+	}
+	const shown = !section.hidden.includes("boss");
+	const order = shown
+		? section.order
+				.filter((id) => id !== "hunt")
+				.map((id) => (id === "boss" ? "hunt" : id))
+		: section.order.filter((id) => id !== "boss");
+	const hidden = section.hidden.filter(
+		(id) => id !== "boss" && !(shown && id === "hunt")
+	);
+	return { ...section, hidden, order: [...new Set(order)] };
+}
+
+const widgetsSection = (layout: NavLayout | null) =>
+	withoutBoss(sectionOf(layout, HOME_WIDGETS_SECTION));
+
+/**
  * The saved order with every id in it, unknown ones kept in place; the
  * default order when the player never arranged the panel (or reset it).
  */
 function fullOrder(layout: NavLayout | null): string[] {
-	const section = sectionOf(layout, HOME_WIDGETS_SECTION);
+	const section = widgetsSection(layout);
 	return section
 		? mergeOrder(SAVED_SLOT_ORDER, section.order)
 		: [...HOME_WIDGET_IDS];
 }
 
 function hiddenSet(layout: NavLayout | null): Set<string> {
-	const section = sectionOf(layout, HOME_WIDGETS_SECTION);
+	const section = widgetsSection(layout);
 	const saved = new Set(section?.order);
 	const hidden = new Set(section?.hidden);
 	return new Set(

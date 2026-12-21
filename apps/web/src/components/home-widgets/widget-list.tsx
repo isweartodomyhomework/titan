@@ -15,7 +15,7 @@ import { type WidgetSeed, WidgetSeedProvider } from "./widget-seed";
  * the Customise list while they edit. The right column and the phone drawer
  * both render this, so the order is the same everywhere. `seed`: what the page
  * read on the server (widget-seed.tsx). The default order leads with the
- * event cards, the Boss fight first (HOME_EVENT_WIDGETS, #996).
+ * event cards, the Legend Hunt first (HOME_EVENT_WIDGETS, #996, #1198).
  */
 export function WidgetList({
 	roomy = false,
