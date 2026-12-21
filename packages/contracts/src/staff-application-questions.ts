@@ -257,11 +257,38 @@ const HERO_COMMUNITY: QuestionSection = {
 	title: "Community",
 };
 
+/**
+ * Card designer (#897): who you are, where to see your art and the card you
+ * would draw. No general, availability or scenario questions: the art
+ * decides. The brief they get on acceptance is in ./card-designers.ts.
+ */
+const CARD_DESIGNER: QuestionSection = {
+	questions: [
+		{ key: "nickname", kind: "line", label: "Name", max: 100 },
+		{
+			key: "portfolio",
+			kind: "url",
+			label: "Portfolio or sample art link",
+			placeholder: "https://www.artstation.com/…",
+		},
+		{
+			key: "concept",
+			kind: "text",
+			label: "Your card concept",
+			max: 2000,
+			placeholder:
+				"Which card you'd like to draw (for example, the King of Spades) and your idea for it",
+		},
+	],
+	title: "Your art",
+};
+
 export const APPLICATION_QUESTIONS: Record<
 	StaffPosition,
 	readonly QuestionSection[]
 > = {
 	admin: [GENERAL, ADMIN_ADVANCED, PERSONALITY, OTHERS],
+	"card-designer": [CARD_DESIGNER],
 	hero: [GENERAL, HERO_COMMUNITY, OTHERS],
 	moderator: [GENERAL, MODERATOR_ADVANCED, PERSONALITY, OTHERS],
 };
@@ -272,8 +299,8 @@ export const asksAvailability = (position: StaffPosition): boolean =>
 
 /**
  * Checkboxes the applicant must tick (all of them) before submitting. Who may
- * apply at all (admin: moderators only; moderator and Hero: not staff) is
- * checked by the server.
+ * apply at all (admin: moderators only; moderator and Hero: not staff; card
+ * designer: anyone while applications are open) is checked by the server.
  */
 export const APPLICATION_REQUIREMENTS: Record<
 	StaffPosition,
@@ -290,6 +317,12 @@ export const APPLICATION_REQUIREMENTS: Record<
 			"I understand every admin action is logged and reviewed, and misuse means losing the role",
 		],
 		["existing", "I do not hold an admin role or higher in another community"],
+	],
+	"card-designer": [
+		[
+			"artTerms",
+			"I agree to the art terms: the art is my own (no AI-generated, traced or ripped art), I am credited on the card, and titan.tf may use the art",
+		],
 	],
 	hero: [
 		[

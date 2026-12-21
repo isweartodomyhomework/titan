@@ -95037,6 +95037,219 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/support/admin/tickets/{number}/card-designer": {
+			"get": {
+				"operationId": "get_api_support_admin_tickets_number_card_designer",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"acceptedAt": {"type":["string","null"]},
+										"acceptedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"id": {"type":"string"},
+										"status": {"type":"string","enum":["pending","accepted"]}
+									},
+									"required": ["acceptedAt","acceptedBy","id","status"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["support"],
+				"summary": "Card designer application behind a ticket (staff review)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "number",
+						"required": true,
+						"schema": {"type":"integer","exclusiveMinimum":0,"maximum":2147483647}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/support/admin/tickets/{number}/card-designer/accept": {
+			"post": {
+				"operationId": "post_api_support_admin_tickets_number_card_designer_accept",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"acceptedAt": {"type":["string","null"]},
+										"acceptedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"id": {"type":"string"},
+										"status": {"type":"string","enum":["pending","accepted"]}
+									},
+									"required": ["acceptedAt","acceptedBy","id","status"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ALREADY_ACCEPTED`",
+						"x-error-codes": ["ALREADY_ACCEPTED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["support"],
+				"summary": "Accept a card designer (gives the title, sends the brief)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "number",
+						"required": true,
+						"schema": {"type":"integer","exclusiveMinimum":0,"maximum":2147483647}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/support/admin/tickets/{number}/close": {
 			"post": {
 				"operationId": "post_api_support_admin_tickets_number_close",
@@ -96425,6 +96638,80 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/support/applications/card-designer": {
+			"post": {
+				"operationId": "post_api_support_applications_card_designer",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"candidateId":{"type":["string","null"]},"number":{"type":"number"}},
+									"required": ["candidateId","number"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["support"],
+				"summary": "Apply to draw a Series 7 trading card",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"nickname": {"type":"string"},
+									"portfolio": {"type":"string","maxLength":300,"format":"uri"},
+									"concept": {"type":"string","maxLength":4000},
+									"listed": {"default":false,"type":"boolean"},
+									"pitch": {"type":"string","maxLength":1200},
+									"requirements": {
+										"type": "object",
+										"properties": {"artTerms":{"type":"boolean","const":true}},
+										"required": ["artTerms"]
+									}
+								},
+								"required": ["nickname","portfolio","concept","requirements"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/support/applications/hero": {
 			"post": {
 				"operationId": "post_api_support_applications_hero",
@@ -96708,7 +96995,7 @@
 														"additionalProperties": false
 													},
 													"pitch": {"type":"string"},
-													"position": {"type":"string","enum":["moderator","admin","hero"]},
+													"position": {"type":"string","enum":["moderator","admin","hero","card-designer"]},
 													"supportOpen": {"type":"boolean"},
 													"supportClosesAt": {"type":"string"},
 													"supporters": {"type":"number"},
@@ -96780,7 +97067,7 @@
 						"in": "query",
 						"name": "position",
 						"required": false,
-						"schema": {"type":"string","enum":["moderator","admin","hero"]}
+						"schema": {"type":"string","enum":["moderator","admin","hero","card-designer"]}
 					}
 				]
 			}
@@ -96831,7 +97118,7 @@
 													"additionalProperties": false
 												},
 												"pitch": {"type":"string"},
-												"position": {"type":"string","enum":["moderator","admin","hero"]},
+												"position": {"type":"string","enum":["moderator","admin","hero","card-designer"]},
 												"supportOpen": {"type":"boolean"},
 												"supportClosesAt": {"type":"string"},
 												"supporters": {"type":"number"},

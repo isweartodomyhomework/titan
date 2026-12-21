@@ -10,14 +10,20 @@ import {
 } from "./staff-application-questions";
 import {
 	applicationCategory,
+	isCandidatePosition,
 	isStaffPosition,
 	STAFF_POSITIONS,
 	staffPositionSchema,
 } from "./staff-applications";
 
 describe("positions", () => {
-	test("moderator, admin and Hero", () => {
-		expect([...STAFF_POSITIONS]).toEqual(["moderator", "admin", "hero"]);
+	test("moderator, admin, Hero and card designer", () => {
+		expect([...STAFF_POSITIONS]).toEqual([
+			"moderator",
+			"admin",
+			"hero",
+			"card-designer",
+		]);
 		expect(staffPositionSchema.safeParse("hero").success).toBe(true);
 		expect(staffPositionSchema.safeParse("root").success).toBe(false);
 	});
@@ -33,6 +39,14 @@ describe("positions", () => {
 		expect(applicationCategory("moderator")).toBe("Moderator Application");
 		expect(applicationCategory("admin")).toBe("Admin Application");
 		expect(applicationCategory("hero")).toBe("Hero Application");
+		expect(applicationCategory("card-designer")).toBe(
+			"Card designer Application"
+		);
+	});
+
+	test("card designers have no candidacy", () => {
+		expect(isCandidatePosition("hero")).toBe(true);
+		expect(isCandidatePosition("card-designer")).toBe(false);
 	});
 });
 
@@ -65,5 +79,17 @@ describe("question lists", () => {
 			expect(hero).not.toContain(key);
 		}
 		expect(APPLICATION_REQUIREMENTS.hero.length).toBeGreaterThan(0);
+	});
+
+	test("card designer asks a name, a portfolio link, a concept and the art terms", () => {
+		expect(asksAvailability("card-designer")).toBe(false);
+		expect(questionsOf("card-designer").map((q) => [q.key, q.kind])).toEqual([
+			["nickname", "line"],
+			["portfolio", "url"],
+			["concept", "text"],
+		]);
+		expect(APPLICATION_REQUIREMENTS["card-designer"].map(([k]) => k)).toEqual([
+			"artTerms",
+		]);
 	});
 });

@@ -1,5 +1,6 @@
 import {
 	type CandidateBoard,
+	isCandidatePosition,
 	STAFF_POSITIONS,
 	type StaffPosition,
 	SUPPORT_RULES,
@@ -32,9 +33,11 @@ export default async function CandidatesPage({
 	searchParams: Promise<{ position?: string }>;
 }) {
 	const { position: raw } = await searchParams;
-	const position = STAFF_POSITIONS.includes(raw as StaffPosition)
-		? (raw as StaffPosition)
-		: undefined;
+	const position =
+		STAFF_POSITIONS.includes(raw as StaffPosition) &&
+		isCandidatePosition(raw as StaffPosition)
+			? (raw as StaffPosition)
+			: undefined;
 	const [board, me] = await Promise.all([
 		load<CandidateBoard>(
 			"/api/support/candidates",
@@ -47,7 +50,7 @@ export default async function CandidatesPage({
 	const top = Math.max(0, ...items.map((c) => c.supporters));
 	const filters: { href: Route; label: string; on: boolean }[] = [
 		{ href: "/apply/candidates" as Route, label: "Everyone", on: !position },
-		...ROLES.map((r) => ({
+		...ROLES.filter((r) => isCandidatePosition(r.position)).map((r) => ({
 			href: `/apply/candidates?position=${r.position}` as Route,
 			label: r.plural,
 			on: position === r.position,

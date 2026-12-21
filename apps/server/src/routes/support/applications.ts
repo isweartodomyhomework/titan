@@ -11,6 +11,7 @@ import {
 	CONCERN_MAX,
 	candidateBoardSchema,
 	candidateDetailSchema,
+	isCandidatePosition,
 	PITCH_MAX,
 	type StaffPosition,
 	SUPPORT_NOTE_MAX,
@@ -77,6 +78,7 @@ const availabilitySchema = z.object({
  * `pitch` and `listed` are optional so the old moderator form (neither)
  * still works: it is simply not listed for player support. The English
  * rating and free times are required only where the form asks for them.
+ * Positions without a candidacy (card designer) are never listed.
  */
 export function applicationBody(position: StaffPosition) {
 	const questions = questionsOf(position);
@@ -93,11 +95,12 @@ export function applicationBody(position: StaffPosition) {
 		requirements: z.object(requirements),
 	});
 	const availability = asksAvailability(position);
+	const candidacy = isCandidatePosition(position);
 	return z
 		.object(answers)
 		.and(fixed)
 		.and(availability ? availabilitySchema : z.object({}))
-		.refine((b) => !b.listed || b.pitch.length > 0, {
+		.refine((b) => !(candidacy && b.listed) || b.pitch.length > 0, {
 			message: "Write a short pitch to be listed for player support",
 			path: ["pitch"],
 		})
@@ -110,8 +113,8 @@ export function applicationBody(position: StaffPosition) {
 					])
 				),
 				availability: availability ? availabilitySchema.parse(b) : null,
-				listed: b.listed,
-				pitch: b.pitch,
+				listed: candidacy && b.listed,
+				pitch: candidacy ? b.pitch : "",
 			})
 		);
 }
@@ -119,6 +122,7 @@ export function applicationBody(position: StaffPosition) {
 export const moderatorApplicationBody = applicationBody("moderator");
 export const adminApplicationBody = applicationBody("admin");
 export const heroApplicationBody = applicationBody("hero");
+export const cardDesignerApplicationBody = applicationBody("card-designer");
 
 const applyLimit = rateLimit({
 	key: "support.application",
@@ -178,6 +182,27 @@ export const applicationRoutes = new Hono<AppEnv>()
 		async (c) =>
 			c.json(
 				await submitStaffApplication(actorOf(c), "hero", c.req.valid("json")),
+				201
+			)
+	)
+	/** POST /applications/card-designer { ...answers, requirements } (any signed-in player, #897) */
+	.post(
+		"/card-designer",
+		describe({
+			response: applicationCreatedSchema,
+			status: 201,
+			summary: "Apply to draw a Series 7 trading card",
+		}),
+		applyLimit,
+		idempotent(),
+		validate("json", cardDesignerApplicationBody),
+		async (c) =>
+			c.json(
+				await submitStaffApplication(
+					actorOf(c),
+					"card-designer",
+					c.req.valid("json")
+				),
 				201
 			)
 	);

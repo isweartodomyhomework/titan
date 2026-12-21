@@ -1,3 +1,5 @@
+import { CARD_DESIGNER_POSITION } from "@hype/contracts/card-designers";
+import { applicationCategory } from "@hype/contracts/staff-applications";
 import type { TicketThread } from "@hype/contracts/support";
 import { buttonVariants } from "@hype/ui/components/button";
 import { ArrowLeftIcon } from "lucide-react";
@@ -5,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { CardDesignerReviewPanel } from "@/components/support/card-designer-review";
 import { ReportReviewPanel } from "@/components/support/report-review";
 import { ReportedCommentPanel } from "@/components/support/reported-comment";
 import { load } from "@/components/support/server-api";
@@ -19,6 +22,11 @@ export const metadata: Metadata = { title: "Ticket" };
 const isSponsorship = ({ ticket }: TicketThread) =>
 	ticket.ref?.type === "sponsorship" ||
 	ticket.category === "Sponsorship Request";
+
+const isCardDesigner = ({ ticket }: TicketThread) =>
+	(ticket.ref?.type === "application" &&
+		ticket.ref.id === CARD_DESIGNER_POSITION) ||
+	ticket.category === applicationCategory(CARD_DESIGNER_POSITION);
 
 export default async function AdminTicketPage({
 	params,
@@ -55,7 +63,16 @@ export default async function AdminTicketPage({
 								owner={res.data.ticket.owner.name}
 							/>
 						</div>
-					) : (
+					) : null}
+					{isCardDesigner(res.data) ? (
+						<div className="mb-6">
+							<CardDesignerReviewPanel
+								number={res.data.ticket.number}
+								owner={res.data.ticket.owner.name}
+							/>
+						</div>
+					) : null}
+					{isSponsorship(res.data) || isCardDesigner(res.data) ? null : (
 						<>
 							<ReportReviewPanel
 								number={res.data.ticket.number}

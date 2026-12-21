@@ -1,15 +1,20 @@
 // Staff applications (apply.php). Moderator is open to players; admin is open
 // to current moderators; Hero (a community title, not a staff role: accepting
 // one grants nothing, staff answer and close the ticket) is open to any player
-// who is not staff. Each application opens a support ticket and, when the
-// applicant opts in, a public candidacy that players can support
+// who is not staff. Card designer (#897) is open to any signed-in player while
+// CARD_DESIGNER_APPLICATIONS_OPEN is true; staff accept one with the action in
+// ./card-designer-review.ts, which gives the title and sends the brief. Each
+// application opens a support ticket and, when the applicant opts in (not for
+// card designers), a public candidacy that players can support
 // (./candidates.ts).
+import { CARD_DESIGNER_APPLICATIONS_OPEN } from "@hype/contracts/card-designers";
 import {
 	APPLICATION_QUESTIONS,
 	type Question,
 } from "@hype/contracts/staff-application-questions";
 import {
 	applicationCategory,
+	isCandidatePosition,
 	STAFF_POSITION_TITLES,
 	STAFF_POSITIONS,
 	type StaffPosition,
@@ -80,6 +85,10 @@ export function staffApplicationMarkdown(
 		}
 		return `#### ${section.title}\n\n${lines.join("\n\n")}`;
 	});
+	if (!isCandidatePosition(position)) {
+		// No candidacy, so no pitch section (card designers).
+		return sections.join("\n\n---\n\n");
+	}
 	const pub = candidateId
 		? `Listed for player support: [/apply/candidates/${candidateId}](/apply/candidates/${candidateId})`
 		: "Not listed for player support (the applicant opted out).";
@@ -126,6 +135,12 @@ function positionBlock(
 	position: StaffPosition,
 	pending: boolean
 ): string | null {
+	if (position === "card-designer") {
+		if (!CARD_DESIGNER_APPLICATIONS_OPEN) {
+			return "Card designer applications are closed.";
+		}
+		return pending ? "You already have an application under review." : null;
+	}
 	if (position !== "admin" && isStaffRole(actor.role)) {
 		return position === "hero"
 			? "Staff can't apply for Hero."
@@ -187,7 +202,9 @@ export async function submitStaffApplication(
 	const nickname = input.answers.nickname || actor.name;
 	const now = new Date();
 	const applicationId = new mongoose.Types.ObjectId();
-	const candidateId = input.listed ? String(applicationId) : null;
+	// Only positions with a candidacy are ever listed for player support.
+	const listed = input.listed && isCandidatePosition(position);
+	const candidateId = listed ? String(applicationId) : null;
 	const ticket = await withTransaction(async (session) => {
 		const t = await openTicket({
 			actor,
@@ -207,7 +224,7 @@ export async function submitStaffApplication(
 				{
 					_id: applicationId,
 					createdAt: now,
-					listed: input.listed,
+					listed,
 					pitch: input.pitch,
 					position,
 					steamId: actor.steamId ?? undefined,
@@ -225,7 +242,8 @@ export async function submitStaffApplication(
 	});
 	alertStaff({
 		color: DISCORD_COLORS.created,
-		description: input.pitch || input.answers.why || "",
+		description:
+			input.pitch || input.answers.why || input.answers.concept || "",
 		ticketNumber: ticket.number,
 		title: `New ${title} Application #${ticket.number} (${nickname})`,
 	});

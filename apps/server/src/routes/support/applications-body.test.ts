@@ -106,3 +106,20 @@ describe("moderator and admin bodies still ask for availability", () => {
 		});
 	}
 });
+
+describe("card designer application body", () => {
+	const designer = applicationBody("card-designer");
+
+	test("needs the art terms and no availability, and never lists a pitch", () => {
+		const r = designer.safeParse(answersOf("card-designer"));
+		expect(r.success).toBe(true);
+		expect(r.data?.availability).toBeNull();
+		expect(r.data?.answers.portfolio).toBe(VALUE.url);
+		expect(r.data?.listed).toBe(false);
+		expect(r.data?.pitch).toBe("");
+		expect(
+			designer.safeParse({ ...answersOf("card-designer"), requirements: {} })
+				.success
+		).toBe(false);
+	});
+});

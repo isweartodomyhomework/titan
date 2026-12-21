@@ -19,6 +19,12 @@ const { ObjectId } = Schema.Types;
 const staffApplicationSchema = new Schema(
 	{
 		...ticketIndexFields,
+		/**
+		 * (new) Card designer applications (#897) only: when staff accepted it
+		 * and who, set once by the accept action that gives the title.
+		 */
+		acceptedAt: { required: false, type: Date },
+		acceptedBy: { ref: "User", required: false, type: ObjectId },
 		/** On the public candidate board (the applicant opts in on the form). */
 		listed: { default: false, type: Boolean },
 		/** Public campaign statement shown to players. Never the private answers. */
@@ -26,7 +32,7 @@ const staffApplicationSchema = new Schema(
 		position: {
 			default: "moderator",
 			// STAFF_POSITIONS of @hype/contracts/staff-applications.
-			enum: ["moderator", "admin", "hero"],
+			enum: ["moderator", "admin", "hero", "card-designer"],
 			type: String,
 		}, // derived from type
 		/** Players can add support until this time (new rows only). */

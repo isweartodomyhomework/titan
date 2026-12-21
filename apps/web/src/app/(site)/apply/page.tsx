@@ -30,7 +30,7 @@ import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Apply to be a Titan moderator, admin or Hero: compare the staff roles, see how applications work and back the TF2 players running for staff right now.",
+		"Apply to be a Titan moderator, admin, Hero or card designer: compare the staff roles, see how applications work and back the TF2 players running for staff right now.",
 	path: "/apply",
 	title: "Join the staff team",
 });

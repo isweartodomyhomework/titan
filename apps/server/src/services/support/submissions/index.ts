@@ -2,6 +2,7 @@
 // a support ticket plus an index row, atomically.
 export * from "./applications";
 export * from "./candidates";
+export * from "./card-designer-review";
 export * from "./report-review";
 export * from "./reports";
 export * from "./sponsorship-review";

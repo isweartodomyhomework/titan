@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { CardDesignerBanner } from "@/components/inventory/card-designer-banner";
 import { CollectionBook } from "@/components/inventory/collection-book";
 import { UserSearch } from "@/components/inventory/user-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -27,6 +28,7 @@ export default async function CollectionPage({
 						user="me"
 						view={view === "checklist" ? "checklist" : "book"}
 					/>
+					<CardDesignerBanner />
 					<UserSearch basePath="/collection" />
 				</div>
 			) : (
@@ -36,6 +38,7 @@ export default async function CollectionPage({
 						title="Collection"
 					/>
 					<div className="space-y-6">
+						<CardDesignerBanner />
 						<UserSearch basePath="/collection" />
 						<SignInRequired
 							callbackURL="/collection"

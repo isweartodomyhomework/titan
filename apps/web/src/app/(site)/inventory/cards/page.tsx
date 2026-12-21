@@ -2,6 +2,7 @@ import { Button } from "@hype/ui/components/button";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { CardDesignerBanner } from "@/components/inventory/card-designer-banner";
 import { TradingCards } from "@/components/inventory/trading-cards";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
@@ -35,6 +36,7 @@ export default async function TradingCardsPage({
 				description="Collect a full set and craft it to receive a supply crate. Cards are obtained from supply drops, supply chests, playing, or trading."
 				title="Trading Cards"
 			/>
+			<CardDesignerBanner className="mb-6" />
 			{me ? (
 				<TradingCards query={searchQueryOf(params)} />
 			) : (

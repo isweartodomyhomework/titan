@@ -7,6 +7,7 @@ import {
 	type Question,
 } from "@hype/contracts/staff-application-questions";
 import {
+	isCandidatePosition,
 	PITCH_MAX,
 	type StaffPosition,
 	SUPPORT_RULES,
@@ -73,6 +74,8 @@ export function StaffApplicationForm({
 	const set = (k: string, v: string) => setValues((s) => ({ ...s, [k]: v }));
 	const allReqs = requirements.every(([k]) => reqs[k]);
 	const availability = asksAvailability(position);
+	/** Card designers have no public pitch: staff judge the art. */
+	const candidacy = isCandidatePosition(position);
 	/** Only the answers this position's form asks for. */
 	const answers = () => {
 		const keys = new Set<string>(
@@ -96,8 +99,8 @@ export function StaffApplicationForm({
 				{
 					...answers(),
 					...(availability ? { english } : {}),
-					listed,
-					pitch,
+					listed: candidacy && listed,
+					pitch: candidacy ? pitch : "",
 					requirements: Object.fromEntries(
 						requirements.map(([k]) => [k, true])
 					),
@@ -204,45 +207,48 @@ export function StaffApplicationForm({
 				</FieldSet>
 			) : null}
 
-			<FieldSet className="rounded-2xl bg-tint p-4 sm:p-5">
-				<FieldLegend>Your public pitch</FieldLegend>
-				<FieldDescription>
-					Players read this on the candidates board and can back you for{" "}
-					{SUPPORT_RULES.windowDays} days. Everything below it stays private
-					between you and staff.
-				</FieldDescription>
-				<FieldGroup>
-					<Field orientation="horizontal">
-						<Switch
-							checked={listed}
-							id="app-listed"
-							onCheckedChange={(v) => setListed(v === true)}
-						/>
-						<FieldLabel className="font-normal" htmlFor="app-listed">
-							List me on the candidates board
-						</FieldLabel>
-					</Field>
-					{listed ? (
-						<Field>
-							<FieldLabel htmlFor="app-pitch">
-								Why should players back you?
-							</FieldLabel>
-							<Textarea
-								id="app-pitch"
-								maxLength={PITCH_MAX}
-								onChange={(e) => setPitch(e.target.value)}
-								placeholder={`Who you are, where you play, and what you'd do as ${withArticle(title)}.`}
-								required
-								rows={4}
-								value={pitch}
+			{candidacy ? (
+				<FieldSet className="rounded-2xl bg-tint p-4 sm:p-5">
+					<FieldLegend>Your public pitch</FieldLegend>
+					<FieldDescription>
+						Players read this on the candidates board and can back you for{" "}
+						{SUPPORT_RULES.windowDays} days. Everything below it stays private
+						between you and staff.
+					</FieldDescription>
+					<FieldGroup>
+						<Field orientation="horizontal">
+							<Switch
+								checked={listed}
+								id="app-listed"
+								onCheckedChange={(v) => setListed(v === true)}
 							/>
-							<FieldDescription>
-								{pitch.length}/{PITCH_MAX}. No contact details: this is public.
-							</FieldDescription>
+							<FieldLabel className="font-normal" htmlFor="app-listed">
+								List me on the candidates board
+							</FieldLabel>
 						</Field>
-					) : null}
-				</FieldGroup>
-			</FieldSet>
+						{listed ? (
+							<Field>
+								<FieldLabel htmlFor="app-pitch">
+									Why should players back you?
+								</FieldLabel>
+								<Textarea
+									id="app-pitch"
+									maxLength={PITCH_MAX}
+									onChange={(e) => setPitch(e.target.value)}
+									placeholder={`Who you are, where you play, and what you'd do as ${withArticle(title)}.`}
+									required
+									rows={4}
+									value={pitch}
+								/>
+								<FieldDescription>
+									{pitch.length}/{PITCH_MAX}. No contact details: this is
+									public.
+								</FieldDescription>
+							</Field>
+						) : null}
+					</FieldGroup>
+				</FieldSet>
+			) : null}
 
 			{APPLICATION_QUESTIONS[position].map((section) => (
 				<FieldSet key={section.title}>
@@ -288,12 +294,21 @@ export function StaffApplicationForm({
 
 			<div className="space-y-3 rounded-2xl bg-tint p-4 text-muted-foreground text-sm">
 				<p className="font-medium text-foreground">Submission</p>
-				<p>
-					By submitting, I confirm this application is true to the best of my
-					knowledge and has no false or misleading information. I have read what{" "}
-					{withArticle(title)} is responsible for, I will commit to what I say,
-					and I follow the moderation policies.
-				</p>
+				{candidacy ? (
+					<p>
+						By submitting, I confirm this application is true to the best of my
+						knowledge and has no false or misleading information. I have read
+						what {withArticle(title)} is responsible for, I will commit to what
+						I say, and I follow the moderation policies.
+					</p>
+				) : (
+					<p>
+						By submitting, I confirm this application is true to the best of my
+						knowledge and the art I link is my own. Staff reply in your
+						application's ticket; if they accept it, the brief for your card
+						follows there.
+					</p>
+				)}
 				<p>
 					<strong className="text-foreground">
 						All fields are required unless stated otherwise.

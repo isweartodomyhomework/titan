@@ -1,3 +1,4 @@
+import { CARD_DESIGNER_APPLICATIONS_OPEN } from "@hype/contracts/card-designers";
 import {
 	type StaffPosition,
 	SUPPORT_RULES,
@@ -20,6 +21,7 @@ type PositionState = Record<
 /** Card picture per position (public/art, see CardArt). */
 const ROLE_ART: Record<StaffPosition, string> = {
 	admin: "/art/site/server.svg",
+	"card-designer": "/art/tf2/paint-team-spirit.webp",
 	hero: "/art/tf2/service-medal.webp",
 	moderator: "/art/site/staff.svg",
 };
@@ -126,19 +128,24 @@ function RoleCard({
 	);
 }
 
+/** Shown on /apply: card designer only while its applications are open. */
+const SHOWN_ROLES = ROLES.filter(
+	(r) => r.position !== "card-designer" || CARD_DESIGNER_APPLICATIONS_OPEN
+);
+
 /**
  * The two staff roles side by side, and Hero (a community title, not staff)
- * across the full width under them.
+ * and card designer across the full width under them.
  */
 export function RoleCards({ positions }: { positions: PositionState }) {
 	return (
 		<div className="grid gap-3 md:grid-cols-2">
-			{ROLES.map((r) => (
+			{SHOWN_ROLES.map((r) => (
 				<RoleCard
 					key={r.position}
 					role={r}
 					state={positions?.[r.position]}
-					wide={r.position === "hero"}
+					wide={r.position === "hero" || r.position === "card-designer"}
 				/>
 			))}
 		</div>

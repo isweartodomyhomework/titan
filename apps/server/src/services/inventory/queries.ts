@@ -14,7 +14,7 @@ import {
 	mongoose,
 	StoreItemModel,
 } from "@hype/db";
-import { cardBases, fullCardImage } from "./card-bases";
+import { cardBases, cardDesigner, fullCardImage } from "./card-bases";
 import {
 	CARD_SERIES,
 	type InventoryMode,
@@ -481,6 +481,7 @@ export function listCardSeries(userId: Id) {
 					...view,
 					base: bases.get(card.legacyId ?? 0) ?? null,
 					count: counts.get(view.itemId) ?? 0,
+					designer: cardDesigner(card.legacyId),
 					fullImage: fullCardImage(view.image),
 				};
 			});

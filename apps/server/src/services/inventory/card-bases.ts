@@ -4,7 +4,7 @@
 import type { CardBaseView } from "@hype/contracts/inventory";
 import { StoreItemModel } from "@hype/db";
 
-import { SFM_BASE } from "./card-series";
+import { CARD_DESIGNERS, SFM_BASE } from "./card-series";
 import { type StoreItemLike, toItemDefView } from "./catalog";
 
 /** The chip names the base card by its set and name: "Series 3: Jun". */
@@ -13,6 +13,10 @@ const TRADING_CARD = /^Trading Card /;
 /** A card tile's full art: the same path with `_full.jpg`. */
 export const fullCardImage = (image: string) =>
 	image.replace(".png", "_full.jpg");
+
+/** Who drew a card (#897), or null for in-house art and screenshots. */
+export const cardDesigner = (legacyId: number | null | undefined) =>
+	CARD_DESIGNERS.get(legacyId ?? 0) ?? null;
 
 /** The base card of every SFM edition among `cards`, by the SFM card's legacy id. */
 export async function cardBases(

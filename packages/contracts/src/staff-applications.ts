@@ -6,15 +6,23 @@ import { z } from "zod";
 /**
  * Positions a player can apply for. Admin is open to current moderators only;
  * Hero (legacy apply.php) is a community title, not a staff role, open to any
- * player who is not staff.
+ * player who is not staff. Card designer (#897) draws a Series 7 card: open
+ * to any signed-in player, staff included, while CARD_DESIGNER_APPLICATIONS_OPEN
+ * (./card-designers.ts) is true.
  */
-export const STAFF_POSITIONS = ["moderator", "admin", "hero"] as const;
+export const STAFF_POSITIONS = [
+	"moderator",
+	"admin",
+	"hero",
+	"card-designer",
+] as const;
 export type StaffPosition = (typeof STAFF_POSITIONS)[number];
 export const staffPositionSchema = z.enum(STAFF_POSITIONS);
 
 /** Display name of each position (ticket category "<title> Application"). */
 export const STAFF_POSITION_TITLES: Record<StaffPosition, string> = {
 	admin: "Admin",
+	"card-designer": "Card designer",
 	hero: "Hero",
 	moderator: "Moderator",
 };
@@ -22,6 +30,19 @@ export const STAFF_POSITION_TITLES: Record<StaffPosition, string> = {
 export const isStaffPosition = (
 	p: string | null | undefined
 ): p is StaffPosition => STAFF_POSITIONS.includes(p as StaffPosition);
+
+/**
+ * Positions with a public candidacy players can back (/apply/candidates).
+ * A card designer is judged on their art, not by player support.
+ */
+export const CANDIDATE_POSITIONS = [
+	"moderator",
+	"admin",
+	"hero",
+] as const satisfies readonly StaffPosition[];
+
+export const isCandidatePosition = (p: StaffPosition): boolean =>
+	(CANDIDATE_POSITIONS as readonly StaffPosition[]).includes(p);
 
 /** Ticket category of an application for `position`. */
 export const applicationCategory = (position: StaffPosition) =>

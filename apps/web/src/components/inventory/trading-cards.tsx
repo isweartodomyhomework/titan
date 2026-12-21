@@ -183,6 +183,11 @@ export function TradingCards({ query }: { query: string }) {
 										<ItemTile item={card} missing size="lg" tooltip={false} />
 									)}
 									{card.base ? <SfmBaseChip base={card.base} /> : null}
+									{card.designer ? (
+										<p className="text-center text-[11px] text-muted-foreground leading-tight">
+											Designed by {card.designer}
+										</p>
+									) : null}
 								</div>
 							))}
 						</ItemGrid>

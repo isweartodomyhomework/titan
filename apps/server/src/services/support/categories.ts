@@ -116,7 +116,8 @@ const CATEGORIES: readonly CategoryDef[] = [
 	{ group: "reports", name: "Report Post" },
 	{ group: "reports", name: "Report Comment" },
 	{ group: "reports", name: "Report Thread" },
-	// "Moderator Application", "Admin Application", "Hero Application".
+	// "Moderator Application", "Admin Application", "Hero Application",
+	// "Card designer Application".
 	...STAFF_POSITIONS.map(
 		(p): CategoryDef => ({
 			group: "applications",

@@ -146,6 +146,8 @@ export interface CardSeries {
 		/** SFM editions: the base card it is made from; null otherwise. */
 		base?: CardBaseView | null;
 		count: number;
+		/** Who drew the art (#897): "Designed by X"; null for in-house art. */
+		designer?: string | null;
 		fullImage: string;
 	})[];
 	craftable: boolean;

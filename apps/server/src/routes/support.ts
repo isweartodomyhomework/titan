@@ -19,6 +19,7 @@ import type { AppEnv } from "../lib/http";
 import { TICKET_CATEGORY_GROUPS } from "../services/support/categories";
 import { supportAdminRoutes } from "./support/admin";
 import { applicationRoutes, candidateRoutes } from "./support/applications";
+import { cardDesignerReviewRoutes } from "./support/card-designer-review";
 import { helpRoutes } from "./support/help";
 import { reportReviewRoutes } from "./support/report-review";
 import { startupRoutes } from "./support/startups";
@@ -38,4 +39,5 @@ export const supportRoutes = new Hono<AppEnv>()
 	// Before supportAdminRoutes: its /tickets/:number would take /tickets/assignees.
 	.route("/admin", ticketBulkRoutes)
 	.route("/admin", supportAdminRoutes)
-	.route("/admin", reportReviewRoutes);
+	.route("/admin", reportReviewRoutes)
+	.route("/admin", cardDesignerReviewRoutes);

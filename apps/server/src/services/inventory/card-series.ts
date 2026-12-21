@@ -11,6 +11,11 @@ import { SERIES_6_CARDS } from "./card-series-6";
 
 export interface CardDef {
 	description: string;
+	/**
+	 * Who drew the art (#897), shown as "Designed by X" on the card. Only for
+	 * art a player made for titan.tf; screenshots and in-house art leave it out.
+	 */
+	designer?: string;
 	/** Framed 512x512 tile; the full art is the same path with `_full.jpg`. */
 	image: string;
 	legacyId: number;
@@ -366,6 +371,13 @@ export const RELEASED_CARDS: CardDef[] = [
 	...SERIES_6_CARDS,
 ];
 
+/** Who drew each released card, by legacy id (cards with a designer only). */
+export const CARD_DESIGNERS: ReadonlyMap<number, string> = new Map(
+	RELEASED_CARDS.flatMap((c) =>
+		c.designer ? [[c.legacyId, c.designer] as const] : []
+	)
+);
+
 /** The fields a card's definition decides; the job keeps the catalog on them. */
 const SYNCED = ["description", "image", "name", "quality"] as const;
 
@@ -391,6 +403,7 @@ export async function ensureCardSeries(
 	);
 	let changed = 0;
 	for (const card of cards) {
+		const { designer: _designer, ...fields } = card;
 		const doc = have.get(card.legacyId);
 		if (doc) {
 			if (SYNCED.every((k) => doc.get(k) === card[k])) {
@@ -406,7 +419,7 @@ export async function ensureCardSeries(
 		}
 		try {
 			await StoreItemModel.create({
-				...card,
+				...fields,
 				isGiftable: true,
 				isMarketable: true,
 				isTradable: true,

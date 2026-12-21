@@ -1,7 +1,7 @@
-// The positions on /apply (moderator, admin and Hero) and what each staff
-// role can do, for the comparison table. Source of truth for the tools:
-// docs/staff-roles.md (the staff tool matrix). Keep both in step. Hero is a
-// community title, not a staff role, so it has no tools in the table.
+// The positions on /apply (moderator, admin, Hero and card designer) and what
+// each staff role can do, for the comparison table. Source of truth for the
+// tools: docs/staff-roles.md (the staff tool matrix). Keep both in step. Hero
+// and card designer are not staff roles, so they have no tools in the table.
 import type { StaffPosition } from "@hype/contracts/staff-applications";
 
 export interface RoleInfo {
@@ -76,10 +76,32 @@ export const ROLES: readonly RoleInfo[] = [
 			"You want a say without taking on moderation",
 		],
 	},
+	{
+		// #897: draws a card of the Series 7 deck (#351). Not staff, and no
+		// public candidacy: staff judge the art.
+		apply: "Any signed-in player",
+		focus:
+			"Draw the art for a card in the Series 7 deck. Your name goes on the card and in the collection.",
+		plural: "Card designers",
+		position: "card-designer",
+		title: "Card designer",
+		tone: {
+			fill: "bg-success text-background",
+			soft: "bg-success/15",
+			text: "text-success",
+		},
+		youIf: [
+			"You draw or paint and can share a portfolio or sample art",
+			"Your art is your own, with no AI, tracing or ripped art",
+			"You'd like your name on a titan.tf card",
+		],
+	},
 ];
 
 /** The two staff roles, in the order of the comparison table. */
-export const STAFF_ROLES = ROLES.filter((r) => r.position !== "hero");
+export const STAFF_ROLES = ROLES.filter(
+	(r) => r.position === "moderator" || r.position === "admin"
+);
 
 export interface Ability {
 	admin: boolean;
