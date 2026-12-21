@@ -19,17 +19,14 @@
 //
 // Players change the mission between waves with !mission (#683), or pick an
 // Escort, Raid or Demolition run there (#1095, titan_mvm_escort / _raid /
-// _demolition), the Civilian run: keep 3 friendly Engineers alive (#1096,
-// titan_mvm_civilian), or Defend the Fort: keep the fort by the bomb hatch
-// standing (#1142, titan_mvm_fort).
+// _demolition) or the Civilian run: keep 3 friendly Engineers alive (#1096,
+// titan_mvm_civilian).
 //
 // Modules (titan-mvm/*.sp): globals, mission, catalog, menu, vote, wave,
 // entities, novus, upgrade-files, mission-files, mission-files-assets,
-// scale-pure, scale, scale-wave, run-pure, run-fort-pure, run, run-menu,
-// run-route, run-civilian, run-raid, run-engineers, run-fort-spot, run-fort,
-// run-fort-bar.
-// mission-files puts the custom files of the map's missions in the download
-// list and precaches them (#890).
+// scale-pure, scale, scale-wave, run-pure, run, run-menu, run-route,
+// run-civilian, run-raid, run-engineers. mission-files puts the custom files
+// of the map's missions in the download list and precaches them (#890).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -67,16 +64,12 @@
 #include "titan-mvm/scale.sp"
 #include "titan-mvm/scale-wave.sp"
 #include "titan-mvm/run-pure.sp"
-#include "titan-mvm/run-fort-pure.sp"
 #include "titan-mvm/run.sp"
 #include "titan-mvm/run-menu.sp"
 #include "titan-mvm/run-route.sp"
 #include "titan-mvm/run-civilian.sp"
 #include "titan-mvm/run-raid.sp"
 #include "titan-mvm/run-engineers.sp"
-#include "titan-mvm/run-fort-spot.sp"
-#include "titan-mvm/run-fort.sp"
-#include "titan-mvm/run-fort-bar.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-mvm/livetest.sp"
