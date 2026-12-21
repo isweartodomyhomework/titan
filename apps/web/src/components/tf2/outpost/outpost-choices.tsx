@@ -54,13 +54,7 @@ export function KindChoice({
 }
 
 /** Which side of a TF2 trade the search looks at. */
-export function SideChoice({
-	goTo,
-	side,
-}: {
-	goTo: GoTo;
-	side: ListingSide;
-}) {
+export function SideChoice({ goTo, side }: { goTo: GoTo; side: ListingSide }) {
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form fields
 		<div aria-label="Search in" className="flex gap-1.5" role="group">

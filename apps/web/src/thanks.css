@@ -17,17 +17,26 @@
 	--thx-blue: #3db4f2;
 	--thx-ink: #0b1628;
 	position: relative;
-	isolation: isolate;
-	overflow: hidden;
-	margin-block: 1rem 2rem;
 	padding: clamp(1.5rem, 5vw, 3.5rem) clamp(1rem, 4vw, 3rem);
-	border-radius: 28px;
+	margin-block: 1rem 2rem;
+	overflow: hidden;
 	color: var(--thx-snow);
 	background:
 		radial-gradient(55% 40% at 8% 0%, rgb(242 199 107 / 0.18), transparent 70%),
 		radial-gradient(45% 35% at 96% 12%, rgb(232 56 94 / 0.22), transparent 70%),
-		radial-gradient(60% 40% at 50% 100%, rgb(61 180 242 / 0.14), transparent 70%),
-		linear-gradient(175deg, var(--thx-night-high) 0%, var(--thx-night-low) 45%, #070f1b 100%);
+		radial-gradient(
+			60% 40% at 50% 100%,
+			rgb(61 180 242 / 0.14),
+			transparent 70%
+		),
+		linear-gradient(
+			175deg,
+			var(--thx-night-high) 0%,
+			var(--thx-night-low) 45%,
+			#070f1b 100%
+		);
+	border-radius: 28px;
+	isolation: isolate;
 }
 
 /* ---------- The title ---------- */
@@ -50,6 +59,8 @@
 
 .thx-title-year {
 	display: inline-block;
+	color: transparent;
+	text-shadow: none;
 	background: linear-gradient(
 		100deg,
 		var(--thx-blue),
@@ -58,10 +69,8 @@
 		var(--thx-berry),
 		var(--thx-blue)
 	);
-	background-size: 400% 100%;
 	background-clip: text;
-	color: transparent;
-	text-shadow: none;
+	background-size: 400% 100%;
 	animation: thx-drift 18s linear infinite;
 }
 
@@ -72,8 +81,8 @@
 }
 
 .thx-lead {
-	margin-top: 1.25rem;
 	max-width: 40rem;
+	margin-top: 1.25rem;
 	font-size: clamp(1rem, 2.2vw, 1.1875rem);
 	font-weight: 500;
 	line-height: 1.5;
@@ -91,28 +100,28 @@
 
 .thx-facts li {
 	padding: 0.4rem 0.85rem;
-	border-radius: 999px;
 	background: rgb(247 251 255 / 0.08);
+	border-radius: 999px;
 }
 
 .thx-facts strong {
 	font-weight: 800;
-	color: var(--thx-snow);
 	font-variant-numeric: tabular-nums;
+	color: var(--thx-snow);
 }
 
 /* ---------- The group photo ---------- */
 
 .thx-stage {
 	position: relative;
-	margin-top: clamp(1.5rem, 4vw, 2.5rem);
 	aspect-ratio: 4 / 5;
+	margin-top: clamp(1.5rem, 4vw, 2.5rem);
 	overflow: hidden;
-	border-radius: 20px;
+	user-select: none;
 	background:
 		radial-gradient(70% 45% at 50% 30%, rgb(61 180 242 / 0.16), transparent 75%),
 		linear-gradient(180deg, #0f2038 0%, var(--thx-night-low) 70%);
-	user-select: none;
+	border-radius: 20px;
 }
 
 @media (min-width: 40rem) {
@@ -132,10 +141,10 @@
 	inset: 0;
 	width: 100%;
 	height: 100%;
-	opacity: 0;
-	transition: opacity 400ms ease;
 	touch-action: pan-y;
 	cursor: grab;
+	opacity: 0;
+	transition: opacity 400ms ease;
 }
 
 .thx-canvas:active {
@@ -157,16 +166,16 @@
 	top: 0;
 	left: 0;
 	max-width: 14rem;
-	overflow: hidden;
 	padding: 0.25rem 0.6rem;
-	border-radius: 999px;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	font-size: 0.8125rem;
 	font-weight: 700;
 	line-height: 1.2;
-	white-space: nowrap;
-	text-overflow: ellipsis;
 	color: var(--thx-ink);
+	white-space: nowrap;
 	background: var(--thx-snow);
+	border-radius: 999px;
 	box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
 	opacity: 0;
 	transition: opacity 160ms ease;
@@ -189,18 +198,18 @@
 	display: grid;
 	place-items: center;
 	padding: 1.5rem;
-	text-align: center;
 	font-size: 1.0625rem;
+	text-align: center;
 }
 
 .thx-stage-count {
 	right: 1rem;
 	bottom: 0.9rem;
 	padding: 0.3rem 0.75rem;
-	border-radius: 999px;
 	font-size: 0.8125rem;
 	font-variant-numeric: tabular-nums;
 	background: rgb(11 22 40 / 0.6);
+	border-radius: 999px;
 }
 
 .thx-hint {
@@ -233,9 +242,9 @@
 	width: 100%;
 	min-height: 3.25rem;
 	padding: 0.55rem 0.8rem;
-	border-radius: 14px;
 	text-align: left;
 	background: rgb(247 251 255 / 0.06);
+	border-radius: 14px;
 	transition: background-color 140ms ease;
 }
 
@@ -254,9 +263,9 @@
 
 .thx-name-text {
 	overflow: hidden;
+	text-overflow: ellipsis;
 	font-weight: 700;
 	white-space: nowrap;
-	text-overflow: ellipsis;
 }
 
 .thx-name-meta {
@@ -304,15 +313,15 @@
 
 .thx-pill {
 	display: inline-flex;
-	align-items: center;
 	gap: 0.5rem;
+	align-items: center;
 	height: 3rem;
 	padding-inline: 1.25rem;
-	border-radius: 999px;
-	font-weight: 700;
 	font-size: 0.9375rem;
+	font-weight: 700;
 	color: var(--thx-ink);
 	background: var(--thx-blue);
+	border-radius: 999px;
 	transition: filter 140ms ease;
 }
 

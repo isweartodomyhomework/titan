@@ -1217,6 +1217,28 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
             ]
           }
         },
+        "plus": {
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "color": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "glyph": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2
+              }
+            },
+            "required": [
+              "color",
+              "glyph"
+            ]
+          }
+        },
         "staff": {
           "maxItems": 3,
           "type": "array",
@@ -1242,8 +1264,12 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
       },
       "required": [
         "contributor",
+        "plus",
         "staff"
       ]
+    },
+    "contributor": {
+      "type": "boolean"
     },
     "country": {
       "type": "string"
@@ -1357,6 +1383,9 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
         "color": {
           "type": "string"
         },
+        "gradient": {
+          "type": "string"
+        },
         "name": {
           "type": "string"
         },
@@ -1409,6 +1438,7 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
     "adminBadge",
     "birthday",
     "chatIcons",
+    "contributor",
     "country",
     "description",
     "joinedAt",

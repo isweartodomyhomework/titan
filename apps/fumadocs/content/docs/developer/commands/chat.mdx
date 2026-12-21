@@ -11,7 +11,7 @@ Commands registered by `titan-chat` (9). How the columns are read: [Commands](/d
 
 | Command | Parameters | Permission | Example | Description |
 | --- | --- | --- | --- | --- |
-| `sm_adminlevel` | No parameters | `ADMFLAG_GENERIC` (`b`) | `!adminlevel` | sm\_adminlevel - Team levels: rank and level of the staff in game<br />[`titan-chat/adminbadge.sp:21`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-chat/adminbadge.sp#L21) |
+| `sm_adminlevel` | No parameters | `ADMFLAG_GENERIC` (`b`) | `!adminlevel` | sm\_adminlevel - Team levels: rank and level of the staff in game<br />[`titan-chat/adminbadge.sp:26`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-chat/adminbadge.sp#L26) |
 | `sm_cb`<br />also `sm_bubble`, `sm_bubbles`, `sm_chatbubble` | `[1-8]`<br />reads arg 1 → `arg` | everyone | `!cb` | Open the chat bubble menu, or say a quick slot at once: sm\_cb \[1-8\]<br />[`titan-chat/bubbles.sp:33`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-chat/bubbles.sp#L33) |
 | `sm_chatprefix`<br />also `sm_prefix` | reads arg 1 → `arg` | everyone | `!chatprefix <arg>` | Cycle your chat prefix ("short" toggles short numbers)<br />[`titan-chat/prefix.sp:10`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-chat/prefix.sp#L10) |
 | `sm_hidechat` | No parameters | everyone | `!hidechat` | Hide other players' chat messages<br />[`titan-chat/prefix.sp:12`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-chat/prefix.sp#L12) |

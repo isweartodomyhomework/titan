@@ -69,7 +69,11 @@ export const GUESTS: readonly GatheringGuest[] = [
 		name: "Big Sam",
 		steamId: "76561198175440602",
 	},
-	{ finished: true, name: "채소를 좋아하는 문어", steamId: "76561199774291920" },
+	{
+		finished: true,
+		name: "채소를 좋아하는 문어",
+		steamId: "76561199774291920",
+	},
 	{ finished: true, name: "not_navyblue", steamId: "76561199026795791" },
 	{ name: "Fez The Devil", steamId: "76561198114752613" },
 	{ name: "ApertureGamingRobot", steamId: "76561198271506578" },

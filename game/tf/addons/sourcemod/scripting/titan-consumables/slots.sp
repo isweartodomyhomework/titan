@@ -9,7 +9,6 @@
 // effect runs in the same frame; a refusal gives the unit back to the count.
 // Server-side consumables (chests, eggs, Golden Key, quest alter, Party Pack,
 // Contract Booster) still wait for the result, which carries their grants.
-//
 // The gate's per-item rules are in slots_rules.sp, the emit in slots_emit.sp.
 
 // Slot CONS_PICK (row CONS_SLOTS) is the consumable picked in the inventory

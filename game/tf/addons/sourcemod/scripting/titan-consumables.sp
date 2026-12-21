@@ -104,6 +104,7 @@
 #include "titan-consumables/rtdall.sp"
 #include "titan-consumables/giant.sp"
 #include "titan-consumables/results.sp"
+#include "titan-consumables/results_refund.sp"
 #include "titan-consumables/events.sp"
 #include "titan-consumables/panel.sp"
 

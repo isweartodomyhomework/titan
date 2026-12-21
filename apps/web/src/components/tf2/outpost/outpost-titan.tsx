@@ -85,7 +85,7 @@ function SourceError({
 	kind,
 	onRetry,
 }: {
-	error: Error;
+	error: unknown;
 	kind: TradeKind;
 	onRetry: () => void;
 }) {
@@ -215,23 +215,16 @@ export function PostChooser({ onTf2 }: { onTf2: (() => void) | null }) {
 				What are you trading?
 			</h3>
 			<div className="grid gap-3 sm:grid-cols-2">
-				<Link
-					className={card}
-					href={NEW_POST_HREF}
-				>
+				<Link className={card} href={NEW_POST_HREF}>
 					<KindBadge kind="titan" />
 					<span className="font-semibold text-base">Post a titan trade</span>
 					<span className="font-normal text-muted-foreground text-sm">
-						Items from your titan inventory, credits and gems. Players send
-						you an offer on titan.tf.
+						Items from your titan inventory, credits and gems. Players send you
+						an offer on titan.tf.
 					</span>
 				</Link>
 				{onTf2 ? (
-					<button
-						className={card}
-						onClick={onTf2}
-						type="button"
-					>
+					<button className={card} onClick={onTf2} type="button">
 						<KindBadge kind="tf2" />
 						<span className="font-semibold text-base">Post a TF2 trade</span>
 						<span className="font-normal text-muted-foreground text-sm">
