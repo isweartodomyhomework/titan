@@ -20,6 +20,11 @@
 // player. A server without that file uses the same plans built into autoupgrade-data.sp.
 // Each batch logs one line:
 //   titan-mvm: auto-upgrade <player> (<class>) bought <n> for $<spent>: <upgrades>; $<left> left
+//
+// Finding it (#1302): no typing needed. The !missions menu (menu.sp) and !help > Game modes
+// (titan-players) turn it on or off. Each player gets one chat line about it when a mission starts
+// (their first spawn on RED with that mission) and, while it is off, the first time they step into
+// an upgrade station on the map.
 
 #undef REQUIRE_EXTENSIONS
 #include <clientprefs>
@@ -34,6 +39,8 @@ static int s_iAutoOn[MAXPLAYERS + 1];
 static int s_iAutoCash[MAXPLAYERS + 1];
 static int s_iAutoClass[MAXPLAYERS + 1];
 static StringMap s_hAutoRefused[MAXPLAYERS + 1];
+static bool s_bAutoStationHint[MAXPLAYERS + 1];
+static char s_sAutoMissionHint[MAXPLAYERS + 1][64];
 
 /** From UpgradeFiles_OnMapStart: registers once, reloads the plans, forgets the last map's list. */
 void AutoUpgrade_OnMapStart()
@@ -48,10 +55,95 @@ void AutoUpgrade_OnMapStart()
 		RegConsoleCmd("sm_autoupgrade", Command_AutoUpgrade, "Turn MvM auto-upgrade on or off: in an upgrade station it spends your cash on your class's upgrade plan");
 		HookEventEx("mvm_begin_wave", AutoUpgrade_OnRetry, EventHookMode_PostNoCopy);
 		HookEventEx("mvm_wave_failed", AutoUpgrade_OnRetry, EventHookMode_PostNoCopy);
+		HookEventEx("player_spawn", AutoUpgrade_OnSpawn);
+		HookEntityOutput("func_upgradestation", "OnStartTouch", AutoUpgrade_OnStationTouch);
 	}
 	AutoUpgrade_DataOnMapStart();
 	AutoUpgrade_Retry();
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		s_bAutoStationHint[client] = false;
+		s_sAutoMissionHint[client][0] = '\0';
+	}
 	CreateTimer(1.0, AutoUpgrade_Tick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+}
+
+/** True when `client` turned auto-upgrade on (menu.sp shows it on the !missions menu). */
+bool AutoUpgrade_Enabled(int client)
+{
+	AutoUpgrade_Own(client);
+	return AutoUpgrade_IsOn(client);
+}
+
+/** Turns auto-upgrade on or off for `client` (the !missions menu item). */
+void AutoUpgrade_Toggle(int client)
+{
+	AutoUpgrade_Own(client);
+	AutoUpgrade_Set(client, !AutoUpgrade_IsOn(client));
+}
+
+/** The mission-start hint: a player's first spawn on RED with this mission (#1302). */
+void AutoUpgrade_OnSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	int user = event.GetInt("userid");
+	int client = GetClientOfUserId(user);
+	if (client < 1 || IsFakeClient(client) || !Mvm_Playing())
+	{
+		return;
+	}
+	AutoUpgrade_Own(client);
+	char popfile[64];
+	Mvm_Popfile(popfile, sizeof(popfile));
+	if (popfile[0] == '\0' || StrEqual(popfile, s_sAutoMissionHint[client], false))
+	{
+		return;
+	}
+	strcopy(s_sAutoMissionHint[client], sizeof(s_sAutoMissionHint[]), popfile);
+	CreateTimer(3.0, AutoUpgrade_MissionHint, user, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+Action AutoUpgrade_MissionHint(Handle timer, int user)
+{
+	int client = GetClientOfUserId(user);
+	if (client < 1 || !IsClientInGame(client) || TF2_GetClientTeam(client) != TFTeam_Red)
+	{
+		return Plugin_Stop;
+	}
+	char menu[24];
+	AutoUpgrade_Menu(menu, sizeof(menu));
+	if (AutoUpgrade_IsOn(client))
+	{
+		Titan_PrintToChat(client, "Auto-upgrade is on: upgrade stations spend your cash on your class's upgrades. Turn it off in %s or with !autoupgrade.", menu);
+	}
+	else
+	{
+		Titan_PrintToChat(client, "Tip: turn on auto-upgrade in %s (or type !autoupgrade) and upgrade stations buy your class's upgrades for you.", menu);
+	}
+	return Plugin_Stop;
+}
+
+/** The menu that has the on/off item: this plugin's !missions on mvm_ maps, else !help > Game modes. */
+static void AutoUpgrade_Menu(char[] out, int size)
+{
+	strcopy(out, size, Catalog_Get() != null ? "!missions" : "!help > Game modes");
+}
+
+/** The station hint: the first time on the map a player with auto-upgrade off steps in (#1302). */
+void AutoUpgrade_OnStationTouch(const char[] output, int caller, int activator, float delay)
+{
+	if (activator < 1 || activator > MaxClients || !IsClientInGame(activator) || IsFakeClient(activator))
+	{
+		return;
+	}
+	AutoUpgrade_Own(activator);
+	if (s_bAutoStationHint[activator] || AutoUpgrade_IsOn(activator))
+	{
+		return;
+	}
+	s_bAutoStationHint[activator] = true;
+	char menu[24];
+	AutoUpgrade_Menu(menu, sizeof(menu));
+	Titan_PrintToChat(activator, "Tip: auto-upgrade buys your class's upgrades here for you. Turn it on in %s or with !autoupgrade.", menu);
 }
 
 void AutoUpgrade_OnRetry(Event event, const char[] name, bool dontBroadcast)
@@ -84,6 +176,13 @@ public Action Command_AutoUpgrade(int client, int args)
 		GetCmdArg(1, arg, sizeof(arg));
 		on = StrEqual(arg, "on", false) || StrEqual(arg, "1");
 	}
+	AutoUpgrade_Set(client, on);
+	return Plugin_Handled;
+}
+
+/** Saves the choice and tells the player what it does now. */
+static void AutoUpgrade_Set(int client, bool on)
+{
 	s_iAutoOn[client] = on ? 1 : 0;
 	if (s_hAutoCookie != null && AreClientCookiesCached(client))
 	{
@@ -94,7 +193,7 @@ public Action Command_AutoUpgrade(int client, int args)
 	if (!on)
 	{
 		Titan_PrintToChat(client, "Auto-upgrade is off: you buy your own upgrades.");
-		return Plugin_Handled;
+		return;
 	}
 	s_iAutoCash[client] = -1;
 	int class = view_as<int>(TF2_GetPlayerClass(client));
@@ -113,8 +212,9 @@ public Action Command_AutoUpgrade(int client, int args)
 	{
 		strcopy(plan, sizeof(plan), "nothing for this class");
 	}
-	Titan_PrintToChat(client, "Auto-upgrade is on: in an upgrade station your cash buys, in order: %s. Type !autoupgrade again to turn it off.", plan);
-	return Plugin_Handled;
+	char menu[24];
+	AutoUpgrade_Menu(menu, sizeof(menu));
+	Titan_PrintToChat(client, "Auto-upgrade is on: in an upgrade station your cash buys, in order: %s. Turn it off in %s or with !autoupgrade.", plan, menu);
 }
 
 /** Resets a client's state when the slot changed hands. */
@@ -129,6 +229,8 @@ static void AutoUpgrade_Own(int client)
 	s_iAutoOn[client] = -1;
 	s_iAutoCash[client] = -1;
 	s_iAutoClass[client] = 0;
+	s_bAutoStationHint[client] = false;
+	s_sAutoMissionHint[client][0] = '\0';
 	delete s_hAutoRefused[client];
 }
 

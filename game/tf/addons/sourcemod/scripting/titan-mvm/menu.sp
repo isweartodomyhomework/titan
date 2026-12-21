@@ -5,7 +5,8 @@
 // On normal maps Attack on Teufort has its own !mission with the same menu, and
 // !missions opens that one. An admin (change-map flag, override
 // "titan_mvm_mission") switches at once; anyone else's pick starts a vote
-// (vote.sp). The server console gets the mission list as text.
+// (vote.sp). The server console gets the mission list as text. The menu also
+// turns auto-upgrade on or off (autoupgrade.sp, #1302).
 
 void Menu_Init()
 {
@@ -126,6 +127,11 @@ void Menu_ShowTiers(int client)
 	}
 	// After the difficulties: their items are found by number (StringToInt("@raid") is 0).
 	Run_MenuItems(menu);
+	// Auto-upgrade on or off without typing !autoupgrade (autoupgrade.sp, #817, #1302).
+	if (!IsFakeClient(client))
+	{
+		menu.AddItem("auto", AutoUpgrade_Enabled(client) ? "Auto-upgrade: ON (turn off)" : "Auto-upgrade: OFF (turn on)");
+	}
 	if (CommandExists("sm_rtv") || CommandExists("sm_nominate"))
 	{
 		menu.AddItem("map", "Another map");
@@ -146,6 +152,11 @@ public int Menu_OnTier(Menu menu, MenuAction action, int client, int item)
 		if (StrEqual(info, "map"))
 		{
 			Menu_ShowMaps(client);
+		}
+		else if (StrEqual(info, "auto"))
+		{
+			AutoUpgrade_Toggle(client);
+			Menu_ShowTiers(client);
 		}
 		else if (info[0] == '@')
 		{

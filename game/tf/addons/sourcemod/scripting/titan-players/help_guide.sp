@@ -11,6 +11,9 @@
 //
 // A player's first ever join (the Discord invite timer, discord.sp) also gets
 // one chat line pointing to !help.
+//
+// On MvM, Game modes also turns titan-mvm's auto-upgrade (!autoupgrade, #817)
+// on or off (#1302).
 
 #include <titan/menu>
 
@@ -20,7 +23,7 @@
 static const char g_sHelpPages[HELP_PAGES][] = { "What this is", "Key commands", "Game modes", "Titan+", "Links" };
 
 static int s_HelpPage[MAXPLAYERS + 1];
-/** What keys 1-7 of the page on screen do: "cmd:<command>", "site:<path>", "url:<url>" or "credit". */
+/** What keys 1-7 of the page on screen do: "cmd:<command>", "run:<command>" (runs it, keeps the page), "site:<path>", "url:<url>" or "credit". */
 static char s_HelpAction[MAXPLAYERS + 1][TITAN_MENU_PAGE_ITEMS][HELP_ACTION_LEN];
 static int s_HelpActions[MAXPLAYERS + 1];
 
@@ -182,6 +185,11 @@ static void HelpGuide_Modes(int client, Panel panel)
 	panel.DrawText("Attack on Teufort: MvM on TF2's normal maps.");
 	panel.DrawText("x1000: every weapon's stats times 1000.");
 	panel.DrawText(" ");
+	// MvM auto-upgrade (titan-mvm, #817): picking it here turns it on or off, no typing (#1302).
+	if (CommandExists("sm_autoupgrade") && Players_IsMvM())
+	{
+		HelpGuide_Item(client, panel, "Auto-upgrade on/off (!autoupgrade)", "run:sm_autoupgrade");
+	}
 	if (CommandExists("sm_hop"))
 	{
 		HelpGuide_Item(client, panel, "Other servers and modes (!hop)", "cmd:sm_hop");
@@ -262,7 +270,11 @@ static void HelpGuide_Run(int client, const char[] action, int page)
 		FakeClientCommand(client, action[4]);
 		return;
 	}
-	if (strncmp(action, "site:", 5) == 0)
+	if (strncmp(action, "run:", 4) == 0)
+	{
+		FakeClientCommand(client, action[4]); // answers in chat; the page stays on screen
+	}
+	else if (strncmp(action, "site:", 5) == 0)
 	{
 		Motd_OpenSite(client, action[5]);
 	}
