@@ -23330,6 +23330,12 @@
 												"type": "object",
 												"properties": {
 													"id": {"type":"string"},
+													"level": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
 													"name": {"type":"string"},
 													"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"quality": {"type":"string"}
@@ -23589,6 +23595,12 @@
 												"type": "object",
 												"properties": {
 													"id": {"type":"string"},
+													"level": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
 													"name": {"type":"string"},
 													"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"quality": {"type":"string"}
@@ -24121,6 +24133,94 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/commerce/exchange/orders/{id}/cancel": {
+			"post": {
+				"operationId": "post_api_commerce_exchange_orders_id_cancel",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"id": {"type":"string"},
+										"refundedGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"replayed": {"type":"boolean"}
+									},
+									"required": ["gems","id","refundedGems","replayed"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ORDER_NOT_FOUND`",
+						"x-error-codes": ["ORDER_NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ORDER_NOT_CANCELLABLE`",
+						"x-error-codes": ["ORDER_NOT_CANCELLABLE"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["commerce"],
+				"summary": "Cancel a gem withdrawal still waiting in the staff queue",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/commerce/exchange/sell": {
 			"post": {
 				"operationId": "post_api_commerce_exchange_sell",
@@ -24331,6 +24431,12 @@
 												"type": "object",
 												"properties": {
 													"id": {"type":"string"},
+													"level": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
 													"name": {"type":"string"},
 													"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"quality": {"type":"string"}
@@ -24600,6 +24706,12 @@
 												"type": "object",
 												"properties": {
 													"id": {"type":"string"},
+													"level": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
 													"name": {"type":"string"},
 													"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"quality": {"type":"string"}
@@ -24696,6 +24808,12 @@
 												"type": "object",
 												"properties": {
 													"id": {"type":"string"},
+													"level": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
 													"name": {"type":"string"},
 													"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"quality": {"type":"string"}
@@ -25761,6 +25879,12 @@
 												"type": "object",
 												"properties": {
 													"id": {"type":"string"},
+													"level": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
 													"name": {"type":"string"},
 													"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"quality": {"type":"string"}
@@ -53690,7 +53814,7 @@
 									"type": {"type":"string","maxLength":48},
 									"typeCustom": {"type":"string","maxLength":48},
 									"quality": {"type":"string","maxLength":16},
-									"description": {"type":"string","maxLength":2000},
+									"description": {"type":"string","maxLength":4000},
 									"image": {"type":"string","maxLength":300},
 									"function": {"type":"string","maxLength":128},
 									"loadoutSlot": {"type":"integer","minimum":0,"maximum":59},
@@ -54189,7 +54313,7 @@
 									"type": {"type":"string","maxLength":48},
 									"typeCustom": {"type":"string","maxLength":48},
 									"quality": {"type":"string","maxLength":16},
-									"description": {"type":"string","maxLength":2000},
+									"description": {"type":"string","maxLength":4000},
 									"image": {"type":"string","maxLength":300},
 									"function": {"type":"string","maxLength":128},
 									"loadoutSlot": {"type":"integer","minimum":0,"maximum":59},
@@ -57563,6 +57687,487 @@
 						"schema": {"type":"string","pattern":"^[a-f0-9]{24}$"}
 					}
 				]
+			}
+		},
+		"/api/items/catalog": {
+			"get": {
+				"operationId": "get_api_items_catalog",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"facets": {
+											"type": "object",
+											"properties": {
+												"qualities": {"type":"array","items":{"type":"string"}},
+												"seasons": {"type":"array","items":{"type":"string"}},
+												"types": {"type":"array","items":{"type":"string"}}
+											},
+											"required": ["qualities","seasons","types"],
+											"additionalProperties": false
+										},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"currency": {"type":"string","enum":["credits","gems"]},
+													"description": {"type":"string"},
+													"effect": {"type":["string","null"]},
+													"featured": {"type":"boolean"},
+													"giftable": {"type":"boolean"},
+													"id": {"type":"string"},
+													"image": {"type":"string"},
+													"legacyId": {"type":["number","null"]},
+													"levelRange": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"max":{"type":"number"},"min":{"type":"number"}},
+																"required": ["max","min"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"marketable": {"type":"boolean"},
+													"name": {"type":"string"},
+													"parentId": {"type":["string","null"]},
+													"previewable": {"type":"boolean"},
+													"price": {"type":"number"},
+													"quality": {"type":"string"},
+													"retired": {"type":"boolean"},
+													"sale": {"type":"number"},
+													"salePrice": {"type":"number"},
+													"season": {"type":["string","null"]},
+													"set": {"type":["string","null"]},
+													"slug": {"type":"string"},
+													"sources": {
+														"type": "array",
+														"items": {
+															"type": "string",
+															"enum": ["shop","giftShop","chest","drop","reward","craft","event","title","retired"]
+														}
+													},
+													"tradable": {"type":"boolean"},
+													"type": {"type":"string"},
+													"typeExplanation": {"type":["string","null"]},
+													"market": {
+														"type": "object",
+														"properties": {"listed":{"type":"number"},"lowest":{"type":["number","null"]}},
+														"required": ["listed","lowest"],
+														"additionalProperties": false
+													}
+												},
+												"required": [
+													"currency",
+													"description",
+													"effect",
+													"featured",
+													"giftable",
+													"id",
+													"image",
+													"legacyId",
+													"levelRange",
+													"marketable",
+													"name",
+													"parentId",
+													"previewable",
+													"price",
+													"quality",
+													"retired",
+													"sale",
+													"salePrice",
+													"season",
+													"set",
+													"slug",
+													"sources",
+													"tradable",
+													"type",
+													"typeExplanation",
+													"market"
+												],
+												"additionalProperties": false
+											}
+										},
+										"limit": {"type":"number"},
+										"page": {"type":"number"},
+										"pages": {"type":"number"},
+										"total": {"type":"number"}
+									},
+									"required": ["facets","items","limit","page","pages","total"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["items"],
+				"summary": "Item catalog: every item definition, filtered and sorted",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {"default":48,"type":"integer","minimum":1,"maximum":100}
+					},
+					{
+						"in": "query",
+						"name": "order",
+						"required": false,
+						"schema": {
+							"default": "newest",
+							"type": "string",
+							"enum": ["newest","oldest","name","rarity","rarity-asc","price","price-asc"]
+						}
+					},
+					{
+						"in": "query",
+						"name": "page",
+						"required": false,
+						"schema": {"default":1,"type":"integer","minimum":1,"maximum":10000}
+					},
+					{
+						"in": "query",
+						"name": "quality",
+						"required": false,
+						"schema": {"default":"","type":"string","maxLength":40}
+					},
+					{
+						"in": "query",
+						"name": "search",
+						"required": false,
+						"schema": {"default":"","type":"string","maxLength":100}
+					},
+					{
+						"in": "query",
+						"name": "season",
+						"required": false,
+						"schema": {"default":"","type":"string","maxLength":60}
+					},
+					{
+						"in": "query",
+						"name": "source",
+						"required": false,
+						"schema": {
+							"default": "",
+							"anyOf": [
+								{
+									"type": "string",
+									"enum": ["shop","giftShop","chest","drop","reward","craft","event","title","retired"]
+								},
+								{"type":"string","const":""}
+							]
+						}
+					},
+					{
+						"in": "query",
+						"name": "tradable",
+						"required": false,
+						"schema": {"default":"","type":"string","enum":["","yes","no"]}
+					},
+					{
+						"in": "query",
+						"name": "type",
+						"required": false,
+						"schema": {"default":"","type":"string","maxLength":60}
+					}
+				]
+			}
+		},
+		"/api/items/catalog/{ref}": {
+			"get": {
+				"operationId": "get_api_items_catalog_ref",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"circulation": {
+											"type": "object",
+											"properties": {"copies":{"type":"number"},"owners":{"type":"number"}},
+											"required": ["copies","owners"],
+											"additionalProperties": false
+										},
+										"item": {
+											"type": "object",
+											"properties": {
+												"currency": {"type":"string","enum":["credits","gems"]},
+												"description": {"type":"string"},
+												"effect": {"type":["string","null"]},
+												"featured": {"type":"boolean"},
+												"giftable": {"type":"boolean"},
+												"id": {"type":"string"},
+												"image": {"type":"string"},
+												"legacyId": {"type":["number","null"]},
+												"levelRange": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {"max":{"type":"number"},"min":{"type":"number"}},
+															"required": ["max","min"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"marketable": {"type":"boolean"},
+												"name": {"type":"string"},
+												"parentId": {"type":["string","null"]},
+												"previewable": {"type":"boolean"},
+												"price": {"type":"number"},
+												"quality": {"type":"string"},
+												"retired": {"type":"boolean"},
+												"sale": {"type":"number"},
+												"salePrice": {"type":"number"},
+												"season": {"type":["string","null"]},
+												"set": {"type":["string","null"]},
+												"slug": {"type":"string"},
+												"sources": {
+													"type": "array",
+													"items": {
+														"type": "string",
+														"enum": ["shop","giftShop","chest","drop","reward","craft","event","title","retired"]
+													}
+												},
+												"tradable": {"type":"boolean"},
+												"type": {"type":"string"},
+												"typeExplanation": {"type":["string","null"]},
+												"market": {
+													"type": "object",
+													"properties": {"listed":{"type":"number"},"lowest":{"type":["number","null"]}},
+													"required": ["listed","lowest"],
+													"additionalProperties": false
+												}
+											},
+											"required": [
+												"currency",
+												"description",
+												"effect",
+												"featured",
+												"giftable",
+												"id",
+												"image",
+												"legacyId",
+												"levelRange",
+												"marketable",
+												"name",
+												"parentId",
+												"previewable",
+												"price",
+												"quality",
+												"retired",
+												"sale",
+												"salePrice",
+												"season",
+												"set",
+												"slug",
+												"sources",
+												"tradable",
+												"type",
+												"typeExplanation",
+												"market"
+											],
+											"additionalProperties": false
+										},
+										"setItems": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {"type":"string"},
+													"image": {"type":"string"},
+													"name": {"type":"string"},
+													"quality": {"type":"string"},
+													"slug": {"type":"string"},
+													"type": {"type":"string"}
+												},
+												"required": ["id","image","name","quality","slug","type"],
+												"additionalProperties": false
+											}
+										},
+										"sold": {"type":"number"},
+										"variants": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {"type":"string"},
+													"image": {"type":"string"},
+													"name": {"type":"string"},
+													"quality": {"type":"string"},
+													"slug": {"type":"string"},
+													"type": {"type":"string"}
+												},
+												"required": ["id","image","name","quality","slug","type"],
+												"additionalProperties": false
+											}
+										},
+										"ways": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"detail": {"type":"string"},
+													"label": {"type":"string"},
+													"source": {
+														"type": "string",
+														"enum": ["shop","giftShop","chest","drop","reward","craft","event","title","retired"]
+													}
+												},
+												"required": ["detail","label","source"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["circulation","item","setItems","sold","variants","ways"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["items"],
+				"summary": "Item catalog entry of one item definition",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "ref",
+						"required": true,
+						"schema": {"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,9})$"}
+					}
+				]
+			}
+		},
+		"/api/items/catalog/{ref}/mine": {
+			"get": {
+				"operationId": "get_api_items_catalog_ref_mine",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"copies":{"type":"number"}},
+									"required": ["copies"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["items"],
+				"summary": "Copies of a catalog item the signed-in player owns",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "ref",
+						"required": true,
+						"schema": {"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,9})$"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/items/drops": {
@@ -61694,6 +62299,12 @@
 											]
 										},
 										"label": {"type":"string"},
+										"level": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										},
 										"price": {"type":"number"}
 									},
 									"required": ["item","label","price"],
@@ -88949,6 +89560,253 @@
 				"x-required-role": "ci"
 			}
 		},
+		"/api/social/blocks": {
+			"get": {
+				"operationId": "get_api_social_blocks",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"player": {
+														"type": "object",
+														"properties": {
+															"avatar": {"type":"string"},
+															"level": {"type":"number"},
+															"name": {"type":"string"},
+															"steamId": {"type":"string"}
+														},
+														"required": ["avatar","level","name","steamId"],
+														"additionalProperties": {}
+													},
+													"since": {"type":"string"}
+												},
+												"required": ["player","since"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "The players you blocked, newest first",
+				"parameters": [
+					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {"default":30,"type":"integer","minimum":1,"maximum":100}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/blocks/{steamId}": {
+			"get": {
+				"operationId": "get_api_social_blocks_steamId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"blocked":{"type":"boolean"},"steamId":{"type":"string"}},
+									"required": ["blocked","steamId"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PLAYER_NOT_FOUND`",
+						"x-error-codes": ["PLAYER_NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Whether you blocked a player",
+				"parameters": [
+					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_social_blocks_steamId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"blocked":{"type":"boolean"},"steamId":{"type":"string"}},
+									"required": ["blocked","steamId"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`CANNOT_BLOCK_SELF`",
+						"x-error-codes": ["CANNOT_BLOCK_SELF"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PLAYER_NOT_FOUND`",
+						"x-error-codes": ["PLAYER_NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`BLOCK_LIMIT`",
+						"x-error-codes": ["BLOCK_LIMIT"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Block or unblock a player (explicit state, safe to retry)",
+				"parameters": [
+					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {"type":"object","properties":{"blocked":{"type":"boolean"}},"required":["blocked"]}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/social/blog": {
 			"get": {
 				"operationId": "get_api_social_blog",
@@ -93676,7 +94534,7 @@
 					}
 				},
 				"tags": ["social"],
-				"summary": "Days played in a row by SteamID64, for every public profile on a streak of 2 days or more"
+				"summary": "Play streak in days by SteamID64 (a day played adds one, a missed UTC day takes one off), for every public profile on a streak of 2 days or more"
 			}
 		},
 		"/api/stats/items": {
@@ -96445,7 +97303,60 @@
 			"get": {
 				"operationId": "get_api_stats_mvm_challenges_catalog",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"packs": {
+											"type": "object",
+											"propertyNames": {"type":"string"},
+											"additionalProperties": {
+												"type": "object",
+												"properties": {
+													"missions": {
+														"type": "object",
+														"propertyNames": {"type":"string"},
+														"additionalProperties": {
+															"type": "object",
+															"properties": {
+																"challenges": {
+																	"type": "object",
+																	"propertyNames": {"type":"string"},
+																	"additionalProperties": {
+																		"type": "object",
+																		"properties": {
+																			"auto": {"type":"boolean"},
+																			"desc": {"type":"string"},
+																			"name": {"type":"string"},
+																			"win": {"type":"boolean"}
+																		},
+																		"required": ["desc","name"],
+																		"additionalProperties": false
+																	}
+																},
+																"maps": {"type":"array","items":{"type":"string"}},
+																"name": {"type":"string"}
+															},
+															"required": ["challenges","maps","name"],
+															"additionalProperties": false
+														}
+													},
+													"name": {"type":"string"}
+												},
+												"required": ["missions","name"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["packs"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
 					"default": {
 						"content": {
 							"application/json": {
