@@ -35,6 +35,7 @@ import {
 	renderSiteCommands,
 	sectionOf,
 } from "./commands-site";
+import { idPages } from "./docs-gen-ids";
 import { liveOnlyCommands } from "./live-commands";
 import { listedPlugins, ROOT, resolveInclude, SCRIPTING } from "./plugin-deps";
 
@@ -680,6 +681,7 @@ export function generate(): Map<string, string> {
 			OUTPUTS.siteCommands,
 			renderSiteCommands([...commands, ...liveOnlyCommands(known)], usage),
 		],
+		...idPages(),
 	]);
 }
 
