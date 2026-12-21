@@ -56,6 +56,8 @@ Written with defaults on the first run and never overwritten (new keys are appen
 | `TITAN_SM_STOCK` | the `keep` list of `game/vendor/stock-plugins.json` plus `mapchooser nominations rockthevote` | |
 | `TITAN_MAP_CAP_GB` | `15` | most space downloaded maps may take |
 | `TITAN_MIN_FREE_PCT` | `20` | share of the disk that stays free after a download |
+| `TITAN_ROTATION_MIN_FREE_PCT` | `10` | the floor for a map in the rotation or the campaign, once every other downloaded map is gone (titantf/titan#1273) |
+| `TITAN_MAP_KEEP` | `mvm_ma_*` | name patterns (space-separated) of downloaded maps that are never evicted: the Machine Attacks campaign |
 | `TITAN_MAP_MAX_MB` | `600` | biggest single map download (compressed) |
 | `TITAN_MAP_MAX_BSP_MB` | `2048` | biggest single map after decompressing; bigger is refused while decompressing |
 | `TITAN_API_URL` | unset | Game API base URL, used with `secrets/api-token` |
@@ -173,8 +175,8 @@ The helper (`mapfetch.py`, listening on 127.0.0.1 only):
   would drop under half the free-space floor, so a small file that expands to many GB cannot fill the disk;
 - keeps downloaded maps (with the navs it downloaded) under `TITAN_MAP_CAP_GB` and the disk at least `TITAN_MIN_FREE_PCT` % free,
   dropping the least recently played downloaded maps first;
-- never deletes stock maps or anything it did not download, nor a map in the rotation, the current
-  map or the next map. When room cannot be made it deletes nothing and refuses.
+- never deletes stock maps or anything it did not download, nor a rotation or campaign map (`TITAN_MAP_KEEP`),
+  the current map or the next map. When room cannot be made it deletes nothing and refuses (`no_space`).
 
 ```bash
 sudo -u tf2 python3 /srv/titan/bin/mapfetch.py status          # cap, use, downloaded maps
@@ -230,11 +232,8 @@ sudo cp /srv/titan/src/game/server/rotations/mvm.txt /etc/titan/mapcycle.txt
 sudo /srv/titan/src/game/server/setup.sh --restart
 ```
 
-Only the repo's version of each Machine Attacks episode stays on a server: setup deletes every other
-`mvm_ma_ep*` map, nav, AI graph, download list, popfile, subtitle file and soundscape, also under `tf/custom`
-(titantf/titan#791). Older copies were picked by the map vote, by admins' short names (`sm_map ma_ep3`) and
-by the empty-server change. A new version ships by renaming its popfile in `game/custom/mvm/population`;
-the old version's files go at the next setup.
+Only the repo's version of each Machine Attacks episode stays on a server, and every map of the rotation
+(titantf/titan#791, #1273): [MA-SERVER.md, Episodes on disk](MA-SERVER.md#episodes-on-disk).
 
 Setup installs the Machine Attacks popfiles into `tf/scripts/population` on every server, and the
 upgrade stations of episodes 7 and 8 (`scripts/ma_pu`) and two soundscapes next to them; titan-mvm
@@ -305,6 +304,7 @@ there once setup writes them.
   only for an episode in the rotation (the episodes branch, so not only the next one); the last one,
   16b, asks for episode 1. `nextmap` shows the next episode. The winner of a map vote or the map of
   `sm_setnextmap` goes first; the change waits for a vote that runs and for a picked map's download.
+  An episode that is not on disk is downloaded first ([MA-SERVER.md](MA-SERVER.md#episodes-on-disk)).
   A picked name that is not a plain map name (letters, digits, `_`, `-`, `.`) is logged and skipped.
   Of the settings the maps send, the plugin sets only `tf_spells_enabled` and `tf_grapplinghook_enable`
   to 0 or 1 (spells in episode 10b, the grappling hook in episode 13), and the MvM
@@ -331,8 +331,8 @@ The old titan Hub ran every game mode on one server: on each map, a loader ran t
   their extensions, gamedata, translations and plugin configs added only where missing.
 - Exception: WarioWare (`warioware_redux_v6rc`) comes from pinned releases, replaced on every run
   with `TITAN_MODE=x1000`: gemidyne MicroTF2 v6.0.0 (`plugins/disabled/warioware/AS-MicroTF2.smx`,
-  `data/microtf2`, phrases) and tf_econ_data 0.19.1.10 (`plugins/disabled/tf_econ_data.smx` and its
-  gamedata, for TF2 11345174 of 16 Dec 2026). Its TF2Items extension is the build `game/vendor/lock.json` pins (limetech's 1.6.4-hg279
+  `data/microtf2`, phrases) and tf_econ_data 0.19.1.8 (`plugins/disabled/tf_econ_data.smx` and its
+  gamedata). Its TF2Items extension is the build `game/vendor/lock.json` pins (limetech's 1.6.4-hg279
   stopped loading after the 23 Nov 2026 TF2 update, titantf/titan#593). The gamedata of MicroTF2 and
   TF2Items is this repo's (`gamedata/microtf2.txt`, `tf2.items.txt`): the release's EquipWearable offset is one
   slot off for today's 32-bit server (440, not 439), checked against `bin/server_srv.so` on 15 Dec
