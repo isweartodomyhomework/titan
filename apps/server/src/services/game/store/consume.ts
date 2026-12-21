@@ -33,10 +33,13 @@ import {
 
 import {
 	armGoldenKey,
+	collectableMessage,
 	endCopy,
 	GOLDEN_KEY_ARMED_MESSAGE,
 	GOLDEN_KEY_FUNCTION,
 	grantItems,
+	isCollectableTier,
+	logCollectableRefused,
 	pruneLoadout,
 	sortSpec,
 } from "../../inventory";
@@ -72,6 +75,12 @@ export async function applyConsume(
 			"NOT_CONSUMABLE",
 			"This item is not meant to be used here. The item was not consumed."
 		);
+	}
+	// Collectable tiers (Titanium, Holy, Divine, Grand, crafted Sacred) are
+	// kept, never used (#821).
+	if (isCollectableTier(item)) {
+		logCollectableRefused(item, "consume");
+		ctx.reject("COLLECTABLE", collectableMessage(item));
 	}
 	// MvM Cash Pack / Tour Ticket: NOT_MVM off MvM, before anything is removed.
 	await requireMvmServer(ctx, fn);

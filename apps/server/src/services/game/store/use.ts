@@ -25,7 +25,10 @@ import {
 
 import {
 	applyItem,
+	collectableMessage,
 	consumeAndRelease,
+	isCollectableTier,
+	logCollectableRefused,
 	MYSTERY_BUNDLE,
 	openChest,
 	SEASONAL_CHESTS,
@@ -256,6 +259,11 @@ export async function applyUse(
 	}).lean<StoreItemDoc>();
 	if (!item) {
 		ctx.reject("ITEM_NOT_FOUND", "This item no longer exists.");
+	}
+	// Collectable tiers are kept, never used or opened (#821).
+	if (isCollectableTier(item)) {
+		logCollectableRefused(item, "use");
+		ctx.reject("COLLECTABLE", collectableMessage(item));
 	}
 	const fn = item.function ?? "";
 	const kind = kindOfUse(fn);

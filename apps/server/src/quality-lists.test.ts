@@ -8,7 +8,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
-	CRAFTED_ONLY_QUALITIES,
 	CRAFTED_QUALITIES,
 	ITEM_QUALITIES,
 	QUALITY_RGB,
@@ -32,6 +31,7 @@ const PLUGIN_TABLES = [
 	"titan-consumables/globals.sp",
 	"titan-store/globals.sp",
 	"titan-items/backpack.sp",
+	"titan-economy/pure.sp",
 ];
 
 const STRING_RE = /"([^"]*)"/g;
@@ -80,12 +80,11 @@ describe("quality lists", () => {
 		const { colors, names } = pluginTable(file);
 		expect(names).toEqual([...ITEM_QUALITIES]);
 		if (colors) {
-			expect(colors).toHaveLength(names.length);
-			for (const quality of CRAFTED_ONLY_QUALITIES) {
-				expect(colors[names.indexOf(quality)]?.toUpperCase()).toBe(
-					qualityHex(quality)
-				);
-			}
+			// Every colour, not only the new ones: Lost was 332075 in game and
+			// 0BB2D4 on the site until #821.
+			expect(colors.map((c) => c.toUpperCase())).toEqual(
+				ITEM_QUALITIES.map((q) => qualityHex(q))
+			);
 		}
 	});
 

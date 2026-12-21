@@ -10,7 +10,12 @@
 // Run: bun test src/services/game/items/titanium-refs.test.ts
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
-import { mongoose, ProfileModel, StoreItemModel } from "@hype/db";
+import {
+	InventoryItemModel,
+	mongoose,
+	ProfileModel,
+	StoreItemModel,
+} from "@hype/db";
 import {
 	InventoryItemDetailSchema,
 	InventoryItemRef,
@@ -171,16 +176,31 @@ describe("Titanium items (24 hex item refs)", () => {
 		expect(loadout.slots.chatdye).toMatchObject({ itemRef: ref });
 	});
 
-	test("a Titanium consumable is counted under its 24 hex ref", async () => {
+	test("a Titanium consumable is never granted nor listed for use (#821)", async () => {
 		const sim = await createSimServer(app);
 		const owner = await joined(sim);
-		const { ref } = await titanium(owner, {
-			function: "Heal",
-			name: "Potion",
+		const err = await titanium(owner, {
+			function: "Item_Nuke",
+			name: "Nuke",
 			type: "Consumable",
+		}).catch((e: unknown) => e);
+		expect((err as { code?: string }).code).toBe("USABLE_ITEM");
+		// One made before #821 stays in the backpack but is not offered for use.
+		const legacy = await StoreItemModel.create({
+			function: "Item_Nuke",
+			name: "Nuke",
+			price: 0,
+			quality: "Titanium",
+			type: "Consumable",
+		});
+		await InventoryItemModel.create({
+			itemId: legacy._id,
+			steamId: A,
+			userId: owner.userId,
 		});
 		const snap = await sim.snapshot(A, { sections: ["inventory"] });
 		const inv = InventorySectionSchema.parse(sectionOf(snap, "inventory"));
-		expect(inv.consumables).toEqual({ [ref]: 1 });
+		expect(inv.consumables).toEqual({});
+		expect(inv.byType).toMatchObject({ Consumable: 1 });
 	});
 });

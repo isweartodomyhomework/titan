@@ -57,7 +57,7 @@ forward Action TitanItems_OnItemUse(int client, const char[] inventoryId, const 
 stock void TitanItems_RarityColor(const char[] rarity, char[] out, int maxlen)
 {
 	static const char names[][] = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Holy", "Divine", "Grand", "Sacred", "Exotic", "Corrupted", "Lost", "Titanium" };
-	static const char colors[][] = { "7E7E7E", "00AA4C", "008EC1", "ac00e6", "DB9E1C", "FFD700", "1AA691", "6C70E8", "E66E32", "c887ec", "921B54", "7A1515", "332075", "EB4B4B" };
+	static const char colors[][] = { "7E7E7E", "00AA4C", "008EC1", "ac00e6", "DB9E1C", "FFD700", "1AA691", "6C70E8", "E66E32", "c887ec", "921B54", "7A1515", "0BB2D4", "EB4B4B" };
 	for (int i = 0; i < sizeof(names); i++)
 	{
 		if (StrEqual(rarity, names[i]))

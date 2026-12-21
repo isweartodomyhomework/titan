@@ -152,6 +152,10 @@ void Test_RarityColor()
 	AssertStrEq("Mythic", color, "FFD700");
 	Display_RarityColor("Titanium", color, sizeof(color));
 	AssertStrEq("Titanium", color, "EB4B4B");
+	Display_RarityColor("Holy", color, sizeof(color));
+	AssertStrEq("Holy (crafted rarity, #821)", color, "1AA691");
+	Display_RarityColor("Lost", color, sizeof(color));
+	AssertStrEq("Lost (site colour, #821)", color, "0BB2D4");
 	Display_RarityColor("uncommon", color, sizeof(color));
 	AssertStrEq("case sensitive, falls back to common", color, "7E7E7E");
 	Display_RarityColor("", color, sizeof(color));

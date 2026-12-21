@@ -12,11 +12,12 @@ import {
 import {
 	type InventorySection,
 	LOADOUT_SLOT_KEYS,
+	LOADOUT_SLOTS,
 	type LoadoutSection,
 	type LoadoutSlotView,
 } from "@hype/game-contract";
 
-import { withEffectFunctions } from "../../inventory";
+import { isCollectableTier, withEffectFunctions } from "../../inventory";
 import type { SectionLoadCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import {
@@ -62,8 +63,8 @@ export async function loadInventorySection(
 	]);
 	const defs = await StoreItemModel.find(
 		{ _id: { $in: groups.map((g) => g._id) } },
-		{ legacyId: 1, type: 1 }
-	).lean<(ItemDefLike & { _id: ObjectId })[]>();
+		{ legacyId: 1, parentId: 1, quality: 1, type: 1 }
+	).lean<(ItemDefLike & { _id: ObjectId; parentId?: unknown })[]>();
 	const defById = new Map(defs.map((d) => [String(d._id), d]));
 	const byType = new Map<string, number>();
 	const consumables = new Map<string, number>();
@@ -77,7 +78,8 @@ export async function loadInventorySection(
 		}
 		const type = def.type ?? "";
 		byType.set(type, (byType.get(type) ?? 0) + g.n);
-		if (type === "Consumable") {
+		// Collectable tiers are never used (#821): titan-consumables never lists them.
+		if (type === "Consumable" && !isCollectableTier(def)) {
 			const ref = itemRefOf(def);
 			consumables.set(ref, (consumables.get(ref) ?? 0) + g.n);
 		}
@@ -129,7 +131,7 @@ export async function loadLoadoutSection(
 		userId,
 		await StoreItemModel.find(
 			{ _id: { $in: itemIds } },
-			{ function: 1, legacyId: 1, name: 1, quality: 1, type: 1 }
+			{ function: 1, legacyId: 1, name: 1, parentId: 1, quality: 1, type: 1 }
 		).lean()
 	);
 	const defById = new Map(defs.map((d) => [String(d._id), d]));
@@ -142,7 +144,13 @@ export async function loadLoadoutSection(
 		}
 		if (row.itemId) {
 			const def = defById.get(String(row.itemId));
-			if (def) {
+			// A collectable in a consumable slot (equipped before #821) is never
+			// sent: the plugin cannot use it.
+			const unusable =
+				def &&
+				LOADOUT_SLOTS[key]?.category === "Consumable" &&
+				isCollectableTier(def);
+			if (def && !unusable) {
 				bySlot.set(key, { ...itemFields(def), random: false });
 			}
 			continue;
@@ -151,7 +159,11 @@ export async function loadLoadoutSection(
 		const itemId = roll?.inventoryId
 			? rollItemOf.get(String(roll.inventoryId))
 			: undefined;
-		const def = itemId ? defById.get(String(itemId)) : undefined;
+		const rolledDef = itemId ? defById.get(String(itemId)) : undefined;
+		// A roll from before #821 that picked a collectable shows nothing
+		// until the next roll (the roller never picks one now).
+		const def =
+			rolledDef && !isCollectableTier(rolledDef) ? rolledDef : undefined;
 		bySlot.set(key, {
 			...(def ? itemFields(def) : EMPTY_ITEM_FIELDS),
 			random: true,

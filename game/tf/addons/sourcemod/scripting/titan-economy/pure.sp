@@ -89,41 +89,24 @@ int Boosts_TierFor(float seconds, const int[] tierSeconds, int count)
 
 /* --------------------------------- display --------------------------------- */
 
-/** Legacy rarity colors (titan/item/function/rarity.sp). */
+/**
+ * Rarity colours, every quality (ITEM_QUALITIES / QUALITY_RGB of
+ * @hype/contracts/items, pinned by apps/server/src/quality-lists.test.ts).
+ * Case sensitive; anything else is Common grey.
+ */
 void Display_RarityColor(const char[] rarity, char[] out, int maxlen)
 {
-	if (StrEqual(rarity, "Uncommon"))
+	static const char names[][] = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Holy", "Divine", "Grand", "Sacred", "Exotic", "Corrupted", "Lost", "Titanium" };
+	static const char colors[][] = { "7E7E7E", "00AA4C", "008EC1", "AC00E6", "DB9E1C", "FFD700", "1AA691", "6C70E8", "E66E32", "C887EC", "921B54", "7A1515", "0BB2D4", "EB4B4B" };
+	for (int i = 0; i < sizeof(names); i++)
 	{
-		strcopy(out, maxlen, "00AA4C");
+		if (StrEqual(rarity, names[i]))
+		{
+			strcopy(out, maxlen, colors[i]);
+			return;
+		}
 	}
-	else if (StrEqual(rarity, "Rare"))
-	{
-		strcopy(out, maxlen, "008EC1");
-	}
-	else if (StrEqual(rarity, "Epic"))
-	{
-		strcopy(out, maxlen, "ac00e6");
-	}
-	else if (StrEqual(rarity, "Legendary"))
-	{
-		strcopy(out, maxlen, "DB9E1C");
-	}
-	else if (StrEqual(rarity, "Mythic"))
-	{
-		strcopy(out, maxlen, ECON_RARITY_MYTHIC);
-	}
-	else if (StrEqual(rarity, "Exotic"))
-	{
-		strcopy(out, maxlen, "921B54");
-	}
-	else if (StrEqual(rarity, "Titanium"))
-	{
-		strcopy(out, maxlen, "EB4B4B");
-	}
-	else
-	{
-		strcopy(out, maxlen, "7E7E7E");
-	}
+	strcopy(out, maxlen, "7E7E7E");
 }
 
 /** Milli-XP for display: "0.325" below 1 XP, otherwise grouped "1,234". */

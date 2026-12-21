@@ -19,6 +19,7 @@ import { checkRolesOfUser } from "../discord-bot/role-nudge";
 import { addSeasonXp } from "../progression/seasons/xp";
 import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
 import { MYSTERY_BUNDLE, PLUS_GIFT_MS, REFUND_CREDITS } from "./catalog";
+import { assertNotCollectable } from "./collectables";
 import { InventoryError } from "./errors";
 import { type FoundRef, itemRefs, recordUnboxed } from "./found";
 import {
@@ -296,6 +297,7 @@ export function applyItem(
 ): Promise<UseResult> {
 	return withTransaction(async (session) => {
 		const { item } = await loadOwned(owner, inventoryId, session);
+		assertNotCollectable(item, "use");
 		if (isCheatCodeFunction(item.function ?? "")) {
 			throw new InventoryError(
 				400,

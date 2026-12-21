@@ -7,6 +7,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { SUPPORT_SENDER } from "../../lib/site";
 import { logStaffAction } from "../admin/logs";
 import { toItemDefView } from "./catalog";
+import { isUsableItem, logCollectableRefused } from "./collectables";
 import { InventoryError } from "./errors";
 import { recordFound } from "./found";
 import { grantItems, type Id, type Owner, type StoreItemDoc } from "./items";
@@ -29,6 +30,16 @@ export function grantTitanium(
 		const base = picked && (await loadBase(picked, session));
 		if (!base || base.quality === "Titanium") {
 			throw new InventoryError(404, "ITEM_NOT_FOUND", "Item not found.");
+		}
+		// Titanium is a collectable tier: never on an item meant to be used
+		// (a consumable, a chest, a fragment, a gift card...), #821.
+		if (isUsableItem(base)) {
+			logCollectableRefused({ _id: base._id, quality: "Titanium" }, "titanium");
+			throw new InventoryError(
+				400,
+				"USABLE_ITEM",
+				`${base.name} is meant to be used, so it has no Titanium copy: Titanium only goes on items that are kept, worn or shown.`
+			);
 		}
 		// The shared variant helper: one Titanium definition per base
 		// (parentId), linking a legacy same-name Titanium definition if any.

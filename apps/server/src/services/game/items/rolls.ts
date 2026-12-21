@@ -20,7 +20,13 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { LOADOUT_SLOT_KEYS } from "@hype/game-contract";
 
 import { logEvent } from "../../../lib/request-log";
-import { escapeRegex, type Owner, oid, randomizeSlot } from "../../inventory";
+import {
+	collectableClauses,
+	escapeRegex,
+	type Owner,
+	oid,
+	randomizeSlot,
+} from "../../inventory";
 import type { EventCtx } from "../core/registry";
 import { bumpRevs, revFromDate } from "../core/revs";
 import type { ClientSession, GameProfile, ObjectId } from "../core/types";
@@ -55,7 +61,10 @@ interface Candidate {
 	item: ItemDefLike;
 }
 
-/** Favourite rows of `userId` whose item type contains `category` (legacy roll pool). */
+/**
+ * Favourite rows of `userId` whose item type contains `category` (legacy roll
+ * pool), never a collectable tier (#821; `poolFor` matches it for the website).
+ */
 async function favouriteCandidates(
 	userId: ObjectId,
 	category: string,
@@ -75,7 +84,13 @@ async function favouriteCandidates(
 			},
 		},
 		{ $unwind: "$item" },
-		{ $match: { "item.type": { $regex: escapeRegex(category) } } },
+		{
+			$match: {
+				// Collectable tiers never roll into a random slot (#821).
+				$nor: collectableClauses("item."),
+				"item.type": { $regex: escapeRegex(category) },
+			},
+		},
 		{ $sort: { _id: 1 } },
 		{ $project: { item: 1 } },
 	]).session(session);

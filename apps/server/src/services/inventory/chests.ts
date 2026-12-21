@@ -17,6 +17,7 @@ import {
 	SUPPLY_EXCLUSIVE_RANGE,
 	toItemDefView,
 } from "./catalog";
+import { assertNotCollectable } from "./collectables";
 import { InventoryError } from "./errors";
 import { itemRefs, recordUnboxed } from "./found";
 import { takeGoldenKey } from "./golden-key";
@@ -116,6 +117,7 @@ export function openChest(
 ): Promise<ChestResult> {
 	return withTransaction(async (session) => {
 		const { item: chest } = await loadOwned(owner, inventoryId, session);
+		assertNotCollectable(chest, "chest");
 		let { reward, upgraded } = await rollChest(chest, session);
 		let goldenKey: ChestResult["goldenKey"] = null;
 		if (await takeGoldenKey(owner, session)) {

@@ -26,6 +26,7 @@ import {
 	type StoreItemLike,
 	toItemDefView,
 } from "./catalog";
+import { assertNotCollectable } from "./collectables";
 import { InventoryError, itemNotFound } from "./errors";
 import { assertEquippableEffect } from "./item-text";
 import type { Owner } from "./items";
@@ -172,6 +173,10 @@ export function equipItem(
 			);
 		}
 		assertEquippableEffect(item);
+		// A collectable tier is worn as a cosmetic but never used (#821).
+		if (def.category === "Consumable") {
+			assertNotCollectable(item, "equip");
+		}
 		const movedFrom = await moveFromPartnerSlot(
 			owner,
 			preset,
