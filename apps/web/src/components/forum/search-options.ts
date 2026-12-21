@@ -42,10 +42,7 @@ const pick = <T extends string>(
 ): T => ((list as readonly string[]).includes(value) ? (value as T) : fallback);
 
 /** `date=` and `sort=` from the address; anything unknown is the default. */
-export const parseSearchFilters = (
-	date: string,
-	sort: string
-): SearchFilters => ({
+export const parseSearchFilters = (date: string, sort: string): SearchFilters => ({
 	date: pick(SEARCH_DATES, date, "any"),
 	sort: pick(FORUM_SEARCH_SORTS, sort, "relevance"),
 });

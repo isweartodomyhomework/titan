@@ -49,7 +49,9 @@ export interface ForumReplyBulkFilter {
 }
 
 /** Which rows: picked ids, or every row the filter matches. */
-type Target<F> = { filter?: never; ids: string[] } | { filter: F; ids?: never };
+type Target<F> =
+	| { filter?: never; ids: string[] }
+	| { filter: F; ids?: never };
 
 export type ForumThreadBulkTarget = Target<ForumThreadBulkFilter>;
 export type ForumReplyBulkTarget = Target<ForumReplyBulkFilter>;

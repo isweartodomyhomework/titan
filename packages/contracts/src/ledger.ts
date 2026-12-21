@@ -93,6 +93,10 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "exchange",
 		text: "Taken back: Steam reversed your trade with the bot",
 	},
+	"exchange.bot-reversed-owed": {
+		group: "exchange",
+		text: "Still owed after Steam reversed your trade with the bot",
+	},
 	"exchange.buy": { group: "exchange", text: "Gems for your metal order" },
 	"exchange.buy-credits": {
 		group: "exchange",

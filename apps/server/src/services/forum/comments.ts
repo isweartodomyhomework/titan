@@ -130,7 +130,9 @@ export async function listComments(
 }
 
 /** Leaves out comments by players the viewer blocked (#216). */
-function shownFilter(blocked: readonly unknown[]): (d: CommentDoc) => boolean {
+function shownFilter(
+	blocked: readonly unknown[]
+): (d: CommentDoc) => boolean {
 	const hidden = new Set(blocked.map(String));
 	return (d) => !hidden.has(String(d.authorId));
 }

@@ -46,7 +46,6 @@ import {
 	ForumBulkDialog,
 	type ForumBulkRequest,
 	threadBulkActions,
-	threadBulkTarget,
 } from "./forum-bulk";
 import {
 	FORUM_FILTERS,
@@ -97,18 +96,6 @@ const SORT_OPTIONS: { label: string; value: StaffThreadSort }[] = [
 	{ label: "Most replies", value: "replies" },
 	{ label: "Most views", value: "views" },
 ];
-
-type FlagSet = ["archived" | "locked" | "pinned", boolean];
-
-/** Pin, lock and archive: the flag each sets, and to what. */
-const FLAG_ACTIONS: Partial<Record<ThreadAction, FlagSet>> = {
-	archive: ["archived", true],
-	lock: ["locked", true],
-	pin: ["pinned", true],
-	unarchive: ["archived", false],
-	unlock: ["locked", false],
-	unpin: ["pinned", false],
-};
 
 function emptyWords(input: {
 	narrowed: boolean;
@@ -191,17 +178,19 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 	const [bulk, setBulk] = useState<ForumBulkRequest | null>(null);
 
 	const run = (row: StaffThreadRow, action: ThreadAction) => {
-		const flag = FLAG_ACTIONS[action];
-		if (flag) {
-			actions.setFlag(row.id, flag[0], flag[1]);
-			return;
-		}
-		// One dialog at a time: the detail panel closes first.
-		setSheetOpen(false);
-		if (action === "categories") {
+		if (action === "pin" || action === "unpin") {
+			actions.setFlag(row.id, "pinned", action === "pin");
+		} else if (action === "lock" || action === "unlock") {
+			actions.setFlag(row.id, "locked", action === "lock");
+		} else if (action === "archive" || action === "unarchive") {
+			actions.setFlag(row.id, "archived", action === "archive");
+		} else if (action === "categories") {
+			// One dialog at a time: the detail panel closes first.
+			setSheetOpen(false);
 			setRetagging(row);
 			setRetagOpen(true);
-		} else if (action === "remove" || action === "restore") {
+		} else {
+			setSheetOpen(false);
 			setPending({ action, row });
 			setAsking(true);
 		}
@@ -224,6 +213,12 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 	];
 	const items = data?.items ?? [];
 	const words = reasonWords("thread", pending?.action ?? "remove");
+	const bulkFilter = {
+		author: filters.author || undefined,
+		category: filters.category || undefined,
+		q: filters.q || undefined,
+		state,
+	};
 	const empty = emptyWords({
 		narrowed: Boolean(filters.q || filters.category),
 		state,
@@ -346,7 +341,9 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 					setBulk({
 						action,
 						kind: "threads",
-						target: threadBulkTarget(selection, filters, state),
+						target: selection.allMatching
+							? { filter: bulkFilter }
+							: { ids: selection.ids },
 					})
 				}
 				selection={selection}

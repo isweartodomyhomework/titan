@@ -126,7 +126,9 @@ describe("forum search", () => {
 		expect(titleHit?.match).toBeNull();
 		expect(replyHit?.match?.commentId).toBe(replyId);
 		expect(replyHit?.match?.author.name).toBe(replier.name);
-		expect(replyHit?.match?.excerpt.toLowerCase()).toContain("sticky trimping");
+		expect(replyHit?.match?.excerpt.toLowerCase()).toContain(
+			"sticky trimping"
+		);
 		// Best match first: the title weighs more than a reply.
 		expect(found.items[0]?.id).toBe(byTitle.id);
 
@@ -174,9 +176,9 @@ describe("forum search", () => {
 			feed: "search",
 			q: "sticky trimping",
 		});
-		expect(withArchived.items.find((t) => t.id === byTitle.id)?.archived).toBe(
-			true
-		);
+		expect(
+			withArchived.items.find((t) => t.id === byTitle.id)?.archived
+		).toBe(true);
 
 		// Deleted replies are not found.
 		await ForumCommentModel.updateOne({ _id: replyId }, { deleted: 1 });
@@ -189,16 +191,15 @@ describe("forum search", () => {
 
 	test("pages through results by offset", async () => {
 		const author = await makeUser();
-		const created = await Promise.all(
-			[0, 1, 2].map((i) =>
-				createThread(author, {
-					message: `body ${i}`,
-					tagIds: [],
-					title: `Pagination medic ${i}`,
-				})
-			)
-		);
-		const made = created.map((t) => t.id);
+		const made: string[] = [];
+		for (let i = 0; i < 3; i += 1) {
+			const t = await createThread(author, {
+				message: `body ${i}`,
+				tagIds: [],
+				title: `Pagination medic ${i}`,
+			});
+			made.push(t.id);
+		}
 		const first = await listThreads({
 			feed: "search",
 			limit: 2,
@@ -221,8 +222,8 @@ describe("forum search", () => {
 	});
 
 	test("short terms are refused", async () => {
-		await expect(
-			listThreads({ feed: "search", q: "abc" })
-		).rejects.toMatchObject({ code: "SEARCH_TOO_SHORT" });
+		await expect(listThreads({ feed: "search", q: "abc" })).rejects.toMatchObject(
+			{ code: "SEARCH_TOO_SHORT" }
+		);
 	});
 });
