@@ -31,6 +31,7 @@ import {
 	GiveawayEntryModel,
 	GiveawayItemModel,
 	GiveawayModel,
+	GuildEventModel,
 	HeartbeatSeedModel,
 	JackpotItemModel,
 	JackpotModel,
@@ -343,6 +344,15 @@ const ownRoutes: LiveRoute[] = [
 		hints: () => [{ everyone: true, topic: "challenges" }],
 		name: "challenges:community",
 		operations: ANY_CHANGE,
+	},
+	{
+		collection: nameOf(GuildEventModel),
+		// A new log line of any guild: every signed-in home card of a guild
+		// refetches its own log. No id: member-only lines must not tell
+		// which guild moved.
+		hints: () => [{ everyone: true, topic: "guild-log" }],
+		name: "guild-log",
+		operations: ["insert"],
 	},
 ];
 
