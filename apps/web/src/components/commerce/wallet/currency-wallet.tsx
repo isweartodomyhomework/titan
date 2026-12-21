@@ -26,6 +26,7 @@ import type {
 	WalletsOverview,
 	WalletView,
 } from "../exchange/types";
+import { useExtraCards } from "./extra-cards";
 import { LEATHERS, type PocketCard, PocketWallet } from "./pocket-wallet";
 import { type CardAction, WalletCardBody } from "./wallet-card-body";
 
@@ -155,10 +156,11 @@ const ordered = (overview: WalletsOverview): WalletView[] =>
 	);
 
 /**
- * The viewer's credits, gems and lucky coins as cards in a leather wallet
- * (#968; daily tokens are retired, #1000), from `GET /api/commerce/wallets`:
- * on the Gems overview, the ledger and in the balance chip's popover. Signed
- * out, every card reads 0; nothing is ever made up. The leather is the player's
+ * The viewer's wallet as cards in leather (#968): credits, gems and lucky
+ * coins from `GET /api/commerce/wallets`, then reward tickets and XP
+ * (extra-cards.tsx). Daily tokens are retired (#1000). On the Gems overview,
+ * the ledger and behind the balance chip. Signed out, every card reads 0;
+ * nothing is ever made up. The leather is the player's
  * "Wallet leather" setting (onyx unless they pick another).
  */
 export function CurrencyWallet({
@@ -182,6 +184,7 @@ export function CurrencyWallet({
 		queryKey: PLAYER_SETTINGS_KEY,
 		refetchOnWindowFocus: false,
 	});
+	const extra = useExtraCards(me, onNavigate);
 	const pick = Number(settings.data?.values.walletLeather ?? 0);
 	const leather = LEATHERS[pick] ?? "onyx";
 	const data = signedIn ? wallets.data : EMPTY;
@@ -198,9 +201,12 @@ export function CurrencyWallet({
 			>
 				{(overview) => (
 					<PocketWallet
-						cards={ordered(overview).map((wallet) =>
-							card(wallet, overview.days, onNavigate)
-						)}
+						cards={[
+							...ordered(overview).map((wallet) =>
+								card(wallet, overview.days, onNavigate)
+							),
+							...extra,
+						]}
 						label="Your wallet: drag a card up or press its name to pull it out"
 						leather={leather}
 						stamp={<TitanMark className="h-full" small />}
