@@ -101,6 +101,19 @@ test("under 16: signed out, with the reason", async ({ page }) => {
 	await page.goto("/?mock=signed-in,age-unanswered#home");
 	await page.getByRole("button", { name: "I'm under 16" }).click();
 	await expect(refused).toBeVisible();
+	// The question has left and the answer has finished coming in: axe reads
+	// a box still fading as faint text.
+	await expect(question(page)).toHaveCount(0);
+	await expect
+		.poll(() =>
+			refused.evaluate(
+				(box) =>
+					box
+						.getAnimations({ subtree: true })
+						.filter((motion) => motion instanceof CSSTransition).length
+			)
+		)
+		.toBe(0);
 	await shot(page, "under-16");
 	expect(await seriousViolations(page, "[role='dialog']")).toEqual([]);
 	await refused.getByRole("button", { name: "OK" }).click();

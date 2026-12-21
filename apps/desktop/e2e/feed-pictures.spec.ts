@@ -47,6 +47,12 @@ async function serve(page: Page, imgSrc: string) {
 }
 
 const picture = (page: Page, src: string) => page.locator(`img[src="${src}"]`);
+/**
+ * The card around a picture of the post's card stack: it takes the press (the
+ * picture itself lets presses through), and the front one opens the viewer.
+ */
+const card = (page: Page, src: string) =>
+	page.locator(".ps-card", { has: picture(page, src) });
 
 /**
  * The Feed opens on Trending, which leaves out posts nobody liked yet, as the
@@ -100,7 +106,7 @@ for (const theme of ["light", "dark"] as const) {
 			await page.screenshot({ path: `${shots}/743-${theme}-feed.png` });
 		}
 		// The site's own picture viewer.
-		await picture(page, DISCORD).click();
+		await card(page, DISCORD).click();
 		await expect(page.getByRole("dialog")).toBeVisible();
 		await page.keyboard.press("Escape");
 		await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -119,6 +125,10 @@ test("a picture that failed shows after a retry, and opens", async ({
 }) => {
 	await serve(page, WINDOW_IMG_SRC);
 	await openPictureFeed(page);
+	// Post pictures load as they come near the screen: go to the post first.
+	await page
+		.locator("article", { has: page.locator('a[href$="/activity/pp3"]') })
+		.scrollIntoViewIfNeeded();
 	const retry = page.getByRole("button", {
 		name: "Picture didn't load. Try again",
 	});
@@ -132,7 +142,7 @@ test("a picture that failed shows after a retry, and opens", async ({
 	await retry.click();
 	await expectLoaded(page, GONE);
 	await expect(retry).toHaveCount(0);
-	await picture(page, GONE).click();
+	await card(page, GONE).click();
 	await expect(page.getByRole("dialog")).toBeVisible();
 });
 
