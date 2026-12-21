@@ -39,6 +39,20 @@ export const siteNavGroups: NavGroup[] = [
 						keywords: ["hud", "hud builder", "hud editor", "tf2 hud"],
 						title: "HUD builder",
 					},
+					{
+						// The MvM Mission Maker is a tab of Studio too (#919).
+						href: "/sfm/missions",
+						keywords: [
+							"mvm",
+							"mann vs machine",
+							"mission maker",
+							"popfile",
+							"pop file",
+							"rafmod",
+							"wave",
+						],
+						title: "Mission Maker",
+					},
 				],
 				href: "/sfm",
 				icon: ClapperboardIcon,
