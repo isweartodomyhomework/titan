@@ -36,6 +36,7 @@ import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
+import { AutoCraftButton, AutoCraftResult, useAutoCraft } from "./auto-craft";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 
 import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
@@ -86,6 +87,7 @@ export function TradingCards({ query }: { query: string }) {
 			await invalidate();
 		},
 	});
+	const auto = useAutoCraft();
 
 	if (cardsQuery.isPending) {
 		return <ItemGridSkeleton count={9} />;
@@ -149,17 +151,25 @@ export function TradingCards({ query }: { query: string }) {
 						<CardDescription>
 							{s.owned}/{s.total} collected
 						</CardDescription>
-						<CardAction>
+						<CardAction className="flex flex-wrap justify-end gap-2">
 							<Button
-								disabled={!s.craftable || craft.isPending}
+								disabled={
+									!s.craftable || craft.isPending || auto.mutation.isPending
+								}
 								onClick={() => craft.mutate(s.id)}
 							>
 								<HammerIcon />
 								Craft
 							</Button>
+							<AutoCraftButton
+								auto={auto}
+								disabled={craft.isPending}
+								series={s}
+							/>
 						</CardAction>
 					</CardHeader>
 					<CardContent className="space-y-4">
+						<AutoCraftResult auto={auto} series={s} />
 						<Progress
 							aria-label="Cards collected"
 							value={s.total ? (s.owned / s.total) * 100 : 0}
