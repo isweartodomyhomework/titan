@@ -225,7 +225,8 @@ export async function submitStaffApplication(
 					_id: applicationId,
 					createdAt: now,
 					listed,
-					pitch: input.pitch,
+					// A position with no candidacy (card designers) keeps no public pitch.
+					pitch: isCandidatePosition(position) ? input.pitch : "",
 					position,
 					steamId: actor.steamId ?? undefined,
 					supportClosesAt: new Date(
