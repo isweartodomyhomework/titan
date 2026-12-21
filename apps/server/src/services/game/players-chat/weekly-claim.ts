@@ -241,10 +241,13 @@ export async function notifyClaimableTiers(now = new Date()): Promise<number> {
 	).lean<WeeklyProfile[]>();
 	// The Monday of this week, e.g. "2026-12-21".
 	const week = utcDay(new Date(weekStamp(now) * DAY_MS));
+	// A profile with no account cannot be told (and an undefined id in $in
+	// fails the strict filter type).
+	const userIds = profiles.flatMap((p) => (p.userId ? [p.userId] : []));
 	const toldRows = await NotificationModel.find(
 		{
 			"payload.week": week,
-			recipientId: { $in: profiles.map((p) => p.userId) },
+			recipientId: { $in: userIds },
 			type: READY_TYPE,
 		},
 		{ recipientId: 1 }

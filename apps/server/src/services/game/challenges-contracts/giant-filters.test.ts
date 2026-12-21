@@ -14,9 +14,11 @@ const giantRule = `red!SELF,robot!ENEMY,${GIANT_WORDS},name;*Titan`;
 /** A stored rule from before #812: giants by the words in their name. */
 const byName = {
 	maps: {
-		any: [{ caseSensitive: false, match: "exact", pattern: "mvm_bigrock" }],
+		any: [
+			{ caseSensitive: false, match: "exact" as const, pattern: "mvm_bigrock" },
+		],
 	},
-	self: { teams: ["red"] },
+	self: { teams: ["red" as const] },
 	target: {
 		kind: "robot",
 		names: ["Giant", "Super", "Major", "Colonel", "Titan"].map((value) => ({
