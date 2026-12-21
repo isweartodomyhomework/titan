@@ -346,7 +346,7 @@ The old titan Hub ran every game mode on one server: on each map, a loader ran t
 - The game modes the #708 map sweep found broken, also replaced on every run with `TITAN_MODE=x1000` and
   `TITAN_GAMEMODES=1` (titantf/titan#593, `setup-addons.sh`, pinned releases, 32-bit, checked against
   `bin/server_srv.so` on 19 Dec 2026): Source Scramble 0.8.2.5 with MannVsMann 1.22.6 (`ctf_`),
-  BotController 0.1.0.29 (`jse_jumpbot`, `jump_`), LoadSoundScript 1.1.0 (`tfgo`, `de_`), `tank.ext` of
+  BotController 0.1.0.29 and `socket.ext` v0.2 if none (`jse_jumpbot`, `jump_`), LoadSoundScript 1.1.0 (`tfgo`, `de_`), `tank.ext` of
   Stop That Tank 1.6.0 (`pl_`, `plr_`; the plugin stays the archive's, `gamedata/tank.txt` is this repo's),
   Randomizer 1.11.3.282 (`koth_`) and tfgungame-redux at commit 5644108 (`gg_` plugin maps, with its
   weapon list `data/gungame-data.txt`). The gamedata of MannVsMann and Randomizer is this repo's, the

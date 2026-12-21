@@ -75,6 +75,8 @@ addons_fetch() {
 		M_BC=$(pinned https://github.com/voided/sourcemod-botcontroller/releases/download/v0.1.0.29/botcontroller-0.1.0.29-sm1.12-linux.tar.gz 8099d1f1750d785ad94a1cd7ee29c3f7791231f9009a74d7f320251ac4e7cb6e) || exit 1
 		M_LSS=$(pinned https://github.com/haxtonsale/LoadSoundScript/releases/download/1.1.0/LoadSoundScript-linux-14.zip c4e5102527e854a57aa27ff94fb852a36617d7f6205efe7f7943281d52007980) || exit 1
 		M_STT=$(pinned https://github.com/akowald/StopThatTank/releases/download/v1.6.0/StopThatTank-v1.6.0.zip e7be11e2eab43880e167cc62d6d8be38b1159e3359435507f27552fae9e8d864) || exit 1
+		# jse_jumpbot also requires socket.ext; JSE names JoinedSenses' build (v0.2, socket 3.0.2, 32-bit, libstdc++ linked in).
+		M_SOCK=$(pinned https://github.com/JoinedSenses/sm-ext-socket/releases/download/v0.2/socket.ext.so 37c8fe10b8e026efbf33f4868e854ad8ea7e995aa559d76d111240a2f2f6e6a6) || exit 1
 		u=https://raw.githubusercontent.com/Serafeline/tfgungame-redux/5644108dccf1feef7ba551bc57033c65e5419c1a/addons/sourcemod
 		M_GG=$(pinned "$u/plugins/tfgungame.smx" d7123ed0eb116f6077f4ec1fe2861c93858f78752f52110f03e39b7ab8e06d7e) || exit 1
 		M_GG_DATA=$(pinned "$u/data/gungame-data.txt" 9fbebe275a2600292476785a46de4e759ddfcce3c38154d67857a057132e9e79) || exit 1
@@ -236,6 +238,8 @@ addons_install() {
 		chmod -R a+rX "$x"; a=addons/sourcemod
 		tf2_install "$x/ss/$a/extensions/sourcescramble.ext.so" "$x/bc/$a/extensions/botcontroller.ext.2.tf2.so" \
 			"$x/lss/$a/extensions/loadsoundscript.ext.2.tf2.so" "$x/stt/$a/extensions/tank.ext.2.tf2.so" "$SM/extensions/"
+		# Only where none is installed: the 13 Dec archive copy (socket 3.0.1) is on the x1000 server and loads.
+		[[ -f $SM/extensions/socket.ext.so ]] || tf2_install "$M_SOCK" "$SM/extensions/"
 		as_tf2 mkdir -p "$SM/plugins/disabled/mannvsmann" "$SM/plugins/disabled/randomizer" "$SM/plugins/disabled/gungame" \
 			"$SM/configs/randomizer" "$SM/translations/ru" "$SM/translations/pt" "$TF/scripts/items"
 		tf2_install "$x/mvm/$a/plugins/mannvsmann.smx" "$SM/plugins/disabled/mannvsmann/"
