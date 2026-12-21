@@ -116,7 +116,11 @@ async function player(sim: SimServer) {
 }
 
 /** The error a promise rejects with (null when it resolves). */
-const failure = (p: Promise<unknown>) => p.then(() => null, (e: unknown) => e);
+const failure = (p: Promise<unknown>) =>
+	p.then(
+		() => null,
+		(e: unknown) => e
+	);
 const codeOf = (error: unknown) => (error as { code?: string }).code;
 
 const trailRoll = async () =>

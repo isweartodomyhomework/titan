@@ -139,8 +139,10 @@ export async function seedCatalog() {
 			function: "Item_QuestAlter",
 			legacyId: QUEST_ALTER,
 			name: "Quest Alter",
-			// never a fragment roll (Titanium is excluded), so ownership checks stay exact
-			quality: "Titanium",
+			// never a fragment roll (no roll is Sacred and the Exotic eggs stop
+			// any rarer one), so ownership checks stay exact; not Titanium: a
+			// collectable is never used (#821)
+			quality: "Sacred",
 			type: "Consumable",
 		},
 		{ function: "Item_GiftPlus", legacyId: PLUS_GIFT, name: "Titan+ Gift" },

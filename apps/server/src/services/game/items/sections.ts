@@ -78,7 +78,7 @@ export async function loadInventorySection(
 		}
 		const type = def.type ?? "";
 		byType.set(type, (byType.get(type) ?? 0) + g.n);
-		// Collectable tiers are never used (#821): titan-consumables never lists them.
+		// Collectable tiers are never used (#821): titan-consumables skips them.
 		if (type === "Consumable" && !isCollectableTier(def)) {
 			const ref = itemRefOf(def);
 			consumables.set(ref, (consumables.get(ref) ?? 0) + g.n);
@@ -95,6 +95,18 @@ export async function loadInventorySection(
 		hasSteamTradeUrl: safeSteamTradeUrl(ctx.profile.tradeUrl) !== "",
 		used,
 	};
+}
+
+/**
+ * The definition a loadout slot sends. Collectable tiers are never used
+ * (#821), so none is sent from a consumable slot (equipped before #821) or a
+ * random slot (rolled before #821; the roller never picks one now).
+ */
+function shownDef<T extends { parentId?: unknown; quality?: string | null }>(
+	def: T | undefined,
+	usedSlot: boolean
+): T | undefined {
+	return def && usedSlot && isCollectableTier(def) ? undefined : def;
 }
 
 export async function loadLoadoutSection(
@@ -143,14 +155,11 @@ export async function loadLoadoutSection(
 			continue;
 		}
 		if (row.itemId) {
-			const def = defById.get(String(row.itemId));
-			// A collectable in a consumable slot (equipped before #821) is never
-			// sent: the plugin cannot use it.
-			const unusable =
-				def &&
-				LOADOUT_SLOTS[key]?.category === "Consumable" &&
-				isCollectableTier(def);
-			if (def && !unusable) {
+			const def = shownDef(
+				defById.get(String(row.itemId)),
+				LOADOUT_SLOTS[key]?.category === "Consumable"
+			);
+			if (def) {
 				bySlot.set(key, { ...itemFields(def), random: false });
 			}
 			continue;
@@ -159,11 +168,10 @@ export async function loadLoadoutSection(
 		const itemId = roll?.inventoryId
 			? rollItemOf.get(String(roll.inventoryId))
 			: undefined;
-		const rolledDef = itemId ? defById.get(String(itemId)) : undefined;
-		// A roll from before #821 that picked a collectable shows nothing
-		// until the next roll (the roller never picks one now).
-		const def =
-			rolledDef && !isCollectableTier(rolledDef) ? rolledDef : undefined;
+		const def = shownDef(
+			itemId ? defById.get(String(itemId)) : undefined,
+			true
+		);
 		bySlot.set(key, {
 			...(def ? itemFields(def) : EMPTY_ITEM_FIELDS),
 			random: true,
