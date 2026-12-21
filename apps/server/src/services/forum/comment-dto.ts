@@ -55,6 +55,10 @@ function toDto(
 		createdAt: new Date(c.createdAt).toISOString(),
 		html: renderCommentHtml(c, ctx),
 		id: String(c._id),
+		inReplyTo:
+			c.inReplyToId && String(c.inReplyToId) !== String(c.parentId)
+				? String(c.inReplyToId)
+				: null,
 		legacyId: typeof c.legacyId === "number" ? c.legacyId : null,
 		liked: liked.has(String(c._id)),
 		likedByThreadAuthor: !byThreadAuthor && marks.liked.has(String(c._id)),

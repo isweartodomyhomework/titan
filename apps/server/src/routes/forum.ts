@@ -46,8 +46,6 @@ import { describe } from "../lib/route-meta";
 import { escapeHtml } from "../lib/sanitize";
 import { staffActorOf } from "../lib/staff-audit";
 import {
-	COMMENTS_DEFAULT_LIMIT,
-	COMMENTS_MAX_LIMIT,
 	createComment,
 	deleteComment,
 	listComments,
@@ -79,6 +77,7 @@ import {
 	toggleSubscription,
 } from "../services/forum/threads";
 import { forumCategoryRoutes } from "./forum/categories";
+import { commentsQuery } from "./forum/comments-query";
 import { categoryParam, feedQuerySchema } from "./forum/feed-query";
 import { forumInsightRoutes } from "./forum/insights";
 import { idParam, PUBLIC_ID_RE, text } from "./forum/shared";
@@ -360,18 +359,7 @@ export const forumRoutes = new Hono<AppEnv>()
 	.get(
 		"/threads/:id/comments",
 		validate("param", idParam),
-		validate(
-			"query",
-			z.object({
-				cursor: z.string().max(512).optional(),
-				limit: z.coerce
-					.number()
-					.int()
-					.min(1)
-					.max(COMMENTS_MAX_LIMIT)
-					.default(COMMENTS_DEFAULT_LIMIT),
-			})
-		),
+		validate("query", commentsQuery),
 		async (c) =>
 			c.json(
 				await listComments(

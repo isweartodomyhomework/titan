@@ -242,7 +242,8 @@ export const ForumTagModel = defineModel("ForumTag", forumTagSchema);
 export type ForumTag = InferSchemaType<typeof forumTagSchema>;
 
 /* -------------------------------------------------------------------------- */
-/* ForumComment — legacy `forum_comment` (one nesting level via parentId).    */
+/* ForumComment — legacy `forum_comment`: parentId is the top-level comment,  */
+/* inReplyToId the comment a reply answers at any depth (#224).               */
 /* -------------------------------------------------------------------------- */
 const forumCommentSchema = new Schema(
 	{
@@ -257,6 +258,8 @@ const forumCommentSchema = new Schema(
 		/** Why staff removed it (deleted = 2, staff console; new). */
 		deletedReason: { type: String },
 		editedAt: { type: Date }, // (new, #908)
+		/** The reply this one answers (new, #224); unset: it answers parentId. */
+		inReplyToId: { ref: "ForumComment", type: ObjectId },
 		likeCount: { default: 0, min: 0, type: Number }, // cache of ForumCommentLike rows
 		message: { default: "", type: String }, // message (markdown)
 		parentId: { ref: "ForumComment", type: ObjectId }, // reply (0 → unset = top-level)

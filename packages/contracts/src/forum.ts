@@ -186,12 +186,22 @@ export interface ForumComment {
 	fold?: CommentFold;
 	html: string;
 	id: string;
+	/**
+	 * The reply this one answers, at any depth (#224). Null or absent: it
+	 * answers its top-level comment (`parentId`), as replies before #224 did.
+	 */
+	inReplyTo?: string | null;
 	legacyId: number | null;
 	liked: boolean;
 	/** The thread's author liked it (never on their own comments). */
 	likedByThreadAuthor?: boolean;
 	likes: number;
+	/** The top-level comment it sits under (null: it is one). */
 	parentId: string | null;
+	/**
+	 * Every reply under a top-level comment, oldest first, in one flat list;
+	 * `inReplyTo` makes the tree. Empty on replies.
+	 */
 	replies: ForumComment[];
 }
 
