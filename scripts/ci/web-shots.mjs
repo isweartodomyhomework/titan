@@ -26,9 +26,6 @@ if (!/^https:\/\/([a-z0-9-]+\.)?titan\.tf(\/|$)/.test(url)) {
 }
 mkdirSync(out, { recursive: true });
 
-/** One `SHOT_SIZES` entry: "1440x900". */
-const SIZE_RE = /^\s*(\d{3,4})x(\d{3,4})\s*$/;
-
 const DEFAULT_SIZES = [
 	{ height: 900, phone: false, width: 1440 },
 	{ height: 844, phone: true, width: 390 },
@@ -38,10 +35,12 @@ const DEFAULT_SIZES = [
  * `SHOT_SIZES`, optional: "1440x900,820x1180,390x844". Under 600 wide is a
  * phone (touch, 2x); a tablet or a launcher window is shot like a desktop.
  */
+const SIZE_PART = /^\s*(\d{3,4})x(\d{3,4})\s*$/;
+
 function sizesOf(text) {
 	const sizes = [];
 	for (const part of text.split(",")) {
-		const match = SIZE_RE.exec(part);
+		const match = SIZE_PART.exec(part);
 		if (match) {
 			const width = Number(match[1]);
 			sizes.push({ height: Number(match[2]), phone: width < 600, width });
