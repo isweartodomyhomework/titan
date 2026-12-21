@@ -303,9 +303,13 @@ export const homeRoutes = new Hono<AppEnv>()
 			}
 			const canSeeReason =
 				steamId === own || steamId === proven || hasRole(user?.role, "mod");
+			// The appeal so far, for the banned player themself (the ban token,
+			// or their own session while the ban locks it out, #835).
 			const banned = proven
 				? await UserModel.findOne({ steamId: proven }).select({ _id: 1 }).lean()
-				: null;
+				: steamId === own && user
+					? { _id: user.id }
+					: null;
 			return c.json({
 				appeal: banned?._id ? await latestBanAppeal(String(banned._id)) : null,
 				ban: {
@@ -320,10 +324,11 @@ export const homeRoutes = new Hono<AppEnv>()
 		}
 	)
 	/**
-	 * POST /api/core/bans/appeal { token, message } → { number, created } —
-	 * sign-in-free ban appeal. A banned player can never hold a session, so the
-	 * ban token (SteamID verified by Steam OpenID at the refused sign-in) is the
-	 * credential; the appeal is an ordinary "Appeal a Ban" support ticket.
+	 * POST /api/core/bans/appeal { token?, message } → { number, created } —
+	 * ban appeal. A banned player can not sign in, so the ban token (SteamID
+	 * verified by Steam OpenID at the refused sign-in) is the credential; a
+	 * session the ban locked out (#835) appeals for its own account without
+	 * one. The appeal is an ordinary "Appeal a Ban" support ticket.
 	 */
 	.post(
 		"/bans/appeal",
@@ -345,12 +350,17 @@ export const homeRoutes = new Hono<AppEnv>()
 					.pipe(
 						z.string().min(20, "Tell us why the ban is wrong").max(MAX_TEXT)
 					),
-				token: z.string().max(128),
+				token: z.string().max(128).optional(),
 			})
 		),
 		async (c) => {
 			const { message, token } = c.req.valid("json");
-			const steamId = verifyBanToken(ENV.BETTER_AUTH_SECRET, token);
+			const own = c.get("user")?.steamId;
+			const steamId = token
+				? verifyBanToken(ENV.BETTER_AUTH_SECRET, token)
+				: typeof own === "string" && own
+					? own
+					: null;
 			if (!steamId) {
 				throw new HttpError(
 					401,

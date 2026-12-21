@@ -35,6 +35,12 @@ import { secureHeaders } from "hono/secure-headers";
 
 import { ENV } from "./env.server";
 import { ageGate } from "./lib/age-gate";
+import {
+	banAllowsAuth,
+	banGate,
+	banLockoutOf,
+	bannedError,
+} from "./lib/ban-gate";
 import { type DeployEnv, productionConfigErrors } from "./lib/deploy-config";
 import { healthRoutes } from "./lib/health";
 import {
@@ -307,6 +313,16 @@ export function createApp() {
 					return c.json(result);
 				}
 			}
+			// A ban locks the account out of linking and every other auth
+			// action but sign-out (#835, lib/ban-gate.ts).
+			if (
+				result &&
+				!banAllowsAuth(c.req.path) &&
+				(await banLockoutOf(result.user))
+			) {
+				const err = bannedError();
+				return c.json(errorBody(err.code, err.message), 403);
+			}
 			if (scope === MOTD_SCOPE && !scopeAllowsAuth(c.req.path)) {
 				return c.json(
 					errorBody("SCOPE", "Sign in with Steam for full access"),
@@ -354,6 +370,12 @@ export function createApp() {
 	// 16+: a signed-in player who has not confirmed their age reaches only the
 	// confirmation itself (`lib/age-gate.ts`). Game servers act for players
 	// through their own routes and keep working.
+	// A ban locks the account out of everything but its ban screen and the
+	// appeal (`lib/ban-gate.ts`, #835); before the age gate so a banned
+	// account always sees the ban.
+	app.use("/api/*", (c, next) =>
+		isGameServerRoute(c.req.path) ? next() : banGate(c, next)
+	);
 	app.use("/api/*", (c, next) =>
 		isGameServerRoute(c.req.path) ? next() : ageGate(c, next)
 	);
