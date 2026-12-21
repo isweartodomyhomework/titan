@@ -233,6 +233,23 @@ describe("/item and /market", () => {
 		expect(missing.private).toBe(true);
 		expect(missing.content).toContain('"\\[zz\\]"');
 	});
+
+	test("a three-line description keeps its lines apart (#1257)", async () => {
+		const base = item();
+		if (base.status !== "ok") {
+			throw new Error("fixture");
+		}
+		const description = "Line one\nLine two\r\n\r\nLine three\n";
+		const { run } = bot({
+			item: () =>
+				Promise.resolve({ ...base, item: { ...base.item, description } }),
+		});
+		const res = await run("item", undefined, opt("name", "fixture hat"));
+		const about = "Line one · Line two · Line three";
+		expect(res.card?.blocks[0]).toMatchObject({ lines: ["Rare Hat", about] });
+		expect(res.embed?.description).toContain(about);
+		expect(res.embed?.description).not.toContain("\\n");
+	});
 });
 
 describe("/events", () => {
