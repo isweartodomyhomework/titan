@@ -1,0 +1,77 @@
+// The Azure machines the titan game servers run on: what the Play page's
+// server cost card prices (titantf/titan#954, ./cost-sync.ts).
+//
+// Infra edits this list when a machine is added, resized, moved to another
+// region or removed: the cost follows on the next daily read (and at each
+// deploy). `region` is the Azure region name (`az vm show --query location`),
+// `size` the VM size (`hardwareProfile.vmSize`), `disk` the OS disk's type
+// (`sku.name`) and size in GB (`diskSizeGB`). A game server is put on the
+// machine whose public address its own address points at.
+//
+// Machines of other projects in the same resource group (renown-game-1) are
+// not listed: their cost is not titan's.
+
+export interface GameMachine {
+	disk: { gb: number; sku: string };
+	/** Azure name of the virtual machine. */
+	name: string;
+	/** Public addresses of the machine: how game servers are matched to it. */
+	publicIps: string[];
+	/** Azure region name ("eastasia", "malaysiawest"). */
+	region: string;
+	/** Azure VM size ("Standard_D4as_v5"). */
+	size: string;
+}
+
+/** Read from Azure on 21 Dec 2026 (resource group ryu-gameserver-sea). */
+export const GAME_MACHINES: readonly GameMachine[] = [
+	{
+		disk: { gb: 64, sku: "StandardSSD_LRS" },
+		name: "titan-test-1",
+		publicIps: ["20.239.95.250"],
+		region: "eastasia",
+		size: "Standard_D2as_v5",
+	},
+	{
+		disk: { gb: 40, sku: "StandardSSD_LRS" },
+		name: "titan-mvm-1",
+		publicIps: ["20.205.106.123"],
+		region: "eastasia",
+		size: "Standard_D4as_v5",
+	},
+	{
+		disk: { gb: 40, sku: "StandardSSD_LRS" },
+		name: "titan-mvm-2",
+		publicIps: ["20.24.65.106"],
+		region: "eastasia",
+		size: "Standard_D4as_v5",
+	},
+	{
+		disk: { gb: 64, sku: "StandardSSD_LRS" },
+		name: "titan-mm-us-1",
+		publicIps: ["4.157.253.62"],
+		region: "eastus",
+		size: "Standard_D2as_v7",
+	},
+	{
+		disk: { gb: 40, sku: "StandardSSD_LRS" },
+		name: "titan-mvm-us-1",
+		publicIps: ["20.102.60.208"],
+		region: "eastus",
+		size: "Standard_D4as_v7",
+	},
+	{
+		disk: { gb: 64, sku: "StandardSSD_LRS" },
+		name: "titan-mm-eu-1",
+		publicIps: ["51.116.171.204"],
+		region: "germanywestcentral",
+		size: "Standard_D2s_v7",
+	},
+	{
+		disk: { gb: 40, sku: "StandardSSD_LRS" },
+		name: "titan-mvm-eu-1",
+		publicIps: ["20.52.168.95"],
+		region: "germanywestcentral",
+		size: "Standard_D4s_v7",
+	},
+];

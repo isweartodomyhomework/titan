@@ -2,8 +2,9 @@
 // payment into one currency (titantf/titan#954).
 //
 // `server_cost_months`: one row per UTC month ("2026-12"), written by the
-// server-cost-sync job from Azure Cost Management: the cost billed so far,
-// the month-end forecast and the cost of each game-server machine. The Play
+// server-cost-sync job from Azure list prices (VM size, disk and region of
+// each game-server machine): the month's cost so far (pro rata), the monthly
+// cost (`forecastCents`) and the monthly cost of each machine. The Play
 // page card and the Titan+ goal read the current month's row; older rows stay
 // as the history of what each month cost.
 //
@@ -17,7 +18,7 @@ import { defineModel } from "../lib/model";
 /** One game-server machine and what it cost this month. */
 const serverCostMachineSchema = new Schema(
 	{
-		/** Cost so far this month, cents of the row's currency. */
+		/** Monthly cost of the machine (Azure list price), cents of the row's currency. */
 		cents: { default: 0, min: 0, type: Number },
 		/** Azure region of the machine ("southeastasia"). */
 		location: { default: "", type: String },
@@ -33,13 +34,13 @@ const serverCostMachineSchema = new Schema(
 
 const serverCostMonthSchema = new Schema(
 	{
-		/** Cost billed so far this month, cents of `currency`. */
+		/** Cost of the month so far (the monthly cost pro rata), cents of `currency`. */
 		actualCents: { default: 0, min: 0, type: Number },
-		/** Currency Azure bills in, upper-case ISO 4217 ("USD"). */
+		/** Currency of the prices, upper-case ISO 4217 ("USD"). */
 		currency: { default: "USD", type: String },
-		/** When the figures were read from Azure. */
+		/** When the prices were read from Azure. */
 		fetchedAt: { required: true, type: Date },
-		/** Month-end forecast (billed so far plus the rest), cents of `currency`. */
+		/** Monthly cost of all game-server machines, cents of `currency`. */
 		forecastCents: { default: 0, min: 0, type: Number },
 		machines: { default: [], type: [serverCostMachineSchema] },
 		/** UTC month, "YYYY-MM". */

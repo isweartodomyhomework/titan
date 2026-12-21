@@ -40,7 +40,7 @@ export const RAISED_SOURCE_KEYS = [
 
 /**
  * GET /api/servers/costs — supporter money this month vs what the game
- * servers really cost this month (Azure Cost Management, titantf/titan#954).
+ * servers cost a month (Azure list prices, titantf/titan#954).
  * Every amount is in US dollars.
  */
 export const serverCostsSchema = z.object({
@@ -54,11 +54,11 @@ export const serverCostsSchema = z.object({
 	bySource: z.array(
 		z.object({ cents: z.number().int(), source: z.enum(RAISED_SOURCE_KEYS) })
 	),
-	/** Billed so far this month for the game servers, USD cents. */
+	/** Cost of the game servers so far this month (monthly cost pro rata), USD cents. */
 	costCents: z.number().int(),
 	/** Always "USD". */
 	currency: z.string(),
-	/** Expected cost for the whole month (Azure forecast), USD cents. */
+	/** Monthly cost of the game servers (Azure list prices), USD cents. */
 	forecastCents: z.number().int(),
 	/**
 	 * The goal in major units, 0 when unknown.
@@ -93,7 +93,7 @@ export const serverCostsSchema = z.object({
 	servers: z.array(serverCostLineSchema),
 	/** Cost not tied to one game server (shared network, storage...), USD cents. */
 	sharedCents: z.number().int(),
-	/** When the cost was last read from Azure (ISO), null before the first read. */
+	/** When the prices were last read from Azure (ISO), null before the first read. */
 	updatedAt: z.string().nullable(),
 	/** Bar width in percent: clamp(percent, 5, 100) like the legacy bar. */
 	width: z.number(),

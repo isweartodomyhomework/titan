@@ -53,15 +53,15 @@ const serverCountryFill = defineJob({
 });
 
 /**
- * What the game servers cost this month, read from Azure Cost Management
- * every 6 hours (Azure updates cost a few times a day) for the Play page card
- * and the Titan+ goal (titantf/titan#954). Skipped while the AZURE_COST_*
- * settings are unset.
+ * What the game servers cost a month, priced daily (and at each deploy) from
+ * the public Azure Retail Prices API for each machine's VM size, disk and
+ * region, for the Play page card and the Titan+ goal (titantf/titan#954).
  */
 const serverCostSync = defineJob({
 	name: "server-cost-sync",
 	run: () => syncServerCosts(),
-	schedule: "23 */6 * * *",
+	runOnStart: true,
+	schedule: "23 3 * * *",
 	timeoutMs: 5 * 60_000,
 });
 

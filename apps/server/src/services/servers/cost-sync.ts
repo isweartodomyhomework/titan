@@ -1,22 +1,20 @@
-// Reads what the game servers cost this month from Azure Cost Management and
-// stores it in `server_cost_months` (titantf/titan#954). Run by the
-// server-cost-sync job; does nothing while the AZURE_COST_* settings are unset.
+// What the game servers cost a month, priced from the public Azure Retail
+// Prices API (./retail-prices.ts) for each machine's VM size, OS disk and
+// region in ./game-machines.ts, and stored in `server_cost_months`
+// (titantf/titan#954). Run daily by the server-cost-sync job and at each
+// deploy; no Azure sign-in.
 //
 // Each machine is matched to the game servers whose address resolves to one
-// of its public IPs, so a new server shows up in the breakdown on the next
-// run without anyone tagging it.
+// of its public IPs, so the per-server lines follow the addresses.
 import { GameServerModel, ServerCostMonthModel } from "@hype/db";
-
-import { ensureRates, loadRates, toUsdCents } from "../commerce/fx-rates";
-import {
-	type AzureCostConfig,
-	attributeCosts,
-	azureCostConfig,
-	readAzureCosts,
-	type ScopeCost,
-} from "./azure-cost";
 import { startOfMonth } from "./format";
+import { GAME_MACHINES, type GameMachine } from "./game-machines";
 import { hostOf, ipOf } from "./geo-country";
+import {
+	fetchDiskMonthly,
+	fetchVmHourly,
+	HOURS_PER_MONTH,
+} from "./retail-prices";
 
 /** "YYYY-MM" of a date, UTC. */
 export const monthOf = (at: Date) => at.toISOString().slice(0, 7);
@@ -30,19 +28,16 @@ export function monthRange(now: Date): { end: Date; next: Date; start: Date } {
 	return { end: new Date(next.getTime() - 1), next, start };
 }
 
-/**
- * Month-end cost when Azure gives no forecast: the cost so far spread over
- * the days gone, times the days of the month.
- */
-export function projectMonth(actual: number, now: Date): number {
+/** Share of the UTC month of `now` that has gone (0 to 1). */
+export function monthGone(now: Date): number {
 	const { next, start } = monthRange(now);
-	const gone = Math.max(1, (now.getTime() - start.getTime()) / 86_400_000);
-	const days = (next.getTime() - start.getTime()) / 86_400_000;
-	return (actual / Math.min(gone, days)) * days;
+	const gone =
+		(now.getTime() - start.getTime()) / (next.getTime() - start.getTime());
+	return Math.min(1, Math.max(0, gone));
 }
 
 export interface CostMachine {
-	/** Cost so far this month, major units of the billing currency. */
+	/** Monthly list price of the machine (VM and OS disk), US dollars. */
 	cost: number;
 	location: string;
 	name: string;
@@ -50,49 +45,41 @@ export interface CostMachine {
 	serverIds: string[];
 }
 
-export interface CostTotals {
-	actual: number;
-	currency: string;
-	forecast: number;
-	machines: CostMachine[];
-	shared: number;
-}
+/** Monthly price of a machine from its VM hourly and disk monthly prices. */
+export const machineMonthly = (vmHourly: number, diskMonthly: number) =>
+	vmHourly * HOURS_PER_MONTH + diskMonthly;
 
-/** Adds up the scopes: cost so far, month-end forecast and cost per machine (major units). */
-export function combineScopes(scopes: ScopeCost[], now: Date): CostTotals {
-	const currencies = new Set(scopes.map((s) => s.currency).filter(Boolean));
-	if (currencies.size > 1) {
-		throw new Error(
-			`Cost scopes bill in more than one currency: ${[...currencies].join(", ")}`
-		);
-	}
-	let actual = 0;
-	let forecast = 0;
-	let shared = 0;
-	const machines: CostMachine[] = [];
-	for (const scope of scopes) {
-		const spent = [...scope.byResource.values()].reduce((a, b) => a + b, 0);
-		actual += spent;
-		forecast += Math.max(spent, scope.forecast ?? projectMonth(spent, now));
-		const split = attributeCosts(scope.byResource, scope.machines);
-		shared += split.shared;
-		for (const m of scope.machines) {
-			machines.push({
-				cost: split.machine.get(m.vmId) ?? 0,
-				location: m.location,
-				name: m.name,
-				publicIps: m.publicIps,
-				serverIds: [],
-			});
+/** Prices every machine, asking the price list once per VM size and disk. */
+export async function priceMachines(
+	machines: readonly GameMachine[],
+	prices = { disk: fetchDiskMonthly, vm: fetchVmHourly }
+): Promise<CostMachine[]> {
+	const asked = new Map<string, Promise<number>>();
+	const once = (key: string, ask: () => Promise<number>) => {
+		let price = asked.get(key);
+		if (!price) {
+			price = ask();
+			asked.set(key, price);
 		}
-	}
-	return {
-		actual,
-		currency: [...currencies][0] ?? "USD",
-		forecast,
-		machines,
-		shared,
+		return price;
 	};
+	return await Promise.all(
+		machines.map(async (m) => {
+			const [vm, disk] = await Promise.all([
+				once(`vm ${m.region} ${m.size}`, () => prices.vm(m.region, m.size)),
+				once(`disk ${m.region} ${m.disk.sku} ${m.disk.gb}`, () =>
+					prices.disk(m.region, m.disk.sku, m.disk.gb)
+				),
+			]);
+			return {
+				cost: machineMonthly(vm, disk),
+				location: m.region,
+				name: m.name,
+				publicIps: [...m.publicIps],
+				serverIds: [],
+			};
+		})
+	);
 }
 
 /** Puts each enabled game server on the machine its address resolves to. */
@@ -118,58 +105,42 @@ export async function matchServers(machines: CostMachine[]): Promise<void> {
 	});
 }
 
-/** Major units of `currency` → USD cents at today's stored rate, or null. */
-async function usdConverter(
-	currency: string,
-	now: Date
-): Promise<(major: number) => number> {
-	const code = currency.toUpperCase();
-	if (code === "USD") {
-		return (major) => Math.round(major * 100);
-	}
-	await ensureRates([code], new Date(now.getTime() - 7 * 86_400_000), now);
-	const book = await loadRates(now);
-	const day = now.toISOString().slice(0, 10);
-	if (toUsdCents(book, 100, code, day) === null) {
-		throw new Error(`No exchange rate for ${code}`);
-	}
-	return (major) => toUsdCents(book, Math.round(major * 100), code, day) ?? 0;
-}
+const cents = (usd: number) => Math.round(usd * 100);
 
 export async function syncServerCosts(
 	now = new Date(),
-	config: AzureCostConfig | null = azureCostConfig()
-): Promise<{ month?: string; servers?: number; skipped?: string }> {
-	if (!config) {
-		return { skipped: "Azure cost settings are not set" };
-	}
-	const range = monthRange(now);
-	const totals = combineScopes(
-		await readAzureCosts(config, { end: range.end, start: range.start }),
-		now
-	);
-	await matchServers(totals.machines);
-	const usd = await usdConverter(totals.currency, now);
+	machines: readonly GameMachine[] = GAME_MACHINES
+): Promise<{
+	machines: number;
+	monthlyCents: number;
+	month: string;
+	servers: number;
+}> {
+	const priced = await priceMachines(machines);
+	await matchServers(priced);
+	const monthly = priced.reduce((sum, m) => sum + m.cost, 0);
 	const month = monthOf(now);
 	await ServerCostMonthModel.updateOne(
 		{ month },
 		{
 			$set: {
-				actualCents: usd(totals.actual),
+				actualCents: cents(monthly * monthGone(now)),
 				currency: "USD",
 				fetchedAt: now,
-				forecastCents: usd(totals.forecast),
-				machines: totals.machines.map(({ cost, ...m }) => ({
+				forecastCents: cents(monthly),
+				machines: priced.map(({ cost, ...m }) => ({
 					...m,
-					cents: usd(cost),
+					cents: cents(cost),
 				})),
-				sharedCents: usd(totals.shared),
+				sharedCents: 0,
 			},
 		},
 		{ upsert: true }
 	);
 	return {
+		machines: priced.length,
 		month,
-		servers: totals.machines.reduce((n, m) => n + m.serverIds.length, 0),
+		monthlyCents: cents(monthly),
+		servers: priced.reduce((n, m) => n + m.serverIds.length, 0),
 	};
 }

@@ -76,21 +76,19 @@ function RaisedPanel({ costs }: { costs: ServerCostsResponse }) {
 				value={Math.min(100, Math.max(0, costs.percent))}
 			/>
 			<p className="text-muted-foreground text-sm">
-				{percent}% of what the game servers are expected to cost this month.
+				{percent}% of what the game servers cost a month.
 			</p>
 			<dl className="grid grid-cols-2 gap-3 text-sm">
 				<div className="rounded-xl bg-tint p-3">
-					<dt className="text-muted-foreground text-xs">Spent so far</dt>
+					<dt className="text-muted-foreground text-xs">Monthly cost</dt>
 					<dd className="mt-0.5 font-semibold tabular-nums">
-						{usd(costs.costCents)}
+						{usd(costs.forecastCents)}
 					</dd>
 				</div>
 				<div className="rounded-xl bg-tint p-3">
-					<dt className="text-muted-foreground text-xs">
-						Expected by month end
-					</dt>
+					<dt className="text-muted-foreground text-xs">So far this month</dt>
 					<dd className="mt-0.5 font-semibold tabular-nums">
-						{usd(costs.forecastCents)}
+						{usd(costs.costCents)}
 					</dd>
 				</div>
 			</dl>
@@ -125,7 +123,7 @@ function RaisedPanel({ costs }: { costs: ServerCostsResponse }) {
 					<RelativeTime
 						className="text-muted-foreground text-xs"
 						date={costs.updatedAt}
-						prefix="Cost from Azure, updated"
+						prefix="Azure list prices, updated"
 					/>
 				) : null}
 			</div>
@@ -136,7 +134,7 @@ function RaisedPanel({ costs }: { costs: ServerCostsResponse }) {
 function ServerList({ costs }: { costs: ServerCostsResponse }) {
 	return (
 		<div className="rounded-2xl bg-card p-5">
-			<h3 className="font-semibold text-sm">Cost by server this month</h3>
+			<h3 className="font-semibold text-sm">Monthly cost by server</h3>
 			{costs.servers.length === 0 ? (
 				<p className="mt-3 text-muted-foreground text-sm">
 					No game server is matched to a machine yet.

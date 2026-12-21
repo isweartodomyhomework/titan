@@ -1,9 +1,9 @@
 // What the game servers cost this month vs what supporters paid this month
 // (titantf/titan#954): the Play page card and the Titan+ goal.
 //
-// Cost: the current month's `server_cost_months` row, read from Azure Cost
-// Management by the server-cost-sync job (./cost-sync.ts). The goal is the
-// month-end forecast. Raised: every supporter payment this month, in US
+// Cost: the current month's `server_cost_months` row, priced from Azure list
+// prices by the server-cost-sync job (./cost-sync.ts). The goal is the
+// monthly cost. Raised: every supporter payment this month, in US
 // dollars at the stored rate of its day (../commerce/raised.ts).
 import type {
 	ServerCostLine,
