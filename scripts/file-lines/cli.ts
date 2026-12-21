@@ -9,7 +9,14 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BASELINE_PATH } from "./config";
-import { ROOT, readBaseline, stage, stagedFiles, trackedFiles } from "./git";
+import {
+	ROOT,
+	readBaseline,
+	sparseSkipped,
+	stage,
+	stagedFiles,
+	trackedFiles,
+} from "./git";
 import {
 	type Baseline,
 	formatBaseline,
@@ -52,7 +59,10 @@ function checkAll(fix: boolean): number {
 	const baseline = readBaseline("disk");
 	const files = trackedFiles();
 	const { next, offenders } = judge(files, [], baseline);
-	const stale = staleEntries(files, baseline);
+	const skipped = sparseSkipped();
+	const stale = staleEntries(files, baseline).filter(
+		(path) => !skipped.has(path)
+	);
 	if (fix) {
 		const pruned = Object.fromEntries(
 			Object.entries(next).filter(([path]) => !stale.includes(path))

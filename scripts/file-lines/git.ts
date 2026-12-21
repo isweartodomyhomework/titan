@@ -111,6 +111,19 @@ export function trackedFiles(): FileLines[] {
 	});
 }
 
+/**
+ * Tracked files a sparse checkout leaves off the disk (skip-worktree, "S" in
+ * `git ls-files -t`). They are not gone, only not checked out, so a full check
+ * from a sparse clone must not call their baseline entries stale (c899b215
+ * dropped two that way and turned main's hygiene check red, titantf/titan#966).
+ */
+export function sparseSkipped(): Set<string> {
+	const rows = git(["ls-files", "-t", "-z"]).toString().split("\0");
+	return new Set(
+		rows.filter((row) => row.startsWith("S ")).map((row) => row.slice(2))
+	);
+}
+
 /** The baseline in the index (what the commit will hold) or on disk. */
 export function readBaseline(source: "index" | "disk"): Baseline {
 	const text =
