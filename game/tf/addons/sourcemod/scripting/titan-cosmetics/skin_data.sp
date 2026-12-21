@@ -102,41 +102,7 @@ char g_sSkinPlusNames[][] =
 // skins are whole characters with their own animations, so they fit every
 // class: on their own class they merge onto its bones, elsewhere they become
 // the player's model with that class's animations (the method before #716).
-int g_iSkinPlusClass[] = { 0, 2, 2, 2 };
-
-/** The skeleton class of a listed skin, 0 for its own, -1 when it is not listed. */
-int Skin_NativeClass(const char[] model, bool &plus)
+int g_iSkinPlusClass[] =
 {
-	for (int i = 0; i < sizeof(g_sSkinFree); i++)
-	{
-		if (StrEqual(model, g_sSkinFree[i], false))
-		{
-			plus = false;
-			return g_iSkinFreeClass[i];
-		}
-	}
-	for (int i = 0; i < sizeof(g_sSkinPlus); i++)
-	{
-		if (StrEqual(model, g_sSkinPlus[i], false))
-		{
-			plus = true;
-			return g_iSkinPlusClass[i];
-		}
-	}
-	return -1;
-}
-
-/** The menu offers this skin on this class: a free skin on its own class, a Titan+ skin on any. */
-bool Skin_Fits(const char[] model, int cls)
-{
-	bool plus = false;
-	int skeleton = Skin_NativeClass(model, plus);
-	return skeleton != -1 && (plus || skeleton == cls);
-}
-
-/** The skin is built on this class's skeleton, so it can be merged onto the class model's bones. */
-bool Skin_BonesMatch(const char[] model, int cls)
-{
-	bool plus = false;
-	return Skin_NativeClass(model, plus) == cls;
-}
+	0, 2, 2, 2
+};

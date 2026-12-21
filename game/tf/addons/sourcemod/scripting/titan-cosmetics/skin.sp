@@ -41,6 +41,43 @@ void Skin_Current(int client, char[] model, int size)
 	}
 }
 
+/** The skeleton class of a listed skin, 0 for its own, -1 when it is not listed. */
+int Skin_NativeClass(const char[] model, bool &plus)
+{
+	for (int i = 0; i < sizeof(g_sSkinFree); i++)
+	{
+		if (StrEqual(model, g_sSkinFree[i], false))
+		{
+			plus = false;
+			return g_iSkinFreeClass[i];
+		}
+	}
+	for (int i = 0; i < sizeof(g_sSkinPlus); i++)
+	{
+		if (StrEqual(model, g_sSkinPlus[i], false))
+		{
+			plus = true;
+			return g_iSkinPlusClass[i];
+		}
+	}
+	return -1;
+}
+
+/** The menu offers this skin on this class: a free skin on its own class, a Titan+ skin on any. */
+bool Skin_Fits(const char[] model, int cls)
+{
+	bool plus = false;
+	int skeleton = Skin_NativeClass(model, plus);
+	return skeleton != -1 && (plus || skeleton == cls);
+}
+
+/** The skin is built on this class's skeleton, so it can be merged onto the class model's bones. */
+bool Skin_BonesMatch(const char[] model, int cls)
+{
+	bool plus = false;
+	return Skin_NativeClass(model, plus) == cls;
+}
+
 /** The player's class, 1 (Scout) when it has none yet: a player still connecting has no entity to read. */
 int Skin_ClassIndex(int client)
 {
