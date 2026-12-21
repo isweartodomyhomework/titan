@@ -89,7 +89,7 @@ function heading(Tag: "h2" | "h3" | "h4") {
 /** A table scrolls sideways inside its panel; the page never does. */
 function Table(props: ComponentProps<"table">) {
 	return (
-		<div className="docs-table">
+		<div className="docs-table scroll-fade-x">
 			<table {...props} />
 		</div>
 	);

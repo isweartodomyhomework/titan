@@ -26,7 +26,7 @@ function Compare() {
 	}
 	return (
 		<div className="rotl-tn-compare">
-			<div className="rotl-tn-tabs">
+			<div className="rotl-tn-tabs scroll-fade-x">
 				{THEN_NOW.map((p, i) => (
 					<button
 						aria-pressed={i === pick}

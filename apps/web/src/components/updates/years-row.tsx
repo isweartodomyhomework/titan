@@ -29,7 +29,7 @@ export function YearsRow({
 		row.scrollTo({ left: left - (row.clientWidth - on.offsetWidth) / 2 });
 	}, [current]);
 	return (
-		<ul className="upd-years-row" ref={ref}>
+		<ul className="upd-years-row scroll-fade-x" ref={ref}>
 			{children}
 		</ul>
 	);

@@ -109,7 +109,7 @@ function BossBody({
 	return (
 		<>
 			<Summary stats={data} />
-			<div className="rotl-boss-views">
+			<div className="rotl-boss-views scroll-fade-x">
 				{BOSS_VIEWS.map((view) => (
 					<button
 						aria-pressed={state.view === view}
@@ -181,7 +181,7 @@ export function LegendsBossStats({
 			</header>
 			{open ? (
 				<div className="rotl-boss-body" id="rotl-boss-body">
-					<div className="rotl-boss-picks">
+					<div className="rotl-boss-picks scroll-fade-x">
 						{legends.map((l) => (
 							<button
 								aria-pressed={l.slot === state.slot}

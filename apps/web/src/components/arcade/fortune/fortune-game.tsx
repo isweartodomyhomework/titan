@@ -424,7 +424,7 @@ export function FortuneGame({ initial }: { initial?: FortuneState }) {
 							nextInSeconds: checkInLeft ?? 0,
 							spins: view.checkIn.spins,
 						}}
-						className="ff-side"
+						className="ff-side scroll-fade-y"
 						locked={locked}
 						onBet={setPicked}
 						onCheckIn={() =>

@@ -207,7 +207,7 @@ function AttackSwitch({
 	return (
 		<div className="ff-switch">
 			<p className="font-display font-extrabold uppercase">Or hit</p>
-			<ul>
+			<ul className="scroll-fade-x">
 				{players.map((player) => (
 					<li key={player.steamId}>
 						<button

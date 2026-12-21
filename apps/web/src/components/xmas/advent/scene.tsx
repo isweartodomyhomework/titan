@@ -86,7 +86,7 @@ export function AdventScene({
 	);
 	const marker = layout.doors.find((d) => d.day === selected);
 	return (
-		<div className="adv-frame rounded-3xl" ref={frameRef}>
+		<div className="adv-frame scroll-fade-x rounded-3xl" ref={frameRef}>
 			<div className="adv-canvas">
 				<svg
 					aria-hidden="true"

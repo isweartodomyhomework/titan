@@ -20,11 +20,12 @@ const TILT = [
  * One row of prints that slides sideways without end: the list is drawn
  * twice and moves one list width (`.tl-reel`, landing.css). The second copy
  * is hidden from screen readers, and gone when motion is reduced (the row
- * then scrolls by hand).
+ * then scrolls by hand, with the scroll fade at its edges; while it slides
+ * it has no fade).
  */
 function Row({ scenes, reverse }: { scenes: Scene[]; reverse?: boolean }) {
 	return (
-		<div className="tl-reel-row overflow-hidden py-4">
+		<div className="tl-reel-row scroll-fade-x motion-safe:scroll-fade-none overflow-hidden py-4">
 			<div
 				className="tl-reel flex w-max"
 				data-reverse={reverse ? "" : undefined}

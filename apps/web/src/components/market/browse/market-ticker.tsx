@@ -82,7 +82,8 @@ function TapeEntries({
  * The tape: the newest sales of the market moving along the top of the page.
  * Real sales from GET /api/market/pulse: item, price paid and when, nobody's
  * name. It pauses under the pointer, on keyboard focus and with the button;
- * under reduced motion it stands still and scrolls by hand (market.css).
+ * under reduced motion it stands still and scrolls by hand (market.css),
+ * with the scroll fade at its edges; while it moves it has no fade.
  * Nothing is rendered while there is no sale to show.
  */
 export function MarketTicker({ sales }: { sales: PulseSale[] }) {
@@ -107,7 +108,7 @@ export function MarketTicker({ sales }: { sales: PulseSale[] }) {
 			<p className="shrink-0 pr-2 font-display font-extrabold text-xs uppercase tracking-wide">
 				Sold
 			</p>
-			<div className="market-tape-view min-w-0 flex-1 overflow-hidden">
+			<div className="market-tape-view scroll-fade-x motion-safe:scroll-fade-none min-w-0 flex-1 overflow-hidden">
 				<div className="market-tape-row flex" style={style}>
 					{passes.map((key, i) => (
 						<TapeEntries copy={i > 0} key={key} sales={sales} />

@@ -91,7 +91,7 @@ export function SponsoredPrices() {
 	const gb = Math.round(prices.hosting.memoryMb / 1024);
 	return (
 		<>
-			<div className="docs-table">
+			<div className="docs-table scroll-fade-x">
 				<table>
 					<thead>
 						<tr>

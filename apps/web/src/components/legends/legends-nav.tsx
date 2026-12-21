@@ -86,7 +86,7 @@ export function LegendsNav({ stops }: { stops: readonly NavStop[] }) {
 				<a className="rotl-nav-home" href="#rotl-top">
 					Return of the Legends
 				</a>
-				<ol className="rotl-nav-list" ref={list}>
+				<ol className="rotl-nav-list scroll-fade-x" ref={list}>
 					{stops.map((s) => (
 						<li key={s.id}>
 							<a

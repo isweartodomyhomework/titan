@@ -102,7 +102,7 @@ export function BossBoard({
 	const pages = Math.max(1, data.pages);
 	return (
 		<div className="rotl-boss-board">
-			<div className="rotl-boss-scroll">
+			<div className="rotl-boss-scroll scroll-fade-x">
 				<table className="rotl-boss-table">
 					<thead>
 						<tr>

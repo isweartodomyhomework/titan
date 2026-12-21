@@ -56,6 +56,8 @@ const headingText = (html: string) =>
 		.trim();
 
 const TRAILING_DASH = /-$/;
+const TABLE_RE = /<table(\s[^>]*)?>/g;
+const CLASS_ATTR_RE = /\sclass="/;
 
 /** `[a-z0-9-]` id of a heading, unique on the page by its place. */
 const headingId = (text: string, index: number) =>
@@ -128,11 +130,25 @@ function withVideoCards(html: string, videos: UpdateEntry["videos"]): string {
 }
 
 /**
+ * The body with the site's scroll fade on every table: a table scrolls
+ * sideways on its own (updates-entry.css) and fades on the side that has
+ * more columns.
+ */
+function withTableFades(html: string): string {
+	return html.replace(TABLE_RE, (_whole, attrs: string | undefined) => {
+		const rest = attrs ?? "";
+		return CLASS_ATTR_RE.test(rest)
+			? `<table${rest.replace(CLASS_ATTR_RE, ' class="scroll-fade-x ')}>`
+			: `<table${rest} class="scroll-fade-x">`;
+	});
+}
+
+/**
  * The entry's HTML (its own body, else the referenced record's content) with
  * an id on every section heading, and the list of those headings for the
  * contents. The ids are made here from the heading text, so they add nothing
  * the sanitizer did not allow. Videos the host refused to embed become link
- * cards.
+ * cards, and tables get the scroll fade class.
  */
 export function entryContents(entry: UpdateEntry): {
 	headings: EntryHeading[];
@@ -143,7 +159,7 @@ export function entryContents(entry: UpdateEntry): {
 		return { headings: [], html: null };
 	}
 	const headings: EntryHeading[] = [];
-	const html = withVideoCards(source, entry.videos).replace(
+	const html = withTableFades(withVideoCards(source, entry.videos)).replace(
 		/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/g,
 		(whole, attrs: string | undefined, inner: string) => {
 			const text = headingText(inner);
