@@ -55,8 +55,15 @@ export function AutoCraftButton({
 	disabled: boolean;
 	series: CardSeries;
 }) {
-	const pending = auto.mutation.isPending && auto.mutation.variables === series.id;
+	const pending =
+		auto.mutation.isPending && auto.mutation.variables === series.id;
 	const sets = Math.min(setsOf(series), CRAFT_BATCH_MAX);
+	let label = "Auto craft";
+	if (pending) {
+		label = "Crafting…";
+	} else if (sets > 1) {
+		label = `Auto craft ×${sets}`;
+	}
 	return (
 		<>
 			<Button
@@ -66,7 +73,7 @@ export function AutoCraftButton({
 				variant="outline"
 			>
 				<LayersIcon />
-				{pending ? "Crafting…" : sets > 1 ? `Auto craft ×${sets}` : "Auto craft"}
+				{label}
 			</Button>
 			{auto.state.result?.seriesId === series.id ? (
 				<LastResultButton state={auto.state} />

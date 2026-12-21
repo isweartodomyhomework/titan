@@ -155,7 +155,10 @@ export function AutoBuyDialog({
 }
 
 /** The random auto buy request and its last answer. */
-export function useRandomTickets(lotteryId: string | undefined, done: () => void) {
+export function useRandomTickets(
+	lotteryId: string | undefined,
+	done: () => void
+) {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const state = useBatchResult<LotteryBatchResult>();
@@ -185,7 +188,11 @@ const STOP_NOTE: Record<NonNullable<LotteryBatchResult["stop"]>, string> = {
 };
 
 /** What one auto buy bought: the tickets, what they cost and the new odds. */
-export function LotteryBatchSummary({ result }: { result: LotteryBatchResult }) {
+export function LotteryBatchSummary({
+	result,
+}: {
+	result: LotteryBatchResult;
+}) {
 	const chance =
 		result.ticketCount > 0 ? (result.myTickets / result.ticketCount) * 100 : 0;
 	return (
