@@ -87,6 +87,7 @@
 #include "titan-mvm/run-raid.sp"
 #include "titan-mvm/run-engineers.sp"
 #include "titan-mvm/ma-intel.sp"
+#include "titan-mvm/ma-intel-near.sp"
 #include "titan-mvm/ma-vanilla.sp"
 #include "titan-mvm/chaos-pure.sp"
 #include "titan-mvm/chaos.sp"
@@ -243,6 +244,11 @@ public void OnEntityCreated(int entity, const char[] classname)
 {
 	Entities_OnCreated(entity, classname);
 	MaIntel_OnCreated(entity, classname);
+}
+
+public void OnEntityDestroyed(int entity)
+{
+	MaIntel_OnDestroyed(entity);
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
