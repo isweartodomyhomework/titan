@@ -79,6 +79,16 @@ const guildSchema = new Schema(
 			min: GUILD_BASE_SEATS,
 			type: Number,
 		},
+		/**
+		 * The season ranking (#1207), refreshed with `score`: the season the
+		 * season fields are of, the members' XP of it (SeasonPlayer.xp), the
+		 * guild's weekly scores of it, and the order of the season board
+		 * (guilds-rules `seasonScoreOf`). Zeroed when a new season starts.
+		 */
+		seasonNumber: { default: 0, min: 0, type: Number },
+		seasonPoints: { default: 0, min: 0, type: Number },
+		seasonScore: { default: 0, min: 0, type: Number },
+		seasonXp: { default: 0, min: 0, type: Number },
 		/** When `score` / `playtime` were last summed. */
 		statsAt: { type: Date },
 		/** Upper-case tag (2 to 5 letters or digits), unique; also the page URL. */
@@ -105,6 +115,8 @@ guildSchema.index(
 );
 /** Leaderboard: GET /api/guilds sorts {score: -1, _id: 1}. */
 guildSchema.index(keys(["score", -1], ["_id", 1]));
+/** Season board: GET /api/guilds sorts {seasonScore: -1, _id: 1}. */
+guildSchema.index(keys(["seasonScore", -1], ["_id", 1]));
 /** Stats refresh job walks the oldest totals first. */
 guildSchema.index(keys(["statsAt", 1], ["_id", 1]));
 

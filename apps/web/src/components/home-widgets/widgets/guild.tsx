@@ -116,8 +116,8 @@ function GuildHead({ guild, rank }: { guild: GuildSummary; rank: Rank }) {
 					{RANK_LABELS[rank]} · {guild.memberCount} of {guild.memberCap} members
 				</span>
 				<span className="block truncate text-muted-foreground text-xs">
-					{guild.position ? `#${guild.position} · ` : null}
-					<Num suffix=" XP" value={guild.score} />
+					{guild.position ? `#${guild.position} this season · ` : null}
+					<Num suffix=" season score" value={guild.seasonScore} />
 				</span>
 			</span>
 		</Link>

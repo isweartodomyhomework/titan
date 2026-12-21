@@ -132,6 +132,10 @@ export const guildTagRefSchema = z.object({
 });
 export type GuildTagRef = z.infer<typeof guildTagRefSchema>;
 
+/** The guild boards: this season (the default, #1207) or all time. */
+export const GUILD_RANKING_BOARDS = ["season", "all"] as const;
+export type GuildRankingBoard = (typeof GUILD_RANKING_BOARDS)[number];
+
 export const guildSummarySchema = z.object({
 	color: z.string(),
 	createdAt: z.string(),
@@ -143,10 +147,21 @@ export const guildSummarySchema = z.object({
 	name: z.string(),
 	/** Play time of all members, hours with one decimal. */
 	playtimeHours: z.number(),
-	/** Leaderboard position (1 = most XP); null outside the leaderboard. */
+	/**
+	 * Place on the board asked for (the season board unless the list asked
+	 * for all time); null outside the leaderboard (a search).
+	 */
 	position: z.number().int().nullable(),
-	/** Total XP of all members. */
+	/** Total XP of all members (the all-time board). */
 	score: z.number(),
+	/** Season the season numbers are of; null before Season 1. */
+	season: z.number().int().nullable(),
+	/** Weekly scores of this season (the guild's contracts), added up. */
+	seasonPoints: z.number(),
+	/** The season ranking: members' season XP plus seasonPoints (guilds-rules `seasonScoreOf`). */
+	seasonScore: z.number(),
+	/** Members' XP this season. */
+	seasonXp: z.number(),
 	tag: z.string(),
 });
 export type GuildSummary = z.infer<typeof guildSummarySchema>;

@@ -18,7 +18,7 @@ export const guildViewSchema = z.discriminatedUnion("status", [
 			name: z.string(),
 			owner: z.string().nullable(),
 			playtimeHours: z.number(),
-			/** Place on the guild leaderboard; null when not placed. */
+			/** Place on this season's guild board; null when not placed. */
 			position: z.number().int().nullable(),
 			score: z.number(),
 			tag: z.string(),

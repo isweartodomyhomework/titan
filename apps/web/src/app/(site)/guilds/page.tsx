@@ -1,5 +1,12 @@
-import type { GuildSummary, MyGuilds } from "@hype/contracts/guilds";
-import { GUILD_BASE_SEATS } from "@hype/contracts/guilds-rules";
+import type {
+	GuildRankingBoard,
+	GuildSummary,
+	MyGuilds,
+} from "@hype/contracts/guilds";
+import {
+	GUILD_BASE_SEATS,
+	SEASON_POINT_XP,
+} from "@hype/contracts/guilds-rules";
 import type { PageResult } from "@hype/contracts/pagination";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -12,11 +19,14 @@ import { BoardView } from "@/components/guilds-hq/board/board-view";
 import { GuildsNav } from "@/components/guilds-hq/guilds-nav";
 import { boardFromList } from "@/components/guilds-hq/live/board-from-list";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { ScopeChip } from "@/components/stats/board-scope-bar";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
+import { formatNumber } from "@/lib/format";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
-	description: "Player guilds ranked by the total XP of their members.",
+	description:
+		"Player guilds ranked by this season's XP and weekly contract points of their members.",
 	title: "Guilds",
 };
 
@@ -31,8 +41,11 @@ const one = (v: string | string[] | undefined) =>
 
 const guildHref = (tag: string) => `/guilds/${encodeURIComponent(tag)}`;
 
-function pageHref(page: number, q: string): Route {
+function pageHref(page: number, q: string, board: GuildRankingBoard): Route {
 	const params = new URLSearchParams();
+	if (board === "all") {
+		params.set("board", "all");
+	}
 	if (q) {
 		params.set("q", q);
 	}
@@ -44,10 +57,13 @@ function pageHref(page: number, q: string): Route {
 }
 
 /** Search by tag or name: a plain form, so the result has its own address. */
-function GuildSearch({ q }: { q: string }) {
+function GuildSearch({ board, q }: { board: GuildRankingBoard; q: string }) {
 	return (
 		<search className="w-full sm:w-auto">
 			<form action="/guilds" className="flex gap-2">
+				{board === "all" ? (
+					<input name="board" type="hidden" value="all" />
+				) : null}
 				<Input
 					aria-label="Search by tag or name"
 					className="min-w-0 flex-1 sm:w-56 sm:flex-none"
@@ -64,7 +80,38 @@ function GuildSearch({ q }: { q: string }) {
 	);
 }
 
-function Pager({ page, pages, q }: { page: number; pages: number; q: string }) {
+/** This season or all time: two links, so each board has its own address. */
+function BoardSwitch({ board, q }: { board: GuildRankingBoard; q: string }) {
+	const tabs: { id: GuildRankingBoard; title: string }[] = [
+		{ id: "season", title: "This season" },
+		{ id: "all", title: "All time" },
+	];
+	return (
+		<nav aria-label="Ranking" className="flex gap-2">
+			{tabs.map((tab) => (
+				<ScopeChip
+					active={tab.id === board}
+					href={pageHref(1, q, tab.id)}
+					key={tab.id}
+				>
+					{tab.title}
+				</ScopeChip>
+			))}
+		</nav>
+	);
+}
+
+function Pager({
+	board,
+	page,
+	pages,
+	q,
+}: {
+	board: GuildRankingBoard;
+	page: number;
+	pages: number;
+	q: string;
+}) {
 	if (pages <= 1) {
 		return null;
 	}
@@ -74,7 +121,7 @@ function Pager({ page, pages, q }: { page: number; pages: number; q: string }) {
 			className="flex items-center justify-between text-sm"
 		>
 			{page > 1 ? (
-				<Link className="hover:underline" href={pageHref(page - 1, q)}>
+				<Link className="hover:underline" href={pageHref(page - 1, q, board)}>
 					Previous
 				</Link>
 			) : (
@@ -84,7 +131,7 @@ function Pager({ page, pages, q }: { page: number; pages: number; q: string }) {
 				Page {page} of {pages}
 			</span>
 			{page < pages ? (
-				<Link className="hover:underline" href={pageHref(page + 1, q)}>
+				<Link className="hover:underline" href={pageHref(page + 1, q, board)}>
 					Next
 				</Link>
 			) : (
@@ -98,6 +145,8 @@ function Pager({ page, pages, q }: { page: number; pages: number; q: string }) {
 export default async function GuildsPage({ searchParams }: Props) {
 	const query = await searchParams;
 	const q = one(query.q).trim().slice(0, 32);
+	const board: GuildRankingBoard =
+		one(query.board) === "all" ? "all" : "season";
 	const page = Math.min(
 		10_000,
 		Math.max(1, Number.parseInt(one(query.page), 10) || 1)
@@ -105,6 +154,7 @@ export default async function GuildsPage({ searchParams }: Props) {
 	const me = await getMe();
 	const [list, mine] = await Promise.all([
 		apiGetForPage<PageResult<GuildSummary>>("/api/guilds", {
+			board,
 			limit: PAGE_SIZE,
 			page,
 			q: q || undefined,
@@ -126,9 +176,13 @@ export default async function GuildsPage({ searchParams }: Props) {
 				}}
 			/>
 			<PageHeader
-				actions={<GuildSearch q={q} />}
+				actions={<GuildSearch board={board} q={q} />}
 				className="pb-0"
-				description={`Teams of up to ${GUILD_BASE_SEATS} players, ranked by the total XP of their members.`}
+				description={
+					board === "all"
+						? `Teams of up to ${GUILD_BASE_SEATS} players, ranked by the total XP their members ever earned.`
+						: `Teams of up to ${GUILD_BASE_SEATS} players, ranked by this season: members' season XP plus ${formatNumber(SEASON_POINT_XP)} for every weekly contract point.`
+				}
 				title="Guilds"
 			/>
 			<MyGuildPanel mine={mine} />
@@ -139,13 +193,14 @@ export default async function GuildsPage({ searchParams }: Props) {
 				>
 					{q ? `Guilds matching "${q}"` : "Leaderboard"}
 				</h2>
+				<BoardSwitch board={board} q={q} />
 				{list.items.length > 0 ? (
 					<BoardView
-						board={boardFromList(list.items, own)}
+						board={boardFromList(list.items, own, board)}
 						hrefFor={guildHref}
 						pinMine={!q}
 						podium={page === 1 && !q}
-						scoreLabel="Total XP"
+						scoreLabel={board === "all" ? "Total XP" : "Season score"}
 					/>
 				) : (
 					<p className="rounded-xl bg-tint p-6 text-center text-muted-foreground text-sm">
@@ -154,7 +209,7 @@ export default async function GuildsPage({ searchParams }: Props) {
 							: "No guilds yet. Be the first to start one."}
 					</p>
 				)}
-				<Pager page={list.page} pages={list.pages} q={q} />
+				<Pager board={board} page={list.page} pages={list.pages} q={q} />
 			</section>
 		</PageContainer>
 	);

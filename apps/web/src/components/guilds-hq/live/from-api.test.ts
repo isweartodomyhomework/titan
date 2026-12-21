@@ -103,6 +103,10 @@ const guild = (id: string, position: number | null): GuildSummary => ({
 	playtimeHours: 40.4,
 	position,
 	score: 9000,
+	season: 1,
+	seasonPoints: 2,
+	seasonScore: 3000,
+	seasonXp: 1000,
 	tag: id.toUpperCase(),
 });
 
@@ -113,13 +117,25 @@ describe("the board from the guild list", () => {
 			hours: 40.4,
 			memberCount: 7,
 			position: 1,
-			score: 9000,
+			score: 3000,
 			seats: 25,
 		});
 		for (const key of ["counted", "level", "positionYesterday"]) {
 			expect(key in (rows[0] ?? {})).toBe(false);
 		}
 		expect(mine?.position).toBe(9);
+	});
+
+	test("the all-time board shows lifetime XP; your guild keeps a place only when listed", () => {
+		const off = boardFromList([guild("a", 1)], guild("b", 9), "all");
+		expect(off.rows[0]?.score).toBe(9000);
+		expect(off.mine?.position).toBeNull();
+		const on = boardFromList(
+			[guild("a", 1), guild("b", 2)],
+			guild("b", 9),
+			"all"
+		);
+		expect(on.mine?.position).toBe(2);
 	});
 
 	test("search results have no place and are kept", () => {

@@ -125,7 +125,7 @@ export function MyGuildPanel({ mine }: { mine: MyGuilds | null }) {
 							{RANK_LABELS[membership.rank]} · {membership.guild.memberCount} of{" "}
 							{membership.guild.memberCap} members
 							{membership.guild.position
-								? ` · #${membership.guild.position}`
+								? ` · #${membership.guild.position} this season`
 								: ""}
 							<GuildEst createdAt={membership.guild.createdAt} lead=" · " />
 						</p>

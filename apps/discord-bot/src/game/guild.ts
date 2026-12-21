@@ -42,7 +42,7 @@ function blocksOf({ guild, lastWeek: week, top }: Found): PanelBlock[] {
 	const blocks: PanelBlock[] = [
 		{
 			figure: {
-				label: "Place",
+				label: "Season place",
 				value: guild.position === null ? "None" : `#${num(guild.position)}`,
 			},
 			lines: [

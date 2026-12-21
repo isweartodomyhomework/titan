@@ -38,12 +38,12 @@
 //
 // Rank checks happen in services/guilds (guards.ts, used by membership.ts and
 // ranks.ts) against the actor's member row inside each transaction; this file
-// only resolves who is asking. The contract routes live in ./guilds/contracts.ts,
-// the invite search and links in ./guilds/invites.ts, the log
-// and the posts in ./guilds/social.ts.
+// only resolves who is asking. Contract routes: ./guilds/contracts.ts; invite
+// search and links: ./guilds/invites.ts; the log and posts: ./guilds/social.ts.
 
 import {
 	createGuildSchema,
+	GUILD_RANKING_BOARDS,
 	guildDetailSchema,
 	guildInviteSchema,
 	guildJoinResultSchema,
@@ -109,6 +109,7 @@ import { guildSocialRoutes } from "./guilds/social";
 const memberParam = z.object({ tag: guildTagSchema, userId: objectId });
 const idParam = z.object({ id: objectId });
 const listQuery = pageQuerySchema.extend({
+	board: z.enum(GUILD_RANKING_BOARDS).default("season"),
 	q: z.string().trim().max(32).optional(),
 });
 const inviteResult = z.object({ status: z.enum(["invited", "joined"]) });
@@ -182,7 +183,7 @@ export const guildsRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			response: guildPageSchema,
-			summary: "Guild leaderboard (by total XP)",
+			summary: "Guild leaderboard (this season, or all time)",
 			tags: ["guilds"],
 		}),
 		validate("query", listQuery),
@@ -190,11 +191,11 @@ export const guildsRoutes = new Hono<AppEnv>()
 			const query = c.req.valid("query");
 			const page = parsePage(query, { defaultLimit: 25 });
 			const result = query.q
-				? await listGuilds(page, query.q)
+				? await listGuilds(page, query.q, query.board)
 				: await cached(
-						`${GUILD_LIST_CACHE}${page.page}:${page.limit}`,
+						`${GUILD_LIST_CACHE}${query.board}:${page.page}:${page.limit}`,
 						LIST_TTL_MS,
-						() => listGuilds(page)
+						() => listGuilds(page, undefined, query.board)
 					);
 			cacheFor(c, 30);
 			return c.json(result);

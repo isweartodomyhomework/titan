@@ -161,14 +161,16 @@ export interface Standing {
 	score: number;
 }
 
-/** The guild on the all time board: what its members earned together. */
+/** The guild on this season's board, plus what its members earned all time. */
 export interface GuildTotals {
 	hours: number;
 	/** Guilds on the board; null when the count could not be read. */
 	of: number | null;
-	/** Null when the guild is not on the board. */
+	/** Place on this season's board; null when the guild is not on it. */
 	position: number | null;
-	/** Total XP of all members: the board ranks by it. */
+	/** Members' season XP plus the season's weekly points: the board ranks by it. */
+	seasonScore: number;
+	/** Total XP of all members, all time. */
 	xp: number;
 }
 

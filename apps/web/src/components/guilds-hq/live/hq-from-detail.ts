@@ -73,6 +73,7 @@ export function hqFromDetail(
 			hours: guild.playtimeHours,
 			of: boardTotal,
 			position: guild.position,
+			seasonScore: guild.seasonScore,
 			xp: guild.score,
 		},
 		viewer:

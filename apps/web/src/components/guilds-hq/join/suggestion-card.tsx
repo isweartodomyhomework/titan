@@ -87,7 +87,7 @@ export function Suggestion({
 					</p>
 					<dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
 						<div>
-							<dt className="text-muted-foreground">On the board</dt>
+							<dt className="text-muted-foreground">This season</dt>
 							<dd className="font-display font-extrabold text-xl leading-tight">
 								{row.position === null ? "New" : `#${row.position}`}
 							</dd>

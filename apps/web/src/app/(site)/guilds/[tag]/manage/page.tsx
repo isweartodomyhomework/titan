@@ -108,14 +108,14 @@ export default async function GuildManagePage({ params }: Props) {
 			</div>
 			<dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
 				<Stat
-					label="Leaderboard"
+					label="Season rank"
 					value={guild.position ? `#${guild.position}` : "-"}
 				/>
 				<Stat
 					label="Members"
 					value={`${guild.memberCount}/${guild.memberCap}`}
 				/>
-				<Stat label="Total XP" value={<Num value={guild.score} />} />
+				<Stat label="Season score" value={<Num value={guild.seasonScore} />} />
 				<Stat
 					label="Hours played"
 					value={<Num value={guild.playtimeHours} />}

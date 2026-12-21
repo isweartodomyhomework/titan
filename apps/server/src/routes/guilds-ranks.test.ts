@@ -237,7 +237,7 @@ describe("guild page and leaderboard", () => {
 		expect((await call("GET", "/ZZZZZ", null)).status).toBe(404);
 	});
 
-	test("the leaderboard sums members' XP and play time, highest first", async () => {
+	test("the all-time board sums members' XP and play time, highest first", async () => {
 		const rich = await makeUser({ score: 900_000 });
 		const poor = await makeUser({ score: 10 });
 		const richGuild = await createGuild(rich);
@@ -246,7 +246,7 @@ describe("guild page and leaderboard", () => {
 		await ServerPlaytimeModel.create({ steamId: helper.steamId, total: 7200 });
 		await call("POST", `/${richGuild.tag}/join`, helper);
 
-		const res = await call("GET", "/?limit=100", null);
+		const res = await call("GET", "/?limit=100&board=all", null);
 		expect(res.headers.get("cache-control")).toContain("public");
 		const page = (await res.json()) as {
 			items: {
@@ -262,7 +262,7 @@ describe("guild page and leaderboard", () => {
 		expect(richRow?.position).toBeLessThan(poorRow?.position ?? 0);
 
 		const search = (await (
-			await call("GET", `/?q=${richGuild.tag.toLowerCase()}`, null)
+			await call("GET", `/?board=all&q=${richGuild.tag.toLowerCase()}`, null)
 		).json()) as { items: { position: number | null; tag: string }[] };
 		expect(search.items[0]).toMatchObject({
 			position: null,

@@ -44,6 +44,10 @@ function detail(viewer: Partial<GuildDetail["viewer"]> = {}): GuildDetail {
 			playtimeHours: 25,
 			position: 4,
 			score: 6000,
+			season: 1,
+			seasonPoints: 1,
+			seasonScore: 1500,
+			seasonXp: 500,
 			tag: "OWL",
 		},
 		members: [
@@ -111,7 +115,13 @@ describe("the HQ from a real guild, with no weekly parts", () => {
 	});
 
 	test("the all time numbers are the API's, with the board's size if known", () => {
-		expect(hq.totals).toEqual({ hours: 25, of: null, position: 4, xp: 6000 });
+		expect(hq.totals).toEqual({
+			hours: 25,
+			of: null,
+			position: 4,
+			seasonScore: 1500,
+			xp: 6000,
+		});
 		expect(hqFromDetail(detail(), {}, NOW, 24).totals.of).toBe(24);
 	});
 

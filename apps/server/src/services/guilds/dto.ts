@@ -30,6 +30,10 @@ export interface GuildLean {
 	ownerId: ObjectId;
 	playtime?: number;
 	score?: number;
+	seasonNumber?: number;
+	seasonPoints?: number;
+	seasonScore?: number;
+	seasonXp?: number;
 	/** Member cap; absent on rows from before seats (read through guildSeats). */
 	seats?: number;
 	statsAt?: Date | null;
@@ -89,6 +93,10 @@ export function toSummary(
 		playtimeHours: hours(f.playtime ?? 0),
 		position,
 		score: f.score ?? 0,
+		season: f.seasonNumber || null,
+		seasonPoints: f.seasonPoints ?? 0,
+		seasonScore: f.seasonScore ?? 0,
+		seasonXp: f.seasonXp ?? 0,
 		tag: f.tag,
 	};
 }
@@ -111,4 +119,4 @@ export function toPendingDto(
 
 /** Summary projection (everything the list and the chips need). */
 export const SUMMARY_FIELDS =
-	"name nameKey tag color emblem joinMode memberCount seats score playtime statsAt ownerId createdAt";
+	"name nameKey tag color emblem joinMode memberCount seats score playtime seasonNumber seasonPoints seasonScore seasonXp statsAt ownerId createdAt";

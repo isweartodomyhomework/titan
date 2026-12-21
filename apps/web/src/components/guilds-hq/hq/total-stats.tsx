@@ -33,10 +33,10 @@ export function TotalStats({
 	return (
 		<dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
 			<Stat
-				label="Rank"
+				label="Season rank"
 				note={
 					totals.of === null
-						? "on the guild board"
+						? "on this season's board"
 						: `of ${formatNumber(totals.of)} ${totals.of === 1 ? "guild" : "guilds"}`
 				}
 			>
@@ -47,10 +47,10 @@ export function TotalStats({
 				)}
 			</Stat>
 			<Stat
-				label="Total XP"
-				note={`${formatNumber(Math.round(totals.hours))} h played`}
+				label="Season score"
+				note={`${formatNumber(totals.xp)} XP all time`}
 			>
-				<Num value={totals.xp} />
+				<Num value={totals.seasonScore} />
 			</Stat>
 			{me ? (
 				<Stat label="Your XP" note={`${ordinal(myPlace)} in the guild`}>

@@ -5,6 +5,7 @@ import type {
 	GuildDetail,
 	GuildMemberDto,
 	GuildPlayer,
+	GuildRankingBoard,
 	GuildSummary,
 	MyGuildPending,
 	MyGuilds,
@@ -43,28 +44,44 @@ export interface GuildViewer {
 	role?: string | null;
 }
 
-const LEADERBOARD_SORT: [string, 1 | -1][] = [
-	["score", -1],
-	["_id", 1],
-];
+/** The order of each board; ties go to the older guild (_id). */
+const BOARD_SORT: Record<GuildRankingBoard, [string, 1 | -1][]> = {
+	all: [
+		["score", -1],
+		["_id", 1],
+	],
+	season: [
+		["seasonScore", -1],
+		["_id", 1],
+	],
+};
 
-/** 1-based leaderboard position: guilds with more XP, ties broken by _id. */
-export async function leaderboardPosition(f: GuildLean): Promise<number> {
-	const score = f.score ?? 0;
+/**
+ * 1-based place on a board (the season board unless asked): guilds with a
+ * higher score, ties broken by _id.
+ */
+export async function leaderboardPosition(
+	f: GuildLean,
+	board: GuildRankingBoard = "season"
+): Promise<number> {
+	const field = board === "all" ? "score" : "seasonScore";
+	const value = (board === "all" ? f.score : f.seasonScore) ?? 0;
 	const ahead = await GuildModel.countDocuments({
-		$or: [{ score: { $gt: score } }, { _id: { $lt: f._id }, score }],
+		$or: [{ [field]: { $gt: value } }, { _id: { $lt: f._id }, [field]: value }],
 	});
 	return ahead + 1;
 }
 
 /**
- * GET /api/guilds: guilds by total XP. With `q`, tag or name prefix
- * matches (case-insensitive, index ranges), still by XP; positions are only
- * given for the unfiltered board.
+ * GET /api/guilds: guilds by this season's score (#1207: members' season XP
+ * plus the guild's weekly scores), or by members' total XP on the all-time
+ * board. With `q`, tag or name prefix matches (case-insensitive, index
+ * ranges), same order; positions are only given for the unfiltered board.
  */
 export async function listGuilds(
 	page: { limit: number; page: number; skip: number },
-	q?: string
+	q?: string,
+	board: GuildRankingBoard = "season"
 ): Promise<PageResult<GuildSummary>> {
 	const term = q?.trim();
 	// Tags are stored upper-case and names have a lower-case key, so both
@@ -80,7 +97,7 @@ export async function listGuilds(
 		: {};
 	const [rows, total] = await Promise.all([
 		GuildModel.find(filter)
-			.sort(LEADERBOARD_SORT)
+			.sort(BOARD_SORT[board])
 			.skip(page.skip)
 			.limit(page.limit)
 			.select(SUMMARY_FIELDS)
