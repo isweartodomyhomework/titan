@@ -1,6 +1,7 @@
 // titan-mvm: the pure rules of the Escort, Raid and Demolition runs (#1095, from Renown's
 // mission_end.inc, escort_vip.inc, escort_courier.inc and raid_capture.inc) and the Civilian run
-// (#1096, Renown's sidequest engineers.inc and civilian.inc). No game state here:
+// (#1096, Renown's sidequest engineers.inc and civilian.inc); Defend the Fort's own rules are in
+// run-fort-pure.sp (#1142). No game state here:
 // tests/test-titan-mvm-runs.sp includes this file on its own.
 //
 // A run is one mission: armed from !mission, live from the first wave start, over at its win or
@@ -12,7 +13,8 @@
 #define RUN_RAID 2
 #define RUN_DEMOLITION 3
 #define RUN_CIVILIAN 4
-#define RUN_KINDS 5
+#define RUN_FORT 5
+#define RUN_KINDS 6
 
 // The Civilian (Renown escort.inc, #285, #87).
 #define RUN_HEALTH_BASE 600
@@ -56,8 +58,8 @@
 #define RUN_ENGINEER_NEAR_ROUTE 800.0   // where the map has room, this close to the robots' route
 #define RUN_CIVILIAN_STEPS 4            // step XP at each quarter of the clock but the last
 
-stock const char g_sRunIds[RUN_KINDS][] = { "", "@escort", "@raid", "@demolition", "@civilian" };
-stock const char g_sRunNames[RUN_KINDS][] = { "", "Escort", "Raid", "Demolition", "Civilian" };
+stock const char g_sRunIds[RUN_KINDS][] = { "", "@escort", "@raid", "@demolition", "@civilian", "@fort" };
+stock const char g_sRunNames[RUN_KINDS][] = { "", "Escort", "Raid", "Demolition", "Civilian", "Defend the Fort" };
 
 enum RunPhase
 {
@@ -298,10 +300,10 @@ stock int Run_CivilianSteps(float elapsed, float seconds)
 	return steps < RUN_CIVILIAN_STEPS - 1 ? steps : RUN_CIVILIAN_STEPS - 1;
 }
 
-/** The runs whose clock running out is a win (Civilian), not a loss. */
+/** The runs whose clock running out is a win (Civilian, Defend the Fort), not a loss. */
 stock bool Run_WinsOnClock(int kind)
 {
-	return kind == RUN_CIVILIAN;
+	return kind == RUN_CIVILIAN || kind == RUN_FORT;
 }
 
 /** Base XP to pay now: `want`, but never past `cap` a run (`paid` so far); cap 0 is no cap. */
