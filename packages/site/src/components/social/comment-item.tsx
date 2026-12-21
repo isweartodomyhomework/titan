@@ -1,40 +1,34 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@hype/ui/components/dropdown-menu";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation } from "@tanstack/react-query";
+import { EllipsisIcon, ReplyIcon } from "lucide-react";
 import {
-	CopyIcon,
-	EllipsisIcon,
-	EyeOffIcon,
-	FlagIcon,
-	ReplyIcon,
-	Trash2Icon,
-} from "lucide-react";
-import { useState } from "react";
-import { ConfirmDialog } from "@/components/core/confirm-button";
-import { PostBody } from "@/components/social/photo-stack/post-body";
-import { ReportContentDialog } from "@/components/support/report-content-dialog";
+	type ComponentProps,
+	lazy,
+	Suspense,
+	useState,
+	useTransition,
+} from "react";
+import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
+import { Prose } from "@/components/site/prose";
 import { useReportedFold } from "@/components/support/reported-fold";
-import { api } from "@/lib/api-client";
 import { splitPictures } from "@/lib/picture-attachments";
-import { toast } from "@/lib/toast";
 import { AuthorAvatar, AuthorLine } from "./author";
 import { AuthorLiked, PostAuthorBadge } from "./author-marks";
 import { useCommentGestures } from "./comment-gestures";
 import { FoldedRow, PendingRow } from "./comment-rows";
 import { isPendingComment } from "./comment-threads";
-import { errorToast } from "./feedback";
 import { HeldComment } from "./held-comment";
 import { LikeButton } from "./like-button";
 import { TimeAgo } from "./time-ago";
 import type { AuthorSummary, FeedComment } from "./types";
+
+const loadMenu = () => import("./comment-menu");
+const CommentMenu = lazy(() =>
+	loadMenu().then((m) => ({ default: m.CommentMenu }))
+);
+const preloadMenu = preloadChunk(loadMenu);
 
 /**
  * `page`: the post's own page. `inline`: under a post in the feed. `sheet`:
@@ -82,98 +76,45 @@ function SwipeHint({ offset, armed }: { offset: number; armed: boolean }) {
 	);
 }
 
-/** The comment's menu (copy, report, delete) and the dialogs it opens. */
-function CommentMenu({
-	comment,
-	open,
-	onOpenChange,
-	onDeleted,
-	onHide,
-	onReported,
-}: {
-	comment: FeedComment;
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
-	onDeleted: () => void;
-	/** A reported comment shown anyway: fold it again (#201). */
-	onHide?: () => void;
-	onReported: () => void;
-}) {
-	const [confirm, setConfirm] = useState(false);
-	const [reporting, setReporting] = useState(false);
-	const remove = useMutation({
-		mutationFn: () => api.delete(`/api/social/comments/${comment.id}`),
-		onError: (error) => errorToast(error),
-		onSuccess: () => {
-			toast.success("Comment deleted");
-			onDeleted();
-		},
-	});
-	const copy = async () => {
-		try {
-			await navigator.clipboard.writeText(comment.message);
-			toast.success("Copied");
-		} catch {
-			toast.error("Couldn't copy the comment");
-		}
-	};
+/** The button drawn until the menu's code is in; the menu draws the same one. */
+function MenuButton(props: { "aria-expanded": boolean; onClick?: () => void }) {
 	return (
-		<>
-			<DropdownMenu onOpenChange={onOpenChange} open={open}>
-				<DropdownMenuTrigger
-					render={
-						<Button
-							aria-label="Comment actions"
-							className="shrink-0 text-muted-foreground"
-							data-tap=""
-							size="icon-xs"
-							variant="ghost"
-						/>
-					}
-				>
-					<EllipsisIcon />
-				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end">
-					<DropdownMenuItem onClick={copy}>
-						<CopyIcon /> Copy text
-					</DropdownMenuItem>
-					{onHide ? (
-						<DropdownMenuItem onClick={onHide}>
-							<EyeOffIcon /> Hide again
-						</DropdownMenuItem>
-					) : null}
-					{comment.canReport ? (
-						<DropdownMenuItem onClick={() => setReporting(true)}>
-							<FlagIcon /> Report
-						</DropdownMenuItem>
-					) : null}
-					{comment.canDelete ? (
-						<DropdownMenuItem
-							onClick={() => setConfirm(true)}
-							variant="destructive"
-						>
-							<Trash2Icon /> Delete
-						</DropdownMenuItem>
-					) : null}
-				</DropdownMenuContent>
-			</DropdownMenu>
-			<ConfirmDialog
-				confirmLabel="Delete"
-				description="This comment will be removed from the post."
-				destructive
-				onConfirm={() => remove.mutate()}
-				onOpenChange={setConfirm}
-				open={confirm}
-				title="Delete comment?"
-			/>
-			<ReportContentDialog
-				onOpenChange={setReporting}
-				onReported={onReported}
-				open={reporting}
-				targetId={comment.id}
-				type="comment"
-			/>
-		</>
+		<Button
+			{...props}
+			aria-haspopup="menu"
+			aria-label="Comment actions"
+			className="shrink-0 text-muted-foreground"
+			data-tap=""
+			onFocus={preloadMenu}
+			onPointerEnter={preloadMenu}
+			size="icon-xs"
+			variant="ghost"
+		>
+			<EllipsisIcon />
+		</Button>
+	);
+}
+
+/**
+ * The comment's menu (comment-menu.tsx), loaded the first time it opens: by a
+ * press on its button or a long-press on the comment. The press is a
+ * transition, so the button stays put (and focused) while the chunk arrives.
+ */
+function CommentMenuSlot(props: ComponentProps<typeof CommentMenu>) {
+	const { open, onOpenChange } = props;
+	const mounted = useOpenedOnce(open);
+	const [loading, startLoading] = useTransition();
+	return (
+		<Suspense fallback={<MenuButton aria-expanded />}>
+			{mounted ? (
+				<CommentMenu {...props} />
+			) : (
+				<MenuButton
+					aria-expanded={loading}
+					onClick={() => startLoading(() => onOpenChange(true))}
+				/>
+			)}
+		</Suspense>
 	);
 }
 
@@ -412,7 +353,7 @@ function PostedComment({
 								className="hidden max-sm:order-1 max-sm:block max-sm:basis-full"
 							/>
 						</div>
-						<CommentMenu
+						<CommentMenuSlot
 							comment={comment}
 							onDeleted={onDeleted}
 							onHide={fold.canHide ? fold.hide : undefined}
@@ -421,10 +362,9 @@ function PostedComment({
 							open={menu}
 						/>
 					</div>
-					<PostBody
-						className="mt-0.5"
+					<Prose
+						className={cn("mt-0.5", page && "text-[15px]")}
 						html={comment.html}
-						textClassName={page ? "text-[15px]" : undefined}
 					/>
 					<CommentActions
 						canReply={canReply}

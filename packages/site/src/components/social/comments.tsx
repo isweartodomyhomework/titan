@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReplyRules } from "@hype/contracts/social";
-import { SheetBody, SheetFooter } from "@hype/ui/components/bottom-sheet";
+import { SheetBody, SheetFooter } from "@hype/ui/components/sheet-parts";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";

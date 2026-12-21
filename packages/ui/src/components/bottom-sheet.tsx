@@ -29,10 +29,13 @@ import {
  * of the keyboard. The page under it keeps its scroll position. Styles:
  * `.bottom-sheet` in sheet-motion.css; stops: lib/sheet-snap.ts.
  *
- * Put a `SheetBody` (scrolls) and optionally a `SheetFooter` inside. A control
- * in the list that is dragged itself (a row's grip) carries
+ * Put a `SheetBody` (scrolls) and optionally a `SheetFooter` inside
+ * (sheet-parts.tsx: plain markup, so a list can use them without this file).
+ * A control in the list that is dragged itself (a row's grip) carries
  * `data-sheet-nodrag`, so the finger on it does not move the sheet.
  */
+
+export { SheetBody, SheetFooter } from "./sheet-parts";
 
 /** A keyboard is up when it covers more than this (px). */
 const KEYBOARD_MIN = 80;
@@ -365,48 +368,5 @@ export function BottomSheet({
 				</DialogPrimitive.Popup>
 			</DialogPrimitive.Portal>
 		</DialogPrimitive.Root>
-	);
-}
-
-/**
- * The part of the sheet that scrolls. No divider lines in the sheet: the
- * list fades out at an edge with more to see instead (the shared scroll
- * fade, styles/scroll-fade.css; Shared/design/feed-sheet-spec-1211.md).
- */
-export function SheetBody({
-	children,
-	className,
-}: {
-	children: ReactNode;
-	className?: string;
-}) {
-	return (
-		<div
-			className={cn(
-				"min-h-0 flex-1 overflow-y-auto overscroll-contain",
-				className
-			)}
-			data-sheet-body=""
-		>
-			{children}
-		</div>
-	);
-}
-
-/** Pinned under the body, on top of the keyboard while it is up. */
-export function SheetFooter({
-	children,
-	className,
-}: {
-	children: ReactNode;
-	className?: string;
-}) {
-	return (
-		<div
-			className={cn("sheet-footer shrink-0 bg-popover px-3 pt-1.5", className)}
-			data-sheet-footer=""
-		>
-			{children}
-		</div>
 	);
 }

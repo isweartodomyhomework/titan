@@ -1,24 +1,20 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import {
-	Dialog,
-	DialogClose,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
-} from "@hype/ui/components/dialog";
 import { PlainInput } from "@hype/ui/components/plain-input";
-import { Textarea } from "@hype/ui/components/textarea";
 import {
 	useInfiniteQuery,
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { type ReactElement, useState } from "react";
+import dynamic from "next/dynamic";
+import { useState } from "react";
+import {
+	preloadChunk,
+	type TriggerElement,
+	useLazyDialogState,
+	useLazyDialogTrigger,
+} from "@/components/core/lazy-dialog";
 import { Num } from "@/components/core/num";
 import { Prose } from "@/components/site/prose";
 import { QueryView } from "@/components/site/query-state";
@@ -30,6 +26,7 @@ import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { isTagEnd } from "@/lib/keys";
 import { toast } from "@/lib/toast";
+import type { ReasonDialogText } from "./reason-dialog-view";
 import { AuthorChip } from "./shared";
 import type { CommentItem, CommentPage } from "./types";
 
@@ -206,63 +203,43 @@ export function CommentsSection({
 	);
 }
 
+const loadReasonView = () => import("./reason-dialog-view");
+
+/* The dialog's code loads on first open (components/core/lazy-dialog.tsx). */
+const ReasonDialogView = dynamic(
+	() => loadReasonView().then((m) => m.ReasonDialogView),
+	{ ssr: false }
+);
+
 /** Confirmation dialog that asks for a reason (close / delete). */
 export function ReasonDialog({
 	trigger,
-	title,
-	description,
-	confirmLabel,
-	pending,
 	onConfirm,
-	extraAction,
-}: {
-	trigger: ReactElement;
-	title: string;
-	description?: string;
-	confirmLabel: string;
-	pending?: boolean;
+	...text
+}: ReasonDialogText & {
+	trigger: TriggerElement;
 	onConfirm: (reason: string) => void;
-	extraAction?: { label: string; onConfirm: (reason: string) => void };
 }) {
-	const [reason, setReason] = useState("");
+	const { isOpen, mounted, setOpen } = useLazyDialogState();
+	const opener = useLazyDialogTrigger({
+		isOpen,
+		onOpen: () => setOpen(true),
+		preload: preloadChunk(loadReasonView),
+		trigger,
+	});
 	return (
-		<Dialog>
-			<DialogTrigger render={trigger} />
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{title}</DialogTitle>
-					{description ? (
-						<DialogDescription>{description}</DialogDescription>
-					) : null}
-				</DialogHeader>
-				<Textarea
-					aria-label="Reason"
-					onChange={(e) => setReason(e.target.value)}
-					placeholder="Reason"
-					rows={3}
-					value={reason}
+		<>
+			{opener.node}
+			{mounted ? (
+				<ReasonDialogView
+					{...text}
+					finalFocus={opener.ref}
+					onConfirm={onConfirm}
+					open={isOpen}
+					setOpen={setOpen}
 				/>
-				<DialogFooter>
-					<DialogClose render={<Button variant="ghost">Cancel</Button>} />
-					{extraAction ? (
-						<Button
-							disabled={pending}
-							onClick={() => extraAction.onConfirm(reason)}
-							variant="destructive"
-						>
-							{extraAction.label}
-						</Button>
-					) : null}
-					<Button
-						disabled={pending}
-						onClick={() => onConfirm(reason)}
-						variant="destructive"
-					>
-						{confirmLabel}
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+			) : null}
+		</>
 	);
 }
 
