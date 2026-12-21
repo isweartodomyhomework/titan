@@ -119,6 +119,13 @@ function build(): SettingsEntry[] {
 				label: "User ID",
 			},
 		]),
+		...card("general", "Featured stats", "featured-stats", [
+			{
+				anchor: "setting-featured-stats",
+				description: "Up to six stats next to your name on your profile.",
+				label: "Stats on your profile",
+			},
+		]),
 		...card("general", "Email", "email-settings", [
 			{
 				description: "Receipts, account activity and recaps from us.",

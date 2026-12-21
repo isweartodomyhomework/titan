@@ -1,3 +1,4 @@
+import type { FeaturedStatsView } from "@hype/contracts/featured-stats";
 import type { FollowCounts } from "@hype/contracts/follows";
 import type { MemberCardResponse } from "@hype/contracts/member-card";
 import { Button } from "@hype/ui/components/button";
@@ -39,6 +40,7 @@ import type {
 } from "@/components/social/types";
 import { StreakChip, StreakFire } from "@/components/streaks/streak-fire";
 import { fmtDate } from "./content-cards";
+import { FeaturedStatsHero } from "./featured-stats-hero";
 import { FollowCountsLine } from "./follow-counts";
 import { steamProfileUrl } from "./profile-links";
 import { ProfileMoreMenu } from "./profile-more-menu";
@@ -121,6 +123,7 @@ function LinkedAccountChips({ links }: { links: ProfileLinks | undefined }) {
 export function ProfileHeader({
 	card,
 	data,
+	featured,
 	follows,
 	guildLink,
 	streak = 0,
@@ -128,6 +131,8 @@ export function ProfileHeader({
 	/** The Titan 3 player card (#967); "not numbered yet" until a number. */
 	card?: MemberCardResponse | null;
 	data: ProfileView | PrivateProfile;
+	/** The featured stats tiles (#963), null when they could not be loaded. */
+	featured?: FeaturedStatsView | null;
 	/** Follower and following counts, null when they could not be loaded. */
 	follows: FollowCounts | null;
 	/** The guild tag links to the guild page (false while guilds are off). */
@@ -271,6 +276,16 @@ export function ProfileHeader({
 						rebirths={user.rebirths}
 						steamId={view ? user.steamId : null}
 					/>
+					{/* Up to six stats the player picked (#963), keyed by player so a
+					    picker open on one profile closes on the next. */}
+					{view ? (
+						<FeaturedStatsHero
+							initial={featured ?? null}
+							key={user.steamId}
+							own={view.isOwner}
+							steamId={user.steamId}
+						/>
+					) : null}
 					{view?.bio.html ? (
 						<Prose className="max-w-2xl" html={view.bio.html} />
 					) : null}

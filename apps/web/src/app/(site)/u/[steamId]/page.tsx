@@ -1,4 +1,8 @@
 import type { BirthdayGiftList } from "@hype/contracts/birthday-gifts";
+import {
+	type FeaturedStatsView,
+	featuredStatsPath,
+} from "@hype/contracts/featured-stats";
 import type { FollowCounts } from "@hype/contracts/follows";
 import type { LegendPlayerStats } from "@hype/contracts/legends-stats";
 import type { MemberCardResponse } from "@hype/contracts/member-card";
@@ -116,6 +120,7 @@ export default async function UserProfilePage({
 		worn,
 		card,
 		legends,
+		featured,
 	] = await Promise.all([
 		load(steamId),
 		STEAMID64_RE.test(steamId)
@@ -151,6 +156,10 @@ export default async function UserProfilePage({
 				).catch(() => null)
 			: null,
 		legendStatsOf(steamId),
+		// The stats the player features in the hero (#963), read live.
+		STEAMID64_RE.test(steamId)
+			? apiGet<FeaturedStatsView>(featuredStatsPath(steamId)).catch(() => null)
+			: null,
 	]);
 	if (!data) {
 		notFound();
@@ -199,6 +208,7 @@ export default async function UserProfilePage({
 			<ProfileHeader
 				card={card}
 				data={data}
+				featured={featured}
 				follows={follows}
 				guildLink={switches.guilds}
 				streak={streak}

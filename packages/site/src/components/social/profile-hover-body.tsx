@@ -9,15 +9,14 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLevels } from "@/components/progression/player-levels";
 import { SeasonRankBadgesLazy } from "@/components/seasons/season-rank-badges-lazy";
 import { api } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
 import { ContributorBadge } from "./contributor-badge";
+import { FeaturedStatsShort } from "./featured-stats";
 import { FollowButton } from "./follow-button";
 import { useFollowCounts } from "./follow-queries";
 import { RoleMark } from "./role-mark";
@@ -88,42 +87,6 @@ function Identity({
 				</p>
 			) : null}
 		</div>
-	);
-}
-
-function Stat({ label, value }: { label: string; value: ReactNode }) {
-	return (
-		// Label first for screen readers, value on top on screen.
-		<div className="flex min-w-0 flex-col-reverse rounded-xl bg-muted px-2 py-1.5">
-			<dt className="truncate text-[11px] text-muted-foreground">{label}</dt>
-			<dd className="truncate font-semibold text-sm tabular-nums">{value}</dd>
-		</div>
-	);
-}
-
-function Stats({ view }: { view: ProfileView }) {
-	const stats: { label: string; value: ReactNode }[] = [];
-	if (view.ranking.overall.rank > 0) {
-		stats.push({
-			label: "Rank",
-			value: `#${formatNumber(view.ranking.overall.rank)}`,
-		});
-	}
-	stats.push({ label: "Kills", value: <Num value={view.stats.kills} /> });
-	if (view.stats.hoursPlayed === null) {
-		stats.push({ label: "K/D", value: view.stats.kdr.toFixed(2) });
-	} else {
-		stats.push({
-			label: "Hours",
-			value: <Num value={Math.round(view.stats.hoursPlayed)} />,
-		});
-	}
-	return (
-		<dl className="mt-3 grid grid-cols-3 gap-1.5">
-			{stats.map((s) => (
-				<Stat key={s.label} label={s.label} value={s.value} />
-			))}
-		</dl>
 	);
 }
 
@@ -219,7 +182,8 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 					<SeasonRankBadgesLazy badgeClassName="h-8 w-auto" steamId={steamId} />
 				</div>
 			) : null}
-			{view ? <Stats view={view} /> : null}
+			{/* The first three of the player's featured stats (#963). */}
+			{view ? <FeaturedStatsShort className="mt-3" steamId={steamId} /> : null}
 			{view ? <FollowLine steamId={steamId} /> : null}
 			<Button
 				className="mt-3 w-full"

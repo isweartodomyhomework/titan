@@ -1,0 +1,133 @@
+"use client";
+
+// Featured stats (#963): the numbers a player pins in their profile hero.
+// The hero shows up to six tiles, the profile popover and the launcher's
+// profile the first three. Values are live from the API, never stored.
+import {
+	FEATURED_STATS_SHORT,
+	type FeaturedStatsView,
+	type FeaturedStatTile,
+	type FeaturedStatUnit,
+	featuredStatsPath,
+} from "@hype/contracts/featured-stats";
+import { fullNumber } from "@hype/contracts/number-format";
+import { Skeleton } from "@hype/ui/components/skeleton";
+import { cn } from "@hype/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { LevelNum, Num } from "@/components/core/num";
+import { api } from "@/lib/api-client";
+
+/** Under the profile's own key, so a profile refresh refreshes the tiles. */
+export const featuredStatsKey = (steamId: string) =>
+	["social", "profile", steamId, "featured-stats"] as const;
+
+const featuredStatsQuery = (steamId: string) => ({
+	queryFn: () => api.get<FeaturedStatsView>(featuredStatsPath(steamId)),
+	queryKey: featuredStatsKey(steamId),
+	retry: false,
+	staleTime: 60_000,
+});
+
+/** The hero's tiles; `initial` is what the page read on the server. */
+export function useFeaturedStats(
+	steamId: string,
+	initial?: FeaturedStatsView | null
+) {
+	return useQuery({
+		...featuredStatsQuery(steamId),
+		initialData: initial ?? undefined,
+	});
+}
+
+/** A value as its unit reads: "#1,204", "2.31", "1,840 SR", "12.4K". */
+export function FeaturedValue({
+	unit,
+	value,
+}: {
+	unit: FeaturedStatUnit;
+	value: number;
+}): ReactNode {
+	switch (unit) {
+		case "level":
+			return <LevelNum value={value} />;
+		case "rank":
+			return `#${fullNumber(value)}`;
+		case "ratio":
+			return value.toFixed(2);
+		case "hours":
+			return <Num value={Math.round(value)} />;
+		case "rating":
+			return <Num suffix=" SR" value={Math.round(value)} />;
+		case "speed":
+			return <Num suffix=" MPH" value={Math.round(value)} />;
+		default:
+			return <Num value={value} />;
+	}
+}
+
+function Tile({ tile }: { tile: FeaturedStatTile }) {
+	return (
+		// Label first for screen readers, value on top on screen.
+		<div className="flex min-w-0 flex-col-reverse rounded-xl bg-muted px-2.5 py-1.5">
+			<dt className="truncate text-[11px] text-muted-foreground">
+				{tile.label}
+			</dt>
+			<dd className="truncate font-semibold text-sm tabular-nums">
+				<FeaturedValue unit={tile.unit} value={tile.value} />
+			</dd>
+		</div>
+	);
+}
+
+/**
+ * The tiles as a list of terms. Nothing at all when there are none: a tile
+ * is never drawn empty.
+ */
+export function FeaturedStatTiles({
+	className,
+	label = "Featured stats",
+	tiles,
+}: {
+	className?: string;
+	label?: string;
+	tiles: readonly FeaturedStatTile[];
+}) {
+	if (tiles.length === 0) {
+		return null;
+	}
+	return (
+		<dl aria-label={label} className={cn("grid gap-1.5", className)}>
+			{tiles.map((tile) => (
+				<Tile key={tile.key} tile={tile} />
+			))}
+		</dl>
+	);
+}
+
+/** The popover's and the launcher's three tiles. */
+export function FeaturedStatsShort({
+	className,
+	steamId,
+}: {
+	className?: string;
+	steamId: string;
+}) {
+	const query = useQuery(featuredStatsQuery(steamId));
+	if (query.isPending) {
+		return (
+			<div
+				aria-hidden="true"
+				className={cn("grid grid-cols-3 gap-1.5", className)}
+			>
+				<Skeleton className="h-10 rounded-xl" />
+				<Skeleton className="h-10 rounded-xl" />
+				<Skeleton className="h-10 rounded-xl" />
+			</div>
+		);
+	}
+	const tiles = query.data?.tiles.slice(0, FEATURED_STATS_SHORT) ?? [];
+	return (
+		<FeaturedStatTiles className={cn("grid-cols-3", className)} tiles={tiles} />
+	);
+}
