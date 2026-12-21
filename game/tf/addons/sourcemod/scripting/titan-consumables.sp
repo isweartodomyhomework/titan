@@ -38,6 +38,11 @@
 // and consumed for its bonus on mvm_mission_complete).
 // giftapult (#276): server-side; the API gives a random other player a chest as
 // the user's gift, the plugin drops the present on them and announces it.
+// #271 / #1340: classswap (Change Class, a new class in place without the
+// respawn), warp (Random Teleport, next to a random player outside spawn
+// rooms), rtdall (Chaos RTD, Same RTD and Necro Smash Everyone, server-wide
+// RTD rolls through sm_forcertd with a shared cooldown) and giant (Giant
+// Yourself, twice the size for a minute).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -94,6 +99,10 @@
 #include "titan-consumables/tourticket.sp"
 #include "titan-consumables/legendegg.sp"
 #include "titan-consumables/giftapult.sp"
+#include "titan-consumables/classswap.sp"
+#include "titan-consumables/warp.sp"
+#include "titan-consumables/rtdall.sp"
+#include "titan-consumables/giant.sp"
 #include "titan-consumables/results.sp"
 #include "titan-consumables/events.sp"
 #include "titan-consumables/panel.sp"
@@ -123,6 +132,7 @@ public void OnPluginStart()
 	Potato_Init();
 	CashPack_Init();
 	TourTicket_Init();
+	Giant_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -145,6 +155,7 @@ public void OnPluginEnd()
 {
 	Aoe_RemoveAll();
 	TitanSpots_Cleanup(); // the Horsemann Egg's nav script entity
+	Giant_RemoveAll();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client))
@@ -215,6 +226,7 @@ public void OnMapStart()
 public void OnMapEnd()
 {
 	TourTicket_OnMapEnd();
+	Giant_OnMapEnd();
 }
 
 public void OnConfigsExecuted()
@@ -228,6 +240,7 @@ public void OnClientDisconnect(int client)
 	Player_ResetClient(client);
 	Reanimate_ResetClient(client);
 	TourTicket_ResetClient(client);
+	Giant_ResetClient(client);
 	Slots_ResetClient(client);
 }
 

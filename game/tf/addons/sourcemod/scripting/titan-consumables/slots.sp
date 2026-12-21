@@ -408,6 +408,11 @@ void Slots_Use(int client, int slot, bool roomRetried = false)
 		Ballot_Choose(client, slot);
 		return;
 	}
+	if (StrEqual(g_sSlotFunction[client][index], CLASSSWAP_FUNCTION))
+	{
+		ClassSwap_Choose(client, slot); // #271: the class first, then the consume
+		return;
+	}
 	if (StrEqual(g_sSlotFunction[client][index], TOURTICKET_FUNCTION))
 	{
 		TourTicket_Arm(client, Slots_WireSlot(slot), g_sSlotRef[client][index], g_sSlotName[client][index], g_sSlotQuality[client][index]);

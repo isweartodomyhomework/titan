@@ -11,16 +11,16 @@
 bool Results_IsKnownFunction(const char[] fn)
 {
 	static const char known[][] = {
-		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", "Item_ChatMegaphone",
-		"Item_ContractBooster", "Item_Deflator", "Item_DrTrager", "Item_DudNuke",
-		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", "Item_GlowingDust",
+		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", CLASSSWAP_FUNCTION, RTDALL_CHAOS,
+		"Item_ChatMegaphone", "Item_ContractBooster", "Item_Deflator", "Item_DrTrager", "Item_DudNuke",
+		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", GIANT_FUNCTION, "Item_GlowingDust",
 		"Item_GoldenKey", "Item_HorsemannEgg", "Item_HotPotato", "Item_InflatableHands", "Item_InflatableHead",
 		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_LegendEgg1", "Item_LegendEgg2",
 		"Item_LegendEgg3", "Item_LegendEgg4", "Item_LegendEgg5", "Item_LegendEgg6", "Item_LegendEgg7",
 		"Item_MagicCircle", "Item_MapBallot",
-		"Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, TOURTICKET_FUNCTION, "Item_Nuke", "Item_PandorasCamp", "Item_PartyPack",
-		"Item_PartyPopper", "Item_Pinata", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", "Item_Reanimate",
-		"Item_Saxxy", "Item_SkeletonHordeEgg", "Item_Slender_SpecialRound", "Item_SpaceWarp", "Item_SSfSS",
+		"Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, TOURTICKET_FUNCTION, RTDALL_NECRO, "Item_Nuke", "Item_PandorasCamp", "Item_PartyPack",
+		"Item_PartyPopper", "Item_Pinata", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", WARP_FUNCTION, "Item_Reanimate",
+		RTDALL_SAME, "Item_Saxxy", "Item_SkeletonHordeEgg", "Item_Slender_SpecialRound", "Item_SpaceWarp", "Item_SSfSS",
 		"Item_StackOfChests", "Item_TheDesigner", "Item_ThanosSnap", "Item_WeatherMachine", GIFTAPULT_FUNCTION
 	};
 	for (int i = 0; i < sizeof(known); i++)
@@ -146,6 +146,22 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return LegendEgg_Apply(client, fn, eventId); // refunded later when its neutral legend never comes
 	}
+	if (StrEqual(fn, CLASSSWAP_FUNCTION))
+	{
+		return ClassSwap_Apply(client, pending.choice); // the class picked from its menu
+	}
+	if (StrEqual(fn, WARP_FUNCTION))
+	{
+		return Warp_Apply(client);
+	}
+	if (RtdAll_Is(fn))
+	{
+		return RtdAll_Apply(client, fn);
+	}
+	if (StrEqual(fn, GIANT_FUNCTION))
+	{
+		return Giant_Apply(client);
+	}
 	return Bridge_Apply(client, fn);
 }
 
@@ -221,7 +237,7 @@ static void Results_FromResult(int client, JSONObject result, ConsumePending pen
 	pending.slot = result.GetInt("slot");
 	pending.target = 0;
 	pending.session[0] = '\0';
-	pending.choice[0] = '\0'; // a Map Ballot lost its pick: refunded
+	pending.choice[0] = '\0'; // a Map Ballot or Change Class lost its pick: refunded
 	JSONObject item = view_as<JSONObject>(result.Get("item"));
 	item.GetString("itemRef", pending.itemRef, sizeof(pending.itemRef));
 	item.GetString("function", pending.func, sizeof(pending.func));

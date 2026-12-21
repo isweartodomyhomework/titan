@@ -1,7 +1,8 @@
 // Released shop items (#928 Encore Ticket): the ensure job lists an item only
 // once the game contract knows its function, adds it once, and leaves staff
 // edits alone. The listing is a normal shop consumable. The MvM-only items
-// (#1074, #295) match the shop's "MvM only" list.
+// (#1074, #295) match the shop's "MvM only" list. Batch 4 (#271, #1340) adds
+// Change Class, Random Teleport, the server-wide RTD items and Giant Yourself.
 import { describe, expect, test } from "bun:test";
 
 import { isMvmOnlyItem, MVM_ONLY_ITEMS } from "@hype/contracts/item-modes";
@@ -14,6 +15,8 @@ import { shopCatalogFilter } from "../commerce/items";
 import { RELEASED_CARDS } from "./card-series";
 import { setupInventoryDatabase } from "./inventory.fixtures";
 import {
+	CHANGE_CLASS,
+	CHAOS_RTD,
 	CHAT_MEGAPHONE_ID,
 	CONTRACT_BOOSTER_ID,
 	DEFLATOR_ID,
@@ -22,6 +25,7 @@ import {
 	ENCORE_TICKET,
 	ENCORE_TICKET_ID,
 	ensureReleasedItems,
+	GIANT_YOURSELF,
 	GIFTAPULT,
 	GIFTAPULT_ID,
 	GOLDEN_KEY_ID,
@@ -36,16 +40,19 @@ import {
 	MVM_CASH_PACK_ID,
 	MVM_TOUR_TICKET,
 	MVM_TOUR_TICKET_ID,
+	NECRO_SMASH_ALL,
 	PARTY_PACK_ID,
 	PARTY_POPPER_ID,
 	PINATA_ID,
+	RANDOM_TELEPORT,
 	RELEASED_ITEMS,
+	SAME_RTD,
 	WEATHER_MACHINE_ID,
 } from "./released-items";
 
 setupInventoryDatabase();
 
-describe("released items (#928, #930, #935, #1074, #295, #1075)", () => {
+describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340)", () => {
 	test("each item is a priced consumable with its own legacy id", () => {
 		const ids = RELEASED_ITEMS.map((i) => i.legacyId);
 		expect(new Set(ids).size).toBe(ids.length);
@@ -84,6 +91,12 @@ describe("released items (#928, #930, #935, #1074, #295, #1075)", () => {
 			"Item_LegendEgg5",
 			"Item_LegendEgg6",
 			"Item_LegendEgg7",
+			"Item_ChangeClass",
+			"Item_RandomTeleport",
+			"Item_ChaosRTD",
+			"Item_SameRTD",
+			"Item_NecroSmashAll",
+			"Item_GiantYourself",
 			"Item_Giftapult",
 		]);
 		expect(
@@ -107,11 +120,18 @@ describe("released items (#928, #930, #935, #1074, #295, #1075)", () => {
 			[4014, "Exotic", 666_600],
 			[4015, "Exotic", 666_600],
 			[4016, "Exotic", 666_600],
+			[4006, "Rare", 3999],
+			[4007, "Uncommon", 2999],
+			[4008, "Corrupted", 9_999_900],
+			[4017, "Corrupted", 9_999_900],
+			[4018, "Corrupted", 9_999_900],
+			[4019, "Epic", 7999],
 			[GIFTAPULT_ID, "Rare", 3999],
 		]);
 		expect(RELEASED_ITEMS.slice(5).map((i) => i.legacyId)).toEqual([
 			3995, 3996, 3997, 3998, 3999, 4000, 4001, 4002, 4003, 4004, 4005, 4010,
-			4011, 4012, 4013, 4014, 4015, 4016, 4009,
+			4011, 4012, 4013, 4014, 4015, 4016, 4006, 4007, 4008, 4017, 4018, 4019,
+			4009,
 		]);
 	});
 
@@ -134,6 +154,12 @@ describe("released items (#928, #930, #935, #1074, #295, #1075)", () => {
 			MVM_CASH_PACK_ID,
 			MVM_TOUR_TICKET_ID,
 			...LEGEND_EGG_ITEMS.map((i) => i.legacyId),
+			4006,
+			4007,
+			4008,
+			4017,
+			4018,
+			4019,
 			GIFTAPULT_ID,
 		]);
 	});
@@ -202,6 +228,36 @@ describe("released items (#928, #930, #935, #1074, #295, #1075)", () => {
 			expect(egg.quality).toBe(HORSEMANN_EGG.quality);
 			expect(egg.description).toContain("refused and not spent");
 			expect(serverSide).not.toContain(egg.function);
+		}
+	});
+
+	test("batch 4 (#271, #1340): in-game effects, the RTD items priced with the Nuke", () => {
+		const serverSide: readonly string[] = SERVER_SIDE_CONSUMABLES;
+		const batch = [
+			CHANGE_CLASS,
+			RANDOM_TELEPORT,
+			CHAOS_RTD,
+			SAME_RTD,
+			NECRO_SMASH_ALL,
+			GIANT_YOURSELF,
+		];
+		expect(RELEASED_ITEMS.slice(23, 29)).toEqual(batch);
+		expect(batch.map((i) => i.name)).toEqual([
+			"Change Class",
+			"Random Teleport",
+			"Chaos RTD",
+			"Same RTD",
+			"Necro Smash Everyone",
+			"Giant Yourself",
+		]);
+		for (const item of batch) {
+			expect(serverSide).not.toContain(item.function);
+		}
+		for (const item of [CHAOS_RTD, SAME_RTD, NECRO_SMASH_ALL]) {
+			expect(item.price).toBe(9_999_900);
+			expect(item.quality).toBe("Corrupted");
+			expect(item.description).toContain("30 minute wait on that server");
+			expect(item.description).toContain("refused and not spent");
 		}
 	});
 

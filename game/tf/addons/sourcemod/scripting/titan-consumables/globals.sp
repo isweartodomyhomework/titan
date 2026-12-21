@@ -16,6 +16,13 @@
 #define CASHPACK_FUNCTION "Item_MvMCashPack"
 #define TOURTICKET_FUNCTION "Item_MvMTourTicket"
 #define GIFTAPULT_FUNCTION "Item_Giftapult" // #276, giftapult.sp
+// The #271 / #1340 items, named here for the same reason.
+#define CLASSSWAP_FUNCTION "Item_ChangeClass"
+#define WARP_FUNCTION "Item_RandomTeleport"
+#define RTDALL_CHAOS "Item_ChaosRTD"
+#define RTDALL_SAME "Item_SameRTD"
+#define RTDALL_NECRO "Item_NecroSmashAll"
+#define GIANT_FUNCTION "Item_GiantYourself"
 
 bool g_bApi;
 bool g_bHud;
@@ -34,6 +41,7 @@ ConVar g_cvHotPotatoCooldown;
 ConVar g_cvCashPackShare;
 ConVar g_cvCashPackMin;
 ConVar g_cvCashPackMax;
+ConVar g_cvRtdAllCooldown;
 
 int g_iBeamSprite;
 int g_iHaloSprite;
@@ -64,6 +72,8 @@ void Globals_Init()
 		"Fewest credits an MvM Cash Pack gives; also the amount in wave 1, before any wave has dropped cash.", _, true, 0.0);
 	g_cvCashPackMax = CreateConVar("titan_cashpack_max", "0",
 		"Most credits an MvM Cash Pack gives (0 = no upper limit, so x10 and x1000 missions get their full share).", _, true, 0.0);
+	g_cvRtdAllCooldown = CreateConVar("titan_consumables_rtdall_cooldown", "1800",
+		"Seconds after a Chaos RTD, Same RTD or Necro Smash Everyone before anyone on this server can use one of them again (0 = no cooldown).", _, true, 0.0);
 	AutoExecConfig(true, "titan-consumables");
 	LoadTranslations("common.phrases");
 }
@@ -85,6 +95,8 @@ void Globals_OnMapStart()
 	Megaphone_Precache();
 	Potato_Precache();
 	CashPack_Precache();
+	RtdAll_Precache();
+	Giant_Precache();
 }
 
 bool Cons_IsHuman(int client)

@@ -19,6 +19,7 @@ export interface ReleasedItemDef {
 	price: number;
 	quality:
 		| "Common"
+		| "Corrupted"
 		| "Epic"
 		| "Exotic"
 		| "Legendary"
@@ -327,6 +328,97 @@ export const LEGEND_EGG_ITEMS: ReleasedItemDef[] = [
 	legendEgg("VII", 7),
 ];
 
+/**
+ * Consumables batch 4 (#271, #1340): Change Class and Random Teleport take the
+ * legacy ids left free after the MvM items, then Chaos RTD (4008), the rest
+ * come after the Legend Eggs (the Giftapult has 4009). The three server-wide RTD items are priced with the Nuke and the
+ * Thanos Snap, and share one server cooldown (titan_consumables_rtdall_cooldown).
+ */
+export const CHANGE_CLASS_ID = 4006;
+export const RANDOM_TELEPORT_ID = 4007;
+export const CHAOS_RTD_ID = 4008;
+export const SAME_RTD_ID = 4017;
+export const NECRO_SMASH_ALL_ID = 4018;
+export const GIANT_YOURSELF_ID = 4019;
+
+/** Change Class (#271): mainly for MvM, a new class mid-wave without the respawn wait. */
+export const CHANGE_CLASS: ReleasedItemDef = {
+	description:
+		"Switch class on the spot, mid-round or mid-wave, without dying: pick the class from a menu and you respawn right where you stand, facing the same way, with the same share of health. Class limits still apply, and MvM handles your upgrades as with any class change. Refused and not spent while dead. Normal servers and MvM; not usable in Dodgeball, boss modes, Prop Hunt, Deathrun or Slender Fortress. In MvM on RED only.",
+	function: "Item_ChangeClass",
+	image: "art/items/change-class.webp",
+	legacyId: CHANGE_CLASS_ID,
+	name: "Change Class",
+	price: 3999,
+	quality: "Rare",
+	type: "Consumable",
+};
+
+/** Random Teleport (#1340): next to a random teammate or enemy outside the spawn rooms. */
+export const RANDOM_TELEPORT: ReleasedItemDef = {
+	description:
+		"Teleports you next to a random living player, teammate or enemy, never one standing in a spawn room. You land in a free spot beside them, facing them. Refunded when nobody has room around them. Normal servers and MvM; not usable in Dodgeball, boss modes, Prop Hunt, Deathrun or Slender Fortress.",
+	function: "Item_RandomTeleport",
+	image: "art/items/random-teleport.webp",
+	legacyId: RANDOM_TELEPORT_ID,
+	name: "Random Teleport",
+	price: 2999,
+	quality: "Uncommon",
+	type: "Consumable",
+};
+
+/** Chaos RTD (#1340): every player rolls a different RTD perk. */
+export const CHAOS_RTD: ReleasedItemDef = {
+	description:
+		"Every living player on the server rolls the dice at once, each with a different random RTD effect (someone already in a roll keeps theirs). Called out to the whole server, then a 30 minute wait on that server before anyone can use a Chaos RTD, Same RTD or Necro Smash Everyone again. Only on servers that run RTD (the x1000 servers); refused and not spent anywhere else, in boss modes or while that wait runs.",
+	function: "Item_ChaosRTD",
+	image: "art/items/chaos-rtd.webp",
+	legacyId: CHAOS_RTD_ID,
+	name: "Chaos RTD",
+	price: 9_999_900,
+	quality: "Corrupted",
+	type: "Consumable",
+};
+
+/** Same RTD (#1340): every player gets the same RTD perk. */
+export const SAME_RTD: ReleasedItemDef = {
+	description:
+		"Every living player on the server gets the same random RTD effect at once (someone already in a roll keeps theirs). Called out to the whole server, then a 30 minute wait on that server before anyone can use a Chaos RTD, Same RTD or Necro Smash Everyone again. Only on servers that run RTD (the x1000 servers); refused and not spent anywhere else, in boss modes or while that wait runs.",
+	function: "Item_SameRTD",
+	image: "art/items/same-rtd.webp",
+	legacyId: SAME_RTD_ID,
+	name: "Same RTD",
+	price: 9_999_900,
+	quality: "Corrupted",
+	type: "Consumable",
+};
+
+/** Necro Smash Everyone (#1340): RTD's Necro Mash on every player. */
+export const NECRO_SMASH_ALL: ReleasedItemDef = {
+	description:
+		"Brings RTD's Necro Mash down on every living player on the server at once: anyone caught in a smash dies, friend or foe, you included. Called out to the whole server, then a 30 minute wait on that server before anyone can use a Chaos RTD, Same RTD or Necro Smash Everyone again. Only on servers that run RTD (the x1000 servers); refused and not spent anywhere else, in boss modes or while that wait runs.",
+	function: "Item_NecroSmashAll",
+	image: "art/items/necro-smash-everyone.webp",
+	legacyId: NECRO_SMASH_ALL_ID,
+	name: "Necro Smash Everyone",
+	price: 9_999_900,
+	quality: "Corrupted",
+	type: "Consumable",
+};
+
+/** Giant Yourself (#1340): "Titanic" of the Titan+ body size menu, for a minute. */
+export const GIANT_YOURSELF: ReleasedItemDef = {
+	description:
+		"You grow to twice your size for 60 seconds, like Titanic in the Titan+ body size menu. Your health stays the same; it ends early when you die. Needs room to grow; refused and not spent when you are already another size. Normal servers and MvM; not usable in Dodgeball, boss modes, Prop Hunt, Deathrun or Slender Fortress.",
+	function: "Item_GiantYourself",
+	image: "art/items/giant-yourself.webp",
+	legacyId: GIANT_YOURSELF_ID,
+	name: "Giant Yourself",
+	price: 7999,
+	quality: "Epic",
+	type: "Consumable",
+};
+
 export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	ENCORE_TICKET,
 	MAP_BALLOT,
@@ -345,6 +437,12 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	MVM_CASH_PACK,
 	MVM_TOUR_TICKET,
 	...LEGEND_EGG_ITEMS,
+	CHANGE_CLASS,
+	RANDOM_TELEPORT,
+	CHAOS_RTD,
+	SAME_RTD,
+	NECRO_SMASH_ALL,
+	GIANT_YOURSELF,
 	GIFTAPULT,
 ];
 

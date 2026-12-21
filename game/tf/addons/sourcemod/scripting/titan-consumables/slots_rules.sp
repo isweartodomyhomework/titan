@@ -98,6 +98,22 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		return LegendEgg_CheckUsable(client, fn); // #1075: titan-legends' rules
 	}
+	if (StrEqual(fn, CLASSSWAP_FUNCTION))
+	{
+		return ClassSwap_CheckUsable(client);
+	}
+	if (StrEqual(fn, WARP_FUNCTION))
+	{
+		return Warp_CheckUsable(client);
+	}
+	if (RtdAll_Is(fn))
+	{
+		return RtdAll_CheckUsable(client, fn); // shared server cooldown, RTD perks present
+	}
+	if (StrEqual(fn, GIANT_FUNCTION))
+	{
+		return Giant_CheckUsable(client);
+	}
 	if (StrEqual(fn, GIFTAPULT_FUNCTION))
 	{
 		return Giftapult_CheckUsable(client); // #276: someone else must be here to catch it
@@ -144,6 +160,15 @@ bool Slots_ModeAllows(const char[] fn)
 	{
 		// shared-cheat rules (#930, #935, #276): not in MvM, Attack on Teufort or Dodgeball
 		return Gamemode_SharedCheatRules();
+	}
+	if (StrEqual(fn, CLASSSWAP_FUNCTION) || StrEqual(fn, WARP_FUNCTION) || StrEqual(fn, GIANT_FUNCTION))
+	{
+		// #271, #1340: normal servers and MvM; not in boss modes, Prop Hunt, Deathrun, SF2 or Dodgeball
+		return Gamemode_IsNormalMode() && !Gamemode_IsDodgeball();
+	}
+	if (RtdAll_Is(fn))
+	{
+		return RtdAll_Available(); // servers that run RTD (sm_forcertd)
 	}
 	if (StrEqual(fn, "Item_SSfSS") || StrEqual(fn, "Item_PocketRTD"))
 	{
