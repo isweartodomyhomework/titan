@@ -54,6 +54,9 @@ env:
 jobs:
   test:
     uses: ./.github/workflows/desktop-check.yml
+    with:
+      # Build, type check and unit tests gate a release; the UI e2e reports.
+      ui-e2e-blocks: false
 
   build:
     needs: test

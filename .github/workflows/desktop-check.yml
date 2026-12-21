@@ -7,6 +7,14 @@ name: Desktop check
 # and from desktop.yml before a release build.
 on:
   workflow_call:
+    inputs:
+      # A launcher release gates on the build, type check and unit tests
+      # (owner rule, #1179): desktop.yml sets this false, so a failing UI e2e
+      # still runs and reports (a warning and the desktop-ui-e2e artifact) but
+      # doesn't stop the release. ci.yml keeps it blocking.
+      ui-e2e-blocks:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -106,14 +114,19 @@ jobs:
       - name: Install Chromium for Playwright
         working-directory: apps/desktop
         run: bunx playwright install --with-deps chromium
-      - run: bun run test:e2e:desktop
+      - id: e2e
+        run: bun run test:e2e:desktop
+        continue-on-error: ${{ !inputs.ui-e2e-blocks }}
         env:
           CI: "true"
           # Home's "Live now" row against the mock (e2e/home-live.spec.ts),
           # light and dark, desktop and narrow: proof for issues (#944).
           LIVE_SHOTS: ${{ github.workspace }}/apps/desktop/live-shots
+      - name: UI e2e failed (not blocking this release)
+        if: steps.e2e.outcome == 'failure' && !inputs.ui-e2e-blocks
+        run: echo "::warning title=Desktop UI e2e::UI e2e failed; the release goes on (build, type check and unit tests gate it). See the desktop-ui-e2e artifact."
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: failure() || steps.e2e.outcome == 'failure'
         with:
           name: desktop-ui-e2e
           path: |
