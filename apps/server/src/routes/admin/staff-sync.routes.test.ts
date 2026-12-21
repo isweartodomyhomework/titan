@@ -55,9 +55,15 @@ async function refreshes() {
 	return rows.map((r) => String(r.serverId)).sort();
 }
 
+/** Admin XP pay notes (services/admin-xp) are logged after the action itself. */
+const ADMIN_XP_LINE = / admin XP: /;
+
 const lastAudit = async () =>
 	(
-		await ServerLogModel.findOne({ hostname: "Website" })
+		await ServerLogModel.findOne({
+			hostname: "Website",
+			message: { $not: ADMIN_XP_LINE },
+		})
 			.sort({ _id: -1 })
 			.lean()
 	)?.message ?? "";

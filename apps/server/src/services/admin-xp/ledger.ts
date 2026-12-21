@@ -19,6 +19,7 @@ import {
 	type AdminXpSource,
 } from "@hype/contracts/admin-xp";
 import { AdminXpEventModel, mongoose, UserModel } from "@hype/db";
+import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { isSteamId64 } from "@hype/db/lib/steamid";
 
 import { logEvent } from "../../lib/request-log";
@@ -83,9 +84,6 @@ const toOid = (id: Id) =>
 	typeof id === "string" ? new mongoose.Types.ObjectId(id) : id;
 
 const clip = (text: string) => text.slice(0, REASON_MAX);
-
-const isDuplicateKey = (error: unknown) =>
-	(error as { code?: number } | null)?.code === 11_000;
 
 async function findUser(
 	query: Record<string, unknown>,
@@ -242,7 +240,7 @@ export async function grantAdminXp(
 			{ session }
 		);
 	} catch (error) {
-		if (!session && isDuplicateKey(error)) {
+		if (!session && isDuplicateKeyError(error)) {
 			return { status: "duplicate", xp: 0 };
 		}
 		throw error;
@@ -307,7 +305,7 @@ export async function takeBackAdminXp(
 			{ session }
 		);
 	} catch (error) {
-		if (!session && isDuplicateKey(error)) {
+		if (!session && isDuplicateKeyError(error)) {
 			return 0;
 		}
 		throw error;

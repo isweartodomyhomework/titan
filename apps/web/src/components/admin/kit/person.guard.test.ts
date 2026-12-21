@@ -19,6 +19,8 @@ const PERSON = /<Person\s[\s\S]*?\/>/g;
 const STEAM_ID = /\bsteamId=/;
 
 const NO_CARD_ALLOWED: Record<string, string> = {
+	"apps/web/src/components/admin-xp/leaderboard.tsx":
+		"a row that is itself a link to the staff member's admin XP ledger",
 	"apps/web/src/components/admin/email/members-panel.tsx":
 		"a staff mailbox: the member list carries no SteamID",
 	"apps/web/src/components/admin/news/in-game-news-row.tsx":

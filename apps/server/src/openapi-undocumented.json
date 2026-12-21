@@ -214,6 +214,7 @@
   "GET /api/servers/news",
   "GET /api/servers/playercount",
   "GET /api/servers/random",
+  "GET /api/servers/sponsored-by/{steamId}",
   "GET /api/servers/top",
   "GET /api/servers/version",
   "GET /api/servers/{id}",

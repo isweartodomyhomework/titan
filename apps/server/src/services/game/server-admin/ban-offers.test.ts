@@ -17,6 +17,9 @@ import {
 	userIdOf,
 } from "./testing";
 
+/** Admin XP pay notes (services/admin-xp) are logged beside the ban. */
+const ADMIN_XP_LINE = / admin XP: /;
+
 let app: App;
 
 beforeAll(async () => {
@@ -48,7 +51,10 @@ describe("admin.ban and trade offers", () => {
 		expect(await statusOf(sent)).toBe("cancelled");
 		expect(await statusOf(received)).toBe("cancelled");
 		expect(await statusOf(unrelated)).toBe("pending");
-		const logs = await ServerLogModel.find({ steamId: MOD }).lean();
+		const logs = await ServerLogModel.find({
+			message: { $not: ADMIN_XP_LINE },
+			steamId: MOD,
+		}).lean();
 		expect(logs).toHaveLength(1);
 		expect(logs[0]?.message).toContain("[closed: 2 trade offers]");
 		expect(

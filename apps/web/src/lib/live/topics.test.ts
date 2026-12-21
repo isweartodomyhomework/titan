@@ -91,6 +91,7 @@ const OWN_KEYS = new Set([
 	"components/servers/admin/templates/template-queries.ts",
 	"components/servers/play/live-now.tsx",
 	"components/servers/server-lobby.tsx",
+	"components/social/profile-sponsored-slot.tsx",
 	"components/stats/item-counter.tsx",
 	"components/supply/admin/orders-queue.tsx",
 	"components/supply/admin/rotation/use-rotation.ts",

@@ -36,6 +36,9 @@ import {
 	userIdOf,
 } from "./testing";
 
+/** Admin XP pay notes (services/admin-xp) are logged beside the ban. */
+const ADMIN_XP_LINE = / admin XP: /;
+
 let app: App;
 
 beforeAll(async () => {
@@ -76,7 +79,10 @@ describe("admin.ban", () => {
 		expect(user?.banReason).toBe("Cheating");
 		expect(user?.banExpires).toBeInstanceOf(Date);
 		expect(await SessionModel.countDocuments({ userId: targetId })).toBe(0);
-		const logs = await ServerLogModel.find({ steamId: MOD }).lean();
+		const logs = await ServerLogModel.find({
+			message: { $not: ADMIN_XP_LINE },
+			steamId: MOD,
+		}).lean();
 		expect(logs).toHaveLength(1);
 		expect(logs[0]?.hostname).toBe("Titan.TF | Upward");
 		expect(logs[0]?.message).toContain(
@@ -126,7 +132,12 @@ describe("admin.ban", () => {
 		expect(user?.banExpires?.getTime() ?? 0).toBeGreaterThan(
 			Date.now() + 6 * 86_400_000
 		);
-		expect(await ServerLogModel.countDocuments({ steamId: MOD })).toBe(2);
+		expect(
+			await ServerLogModel.countDocuments({
+				message: { $not: ADMIN_XP_LINE },
+				steamId: MOD,
+			})
+		).toBe(2);
 	});
 
 	test("rights, immunity, presence and self are checked server-side", async () => {

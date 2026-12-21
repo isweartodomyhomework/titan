@@ -24,7 +24,6 @@ const PICTURE = /<PlayerPicture\b/;
 const LEVEL = /<(?:PlayerLevels?|CareerLevelChip|LevelPill)\b/;
 
 const OWN_PICTURE_ALLOWED: Record<string, string> = {
-	"apps/web/src/components/admin-xp/leaderboard.tsx": "staff tool",
 	"apps/web/src/components/admin/kit/person.tsx": "staff tool",
 	"apps/web/src/components/admin/shared.tsx": "staff tool",
 	"apps/web/src/components/admin/user-detail.tsx": "staff tool",
