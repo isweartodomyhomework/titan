@@ -6,7 +6,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { CheckIcon, Trash2Icon, XIcon } from "lucide-react";
-import { Prose } from "@/components/site/prose";
+import { PostBody } from "@/components/social/photo-stack/post-body";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { AuthorAvatar, AuthorLine } from "./author";
@@ -133,9 +133,10 @@ export function HeldComment({
 					<span aria-hidden="true">·</span>
 					<span className="font-medium">Waiting for approval</span>
 				</div>
-				<Prose
-					className={cn("mt-0.5 opacity-80", page && "text-[15px]")}
+				<PostBody
+					className="mt-0.5 opacity-80"
 					html={comment.html}
+					textClassName={page ? "text-[15px]" : undefined}
 				/>
 				<HeldActions
 					comment={comment}

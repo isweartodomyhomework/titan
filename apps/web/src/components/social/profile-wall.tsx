@@ -17,12 +17,12 @@ import {
 import { FlagIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
-import { Prose } from "@/components/site/prose";
 import { QueryView } from "@/components/site/query-state";
 import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import { CommentBox, CommentBoxActions } from "@/components/social/comment-box";
 import { errorToast } from "@/components/social/feedback";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
+import { PostBody } from "@/components/social/photo-stack/post-body";
 import { SignInPrompt } from "@/components/social/sign-in-prompt";
 import { SAMPLE_WALL } from "@/components/social/social-samples";
 import { TimeAgo } from "@/components/social/time-ago";
@@ -109,7 +109,7 @@ function WallItem({
 						) : null}
 					</div>
 				</div>
-				<Prose className="mt-0.5" html={comment.html} />
+				<PostBody className="mt-0.5" html={comment.html} />
 			</div>
 			<ConfirmDialog
 				confirmLabel="Delete"

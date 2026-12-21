@@ -5,7 +5,7 @@ import {
 import { Card, CardContent } from "@hype/ui/components/card";
 import { LockIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Prose } from "@/components/site/prose";
+import { PostBody } from "@/components/social/photo-stack/post-body";
 import { formatDateTime } from "./format";
 import { PersonChip } from "./person-chip";
 import { TicketStatusBadge } from "./status-badge";
@@ -90,7 +90,7 @@ function Message({
 						{formatDateTime(createdAt)}
 					</time>
 				</div>
-				<Prose html={html} />
+				<PostBody html={html} />
 				{children}
 			</CardContent>
 		</Card>

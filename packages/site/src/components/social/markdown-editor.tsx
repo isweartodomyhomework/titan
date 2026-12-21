@@ -19,8 +19,8 @@ import {
 	RichEditor,
 	type RichEditorHandle,
 } from "@/components/core/rich-editor";
-import { Prose } from "@/components/site/prose";
 import { SkeletonOf } from "@/components/site/skullet";
+import { PostBody } from "@/components/social/photo-stack/post-body";
 import { api } from "@/lib/api-client";
 import { wantsPreview } from "@/lib/live-preview";
 
@@ -115,7 +115,7 @@ export function MarkdownPreview({
 			label="Loading the preview"
 			sample={SAMPLE_PREVIEW}
 		>
-			{(shown) => <Prose html={shown.html} />}
+			{(shown) => <PostBody html={shown.html} />}
 		</SkeletonOf>
 	);
 }

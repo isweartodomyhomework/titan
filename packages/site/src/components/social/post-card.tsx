@@ -16,7 +16,6 @@ import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import { Num } from "@/components/core/num";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
-import { Prose } from "@/components/site/prose";
 import { SkeletonList } from "@/components/site/query-state";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { scrollBehavior } from "@/lib/a11y";
@@ -31,8 +30,9 @@ import { LikeButton, type LikeControl } from "./like-button";
 import { LinkCard } from "./link-card";
 import { BotAvatarLink, BotLine } from "./news/bot-mark";
 import { NewsClipping } from "./news/news-clipping";
+import { PostBody } from "./photo-stack/post-body";
 import { POST_COMMENTS_ID, postHref } from "./post-href";
-import { PostPhotos } from "./post-photos";
+import { FeedPostBody } from "./post-photos";
 import { SystemIcon } from "./system-icon";
 import { TimeAgo } from "./time-ago";
 import type { FeedPost } from "./types";
@@ -351,7 +351,11 @@ function AnnouncementCard(props: PostCardProps & { style: AnnouncementStyle }) {
 		>
 			<AnnouncementBanner post={post} style={style} />
 			{post.html ? (
-				<Prose className="mt-2 px-1 text-[15px]" html={post.html} />
+				<PostBody
+					className="mt-2 px-1"
+					html={post.html}
+					textClassName="text-[15px]"
+				/>
 			) : null}
 			<div className="flex items-center justify-between gap-2">
 				<PostActions
@@ -439,18 +443,11 @@ function PlainPostCard(props: PostCardProps) {
 					) : null}
 					{visible ? (
 						<DoubleTapLike onLike={() => likeControl.current?.like()}>
-							<PostPhotos
-								attachments={post.attachments}
-								className="mt-1.5 mb-1"
-							/>
-							{post.html ? (
-								<Prose className="mt-0.5 text-[15px]" html={post.html} />
-							) : null}
+							<FeedPostBody photos post={post} />
 						</DoubleTapLike>
-					) : null}
-					{!visible && post.html ? (
-						<Prose className="mt-0.5 text-[15px]" html={post.html} />
-					) : null}
+					) : (
+						<FeedPostBody photos={false} post={post} />
+					)}
 					{visible && post.linkCard ? (
 						<LinkCard className="mt-2" url={post.linkCard} />
 					) : null}

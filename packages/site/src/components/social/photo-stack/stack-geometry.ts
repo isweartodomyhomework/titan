@@ -1,0 +1,167 @@
+/*
+ * Where each picture sits in the card stack, and the small rules around it.
+ * Ported from Update Night's attachment carousel, itself adapted from
+ * Bencho's Carousel block (MIT, Lorenzo Cabra,
+ * https://github.com/cabralorenzo/bencho, see LICENSE in this folder).
+ *
+ * The pictures sit on a ring seen slightly from above: the front one is full
+ * size in the middle, the others stand out to its sides and behind it,
+ * smaller and higher, so their edges show. A turn moves every picture one
+ * place round the ring.
+ *
+ * `turn` counts steps and is never wrapped: 0 puts the first picture in
+ * front, 1.5 is half way between the second and the third. Lengths are
+ * fractions of a card, written as percentages of the slot, so nothing is
+ * measured.
+ */
+
+/** One picture of a post. Width and height are 0 when unknown. */
+export interface StackPhoto {
+	alt: string;
+	/** Average colour, shown until the picture has loaded. */
+	color?: string;
+	height: number;
+	id: string;
+	/** A smaller version for the card, when one is stored. */
+	thumb?: string;
+	/** The full-size file, for the viewer. */
+	url: string;
+	width: number;
+}
+
+export const clamp = (value: number, low: number, high: number) =>
+	Math.min(high, Math.max(low, value));
+
+export const mix = (from: number, to: number, amount: number) =>
+	from + (to - from) * amount;
+
+/** The ring holds this many; the rest open from the viewer ("+N"). */
+export const RING_MAX = 6;
+
+/*
+ * The ring, in card sizes. Each card is 60% of the column wide. The ring
+ * reaches ORBIT card widths out to each side; a card at the back is drawn at
+ * BACK_SCALE and sits LEAN card heights higher than the front one, so its top
+ * edge shows over it. With these numbers every card of two to six stays
+ * inside the column at every point of a turn, so nothing is clipped.
+ */
+const ORBIT = 0.42;
+export const BACK_SCALE = 0.6;
+export const LEAN = 0.315;
+
+export interface Spot {
+	scale: number;
+	/** Card widths from the centre of the ring. */
+	x: number;
+	/** Card heights from the centre of the ring; up is negative. */
+	y: number;
+	z: number;
+}
+
+/** Where picture `index` sits when the stack is at `turn`. */
+export function spotOf(index: number, turn: number, count: number): Spot {
+	const angle = (index - turn) * ((Math.PI * 2) / count);
+	// 1 in front, 0 at the back.
+	const near = (Math.cos(angle) + 1) / 2;
+	return {
+		scale: mix(BACK_SCALE, 1, near),
+		x: Math.sin(angle) * ORBIT,
+		y: -(1 - near) * LEAN,
+		z: Math.round(near * 100),
+	};
+}
+
+/** The slot's transform for a spot. Percentages are of the card itself. */
+export function slotTransform(spot: Spot): string {
+	const x = (spot.x * 100).toFixed(2);
+	const y = (spot.y * 100).toFixed(2);
+	return `translate(-50%, -50%) translate(${x}%, ${y}%) scale(${spot.scale.toFixed(4)})`;
+}
+
+/** Index of the picture in front when the stack rests nearest to `turn`. */
+export function frontIndex(turn: number, count: number): number {
+	const rest = Math.round(turn) % count;
+	return rest < 0 ? rest + count : rest;
+}
+
+/** How many steps an arrow key turns it: right brings the next picture. */
+export function keyStep(key: string): number {
+	if (key === "ArrowRight") {
+		return 1;
+	}
+	if (key === "ArrowLeft") {
+		return -1;
+	}
+	return 0;
+}
+
+/** The fewest steps, either way round, that bring `target` to the front. */
+export function stepsToFront(
+	target: number,
+	turn: number,
+	count: number
+): number {
+	let steps = (target - frontIndex(turn, count)) % count;
+	if (steps > count / 2) {
+		steps -= count;
+	} else if (steps < -count / 2) {
+		steps += count;
+	}
+	return steps;
+}
+
+/** Of a card's width, how far a drag goes to turn one step. */
+export const PULL_PER_FRAME = 0.6;
+/** How far ahead of the release a throw looks, in milliseconds of travel. */
+const TOSS_MS = 150;
+/** A flick may carry two pictures; past that you lose your place. */
+const MOST_STEPS = 2;
+
+/** Where a released drag comes to rest, rounded to a whole picture. */
+export function throwTarget(
+	turn: number,
+	velocity: number,
+	pull: number
+): number {
+	const carry = clamp((-velocity * TOSS_MS) / pull, -MOST_STEPS, MOST_STEPS);
+	return Math.round(turn + carry);
+}
+
+/** The picture's own description, or a plain one when the author gave none. */
+export function photoAlt(alt: string, index: number, count: number): string {
+	return alt.trim() || `Picture ${index + 1} of ${count}`;
+}
+
+/** The shape a picture is drawn in until its own is known. */
+export const FALLBACK_RATIO = 16 / 9;
+/** The tallest box, 4:5 portrait; a taller picture is drawn narrower. */
+const TALLEST_BOX = 4 / 5;
+/** The widest box, 2:1; a wider panorama fills the width and is shorter. */
+const WIDEST_BOX = 2;
+/**
+ * How much wider than the box the widest picture may be: a card behind
+ * stands about half the box's height up, so a front card at least 1 / 1.8
+ * of the box's height still reaches it and no gap opens between them.
+ */
+const WIDE_SLACK = 1.8;
+
+/** A picture's own shape, width over height, or null when it is unknown. */
+export function photoRatio(width: number, height: number): number | null {
+	return width > 0 && height > 0 ? width / height : null;
+}
+
+/**
+ * The box every picture of a post is drawn in, kept between 4:5 and 2:1.
+ * Each picture keeps its own shape inside it and is never cut: a wider one is
+ * shorter than the box, a taller one narrower. The box is as tall as the
+ * tallest picture, but no taller than lets the widest one, in front, still
+ * reach the cards behind it.
+ */
+export function boxRatio(ratios: readonly number[]): number {
+	if (ratios.length === 0) {
+		return FALLBACK_RATIO;
+	}
+	const tallest = Math.min(...ratios);
+	const widest = Math.max(...ratios) / WIDE_SLACK;
+	return clamp(Math.max(tallest, widest), TALLEST_BOX, WIDEST_BOX);
+}

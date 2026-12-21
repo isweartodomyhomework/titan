@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
-import { Prose } from "@/components/site/prose";
+import { PostBody } from "@/components/social/photo-stack/post-body";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { useReportedFold } from "@/components/support/reported-fold";
 import { api } from "@/lib/api-client";
@@ -421,9 +421,10 @@ function PostedComment({
 							open={menu}
 						/>
 					</div>
-					<Prose
-						className={cn("mt-0.5", page && "text-[15px]")}
+					<PostBody
+						className="mt-0.5"
 						html={comment.html}
+						textClassName={page ? "text-[15px]" : undefined}
 					/>
 					<CommentActions
 						canReply={canReply}

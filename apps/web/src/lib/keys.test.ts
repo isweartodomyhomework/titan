@@ -89,7 +89,7 @@ const RAW_ENTER = /\.key\s*===\s*"Enter"/u;
 
 /**
  * Raw Enter checks that are not a text field sending on Enter: the helpers
- * themselves, a hold button's key press, the post photo ring's open key
+ * themselves, a hold button's key press, the post picture stack's open key
  * (Enter or Space on the focused ring, like a button), the badge window's
  * trigger (Enter or Space on a focused badge opens it, like a button), search boxes that only stop
  * Enter from submitting the form around them (they never send anything), and
@@ -98,7 +98,7 @@ const RAW_ENTER = /\.key\s*===\s*"Enter"/u;
 const RAW_ENTER_ALLOWED = new Set([
 	"lib/keys.ts",
 	"components/core/micro/hold-button.tsx",
-	"components/social/photo-ring.tsx",
+	"components/social/photo-stack/stack-ring.tsx",
 	"components/badges/badge-trigger.tsx",
 	"components/items/picker/picker-toolbar.tsx",
 	"components/market/posts/item-search.tsx",
