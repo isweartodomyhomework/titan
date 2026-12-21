@@ -75634,6 +75634,7 @@
 															"additionalProperties": false
 														}
 													},
+													"team": {"type":"boolean"},
 													"tier": {
 														"anyOf": [{"type":"string","enum":["s","ss","sss","grand","year10","year100"]},{"type":"null"}]
 													},
@@ -76042,6 +76043,7 @@
 																	"additionalProperties": false
 																}
 															},
+															"team": {"type":"boolean"},
 															"tier": {
 																"anyOf": [
 																	{"type":"string","enum":["s","ss","sss","grand","year10","year100"]},
@@ -76521,6 +76523,7 @@
 																	"additionalProperties": false
 																}
 															},
+															"team": {"type":"boolean"},
 															"tier": {
 																"anyOf": [
 																	{"type":"string","enum":["s","ss","sss","grand","year10","year100"]},
@@ -77038,6 +77041,7 @@
 																	"additionalProperties": false
 																}
 															},
+															"team": {"type":"boolean"},
 															"tier": {
 																"anyOf": [
 																	{"type":"string","enum":["s","ss","sss","grand","year10","year100"]},
@@ -77557,6 +77561,7 @@
 																	"additionalProperties": false
 																}
 															},
+															"team": {"type":"boolean"},
 															"tier": {
 																"anyOf": [
 																	{"type":"string","enum":["s","ss","sss","grand","year10","year100"]},
@@ -78054,6 +78059,7 @@
 																	"additionalProperties": false
 																}
 															},
+															"team": {"type":"boolean"},
 															"tier": {
 																"anyOf": [
 																	{"type":"string","enum":["s","ss","sss","grand","year10","year100"]},
@@ -78539,6 +78545,7 @@
 																	"additionalProperties": false
 																}
 															},
+															"team": {"type":"boolean"},
 															"tier": {
 																"anyOf": [
 																	{"type":"string","enum":["s","ss","sss","grand","year10","year100"]},
@@ -79046,6 +79053,7 @@
 																	"additionalProperties": false
 																}
 															},
+															"team": {"type":"boolean"},
 															"tier": {
 																"anyOf": [
 																	{"type":"string","enum":["s","ss","sss","grand","year10","year100"]},
@@ -79529,6 +79537,7 @@
 																	"additionalProperties": false
 																}
 															},
+															"team": {"type":"boolean"},
 															"tier": {
 																"anyOf": [
 																	{"type":"string","enum":["s","ss","sss","grand","year10","year100"]},

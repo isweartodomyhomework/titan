@@ -187,6 +187,27 @@ interface RunRow {
 	rewardedAt?: Date | null;
 	score?: number | null;
 	status?: string | null;
+	/** A won team contract (#1251): its quest kind and the XP it paid. */
+	team?: { kind?: string | null; xp?: number | null } | null;
+}
+
+/**
+ * What a won team contract (#1251) changes on its card: the Team badge and
+ * the XP that run actually paid (a team contract has no reward rows, every
+ * run pays its own XP). Null for every other run.
+ */
+function teamParts(
+	run: RunRow
+): Pick<HubContract, "lateFeeCents" | "rewards" | "team"> | null {
+	if (!run.team) {
+		return null;
+	}
+	const xp = Math.max(0, Math.floor(run.team.xp ?? 0));
+	return {
+		lateFeeCents: 0,
+		rewards: xp > 0 ? [{ amount: xp, kind: "xp" }] : [],
+		team: true,
+	};
 }
 
 function runCard(
@@ -220,6 +241,7 @@ function runCard(
 		startedAt: isoOrNull(run.acceptedAt),
 		status,
 		timeLimitSeconds: info.timeLimit,
+		...teamParts(run),
 	};
 }
 
@@ -247,6 +269,7 @@ export async function heldContracts(
 			rewardedAt: 1,
 			score: 1,
 			status: 1,
+			team: 1,
 		}
 	)
 		.sort({ acceptedAt: -1, _id: -1 })

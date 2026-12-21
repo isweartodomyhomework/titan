@@ -318,6 +318,12 @@ export const HubContractSchema = z.object({
 	startedAt: iso.nullable(),
 	status: ContractStatusSchema,
 	tasks: z.array(HubTaskSchema),
+	/**
+	 * A team contract (#1251, a side quest a game server ran) the viewer helped
+	 * win: shown with a Team badge, `rewards` is the XP it paid them. Absent on
+	 * every other card.
+	 */
+	team: z.boolean().optional(),
 	/** Class contracts only. */
 	tier: ClassTierSchema.nullable(),
 	/** `offered` and `locked`: the time a player gets once it starts. */

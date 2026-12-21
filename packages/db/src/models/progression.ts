@@ -90,10 +90,16 @@ questReportSchema.index({ questId: 1, createdAt: -1 });
 export const QuestReportModel = defineModel("QuestReport", questReportSchema);
 export type QuestReport = InferSchemaType<typeof questReportSchema>;
 
-/** Contract kinds (`Contract.kind`); unset means a staff contract. */
-export const CONTRACT_KINDS = ["player"] as const;
-/** Query filter of every staff (non-player) contract. */
-export const STAFF_CONTRACT_FILTER = { kind: { $ne: "player" } } as const;
+/**
+ * Contract kinds (`Contract.kind`); unset means a staff contract. `team`: a
+ * team contract (a side quest a game server runs, #1251), one per quest kind,
+ * never offered: its runs are written when a won quest pays its players.
+ */
+export const CONTRACT_KINDS = ["player", "team"] as const;
+/** Query filter of every staff (not player, not team) contract. */
+export const STAFF_CONTRACT_FILTER: { kind: { $nin: string[] } } = {
+	kind: { $nin: ["player", "team"] },
+};
 
 /* -------------------------------------------------------------------------- */
 /* job → Contract (definition)                                                */
@@ -201,8 +207,12 @@ const contractRunSchema = new Schema(
 		...legacyField, // id
 		/** Game API lifecycle timestamps. */
 		acceptedAt: { type: Date },
-		/** Contract category at acceptance (job, side, class); legacy rows: job. */
-		category: { enum: ["job", "side", "class"], type: String },
+		/**
+		 * Contract category at acceptance (job, side, class); legacy rows: job.
+		 * `team`: a won team contract (`team` below), so it never counts as a
+		 * job or side contract (rank clears, the side daily cap).
+		 */
+		category: { enum: ["job", "side", "class", "team"], type: String },
 		completedAt: { type: Date },
 		contractId: { ref: "Contract", required: true, type: ObjectId }, // job_id
 		/** Last time progress from the game reached this run (the hub's pace). */
@@ -223,6 +233,21 @@ const contractRunSchema = new Schema(
 		status: { enum: CONTRACT_RUN_STATUSES, type: String },
 		/** Not in the inferred legacy schema (game plugin columns); optional. */
 		steamId: { type: String },
+		/**
+		 * A team contract this player helped win (#1251): written `rewarded` by
+		 * `sidequests.complete` when it paid them. `runId` is the quest run (one
+		 * entry per player and run), `xp` the XP actually paid.
+		 */
+		team: {
+			type: new Schema(
+				{
+					kind: { required: true, type: String },
+					runId: { ref: "GameSideQuestRun", required: true, type: ObjectId },
+					xp: { min: 0, required: true, type: Number },
+				},
+				{ _id: false }
+			),
+		},
 		userId: { ref: "User", type: ObjectId },
 	},
 	{ collection: "contract_runs", timestamps: true }

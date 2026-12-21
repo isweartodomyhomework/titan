@@ -17,5 +17,7 @@ describe("kind names on the contracts page", () => {
 		expect(kindLabel({ kind: "challenge", tier: null })).toBe("Campaign");
 		expect(kindLabel({ kind: "class", tier: "grand" })).toBe("Grand Contract");
 		expect(TIERS.grand.stamp).toBe("GC");
+		// A team contract (#1251) reads "Team" whatever its kind.
+		expect(kindLabel({ kind: "job", team: true, tier: null })).toBe("Team");
 	});
 });
