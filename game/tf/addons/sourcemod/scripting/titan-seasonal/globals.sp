@@ -36,9 +36,9 @@ void Seasonal_LoadSettings(int client)
 	bool snow = !TitanAPI_GetSetting(client, "snow", value) || value != 0;
 	if (snow != g_bSnowSetting[client])
 	{
-		// Changed in the settings menu or on the website: show or hide it now (winter.sp).
+		// Changed in the settings menu or on the website: show or hide it now (weather.sp).
 		g_bSnowSetting[client] = snow;
-		Winter_ApplySetting(client);
+		Weather_ApplySetting(client);
 	}
 }
 

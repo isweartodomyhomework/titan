@@ -1,11 +1,10 @@
-// titan-seasonal: where the sky is on this map, for the winter snow
-// (winter.sp) and the New Year sky clock and fireworks (newyear.sp,
-// fireworks.sp, titantf/titan#1243).
+// titan-seasonal: where the sky is on this map, for the New Year sky clock and
+// fireworks (newyear.sp, fireworks.sp, titantf/titan#1243). The snow needs no
+// sky check of ours any more: the client draws precipitation under open sky
+// only (weather.sp, titantf/titan#1131).
 //
 // The sky test reads the surface flags (SURF_SKY / SURF_SKY2D) that vbsp sets
-// on every sky brush. The old snow check compared the material name with
-// "TOOLS/TOOLSSKYBOX" exactly, so maps with a lower-case or custom sky material
-// never showed the flakes, and a player standing over another one hid them.
+// on every sky brush (never one material name such as "TOOLS/TOOLSSKYBOX").
 //
 // The play area is measured from the map's spawn points, control points and
 // flags, never from the world bounds or the sky_camera: both include the 3D
@@ -49,13 +48,6 @@ public bool Sky_TraceWorldOnly(int entity, int mask, any data)
 static bool Sky_HitSky()
 {
 	return (TR_GetSurfaceFlags() & (SURF_SKY | SURF_SKY2D)) != 0;
-}
-
-/** Open sky straight above `pos` (the snow check): props and brushes are a roof, players are not. */
-bool Sky_IsOpen(const float pos[3])
-{
-	float skyZ;
-	return Sky_IsOpenAbove(pos, MASK_SOLID, skyZ);
 }
 
 /**
