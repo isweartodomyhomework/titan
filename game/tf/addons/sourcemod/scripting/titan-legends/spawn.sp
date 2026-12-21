@@ -212,6 +212,7 @@ bool Spawn_Promote(int client, const Legend legend, int origin)
 
 	FightLog_Start(slot, client); // its damage line when it leaves (#1155)
 	HitGuard_Promoted(client, slot); // fights as the legend, health checked in a second (#1152)
+	FightRules_Promoted(client, slot); // its bot at Expert, no player heals it (#1208)
 
 	char color[8], health[16];
 	Legends_TeamColor(legend, color, sizeof(color));

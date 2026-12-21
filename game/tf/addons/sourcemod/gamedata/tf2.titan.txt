@@ -35,6 +35,26 @@
 					}
 				}
 			}
+
+			// titan-legends (#1208): no player heals a legend (Medic, dispenser, health pack...).
+			"CTFPlayer::TakeHealth"
+			{
+				"signature"	"CTFPlayer::TakeHealth"
+				"callconv"	"thiscall"
+				"return"	"int"
+				"this"		"entity"
+				"arguments"
+				{
+					"flHealth"
+					{
+						"type"	"float"
+					}
+					"bitsDamageType"
+					{
+						"type"	"int"
+					}
+				}
+			}
 		}
 		
 		"Offsets"
@@ -71,6 +91,12 @@
 			{
 				"library"	"server"
 				"linux"		"@_Z11UTIL_RemoveP11CBaseEntity"
+			}
+
+			"CTFPlayer::TakeHealth"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer10TakeHealthEfi"
 			}
 			
 			"CPopulationManager::UpdateObjectiveResource"

@@ -46,7 +46,7 @@
 // keeps its own), titan-law (law progress).
 //
 // Modules (titan-legends/*.sp): pure, pure-scale, globals, poll, spawn,
-// spawn-items, fight, fight-log, larper, powers, signature, signature-skills, weapon-pure,
+// spawn-items, fight, fight-log, fight-rules, larper, powers, signature, signature-skills, weapon-pure,
 // weapon-hold, weapon-drop, robot-loot, target-pure, target, scale,
 // neutral-place, neutral-bots, neutral, neutral-fight, admin, egg-pure, egg,
 // stats, spawn-options, bossbar, killfeed.
@@ -61,6 +61,7 @@
 #include <sdkhooks>
 #include <tf2>
 #include <tf2_stocks>
+#include <dhooks>
 #include <ripext>
 #include <titan/api>
 #include <titan/common/chat>
@@ -89,6 +90,7 @@
 #include "titan-legends/fight.sp"
 #include "titan-legends/fight-log.sp"
 #include "titan-legends/hit-guard.sp"
+#include "titan-legends/fight-rules.sp"
 #include "titan-legends/larper.sp"
 #include "titan-legends/powers.sp"
 #include "titan-legends/signature.sp"
@@ -143,6 +145,7 @@ public void OnPluginStart()
 		"Map prefixes (space separated, any case) whose story has its own boss: no wave, cadence or egg legend there, only sm_spawnlegend (#1155)");
 	Larper_Init();
 	Fight_Init();
+	FightRules_Init(); // no player heals a legend (#1208)
 
 	HookEvent("player_spawn", Spawn_OnPlayerSpawn);
 	HookEvent("player_death", Fight_OnPlayerDeath);

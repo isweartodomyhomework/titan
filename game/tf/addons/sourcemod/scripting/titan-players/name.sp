@@ -16,11 +16,13 @@ void Name_Init()
 /**
  * The game prints "* X changed name to AFK | X" when the idle handler adds the
  * AFK tag, and the reverse when it goes. Those two lines are hidden; a real
- * name change still shows (#747).
+ * name change still shows (#747). Bot renames (Legends, side quest NPCs, the
+ * chat bots) and a Legend title put on or taken off a player are hidden too
+ * (#1205).
  */
 public Action Hook_NameChangeLine(UserMsg id, BfRead msg, const int[] players, int count, bool reliable, bool init)
 {
-	msg.ReadByte();
+	int author = msg.ReadByte();
 	msg.ReadByte();
 	char format[32];
 	msg.ReadString(format, sizeof(format));
@@ -28,9 +30,17 @@ public Action Hook_NameChangeLine(UserMsg id, BfRead msg, const int[] players, i
 	{
 		return Plugin_Continue;
 	}
+	if (author > 0 && author <= MaxClients && IsClientInGame(author) && IsFakeClient(author))
+	{
+		return Plugin_Handled;
+	}
 	char from[MAX_NAME_LENGTH], to[MAX_NAME_LENGTH];
 	msg.ReadString(from, sizeof(from));
 	msg.ReadString(to, sizeof(to));
+	if (Name_IsLegendTitle(from) || Name_IsLegendTitle(to))
+	{
+		return Plugin_Handled;
+	}
 	if (StrContains(from, AFK_PREFIX) != 0 && StrContains(to, AFK_PREFIX) != 0)
 	{
 		return Plugin_Continue;
@@ -49,6 +59,12 @@ void Name_OnDisconnect(int client)
 		KillTimer(g_hNameTimer[client]);
 		g_hNameTimer[client] = null;
 	}
+}
+
+/** A Legends title, "Legend IV · Name" (titan-legends Legends_Title). */
+static bool Name_IsLegendTitle(const char[] name)
+{
+	return StrContains(name, "Legend ") == 0 && StrContains(name, " · ") != -1;
 }
 
 static void Name_Clean(char[] name, int maxlen)
