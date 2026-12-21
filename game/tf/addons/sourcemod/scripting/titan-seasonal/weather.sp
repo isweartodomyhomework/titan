@@ -30,6 +30,12 @@
 // map), a Weather Machine (TitanSeasonal_StartSnow of titan-consumables,
 // titantf/titan#1064: snow until the map ends, any time of year), Christmas
 // (snow and fog).
+//
+// Off by default since AttackonTeufort/AOT#94: on big maps (ctf_2fort,
+// mvm_coaltown, AOT maps) the map-wide func_precipitation crashed TF2 clients
+// about 25 s after they joined ("CUtlLinkedList overflow! (exhausted index
+// range)"; the server sees only "timed out"). titan_weather_precipitation 1
+// brings it back for testing; the Christmas fog is not affected.
 
 #define WEATHER_NAME   "titan_weather"
 
@@ -56,6 +62,7 @@ static bool s_bWeatherOverride;                   // sm_weather or a Weather Mac
 static WeatherType s_eWeatherOverride = Weather_None;
 static bool s_bWeatherHooked;                     // the transmit hook is on (someone has `snow` off)
 static bool s_bMapWeather;                        // the map has precipitation of its own
+static ConVar s_cvWeatherPrecip;                  // titan_weather_precipitation (AttackonTeufort/AOT#94)
 
 void Weather_Init()
 {
@@ -64,6 +71,10 @@ void Weather_Init()
 	{
 		RegConsoleCmd(aliases[i], Command_SnowFog, "Toggle snow and fog");
 	}
+	s_cvWeatherPrecip = CreateConVar("titan_weather_precipitation", "0",
+		"1 = our map-wide func_precipitation (snow, rain, ash) may be made. Off: it crashes TF2 clients on big maps (AttackonTeufort/AOT#94).",
+		_, true, 0.0, true, 1.0);
+	s_cvWeatherPrecip.AddChangeHook(OnWeatherHolidayChanged);
 	RegAdminCmd("sm_weather", Command_Weather, ADMFLAG_ROOT, "Set this map's weather: sm_weather <none|rain|snow|ash|auto>");
 	HookEvent("player_spawn", Event_WeatherSpawn);
 	HookEvent("teamplay_round_start", Event_WeatherRoundStart, EventHookMode_PostNoCopy);
@@ -150,7 +161,7 @@ void Weather_Refresh()
 	int entity = Weather_Entity();
 	WeatherType wanted = Weather_Wanted();
 	s_bMapWeather = Weather_MapHasOwn(entity);
-	if (s_bMapWeather)
+	if (s_bMapWeather || (s_cvWeatherPrecip != null && !s_cvWeatherPrecip.BoolValue))
 	{
 		wanted = Weather_None;
 	}
@@ -419,6 +430,11 @@ public Action Command_Weather(int client, int args)
 	}
 	Weather_Refresh();
 	LogAction(client, -1, "\"%L\" set the weather to %s", client, arg);
+	if (!s_bMapWeather && !s_cvWeatherPrecip.BoolValue)
+	{
+		Seasonal_Reply(client, "Map-wide weather is off (titan_weather_precipitation 0, AttackonTeufort/AOT#94).");
+		return Plugin_Handled;
+	}
 	if (s_bMapWeather)
 	{
 		Seasonal_Reply(client, "This map has weather of its own, so it keeps it.");
