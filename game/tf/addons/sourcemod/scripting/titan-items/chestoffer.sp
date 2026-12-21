@@ -48,7 +48,7 @@ void ChestOffer_Show(int client, const char[] name)
 	g_flChestOfferClosedAt[client] = 0.0;
 	strcopy(g_sChestOfferName[client], sizeof(g_sChestOfferName[]), name);
 	Menu menu = new Menu(ChestOffer_Handler);
-	menu.SetTitle("Open your %s now?\n \n", name);
+	Titan_MenuTitle(menu, "Open your %s now?\n \n", name);
 	menu.AddItem("yes", "Yes, open it");
 	menu.AddItem("no", "No");
 	menu.ExitButton = false;

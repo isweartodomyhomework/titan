@@ -197,7 +197,7 @@ static bool Chaos_ShowNative(int client, const char[] question, int[] voters, in
 static bool Chaos_ShowMenu(const char[] question, int[] voters, int count)
 {
 	Menu vote = new Menu(Chaos_OnMenu, MenuAction_VoteCancel | MenuAction_VoteEnd | MenuAction_End);
-	vote.SetTitle("%s", question);
+	Titan_MenuTitle(vote, "%s", question);
 	vote.AddItem("yes", "Yes");
 	vote.AddItem("no", "No");
 	vote.ExitButton = false;
@@ -423,7 +423,7 @@ static bool Chaos_ShowPick()
 		return false;
 	}
 	Menu vote = new Menu(Chaos_OnPick, MenuAction_VoteCancel | MenuAction_VoteEnd | MenuAction_End);
-	vote.SetTitle("Chaos: pick an effect for the defenders");
+	Titan_MenuTitle(vote, "Chaos: pick an effect for the defenders");
 	for (int i = 0; i < g_iChaosOffered; i++)
 	{
 		char info[4], text[96];

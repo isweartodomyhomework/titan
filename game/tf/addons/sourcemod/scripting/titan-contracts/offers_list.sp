@@ -195,7 +195,7 @@ void Offers_Authors(int client)
 static void Offers_DrawAuthors(int client, bool quiet)
 {
 	Menu menu = new Menu(Offers_AuthorsHandler);
-	menu.SetTitle("ConTracker -> Limited Timed Contracts\n \n");
+	Titan_MenuTitle(menu, "ConTracker -> Limited Timed Contracts\n \n");
 	if (!quiet)
 	{
 		EmitSoundToClient(client, SND_CYOA_OPEN);
@@ -276,7 +276,7 @@ void Offers_List(int client)
 static void Offers_DrawList(int client, bool quiet)
 {
 	Menu menu = new Menu(Offers_ListHandler);
-	menu.SetTitle("ConTracker -> Limited Timed Contracts -> %s\n \n", g_sAuthor[client]);
+	Titan_MenuTitle(menu, "ConTracker -> Limited Timed Contracts -> %s\n \n", g_sAuthor[client]);
 	if (!quiet)
 	{
 		EmitSoundToClient(client, SND_CYOA_OPEN);
@@ -358,7 +358,7 @@ void Offers_Tutorial(int client)
 {
 	EmitSoundToClient(client, SND_CYOA_OPEN);
 	Panel panel = new Panel();
-	panel.SetTitle("ConTracker -> Tutorial: Limited Timed Contracts\n \n");
+	Titan_PanelTitle(panel, "ConTracker -> Tutorial: Limited Timed Contracts\n \n");
 	panel.DrawItem("Supply and Demand\nThese contracts are offered to everyone in the world.\nFirst come, first served. When someone claims a contract,\nthe contract is removed from the global market.\n \nSome contracts are super rare and only appear once\nin very long periods of interval.\n \n");
 	panel.DrawItem("Be on Time\nYou must complete these contracts on time. Late\ncompletions result in reduction of rewards. Cancelling\ncontracts will incur a penalty charge.\n \n");
 	panel.DrawItem("Go Back");

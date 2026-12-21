@@ -4,7 +4,7 @@
 {
 	"Vote Nextmap"
 	{
-		"en"			"Vote for the next map!\n \n"
+		"en"			"Vote for the next map!"
 	}
 
 	"Nextmap Voting Started"

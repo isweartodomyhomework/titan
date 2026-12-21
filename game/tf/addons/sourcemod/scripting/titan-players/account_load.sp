@@ -104,7 +104,7 @@ static void AccountLoad_Show(int client)
 		strcopy(detail, sizeof(detail), "Account data can't load on this server right now.");
 	}
 	Menu menu = new Menu(Menu_Account);
-	menu.SetTitle("Your Account\n \nStatus: %s\n%s\n \n", status, detail);
+	Titan_MenuTitle(menu, "Your Account\n \nStatus: %s\n%s\n \n", status, detail);
 	menu.AddItem("retry", "Retry now", state == TitanLoad_Failed ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	menu.AddItem("refresh", "Refresh status");
 	menu.Display(client, MENU_TIME_FOREVER);

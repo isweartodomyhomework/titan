@@ -70,7 +70,7 @@ void Inspect_Panel(int client)
 	int pages = Inspect_TextPage(client, TITAN_PANEL_BYTES - (strlen(title) + 1) - INSPECT_TAIL_BYTES, text, sizeof(text));
 
 	Panel panel = new Panel();
-	panel.SetTitle(title);
+	Titan_PanelTitle(panel, title);
 	int key = 0;
 	Inspect_Key(panel, client, key, " ", Action_None, ITEMDRAW_SPACER);
 	if (text[0] != '\0')

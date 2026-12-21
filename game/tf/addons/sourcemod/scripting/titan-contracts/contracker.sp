@@ -155,7 +155,7 @@ public int ConTracker_MainHandler(Menu menu, MenuAction action, int client, int 
 void ConTracker_Active(int client)
 {
 	Menu menu = new Menu(ConTracker_ActiveHandler);
-	menu.SetTitle("ConTracker -> Active Contract\n \n");
+	Titan_MenuTitle(menu, "ConTracker -> Active Contract\n \n");
 	EmitSoundToClient(client, SND_CYOA_OPEN);
 	if (!g_Contract[client].active)
 	{

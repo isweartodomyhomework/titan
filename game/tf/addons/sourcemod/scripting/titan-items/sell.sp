@@ -22,7 +22,7 @@ void Sell_Panel(int client)
 	Titan_WrapText(g_Selected[client].description, text, TITAN_PANEL_BYTES - (strlen(title) + 1) - SELL_TAIL_BYTES);
 
 	Panel panel = new Panel();
-	panel.SetTitle(title);
+	Titan_PanelTitle(panel, title);
 	panel.DrawItem(" ", ITEMDRAW_SPACER);
 	if (text[0] != '\0')
 	{

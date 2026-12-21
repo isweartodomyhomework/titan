@@ -246,7 +246,7 @@ static bool Fast_ShowNative(int client, const int[] voters, int count)
 static bool Fast_ShowMenu(const int[] voters, int count)
 {
 	Menu vote = new Menu(Fast_OnMenu, MenuAction_VoteEnd | MenuAction_End);
-	vote.SetTitle(g_bFastVoteOn ? "Turn Fast mode on?\n(30,000 cash, waves ready up on their own)" : "Turn Fast mode off?");
+	Titan_MenuTitle(vote, g_bFastVoteOn ? "Turn Fast mode on?\n(30,000 cash, waves ready up on their own)" : "Turn Fast mode off?");
 	vote.AddItem("yes", "Yes");
 	vote.AddItem("no", "No");
 	vote.ExitButton = false;

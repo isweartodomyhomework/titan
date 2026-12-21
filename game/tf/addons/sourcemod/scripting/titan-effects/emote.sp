@@ -136,7 +136,7 @@ public int Emote_MenuHandler(Menu menu, MenuAction action, int client, int item)
 	else if (item == EFFECT_SLOTS + 1)
 	{
 		Panel panel = new Panel();
-		panel.SetTitle("Do you want to remove or randomize your emote?");
+		Titan_PanelTitle(panel, "Do you want to remove or randomize your emote?");
 		panel.DrawItem("Random");
 		panel.DrawItem("Remove");
 		panel.Send(client, Emote_RandomOrRemoveHandler, MENU_TIME_FOREVER);

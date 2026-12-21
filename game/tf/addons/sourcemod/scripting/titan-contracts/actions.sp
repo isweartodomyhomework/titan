@@ -170,7 +170,7 @@ void Actions_CancelMenu(int client)
 		return;
 	}
 	Menu menu = new Menu(Actions_CancelHandler);
-	menu.SetTitle("Are you sure you want to cancel this contract?");
+	Titan_MenuTitle(menu, "Are you sure you want to cancel this contract?");
 	EmitSoundToClient(client, SND_CYOA_OPEN);
 	int fee = Contracts_AbandonFee(client);
 	char charge[24], line[256];

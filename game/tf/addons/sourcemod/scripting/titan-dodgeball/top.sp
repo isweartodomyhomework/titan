@@ -33,7 +33,7 @@ public Action Command_DodgeballSeasons(int client, int args)
 		return Plugin_Handled;
 	}
 	Panel panel = new Panel();
-	panel.SetTitle("Top Players Menu -> Seasons\n \n");
+	Titan_PanelTitle(panel, "Top Players Menu -> Seasons\n \n");
 	panel.DrawItem("Season 1");
 	panel.DrawItem("Season 2");
 	for (int i = 0; i < 5; i++)
@@ -103,7 +103,7 @@ public void Top_OnPage(int httpStatus, JSON body, const char[] error, any userid
 	char title[160];
 	Format(title, sizeof(title), "Top Players Menu -> %s\nDodgeball/Season %d\n \n", g_sMetricTitles[g_iTopMetric[client]],
 		g_iTopSeason[client]);
-	panel.SetTitle(title);
+	Titan_PanelTitle(panel, title);
 	int count = items == null ? 0 : items.Length;
 	char name[64], line[160];
 	for (int i = 0; i < count; i++)

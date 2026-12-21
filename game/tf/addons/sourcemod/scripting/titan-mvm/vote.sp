@@ -224,7 +224,7 @@ static bool Vote_ShowNative(int client, const int[] voters, int count)
 static bool Vote_ShowMenu(const int[] voters, int count)
 {
 	Menu vote = new Menu(Vote_OnMenu, MenuAction_VoteCancel | MenuAction_VoteEnd | MenuAction_End);
-	vote.SetTitle("Switch the mission to %s?\n(it starts at wave 1)", g_Vote.label);
+	Titan_MenuTitle(vote, "Switch the mission to %s?\n(it starts at wave 1)", g_Vote.label);
 	vote.AddItem("yes", "Yes");
 	vote.AddItem("no", "No");
 	vote.ExitButton = false;

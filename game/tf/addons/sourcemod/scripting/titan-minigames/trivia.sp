@@ -152,7 +152,7 @@ public Action Timer_TriviaStart(Handle timer, int force)
 	if (!IsVoteInProgress())
 	{
 		Menu vote = new Menu(Trivia_VoteHandler, MENU_ACTIONS_ALL);
-		vote.SetTitle("Vote for a trivia category!\n \n");
+		Titan_MenuTitle(vote, "Vote for a trivia category!\n \n");
 		vote.AddItem("-1", "Random");
 		int order[sizeof(s_CategoryIds)];
 		for (int i = 0; i < sizeof(order); i++)
@@ -319,7 +319,7 @@ public Action Timer_TriviaQuestion(Handle timer, int force)
 			continue;
 		}
 		Menu menu = new Menu(Trivia_AnswerHandler);
-		menu.SetTitle("Trivia!\n \nMode: %s (Difficulty: %s)\nTime Limit: %.0fs\n \nCategory:\n - %s\n \nRewards:\n - First to Answer\n   + %d Gold\n \n - Correct Answer\n   + %d Gold\n \n%s",
+		Titan_MenuTitle(menu, "Trivia!\n \nMode: %s (Difficulty: %s)\nTime Limit: %.0fs\n \nCategory:\n - %s\n \nRewards:\n - First to Answer\n   + %d Gold\n \n - Correct Answer\n   + %d Gold\n \n%s",
 			mode == 1 ? "Normal" : "FLASH", difficulty, s_TimeLimit, category, s_FastestGold, s_CorrectGold, s_Question);
 		for (int a = 0; a <= wrong; a++)
 		{

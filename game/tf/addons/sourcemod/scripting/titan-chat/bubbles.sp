@@ -86,7 +86,7 @@ public Action Command_Cb(int client, int args)
 static void Bubbles_Menu(int client)
 {
 	Menu menu = new Menu(Menu_ChatBubbles);
-	menu.SetTitle("Chat Bubbles\n ");
+	Titan_MenuTitle(menu, "Chat Bubbles\n ");
 	char info[8], line[BUBBLE_PHRASE_LEN + 8];
 	for (int i = 0; i < BUBBLE_SLOTS; i++)
 	{

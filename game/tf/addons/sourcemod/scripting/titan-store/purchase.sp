@@ -244,7 +244,7 @@ static void Purchase_Done(int client, JSONObject result)
 	}
 	Store_DisplayName(quality, name, display, sizeof(display));
 	Menu menu = new Menu(Purchase_EquipHandler);
-	menu.SetTitle("Equip %s?", display);
+	Titan_MenuTitle(menu, "Equip %s?", display);
 	menu.AddItem(inventoryId, "Yes");
 	menu.AddItem("", "No");
 	menu.ExitButton = false;

@@ -118,7 +118,7 @@ void Taunt_Menu(int client, int position)
 {
 	int cls = view_as<int>(TF2_GetPlayerClass(client));
 	Menu menu = new Menu(Menu_Taunts);
-	menu.SetTitle("Taunts\n \n");
+	Titan_MenuTitle(menu, "Taunts\n \n");
 	menu.AddItem("Poses", "» Poses");
 	char id[12];
 	for (int i = 0; i < sizeof(g_iTauntIds); i++)

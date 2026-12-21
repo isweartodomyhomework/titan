@@ -79,7 +79,7 @@ void Hud_ShowStartPanel()
 	}
 
 	Panel panel = new Panel();
-	panel.SetTitle("Team Contract\n \n");
+	Titan_PanelTitle(panel, "Team Contract\n \n");
 	panel.DrawText(text);
 	panel.DrawText("Rewards:\n + 3,500 XP\n + Random Consumables or Items\n \n");
 	panel.DrawItem("Continue", ITEMDRAW_CONTROL);

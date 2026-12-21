@@ -71,7 +71,7 @@ void Menus_ShowMain(int client)
 	char wallet[32];
 	Store_FormatWallet(Store_GetCredits(client), wallet, sizeof(wallet));
 	Menu menu = new Menu(Menus_MainHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Item Shop\nWallet: %s\n \n", wallet);
+	Titan_MenuTitle(menu, "Item Shop\nWallet: %s\n \n", wallet);
 	menu.AddItem("Web", "Web UI: Shop\nBrowse the shop on the web.\n \n");
 	menu.AddItem("Cart", "Shopping Cart\nView your shopping cart.\n \n");
 	menu.AddItem("Hot", "Hot Items\nSee what's popular right now.\n \n");
@@ -131,7 +131,7 @@ void Menus_ShowBrowse(int client)
 	char wallet[32];
 	Store_FormatWallet(Store_GetCredits(client), wallet, sizeof(wallet));
 	Menu menu = new Menu(Menus_BrowseHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Shop\nWallet: %s\n \n", wallet);
+	Titan_MenuTitle(menu, "Shop\nWallet: %s\n \n", wallet);
 	ShopCategory cat;
 	for (int i = 0; i < Categories_Count(); i++)
 	{
@@ -367,7 +367,7 @@ void Menus_ShowCategory(int client, const char[] key)
 	}
 
 	Menu menu = new Menu(Menus_ListHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("%s", title);
+	Titan_MenuTitle(menu, "%s", title);
 	char line[192], display[160], price[24];
 	int count = limit > 0 && list.Length > limit ? limit : list.Length;
 	for (int i = 0; i < count; i++)

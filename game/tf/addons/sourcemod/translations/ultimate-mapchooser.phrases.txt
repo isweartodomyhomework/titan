@@ -15,12 +15,12 @@
 
 	"Map Vote Menu Title"
 	{
-		"en"			"Vote for the Next Map!\n \n"
+		"en"			"Vote for the Next Map!"
 	}
 
 	"Group Vote Menu Title"
 	{
-		"en"			"Vote for the Next Gamemode!\n \n"
+		"en"			"Vote for the Next Gamemode!"
 	}
 
 	"Extend Map"
@@ -181,7 +181,7 @@
 
 	"Nomination Menu Title"
 	{
-		"en"			"Nominate Map\n \n"
+		"en"			"Nominate Map"
 	}
 
 	"Yes/No Menu Title"

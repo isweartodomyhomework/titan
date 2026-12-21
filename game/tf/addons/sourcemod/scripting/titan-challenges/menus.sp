@@ -31,7 +31,7 @@ public Action Command_Challenges(int client, int args)
 void Menus_Main(int client)
 {
 	Menu menu = new Menu(Menus_MainHandler);
-	menu.SetTitle("Challenges\n \n");
+	Titan_MenuTitle(menu, "Challenges\n \n");
 	menu.AddItem("Web", "[Web UI: Challenges]");
 	menu.AddItem("Sync", "Force Sync");
 
@@ -115,11 +115,11 @@ static void Menus_List(int client, int view, int first)
 	Menu menu = new Menu(Menus_ListHandler);
 	if (view == CHALLENGES_VIEW_PINNED)
 	{
-		menu.SetTitle("Challenges -> Pinned\n(select to unpin)\n \n");
+		Titan_MenuTitle(menu, "Challenges -> Pinned\n(select to unpin)\n \n");
 	}
 	else
 	{
-		menu.SetTitle("Challenges -> Local\n(these challenges can be progressed on the current map)\n \n");
+		Titan_MenuTitle(menu, "Challenges -> Local\n(these challenges can be progressed on the current map)\n \n");
 	}
 	char line[256];
 	for (int i = 0; i < Cache_Count(client); i++)
@@ -175,7 +175,7 @@ public int Menus_ListHandler(Menu menu, MenuAction action, int client, int param
 void Menus_Categories(int client)
 {
 	Menu menu = new Menu(Menus_CategoriesHandler);
-	menu.SetTitle("Challenges -> Active\n \n");
+	Titan_MenuTitle(menu, "Challenges -> Active\n \n");
 	StringMap seen = new StringMap();
 	char name[128];
 	for (int i = 0; i < Cache_Count(client); i++)
@@ -222,7 +222,7 @@ void Menus_Sets(int client)
 	Cache_CatalogName(g_sViewCategory[client], "Challenges", category, sizeof(category));
 	Cache_CatalogDescription(g_sViewCategory[client], description, sizeof(description));
 	Menu menu = new Menu(Menus_SetsHandler);
-	menu.SetTitle("Challenges -> %s\n%s\n \n", category, description);
+	Titan_MenuTitle(menu, "Challenges -> %s\n%s\n \n", category, description);
 	StringMap seen = new StringMap();
 	char name[128], line[512];
 	for (int i = 0; i < Cache_Count(client); i++)
@@ -273,7 +273,7 @@ void Menus_SetChallenges(int client, int first = 0)
 	Cache_CatalogName(g_sViewSet[client], "Challenge Pack", set, sizeof(set));
 	Cache_CatalogDescription(g_sViewSet[client], description, sizeof(description));
 	Menu menu = new Menu(Menus_SetChallengesHandler);
-	menu.SetTitle("Challenges -> %s -> %s\n%s\n \n", category, set, description);
+	Titan_MenuTitle(menu, "Challenges -> %s -> %s\n%s\n \n", category, set, description);
 	char line[256];
 	for (int i = 0; i < Cache_Count(client); i++)
 	{
@@ -323,7 +323,7 @@ void Menus_Actions(int client, const char[] id)
 		return;
 	}
 	Menu menu = new Menu(Menus_ActionsHandler);
-	menu.SetTitle("What do you want to do with this challenge?");
+	Titan_MenuTitle(menu, "What do you want to do with this challenge?");
 	menu.AddItem(id, slot.pinned ? "Unpin Challenge" : "Pin Challenge");
 	menu.AddItem("Cancel", "Cancel");
 	menu.ExitBackButton = false;

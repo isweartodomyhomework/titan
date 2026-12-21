@@ -43,7 +43,7 @@ public Action Command_CustomTrail(int client, int args)
 		return Plugin_Handled;
 	}
 	Menu menu = new Menu(Menu_CustomTrail);
-	menu.SetTitle("Select a Trail Type");
+	Titan_MenuTitle(menu, "Select a Trail Type");
 	char id[4];
 	for (int i = 0; i < sizeof(g_sTrailTypes); i++)
 	{

@@ -23,7 +23,7 @@ public Action Command_PoseMenu(int client, int args)
 void Pose_Menu(int client, int position)
 {
 	Menu menu = new Menu(Menu_Pose);
-	menu.SetTitle("Taunt Poser\n \n");
+	Titan_MenuTitle(menu, "Taunt Poser\n \n");
 	menu.AddItem("Taunts", "» Taunts");
 	menu.AddItem("Untaunt", "Untaunt");
 	for (int i = 0; i < sizeof(g_sPoseSpeeds); i++)

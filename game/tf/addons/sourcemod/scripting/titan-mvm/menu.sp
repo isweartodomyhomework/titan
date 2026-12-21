@@ -110,7 +110,7 @@ void Menu_ShowTiers(int client)
 	Catalog_Label(popfile, running, sizeof(running));
 
 	Menu menu = new Menu(Menu_OnTier);
-	menu.SetTitle("Missions on %s\nRunning: %s", map, running);
+	Titan_MenuTitle(menu, "Missions on %s\nRunning: %s", map, running);
 	char info[8], tier[16], text[64];
 	for (int i = 0; i < TIER_COUNT; i++)
 	{
@@ -184,7 +184,7 @@ static void Menu_ShowMissions(int client, int tier)
 	Catalog_TierName(tier, name, sizeof(name));
 
 	Menu menu = new Menu(Menu_OnMissionPick);
-	menu.SetTitle("%s missions on %s", name, map);
+	Titan_MenuTitle(menu, "%s missions on %s", name, map);
 	menu.ExitBackButton = true;
 	MissionEntry entry;
 	char text[96];
@@ -235,7 +235,7 @@ public int Menu_OnMissionPick(Menu menu, MenuAction action, int client, int item
 static void Menu_ShowMaps(int client)
 {
 	Menu menu = new Menu(Menu_OnMap);
-	menu.SetTitle("Vote for another map");
+	Titan_MenuTitle(menu, "Vote for another map");
 	menu.ExitBackButton = true;
 	if (CommandExists("sm_nominate"))
 	{

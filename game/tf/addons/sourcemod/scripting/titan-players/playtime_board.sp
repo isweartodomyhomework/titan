@@ -49,7 +49,7 @@ public Action Command_TopTime(int client, int args)
 static void TopTime_ShowPeriods(int client)
 {
 	Menu menu = new Menu(Menu_TopTimePeriod);
-	menu.SetTitle("Time Played\n \n");
+	Titan_MenuTitle(menu, "Time Played\n \n");
 	menu.AddItem("week", "This week");
 	menu.AddItem("all", "All time");
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -125,7 +125,7 @@ public void OnTopTime(int status, JSON body, const char[] error, any userid)
 	bool hasMore = obj.GetBool("hasMore");
 	JSONArray items = view_as<JSONArray>(obj.Get("items"));
 	Panel panel = new Panel();
-	panel.SetTitle(g_bTopTimeWeek[client] ? "Time Played - This Week\n \n" : "Time Played - All Time\n \n");
+	Titan_PanelTitle(panel, g_bTopTimeWeek[client] ? "Time Played - This Week\n \n" : "Time Played - All Time\n \n");
 	char line[192], name[MAX_NAME_LENGTH], hours[24];
 	int count = items == null ? 0 : items.Length;
 	if (count > TOPTIME_PAGE_SIZE)

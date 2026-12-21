@@ -151,7 +151,7 @@ void Skin_Menu(int client, int position)
 {
 	int cls = Skin_ClassIndex(client);
 	Menu menu = new Menu(Menu_Skins);
-	menu.SetTitle("Skin Changer (%s)\n \n", g_sClassNames[cls]);
+	Titan_MenuTitle(menu, "Skin Changer (%s)\n \n", g_sClassNames[cls]);
 	char current[SKIN_VALUE_MAX];
 	Skin_Current(client, current, sizeof(current));
 	bool none = current[0] == '\0';

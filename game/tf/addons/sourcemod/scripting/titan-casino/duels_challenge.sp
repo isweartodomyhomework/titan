@@ -100,7 +100,7 @@ static void Duels_ShowSelectPlayer(int client)
 	char money[24];
 	Casino_Money(g_DuelSetup[client].betCents, money, sizeof(money));
 	Menu menu = new Menu(Duels_SelectPlayerHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
-	menu.SetTitle("%s -> Start a Battle ($%s)\n(only players who can afford\nequivalent betting credits will appear here)\n \n", game == Duel_Coinflip ? "Coinflip" : "RPS", money);
+	Titan_MenuTitle(menu, "%s -> Start a Battle ($%s)\n(only players who can afford\nequivalent betting credits will appear here)\n \n", game == Duel_Coinflip ? "Coinflip" : "RPS", money);
 	// The players you have played with longest on this server come first
 	// (#1056): the in-game side of "people you played with lately".
 	int targets[MAXPLAYERS + 1];
@@ -198,7 +198,7 @@ static void Duels_ShowChoice(int client)
 	char money[24];
 	Casino_Money(g_DuelSetup[client].betCents, money, sizeof(money));
 	Menu menu = new Menu(Duels_ChoiceHandler);
-	menu.SetTitle("%s Battle\nwith %N ($%s)\n \n", g_DuelSetup[client].game == Duel_Coinflip ? "Coinflip" : "Betrayal RPS", target, money);
+	Titan_MenuTitle(menu, "%s Battle\nwith %N ($%s)\n \n", g_DuelSetup[client].game == Duel_Coinflip ? "Coinflip" : "Betrayal RPS", target, money);
 	Duels_AddChoiceItems(menu, g_DuelSetup[client].game);
 	menu.ExitBackButton = false;
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -237,7 +237,7 @@ static void Duels_ShowBluff(int client)
 	char money[24];
 	Casino_Money(g_DuelSetup[client].betCents, money, sizeof(money));
 	Menu menu = new Menu(Duels_BluffHandler);
-	menu.SetTitle("Betrayal RPS Battle\nwith %N ($%s)\n \n(now this time tell your opponent what\nyou have chosen.. trick them or not?)\n \n", target, money);
+	Titan_MenuTitle(menu, "Betrayal RPS Battle\nwith %N ($%s)\n \n(now this time tell your opponent what\nyou have chosen.. trick them or not?)\n \n", target, money);
 	menu.AddItem("0", "Skip");
 	Duels_AddChoiceItems(menu, Duel_Rps);
 	menu.ExitBackButton = false;

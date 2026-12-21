@@ -237,7 +237,7 @@ static Menu Backpack_Build(int client, JSONObject obj, int &sig)
 	{
 		case View_All:
 		{
-			menu.SetTitle("Backpack\n \n");
+			Titan_MenuTitle(menu, "Backpack\n \n");
 			menu.AddItem("#web", "[Web UI: Inventory]");
 			menu.AddItem("#type", "[Filter: Type]");
 			menu.AddItem("#rarity", "[Filter: Rarity]");
@@ -245,18 +245,18 @@ static Menu Backpack_Build(int client, JSONObject obj, int &sig)
 		}
 		case View_Chests:
 		{
-			menu.SetTitle("Backpack -> Chests\n \n");
+			Titan_MenuTitle(menu, "Backpack -> Chests\n \n");
 			menu.AddItem("#web", "[Web UI: Chests]");
 		}
 		case View_Search:
 		{
-			menu.SetTitle("Backpack -> \"%s\"\n \n", g_Menu[client].filter);
+			Titan_MenuTitle(menu, "Backpack -> \"%s\"\n \n", g_Menu[client].filter);
 		}
 		default:
 		{
 			char shown[64];
 			TitanItems_TypeName(g_Menu[client].filter, shown, sizeof(shown));
-			menu.SetTitle("Backpack -> %s\n \n", shown);
+			Titan_MenuTitle(menu, "Backpack -> %s\n \n", shown);
 		}
 	}
 	if (g_Menu[client].view == View_Type && g_Menu[client].fromLoadout)
@@ -439,7 +439,7 @@ void Backpack_ProcessPrevious(int client)
 void Backpack_TypePicker(int client)
 {
 	Menu menu = new Menu(Backpack_TypePickerHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Backpack\n \n");
+	Titan_MenuTitle(menu, "Backpack\n \n");
 	for (int i = 0; i < sizeof(g_TypeFilters); i++)
 	{
 		menu.AddItem(g_TypeFilters[i][0], g_TypeFilters[i][1]);
@@ -470,7 +470,7 @@ public int Backpack_TypePickerHandler(Menu menu, MenuAction action, int client, 
 void Backpack_RarityPicker(int client)
 {
 	Menu menu = new Menu(Backpack_RarityPickerHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Backpack\n \n");
+	Titan_MenuTitle(menu, "Backpack\n \n");
 	for (int i = 0; i < sizeof(g_Rarities); i++)
 	{
 		menu.AddItem(g_Rarities[i], g_Rarities[i]);

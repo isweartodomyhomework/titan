@@ -279,7 +279,7 @@ void Actions_EquipSlotMenu(int client)
 	Format(text, sizeof(text), "Equip %s %s in which slot?", g_Selected[client].quality, g_Selected[client].name);
 	Titan_RemoveHexColors(text, sizeof(text));
 	Menu menu = new Menu(Actions_EquipSlotHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle(text);
+	Titan_MenuTitle(menu, text);
 	char key[SLOT_KEY_LEN], holds[ITEM_NAME_LEN], info[SLOT_KEY_LEN + ITEM_ID_LEN];
 	for (int n = 1; n <= ACTIONS_CONSUMABLE_SLOTS; n++)
 	{

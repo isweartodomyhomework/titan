@@ -244,7 +244,7 @@ void Inspect_Panel(int client, const char[] id, const char[] description)
 
 	int credits = Store_GetCredits(client);
 	Panel panel = new Panel();
-	panel.SetTitle(title);
+	Titan_PanelTitle(panel, title);
 	Inspect_CostLine(panel, item, 1, credits);
 	Inspect_CostLine(panel, item, 5, credits);
 	Inspect_CostLine(panel, item, 10, credits);

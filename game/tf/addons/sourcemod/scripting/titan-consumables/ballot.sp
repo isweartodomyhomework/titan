@@ -119,7 +119,7 @@ void Ballot_Choose(int client, int slot)
 		return;
 	}
 	Menu menu = new Menu(Ballot_MenuHandler);
-	menu.SetTitle("Map Ballot: pick the next map");
+	Titan_MenuTitle(menu, "Map Ballot: pick the next map");
 	char map[PLATFORM_MAX_PATH], display[PLATFORM_MAX_PATH], info[PLATFORM_MAX_PATH + 8];
 	for (int i = 0; i < maps.Length; i++)
 	{

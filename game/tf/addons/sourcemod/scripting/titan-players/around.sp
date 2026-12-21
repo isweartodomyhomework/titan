@@ -78,7 +78,7 @@ public void OnAround(int status, JSON body, const char[] error, any userid)
 		own[0] = '\0';
 	}
 	Panel panel = new Panel();
-	panel.SetTitle("Players Ranked Around You\n \n");
+	Titan_PanelTitle(panel, "Players Ranked Around You\n \n");
 	char line[192], name[MAX_NAME_LENGTH], steamId[24], place[16], level[TITAN_LEVEL_TEXT];
 	for (int i = 0; i < count && i < AROUND_SIZE; i++)
 	{

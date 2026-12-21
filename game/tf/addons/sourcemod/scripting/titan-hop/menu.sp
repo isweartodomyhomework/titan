@@ -81,7 +81,7 @@ void Menu_ShowTop(int client)
 	int servers, players;
 	Cache_Totals(servers, players);
 	Menu menu = new Menu(Menu_TopHandler);
-	menu.SetTitle("Titan Servers\n%d %s online, %d %s\n ", servers, servers == 1 ? "server" : "servers",
+	Titan_MenuTitle(menu, "Titan Servers\n%d %s online, %d %s\n ", servers, servers == 1 ? "server" : "servers",
 		players, players == 1 ? "player" : "players");
 	menu.AddItem("rec", "Recommended");
 	menu.AddItem("region", "By region");
@@ -132,7 +132,7 @@ public int Menu_TopHandler(Menu menu, MenuAction action, int client, int item)
 static void Menu_ShowGroups(int client, ArrayList groups, const char[] title)
 {
 	Menu menu = new Menu(Menu_GroupHandler);
-	menu.SetTitle("Titan Servers > %s\n ", title);
+	Titan_MenuTitle(menu, "Titan Servers > %s\n ", title);
 	HopGroup group;
 	char text[128];
 	for (int i = 0; i < groups.Length; i++)
@@ -262,7 +262,7 @@ static void Menu_ShowServers(int client)
 	char title[64];
 	Menu_ViewTitle(client, title, sizeof(title));
 	Menu menu = new Menu(Menu_ServerHandler);
-	menu.SetTitle("Titan Servers > %s\n ", title);
+	Titan_MenuTitle(menu, "Titan Servers > %s\n ", title);
 	bool recommended = s_View[client] == HopView_Recommended;
 	int limit = recommended ? HOP_RECOMMENDED_MAX : g_Servers.Length;
 	if (recommended && Menu_AddHere(menu))
@@ -299,7 +299,7 @@ void Menu_ShowFavorites(int client)
 	char ids[HOP_FAVORITES_MAX][32];
 	int count = Favorites_List(client, ids, sizeof(ids), sizeof(ids[]));
 	Menu menu = new Menu(Menu_ServerHandler);
-	menu.SetTitle("Titan Servers > Favourites\n ");
+	Titan_MenuTitle(menu, "Titan Servers > Favourites\n ");
 	HopServer server;
 	int shown = 0;
 	for (int i = 0; i < count; i++)
@@ -377,7 +377,7 @@ static void Menu_Confirm(int client, const char[] id)
 	char tag[24];
 	Hop_RegionTag(server, tag, sizeof(tag));
 	Format(line, sizeof(line), "Join this server?\n \n%s%s\n ", tag, server.name);
-	panel.SetTitle(line);
+	Titan_PanelTitle(panel, line);
 	Format(line, sizeof(line), "Map: %s", server.map);
 	panel.DrawText(line);
 	if (server.bots > 0)

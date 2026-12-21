@@ -160,12 +160,12 @@ void Radio_Menu(int client)
 	{
 		char duration[16];
 		Radio_Duration(song, duration, sizeof(duration));
-		menu.SetTitle("Radio\nNow Playing: %s - %s (%s)\nVolume: %d%%\n \n", g_sRadioNames[song], g_sRadioArtists[song], duration,
+		Titan_MenuTitle(menu, "Radio\nNow Playing: %s - %s (%s)\nVolume: %d%%\n \n", g_sRadioNames[song], g_sRadioArtists[song], duration,
 			volume);
 	}
 	else
 	{
-		menu.SetTitle("Radio\nNow Playing: -\nVolume: %d%%\n \n", volume);
+		Titan_MenuTitle(menu, "Radio\nNow Playing: -\nVolume: %d%%\n \n", volume);
 	}
 	menu.AddItem("Toggle", song > -1 ? "Stop" : "Play");
 	menu.AddItem("Next Track", "Next Track");
@@ -266,7 +266,7 @@ public Action Timer_RadioTracklist(Handle timer, int userid)
 void Radio_Tracklist(int client)
 {
 	Menu menu = new Menu(Menu_RadioTracklist);
-	menu.SetTitle("Radio -> Tracklist\n \n");
+	Titan_MenuTitle(menu, "Radio -> Tracklist\n \n");
 	char id[8], label[192], duration[16];
 	for (int i = 0; i < sizeof(g_sRadioFiles); i++)
 	{

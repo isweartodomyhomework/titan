@@ -266,7 +266,7 @@ static void Board_ShowProfile(int client)
 	Board_Rank(p.rankNational, national, sizeof(national));
 
 	Menu menu = new Menu(Menu_BoardProfile, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("%s's Profile\n%s\n \nUser Id: %s\nCountry: %s\n \nLevel: %s\nXP: %s / %s\nTotal XP: %s\nGlobal Rank: %s\nNational Rank: %s\n \n",
+	Titan_MenuTitle(menu, "%s's Profile\n%s\n \nUser Id: %s\nCountry: %s\n \nLevel: %s\nXP: %s / %s\nTotal XP: %s\nGlobal Rank: %s\nNational Rank: %s\n \n",
 		p.name, p.plus ? "Titan Plus" : "Player", p.userId[0] != '\0' ? p.userId : "-",
 		p.country[0] != '\0' ? p.country : "Unknown", level, xp, span, total, rank, national);
 	menu.AddItem("stats", "Statistics");
@@ -314,7 +314,7 @@ static void Board_ShowStatistics(int client)
 	BoardProfile p;
 	p = g_BoardProfile[client];
 	Menu menu = new Menu(Menu_BoardStatistics, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("%s's Statistics\n%s\n \n", p.name, p.plus ? "Titan Plus" : "Player");
+	Titan_MenuTitle(menu, "%s's Statistics\n%s\n \n", p.name, p.plus ? "Titan Plus" : "Player");
 	Profile_AddStatistics(menu, "stats", p.kills, p.assists, p.deaths, p.roundsWon, p.robotKills, p.robotAssists, p.robotDeaths);
 	menu.AddItem("back", "Back");
 	menu.ExitBackButton = false;

@@ -59,7 +59,7 @@ void Store_Menu(int client)
 	{
 		balance[len - 3] = '\0';
 	}
-	menu.SetTitle("Store\nWallet Balance: %s\n \n", balance);
+	Titan_MenuTitle(menu, "Store\nWallet Balance: %s\n \n", balance);
 	char parts[4][64];
 	bool arcade = TitanArcade_Shown(client);
 	for (int i = 0; i < sizeof(g_StoreEntries); i++)

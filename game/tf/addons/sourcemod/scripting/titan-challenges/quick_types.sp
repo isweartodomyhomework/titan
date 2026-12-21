@@ -228,7 +228,7 @@ void Qc_Generate(bool set, char[] out, int maxlen)
 static Menu Qc_NewMenu(const char[] title)
 {
 	Menu menu = new Menu(Qc_MenuHandler);
-	menu.SetTitle("%s\n(you only have one chance)\n \n", title);
+	Titan_MenuTitle(menu, "%s\n(you only have one chance)\n \n", title);
 	menu.ExitBackButton = false;
 	return menu;
 }
@@ -246,7 +246,7 @@ static void Qc_DisplayAll(Menu template)
 		char title[256];
 		template.GetTitle(title, sizeof(title));
 		Menu menu = new Menu(Qc_MenuHandler);
-		menu.SetTitle("%s", title);
+		Titan_MenuTitle(menu, "%s", title);
 		menu.ExitBackButton = false;
 		for (int i = 0; i < template.ItemCount; i++)
 		{

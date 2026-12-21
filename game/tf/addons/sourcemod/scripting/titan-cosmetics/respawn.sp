@@ -34,7 +34,7 @@ public Action Command_RespawnEffects(int client, int args)
 void Respawn_Menu(int client, int position)
 {
 	Menu menu = new Menu(Menu_RespawnEffects);
-	menu.SetTitle("Respawn Effects\n \n");
+	Titan_MenuTitle(menu, "Respawn Effects\n \n");
 	char current[64];
 	strcopy(current, sizeof(current), g_Cos[client].respawn);
 	bool none = current[0] == '\0';

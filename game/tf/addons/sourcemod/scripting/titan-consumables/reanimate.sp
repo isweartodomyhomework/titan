@@ -85,7 +85,7 @@ static bool Reanimate_CanTarget(int target)
 void Reanimate_ChooseTarget(int client, int slot)
 {
 	Menu menu = new Menu(Reanimate_MenuHandler);
-	menu.SetTitle("Who to use Reanimator on?");
+	Titan_MenuTitle(menu, "Who to use Reanimator on?");
 	char info[32], name[MAX_NAME_LENGTH];
 	Format(info, sizeof(info), "%d_%d", GetClientUserId(client), slot);
 	menu.AddItem(info, "Myself");

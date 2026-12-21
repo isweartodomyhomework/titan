@@ -149,7 +149,7 @@ void Towers_Command(int client, const char[] amount)
 static void Towers_ShowDifficulty(int client)
 {
 	Menu menu = new Menu(Towers_DifficultyHandler);
-	menu.SetTitle("Towers -> Select Difficulty\n \n");
+	Titan_MenuTitle(menu, "Towers -> Select Difficulty\n \n");
 	menu.AddItem("1", "Easy\n  3 Staircases 1 Bomb\n  3 to 10 rows\n  1.2x to 3.0x\n \n");
 	menu.AddItem("2", "Medium\n  2 Staircases 1 Bomb\n  3 to 10 rows\n  1.3x to 4.0x\n \n");
 	menu.AddItem("3", "Hard\n  3 Staircases 2 Bombs\n  3 to 10 rows\n  1.4x to 5.0x\n \n");

@@ -69,7 +69,7 @@ public void Welcome_OnLoaded(int httpStatus, JSON body, const char[] error, any 
 	StrCat(text, sizeof(text), "\n \n");
 
 	Panel panel = new Panel();
-	panel.SetTitle(text);
+	Titan_PanelTitle(panel, text);
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	panel.DrawItem("ConTracker");

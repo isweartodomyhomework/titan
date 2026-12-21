@@ -89,7 +89,7 @@ static void Rebirth_ShowInfo(int client)
 	Boosts_Label(TITAN_REBIRTH_BOOST_PCT[TitanLevel_RuleIndex(next)], multiplier, sizeof(multiplier));
 
 	Panel panel = new Panel();
-	panel.SetTitle("Rebirth\n \n");
+	Titan_PanelTitle(panel, "Rebirth\n \n");
 	Format(line, sizeof(line), "Your level: %s (lifetime level %s)", now, lifetime);
 	panel.DrawText(line);
 	if (Rebirth_Ready(client))
@@ -174,7 +174,7 @@ static void Rebirth_ShowConfirm(int client)
 	char name[TITAN_REBIRTH_NAME], line[192];
 	TitanLevel_RebirthName(next, name, sizeof(name));
 	Panel panel = new Panel();
-	panel.SetTitle("Confirm rebirth\n \n");
+	Titan_PanelTitle(panel, "Confirm rebirth\n \n");
 	Format(line, sizeof(line), "Take %s now?\nYour level starts over at 1.\nThis cannot be undone.\n \n", name);
 	panel.DrawText(line);
 	panel.DrawItem("Yes, rebirth");

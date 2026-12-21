@@ -239,7 +239,7 @@ public Action Command_Speak(int client, int args)
 		return Plugin_Handled;
 	}
 	Menu menu = new Menu(Menu_Speak);
-	menu.SetTitle("Speak\n \n");
+	Titan_MenuTitle(menu, "Speak\n \n");
 	char id[4];
 	for (int i = 0; i < sizeof(g_sSpeakCategories); i++)
 	{
@@ -275,7 +275,7 @@ void Speak_CategoryMenu(int client, int position)
 		return;
 	}
 	Menu menu = new Menu(Menu_SpeakCategory);
-	menu.SetTitle("Speak -> %s\n \n", g_sSpeakCategories[category]);
+	Titan_MenuTitle(menu, "Speak -> %s\n \n", g_sSpeakCategories[category]);
 	char path[PLATFORM_MAX_PATH], name[96];
 	int count = Speak_Count(category);
 	for (int i = 0; i < count; i++)

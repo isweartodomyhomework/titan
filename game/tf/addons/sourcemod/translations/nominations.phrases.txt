@@ -43,7 +43,7 @@
 
 	"Nominate Title"
 	{
-		"en"			"Nominate Map:\n \n"
+		"en"			"Nominate Map:"
 	}
 
 	"Can't Nominate Current Map"
