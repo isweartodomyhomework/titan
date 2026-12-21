@@ -166,7 +166,7 @@ static void LevelUp_VoicePath(TFClassType class, int index, char[] out, int maxl
 /** A level-up sound for the player, unless they turned `levelUpSounds` off. */
 static void LevelUp_Sound(int client, const char[] sound)
 {
-	if (g_bLevelUpSounds[client])
+	if (g_bLevelUpSounds[client] && !IsFakeClient(client))
 	{
 		EmitSoundToClient(client, sound);
 	}
@@ -269,6 +269,27 @@ void LevelUp_OnNotice(int client, JSONObject data)
 	LevelUp_Sound(client, rank >= 0 ? g_sRankSounds[rank] : LEVELUP_SOUND_DEFAULT);
 	LevelUp_PlayVoice(client);
 	Natives_FireLevelUp(client, level);
+}
+
+/**
+ * A bot's level-up, just for show (#55, botlevel.sp): what everyone else sees
+ * of a player's level-up (the "has reached" line, a tier line, the class voice
+ * line). A bot has no screen, so no HUD, panel or own sound; no forward fires.
+ */
+void LevelUp_ShowBot(int bot, int level)
+{
+	char formatted[TITAN_LEVEL_TEXT], prefix[512], text[512];
+	Display_Notification(bot, "reached", prefix, sizeof(prefix));
+	TitanLevel_FormatChat(level, 0, ECON_RARITY_MYTHIC, formatted, sizeof(formatted));
+	Format(text, sizeof(text), "%s\x07%sLevel %s", prefix, ECON_RARITY_MYTHIC, formatted);
+	Display_ItemMessageAll(text);
+	char tier[64], color[16];
+	if (LevelUp_Tier(level, tier, sizeof(tier), color, sizeof(color)))
+	{
+		Display_Notification(bot, "unlocked", prefix, sizeof(prefix));
+		Titan_PrintNamed(0, "\x01%s\x07%s%s", prefix, color, tier);
+	}
+	LevelUp_PlayVoice(bot);
 }
 
 void LevelUp_OnReward(int client, JSONObject data)

@@ -18,7 +18,8 @@
 // boosts (display mirror, sm_boosts, daily raid), awards, natives,
 // progression (kills/rounds/waves), stats (season board stats: damage,
 // healing, headshots, buildings, captures, #472), round, supercharge, levelup (also the
-// rebirth notice), rebirth (!rebirth), wallet (drop notices + commands).
+// rebirth notice), rebirth (!rebirth), wallet (drop notices + commands),
+// botlevel (#55: bots on PvP maps level up just for show, never sent to the API).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -59,6 +60,7 @@
 #include "titan-economy/levelup.sp"
 #include "titan-economy/rebirth.sp"
 #include "titan-economy/wallet.sp"
+#include "titan-economy/botlevel.sp"
 
 public Plugin myinfo =
 {
@@ -84,6 +86,7 @@ public void OnPluginStart()
 	Wallet_Init();
 	Boosts_Init();
 	Rebirth_Init();
+	BotLevel_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -157,6 +160,7 @@ public void OnClientPutInServer(int client)
 {
 	Player_Reset(client);
 	Rebirth_Reset(client);
+	BotLevel_Reset(client);
 	Stats_OnClientPutInServer(client);
 }
 
@@ -165,6 +169,7 @@ public void OnClientDisconnect(int client)
 	Stats_OnDisconnect(client);
 	Player_Reset(client);
 	Rebirth_Reset(client);
+	BotLevel_Reset(client);
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
