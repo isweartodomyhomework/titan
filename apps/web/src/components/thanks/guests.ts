@@ -1,12 +1,12 @@
 // Everyone at the 2026 Gathering (#1354, event #1057, 20 Dec 2026 11:45 to
 // 13:00 UTC): the 69 players the gathering's Christmas challenge pack went
-// to on our servers (set 6b27a0eb, finishers marked), then the 11 who said
-// they were coming in the Discord event and are not in game under the same
-// name. Discord names that match an in-game name (or one starts the other)
-// count once. Colour tags are taken out of names; the titan bot is left out.
-// Pulled by Engineer 10 on 21 Dec from the public challenge leaderboard and
-// the Discord event's interested list (Shared/design/
-// titan-1354-attendees-discord.json).
+// to on our servers (set 6b27a0eb, finishers marked), anyone else on the HK
+// x1000 server during it, then the Discord event's interested list. A Discord
+// name counts once when its titan account links to a player here (or the
+// names match). Colour tags are taken out of names; the titan bot is left out.
+// Pulled on 21 Dec by Engineer 10 (challenge leaderboard, Discord event:
+// Shared/design/titan-1354-attendees-discord.json) and Infra 3 (prod sessions
+// and account links: Shared/design/titan-1354-prod.json).
 
 export interface GatheringGuest {
 	/** In the Discord event too. */
@@ -33,7 +33,12 @@ export const GUESTS: readonly GatheringGuest[] = [
 		name: "Lecubon",
 		steamId: "76561198207835259",
 	},
-	{ finished: true, name: "【LCÉ】David", steamId: "76561199221932590" },
+	{
+		discord: true,
+		finished: true,
+		name: "【LCÉ】David",
+		steamId: "76561199221932590",
+	},
 	{
 		finished: true,
 		name: "Fallen Sérénade [TRK]",
@@ -51,7 +56,12 @@ export const GUESTS: readonly GatheringGuest[] = [
 		name: "Poot Man",
 		steamId: "76561198234372736",
 	},
-	{ finished: true, name: "鏈叔叔Chains", steamId: "76561198363526293" },
+	{
+		discord: true,
+		finished: true,
+		name: "鏈叔叔Chains",
+		steamId: "76561198363526293",
+	},
 	{
 		discord: true,
 		finished: true,
@@ -69,19 +79,15 @@ export const GUESTS: readonly GatheringGuest[] = [
 		name: "Big Sam",
 		steamId: "76561198175440602",
 	},
-	{
-		finished: true,
-		name: "채소를 좋아하는 문어",
-		steamId: "76561199774291920",
-	},
+	{ finished: true, name: "채소를 좋아하는 문어", steamId: "76561199774291920" },
 	{ finished: true, name: "not_navyblue", steamId: "76561199026795791" },
 	{ name: "Fez The Devil", steamId: "76561198114752613" },
 	{ name: "ApertureGamingRobot", steamId: "76561198271506578" },
-	{ name: "Cat drugs", steamId: "76561199177318547" },
+	{ discord: true, name: "Cat drugs", steamId: "76561199177318547" },
 	{ discord: true, name: "SFD... ⇄ Assists", steamId: "76561199484813677" },
 	{ name: "Jun", steamId: "76561198150168925" },
 	{ name: "CHARLIE KIRK IS A HERO", steamId: "76561199120169067" },
-	{ name: "Taxi Driver", steamId: "76561198118055592" },
+	{ discord: true, name: "Taxi Driver", steamId: "76561198118055592" },
 	{ name: "супер солдат", steamId: "76561199643182749" },
 	{ name: "noki", steamId: "76561198988076380" },
 	{ name: "raqeeb3317", steamId: "76561198759827858" },
@@ -128,15 +134,12 @@ export const GUESTS: readonly GatheringGuest[] = [
 	{ name: "RROBO.TV", steamId: "76561199472654213" },
 	{ name: "acardrien", steamId: "76561198592348201" },
 	{ name: "killa2004", steamId: "76561197971129452" },
+	{ name: "templeswag", steamId: "76561198311079105" },
 	{ discord: true, name: "the gorilla" },
 	{ discord: true, name: "iKiroZz" },
-	{ discord: true, name: "Uncle Chain" },
-	{ discord: true, name: "Leeroy 💤" },
-	{ discord: true, name: "Taiko" },
 	{ discord: true, name: "panorama 🍂" },
 	{ discord: true, name: "awhp" },
 	{ discord: true, name: "Unsaken" },
-	{ discord: true, name: "davidturner122" },
 	{ discord: true, name: "Aperture Science Robot(TM)" },
 	{ discord: true, name: "Alepheia" },
 ];

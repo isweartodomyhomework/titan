@@ -100,7 +100,7 @@ export function ThanksPage() {
 						<strong>{GUESTS.length}</strong> in the photo
 					</li>
 					<li>
-						<strong>{inGame}</strong> played the pack in game
+						<strong>{inGame}</strong> played on our servers
 					</li>
 					<li>
 						<strong>{finished}</strong> finished it
@@ -120,8 +120,8 @@ export function ThanksPage() {
 				onFocus={setFocus}
 			/>
 			<p className="thx-hint">
-				Point at anyone to see their name, tap to make them cheer, drag to look
-				around. Players wear what they wore on our servers that night.
+				Point at anyone to see their name, tap to make them cheer, drag to
+				look around. Players wear what they wore on our servers that night.
 			</p>
 
 			<section aria-labelledby="thx-guests" className="thx-section">
@@ -174,8 +174,8 @@ export function ThanksPage() {
 				</h2>
 				<p>
 					Every match, trade, bug report and idea you sent made titan better.
-					Thank you for playing, for building it with us and for bringing your
-					friends along.
+					Thank you for playing, for building it with us and for bringing
+					your friends along.
 				</p>
 				<h2 className={cn(DISPLAY, "thx-h2 thx-next")}>
 					Next: Titan 3's first full year
