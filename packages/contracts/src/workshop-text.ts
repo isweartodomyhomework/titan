@@ -1,9 +1,9 @@
 /**
  * The text kinds of the Item Designer (Prefix Divider, Hud Title, Join,
  * Join Team and Leave Message, Death Card, Spectator Tag, *DEAD* Tag): one
- * line of plain text in one colour of the game's palette. The rules are the
- * game's own, not a copy: the limits, placeholders and Prefix Divider
- * symbols of `./item-effects`, the palette and word filter of
+ * line of plain text in one colour that reads on the game's chat box. The
+ * rules are the game's own, not a copy: the limits, placeholders and Prefix
+ * Divider symbols of `./item-effects`, the colour check and word filter of
  * `./item-text-rules`, the checks of `./item-effect-functions`. The designer
  * runs them while the player types and the server runs them again when a
  * submission is saved. This file ties a designer kind to its game type and
@@ -15,7 +15,7 @@ import {
 	effectTextProblem,
 } from "./item-effect-functions";
 import { ITEM_EFFECTS } from "./item-effects";
-import { paletteColor } from "./item-text-rules";
+import { itemTextColor } from "./item-text-rules";
 import type { DesignerKind } from "./workshop-designer-kinds";
 
 /* --------------------------------- colour --------------------------------- */
@@ -24,11 +24,12 @@ const LEADING_HASH = /^#/;
 
 /**
  * The colour of a text kind as the designer keeps it (6 lower-case hex
- * digits, no `#`) when it is one of the game's palette, else null. Any case,
- * with or without `#`, is read.
+ * digits, no `#`) when it reads on the game's chat box (any colour of the
+ * full picker but the ones too dark to read), else null. Any case, with or
+ * without `#`, is read.
  */
 export function textKindColor(raw: string | null | undefined): string | null {
-	const hex = paletteColor(`#${(raw ?? "").trim().replace(LEADING_HASH, "")}`);
+	const hex = itemTextColor(`#${(raw ?? "").trim().replace(LEADING_HASH, "")}`);
 	return hex ? hex.slice(1).toLowerCase() : null;
 }
 

@@ -1,5 +1,5 @@
-// The designer's state for the eight text kinds: the colour is one of the
-// game's 16 and kept apart from a tag's or a dye's free colour, the line is
+// The designer's state for the eight text kinds: the colour reads in game
+// chat and is kept apart from a tag's or a dye's own colour, the line is
 // checked with the game's rules, and the function is the game's format.
 import { describe, expect, test } from "bun:test";
 
@@ -42,11 +42,13 @@ describe("text kinds in the designer", () => {
 		expect(functionPreview(tag, designerKind("chat-dye"))).toBe("123456");
 	});
 
-	test("a colour outside the palette cannot be submitted", () => {
+	test("any colour of the full picker, but not one too dark to read", () => {
 		const state = textState({ kindId: "hud-title", textColor: "ffcc00" });
 		state.texts = { ...state.texts, "hud-title": "Rocket Jumper" };
+		expect(designProblem(state, designerKind("hud-title"), false)).toBeNull();
+		state.textColor = "123456";
 		expect(designProblem(state, designerKind("hud-title"), false)).toBe(
-			"Pick one of the game's 16 colours."
+			"Pick a brighter colour: this one is too dark to read in game chat."
 		);
 	});
 

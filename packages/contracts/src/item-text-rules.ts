@@ -1,13 +1,16 @@
 // Text and colour rules for the text-carrying item types (item-effects.ts):
-// the safe colour palette, plain text checks and the blocklist of staff or
-// system imitation. One copy for everyone: the server validates item
-// functions and players' own text with it, the web shows the same limits, and
-// `bun run game:gen-sp` writes the palette and the blocklist into
-// include/titan/item-effects.inc for the plugins.
+// the readable colour check and its quick-pick palette, plain text checks
+// and the blocklist of staff or system imitation. One copy for everyone: the
+// server validates item functions and players' own text with it, the web
+// shows the same limits, and `bun run game:gen-sp` writes the palette and the
+// blocklist into include/titan/item-effects.inc for the plugins.
 //
 // No imports: client components and the SourcePawn generator read this file.
 
-/** Colours an item text may use (readable on the dark TF2 chat and HUD). */
+/**
+ * Quick picks for an item text (all readable on the dark TF2 chat and HUD).
+ * Any other colour that passes `itemTextColor` is fine too.
+ */
 export const ITEM_TEXT_PALETTE = [
 	{ hex: "#FFFFFF", name: "White" },
 	{ hex: "#C8CBC2", name: "Silver" },
@@ -27,12 +30,45 @@ export const ITEM_TEXT_PALETTE = [
 	{ hex: "#FF8FB1", name: "Rose" },
 ] as const;
 
-const PALETTE_HEX = new Set<string>(ITEM_TEXT_PALETTE.map((c) => c.hex));
+/** TF2's chat box as players see it: the HUD's see-through black on a map. */
+export const ITEM_TEXT_BACKGROUND = "#1A1612";
+/** The lowest contrast against that box an item text may have. */
+export const ITEM_TEXT_MIN_CONTRAST = 3;
 
-/** `#rrggbb` in the palette, as stored (upper case), or null. */
-export function paletteColor(value: string): string | null {
+const HEX_COLOR = /^#[0-9A-F]{6}$/;
+
+/** One sRGB channel (0 to 255) in linear light. */
+function linear(value: number): number {
+	const c = value / 255;
+	return value <= 10 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+/** Relative luminance of `#RRGGBB`. */
+function luminance(hex: string): number {
+	const at = (i: number) => linear(Number.parseInt(hex.slice(i, i + 2), 16));
+	return 0.2126 * at(1) + 0.7152 * at(3) + 0.0722 * at(5);
+}
+
+/** Contrast ratio of two `#RRGGBB` colours, 1 to 21. */
+export function textContrast(a: string, b: string): number {
+	const la = luminance(a);
+	const lb = luminance(b);
+	return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/**
+ * `#RRGGBB` as stored (upper case) when it reads on the game's chat box
+ * (contrast of at least ITEM_TEXT_MIN_CONTRAST), else null. Any colour of
+ * the full picker may be used; only ones too dark to read are refused.
+ */
+export function itemTextColor(value: string): string | null {
 	const hex = value.trim().toUpperCase();
-	return PALETTE_HEX.has(hex) ? hex : null;
+	if (!HEX_COLOR.test(hex)) {
+		return null;
+	}
+	return textContrast(hex, ITEM_TEXT_BACKGROUND) >= ITEM_TEXT_MIN_CONTRAST
+		? hex
+		: null;
 }
 
 /**
