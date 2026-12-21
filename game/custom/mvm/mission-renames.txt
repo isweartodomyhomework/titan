@@ -102,6 +102,7 @@ mvm_bigrock_30waves_easy_v5	mvm_bigrock_nor_30waves_easy_v5	// name
 mvm_bigrock_30waves_hard_v5	mvm_bigrock_adv_30waves_hard_v5	// name
 mvm_bigrock_30waves_normal_v5	mvm_bigrock_nor_30waves_normal_v5	// name
 mvm_bigrock_30waves_survival_v5	mvm_bigrock_int_30waves_survival_v5	// judged
+mvm_bigrock_adv_v1.2	mvm_bigrock_adv_v1-2	// name
 mvm_bigrock_advanced_endurance1	mvm_bigrock_adv_endurance1	// name
 mvm_bigrock_adviron_blazingheat_v3b	mvm_bigrock_adv_adviron_blazingheat_v3b	// author
 mvm_bigrock_alias_expert1	mvm_bigrock_exp_alias_expert1	// name
@@ -763,6 +764,7 @@ mvm_rottenburg_wrath_of_the_robotic_lamb	mvm_rottenburg_int_wrath_of_the_robotic
 mvm_rottenburg_wrath_of_the_robotic_mega_lamb	mvm_rottenburg_int_wrath_of_the_robotic_mega_lamb	// judged
 mvm_roughneck_expert	mvm_roughneck_exp_expert	// name
 mvm_roughneck_normal	mvm_roughneck_nor_normal	// name
+mvm_rustvalley_rc4_rev_exp_reclamation	mvm_rustvalley_rc4_exp_rev_reclamation	// name
 mvm_saddle_s14	mvm_saddle_s14_int_default	// judged
 mvm_sand_b2_missionimpossiblev3-071622	mvm_sand_b2_int_missionimpossiblev3-071622	// judged
 mvm_sand_b2_newadv-1	mvm_sand_b2_adv_newadv-1	// judged
