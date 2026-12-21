@@ -38,7 +38,8 @@ export async function loadAuthors(
 			badge: badgeFor({
 				now,
 				plusUntil: card.plusUntil,
-				role: card.roleRaw,
+				// Undercover staff (#1242) show no staff badge.
+				role: card.undercover ? null : card.roleRaw,
 				steamId: card.steamId,
 			}),
 			birthday: card.birthday,

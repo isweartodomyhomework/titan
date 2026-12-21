@@ -34,6 +34,7 @@ import { api } from "@/lib/api-client";
 import { patchOf, sentenceLabel, settingsIn } from "@/lib/player-settings";
 import { SETTING_NOTES } from "@/lib/settings-index";
 import { toast } from "@/lib/toast";
+import { BadgesCard } from "./badge-settings";
 
 const TRADE_URL_RE =
 	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d{1,12}&token=[a-zA-Z0-9_-]{1,16}$/;
@@ -59,6 +60,7 @@ export function PrivacySettings() {
 		<>
 			<TradingCard data={data} />
 			<WebsiteCard />
+			<BadgesCard steamId={data.identity.steamId} />
 		</>
 	);
 }

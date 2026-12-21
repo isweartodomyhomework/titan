@@ -83,13 +83,14 @@ interface ProfileLean {
 	plusUntil?: Date | null;
 	rebirth?: ShownLevelSource["rebirth"];
 	score?: number;
-	settings?: { timezone?: string | null } | null;
+	settings?: { timezone?: string | null; undercover?: boolean | null } | null;
 	steamId: string;
 	userId: mongoose.Types.ObjectId;
 	username?: string | null;
 }
 
-export const AUTHOR_PROFILE_FIELDS = `userId steamId name avatar nameColor score rebirth plusUntil username legacyId ${FLAIR_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
+// `settings.undercover`: staff who go undercover (#1242) show no staff badge.
+export const AUTHOR_PROFILE_FIELDS = `userId steamId name avatar nameColor score rebirth plusUntil username legacyId settings.undercover ${FLAIR_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
 
 export function toAuthorSummary(
 	profile: ProfileLean,
@@ -101,7 +102,7 @@ export function toAuthorSummary(
 	const plus = isPlusActive(profile.plusUntil);
 	return {
 		avatar: profile.avatar || fallback?.image || "",
-		badge: badgeFor(role, plus),
+		badge: badgeFor(profile.settings?.undercover ? null : role, plus),
 		birthday: isBirthdayToday(profile),
 		flair: flairRefOf(profile),
 		id: String(profile.userId),

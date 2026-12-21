@@ -32,28 +32,19 @@ void Format_NameDye(int client, char[] out, int maxlen)
 	}
 }
 
-/** Admin-flag symbols and the Titan+ custom title in front of the name. */
+/**
+ * The Titan+ heart (admin flag custom4) and the Titan+ custom title in front
+ * of the name. The staff and contributor icons come from the API
+ * (adminbadge.sp, #1241), no longer from admin flags, so a player's hide
+ * settings (#1242) hold on every server.
+ */
 static void Format_Symbols(int client, char[] out, int maxlen)
 {
 	out[0] = '\0';
-	if (!CheckCommandAccess(client, "root_admin", ADMFLAG_ROOT, false))
+	if (!CheckCommandAccess(client, "root_admin", ADMFLAG_ROOT, false)
+		&& CheckCommandAccess(client, "custom4_admin", ADMFLAG_CUSTOM4, false))
 	{
-		if (CheckCommandAccess(client, "custom4_admin", ADMFLAG_CUSTOM4, false))
-		{
-			StrCat(out, maxlen, "\x07EF4293❤");
-		}
-		if (CheckCommandAccess(client, "custom5_admin", ADMFLAG_CUSTOM5, false))
-		{
-			StrCat(out, maxlen, "\x0770B04A❤");
-		}
-		if (CheckCommandAccess(client, "custom2_admin", ADMFLAG_CUSTOM2, false))
-		{
-			StrCat(out, maxlen, "\x07EB2B2B☆");
-		}
-		if (CheckCommandAccess(client, "custom3_admin", ADMFLAG_CUSTOM3, false))
-		{
-			StrCat(out, maxlen, "\x074169E1☆");
-		}
+		StrCat(out, maxlen, "\x07EF4293❤");
 	}
 	if (g_Cache[client].customTag[0] != '\0')
 	{
@@ -70,28 +61,22 @@ static void Format_Symbols(int client, char[] out, int maxlen)
 }
 
 /**
- * Full display name: symbols, admin rank badge (adminbadge.sp), front name tag, held title, birthday badge, dyed name,
- * back name tag, sponsor star.
- * A player holds at most one title tag (the server sends the highest-priority one). With a birthday too the
- * order is title, birthday, name: the title is the rarer one, the birthday badge stays next to the name.
+ * Full display name: role icons (staff and contributor: adminbadge.sp), symbols, front name tag,
+ * birthday badge, dyed name, back name tag, sponsor star.
+ * No title: the worn title floats over the head (titan-hud), never in chat (#945, #1241).
  */
 void Format_Name(int client, char[] out, int maxlen)
 {
-	char name[CHAT_MAX_NAME], symbols[128], front[NAME_TAG_MAX], back[NAME_TAG_MAX], badge[ADMIN_BADGE_MAX];
+	char name[CHAT_MAX_NAME], symbols[128], front[NAME_TAG_MAX], back[NAME_TAG_MAX], icons[2 * ADMIN_BADGE_MAX];
 	Format_NameDye(client, name, sizeof(name));
 	if (g_Cache[client].birthday)
 	{
 		Format(name, sizeof(name), "%s%s", CHAT_BIRTHDAY_TAG, name);
 	}
-	if (g_Cache[client].titleTag[0] != '\0')
-	{
-		Format(name, sizeof(name), "\x07%s%s %s", g_Cache[client].titleColor[0] != '\0' ? g_Cache[client].titleColor : "FFFFFF",
-			g_Cache[client].titleTag, name);
-	}
 	Format_Symbols(client, symbols, sizeof(symbols));
 	NameTags_Format(client, front, sizeof(front), back, sizeof(back));
-	AdminBadge_Format(client, false, badge, sizeof(badge));
-	Format(out, maxlen, "%s%s%s%s%s", symbols, badge, front, name, back);
+	AdminBadge_Icons(client, icons, sizeof(icons));
+	Format(out, maxlen, "%s%s%s%s%s", icons, symbols, front, name, back);
 	if (Cache_IsSponsor(client))
 	{
 		Format(out, maxlen, "%s★ Sponsor %s", C_SPONSOR, out);

@@ -211,6 +211,14 @@ function build(): SettingsEntry[] {
 				label: "Sessions",
 			},
 		]),
+		// The staff rows show to staff only; search finds the one anyone may use.
+		...listed(
+			"privacy",
+			"Badges",
+			"badges",
+			settingsIn("badges").filter(({ access }) => access === "everyone"),
+			sentenceLabel
+		),
 		...card("customization", "Theme", "theme", [
 			{
 				anchor: settingAnchor("accent"),

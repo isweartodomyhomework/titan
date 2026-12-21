@@ -65,6 +65,8 @@ export interface UserCard {
 	tags: NameTags | null;
 	/** The title beside their name right now (titles/holders.ts), undefined without one. */
 	title: TitleRef | undefined;
+	/** Staff gone undercover (#1242): no staff badge; `role` stays the real one for staff tools. */
+	undercover: boolean;
 	userId: string;
 	username: string | null;
 }
@@ -80,7 +82,7 @@ interface ProfileRow {
 	plusUntil?: Date | null;
 	rebirth?: ShownLevelSource["rebirth"];
 	score?: number;
-	settings?: { timezone?: string | null } | null;
+	settings?: { timezone?: string | null; undercover?: boolean | null } | null;
 	steamId: string;
 	userId: mongoose.Types.ObjectId;
 	username?: string | null;
@@ -94,7 +96,7 @@ interface UserRow {
 	steamId?: string | null;
 }
 
-const PROFILE_FIELDS = `userId steamId name avatar nameColor score rebirth plusUntil username legacyId ${FLAIR_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
+const PROFILE_FIELDS = `userId steamId name avatar nameColor score rebirth plusUntil username legacyId settings.undercover ${FLAIR_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
 
 function toCard(
 	userId: string,
@@ -105,9 +107,10 @@ function toCard(
 	const roleRaw = user?.role ?? null;
 	const plusUntil = profile?.plusUntil ?? null;
 	const score = profile?.score ?? 0;
+	const undercover = Boolean(profile?.settings?.undercover);
 	return {
 		avatar: profile?.avatar || user?.image || "",
-		badge: userBadge(roleRaw, plusUntil, now),
+		badge: userBadge(undercover ? null : roleRaw, plusUntil, now),
 		birthday: isBirthdayToday(profile, new Date(now)),
 		flair: flairRefOf(profile),
 		hasProfile: Boolean(profile),
@@ -123,6 +126,7 @@ function toCard(
 		steamId: profile?.steamId ?? user?.steamId ?? "",
 		tags: null,
 		title: titleRefOf(userId) ?? undefined,
+		undercover,
 		userId,
 		username: profile?.username ?? null,
 	};
