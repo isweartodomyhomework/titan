@@ -296,7 +296,7 @@ stock static void Law_ReadPlayer(JSONObject filter, const char[] key, LawPlayerF
 	static const char teams[][] = { "", "spectator", "red", "blue" };                                                              // team index
 	static const char states[][] = { "", "alive", "dead" };
 	static const char kinds[][] = { "", "robot", "human" };
-	static const char known[][] = { "classes", "conditions", "state", "teams", "weaponClasses", "weapons", "distance", "kind", "name", "names", "self", "sameTeam" };
+	static const char known[][] = { "classes", "conditions", "state", "teams", "weaponClasses", "weapons", "distance", "kind", "giant", "name", "names", "self", "sameTeam" };
 	p.present = false;
 	p.classMask = 0;
 	p.teamMask = 0;
@@ -308,6 +308,7 @@ stock static void Law_ReadPlayer(JSONObject filter, const char[] key, LawPlayerF
 	p.weaponClasses.anyCount = 0;
 	p.weaponClasses.noneCount = 0;
 	p.kind = 0;
+	p.giant = 0;
 	p.allowSelf = false;
 	p.sameTeam = false;
 	p.distanceOp = LawCompare_None;
@@ -335,6 +336,10 @@ stock static void Law_ReadPlayer(JSONObject filter, const char[] key, LawPlayerF
 	Law_ReadIdSet(obj, "weapons", p.weapons);
 	Law_ReadNameSet(obj, "weaponClasses", p.weaponClasses);
 	p.kind = Law_ReadChoice(obj, "kind", kinds, sizeof(kinds));
+	if (obj.HasKey("giant"))
+	{
+		p.giant = obj.GetBool("giant") ? 1 : 2;
+	}
 	p.allowSelf = obj.HasKey("self") && obj.GetBool("self");
 	p.sameTeam = obj.HasKey("sameTeam") && obj.GetBool("sameTeam");
 	JSONObject cmp = Law_ChildObject(obj, "distance");

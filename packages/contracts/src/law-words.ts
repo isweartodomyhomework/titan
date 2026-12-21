@@ -68,15 +68,16 @@ const orList = (items: string[]): string =>
 		: `${items.slice(0, -1).join(", ")} or ${items.at(-1)}`;
 
 function targetWords(target: LawTargetFilter | undefined): Words {
-	const robot = target?.kind === "robot" ? "robot " : "";
+	const giant = target?.giant ? "giant " : "";
+	const robot = giant + (target?.kind === "robot" ? "robot " : "");
 	if (target?.classes?.length) {
 		return {
 			many: robot + orList(target.classes.map(classPlural)),
 			one: robot + orList(target.classes.map(className)),
 		};
 	}
-	if (target?.kind === "robot") {
-		return w("robot");
+	if (target?.kind === "robot" || target?.giant) {
+		return w(`${giant}robot`);
 	}
 	if (target?.sameTeam) {
 		return w("teammate");

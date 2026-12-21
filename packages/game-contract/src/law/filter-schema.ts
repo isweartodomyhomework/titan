@@ -67,6 +67,12 @@ export const LawTargetFilterSchema = LawPlayerFilterSchema.extend({
 	distance: CompareSchema.optional(),
 	/** `robot` = bots only, `human` = humans only. */
 	kind: z.enum(["robot", "human"]).optional(),
+	/**
+	 * `true` = a giant robot (TF2's miniboss flag or giant size, not a Sentry
+	 * Buster), `false` = no giant. Replaces the legacy "name contains Giant /
+	 * Super / Major / Colonel / Titan" rules (titantf/titan#812).
+	 */
+	giant: z.boolean().optional(),
 	name: NameRuleSchema.optional(),
 	/** Several `name;` tokens: any of them is enough (`name` is then not set). */
 	names: z.array(NameRuleSchema).max(16).optional(),

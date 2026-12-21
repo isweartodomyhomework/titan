@@ -15,6 +15,7 @@ import {
 	type NameRule,
 	UNREADABLE_FILTER,
 } from "./filter-schema";
+import { isGiantNameRules } from "./giant";
 import {
 	countArg,
 	parseCompare,
@@ -398,7 +399,10 @@ export function parseLegacyLawParameters(
 	parseMaps(map, state);
 	parseGamemodes(gamemode, state);
 	const [name, ...more] = state.names;
-	if (name) {
+	if (isGiantNameRules(state.names)) {
+		// `name;*Giant,name;*Super,…` meant "a giant robot" (#812).
+		state.target.giant = true;
+	} else if (name) {
 		if (more.length > 0) {
 			state.target.names = state.names;
 		} else {

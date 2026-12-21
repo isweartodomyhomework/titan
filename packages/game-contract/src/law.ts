@@ -6,9 +6,11 @@
 //   tokens whose meaning changed at the cutover (token grammar in
 //   ./law/legacy-tokens);
 // - ./law/gate: reference of the in-game stateful gate (`Law_StateAccept`);
-// - ./law/objectives: what a map is played for and the codes that need it.
+// - ./law/objectives: what a map is played for and the codes that need it;
+// - ./law/giant: giant robots by flag, not by name (#812).
 export * from "./law/filter-schema";
 export * from "./law/gate";
+export * from "./law/giant";
 export * from "./law/legacy-parser";
 export * from "./law/objectives";
 export * from "./law/vocabulary";

@@ -270,6 +270,10 @@ stock static bool Law_TargetMatches(LawPlayerFilter target, int client, int clie
 	{
 		return false;
 	}
+	if (target.giant != 0 && (Titan_IsGiant(client2) != (target.giant == 1)))
+	{
+		return false;
+	}
 	if (target.distanceOp != LawCompare_None)
 	{
 		float a[3], b[3];

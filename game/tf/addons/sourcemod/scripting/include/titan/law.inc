@@ -18,6 +18,7 @@
 #include <tf2>
 #include <tf2_stocks>
 #include <ripext>
+#include <titan/giant>  // Titan_IsGiant (the `target.giant` filter)
 
 /**
  * A law module progressed for `client` (code = LAW_*). `client2` is the other

@@ -57,14 +57,10 @@ int Gamemode_MvMWave(bool total)
 	return GetEntProp(resource, Prop_Send, total ? "m_nMannVsMachineMaxWaveCount" : "m_nMannVsMachineWaveCount");
 }
 
-/** Legacy giant robot detection by bot name. */
+/** A giant robot: miniboss flag or giant size, never its name (titan/giant.inc, #812). */
 bool Gamemode_IsGiantBot(int bot)
 {
-	char name[MAX_NAME_LENGTH];
-	GetClientName(bot, name, sizeof(name));
-	return StrContains(name, "Giant") != -1 || StrContains(name, "Super") != -1
-		|| StrContains(name, "Major") != -1 || StrContains(name, "Colonel") != -1
-		|| StrContains(name, "Titan") != -1;
+	return Titan_IsGiant(bot);
 }
 
 /** Humans in game (legacy GetPlayerCount). */

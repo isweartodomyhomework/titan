@@ -46,6 +46,7 @@ enum struct LawPlayerFilter
 	LawNameSet weaponClasses;
 	// target only
 	int kind;             // 0 any, 1 robot (any bot), 2 human (a real player)
+	int giant;            // 0 any, 1 a giant (Titan_IsGiant), 2 not a giant
 	bool allowSelf;
 	bool sameTeam;
 	LawCompare distanceOp;

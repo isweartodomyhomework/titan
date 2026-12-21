@@ -6,27 +6,77 @@ import { z } from "zod";
 import { SteamId64 } from "../../common";
 import { defineEvent } from "../../registry";
 
-const MvmStat = (max: number) => z.number().int().min(0).max(max).default(0);
+const INT32_MAX = 2_147_483_647;
+
+/**
+ * A measured number (stat, duration). Out-of-range values are clamped, never
+ * rejected: a rejected `mvm.wave` drops the whole wave for everyone (#812:
+ * damage on boosted-damage servers ran past the old 10M cap). Damage stats are
+ * bounded only by the plugin's 32-bit ints.
+ */
+const Clamped = (min: number, max: number) =>
+	z
+		.number()
+		.transform((n) =>
+			Number.isFinite(n) ? Math.min(max, Math.max(min, Math.trunc(n))) : min
+		);
+
+const MvmStat = (max: number) => Clamped(0, max).default(0);
 
 export const MvmWavePlayer = z.object({
 	assists: MvmStat(5000),
 	canteens: MvmStat(100),
 	cash: MvmStat(100_000),
 	class: z.number().int().min(0).max(9).default(0),
-	damage: MvmStat(10_000_000),
+	damage: MvmStat(INT32_MAX),
 	deaths: MvmStat(1000),
-	giantDamage: MvmStat(10_000_000),
+	giantDamage: MvmStat(INT32_MAX),
 	giantKills: MvmStat(1000),
 	kills: MvmStat(5000),
 	score: MvmStat(100_000),
 	steamId: SteamId64,
-	tankDamage: MvmStat(10_000_000),
+	tankDamage: MvmStat(INT32_MAX),
 });
 
 /** `sessionKey`: one MvM game on this install (the plugin's UUID; Novus `session` code). */
 const SessionKey = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/, "Invalid key");
-const MapName = z.string().regex(/^[A-Za-z0-9_.-]{1,128}$/, "Invalid map");
-const Popfile = z.string().regex(/^[A-Za-z0-9_.-]{0,128}$/, "Invalid popfile");
+/** TF2 servers go up to 100 players (`MAXPLAYERS` 101 with SourceTV). */
+const MAX_PLAYERS = 100;
+
+const UNSAFE_RE = /[^A-Za-z0-9_.-]/g;
+const UGC_RE = /\.ugc\d+$/i;
+const POP_RE = /\.pop$/i;
+
+/** The last path part of `raw` (either slash), unsafe characters as `_`, cut to 128. */
+function fileName(raw: string): string {
+	const cut = Math.max(raw.lastIndexOf("/"), raw.lastIndexOf("\\"));
+	return raw
+		.slice(cut + 1)
+		.replace(UNSAFE_RE, "_")
+		.slice(0, 128);
+}
+
+/**
+ * The map and popfile only name the mission for the stats catalogue, so they
+ * are normalised instead of validated (#812): a wave the API refuses is lost
+ * for everyone. Workshop maps (`workshop/name.ugc123`) and popfiles keep their
+ * bare name (no path, no `.ugc` id or `.pop` extension); a name no catalogue
+ * row has stores the wave without a mission.
+ */
+export function normalizeMvmMap(raw: string): string {
+	return fileName(raw.replace(UGC_RE, ""));
+}
+
+export function normalizePopfile(raw: string): string {
+	return fileName(raw.replace(POP_RE, ""));
+}
+
+const MapName = z
+	.string()
+	.max(1024)
+	.transform(normalizeMvmMap)
+	.pipe(z.string().min(1, "Invalid map"));
+const Popfile = z.string().max(1024).transform(normalizePopfile);
 
 export const mvmWave = defineEvent({
 	class: "progress",
@@ -36,10 +86,10 @@ export const mvmWave = defineEvent({
 	emitters: ["titan-mvm"],
 	limits: { perServerPerMinute: 10 },
 	payload: z.object({
-		durationSec: z.number().int().min(0).max(10_800),
+		durationSec: Clamped(0, 10_800),
 		endTick: z.number().int().min(0).default(0),
 		map: MapName,
-		players: z.array(MvmWavePlayer).min(1).max(32),
+		players: z.array(MvmWavePlayer).min(1).max(MAX_PLAYERS),
 		popfile: Popfile.default(""),
 		sessionKey: SessionKey,
 		startTick: z.number().int().min(0).default(0),
@@ -64,9 +114,9 @@ export const mvmMissionComplete = defineEvent({
 	emitters: ["titan-mvm"],
 	limits: { perServerPerMinute: 2 },
 	payload: z.object({
-		durationSec: z.number().int().min(1).max(43_200),
+		durationSec: Clamped(1, 43_200),
 		map: MapName,
-		players: z.array(SteamId64).min(1).max(32),
+		players: z.array(SteamId64).min(1).max(MAX_PLAYERS),
 		popfile: Popfile.default(""),
 		sessionKey: SessionKey,
 		waves: z.number().int().min(1).max(100),

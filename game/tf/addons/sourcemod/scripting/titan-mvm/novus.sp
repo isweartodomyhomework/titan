@@ -102,9 +102,10 @@ bool Novus_IsRobot(int client)
 		&& GetClientTeam(client) == view_as<int>(TFTeam_Blue);
 }
 
+/** Miniboss flag or giant size; a Sentry Buster is no giant (titan/giant.inc, #812). */
 bool Novus_IsGiant(int bot)
 {
-	return GetEntProp(bot, Prop_Send, "m_bIsMiniBoss") != 0;
+	return Titan_IsGiant(bot);
 }
 
 public void Event_NovusDeath(Event event, const char[] name, bool dontBroadcast)

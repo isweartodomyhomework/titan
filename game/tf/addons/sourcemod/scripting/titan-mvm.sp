@@ -47,6 +47,7 @@
 #include <titan/common/particle>
 #include <titan/events/presentation-gamemodes>
 #include <titan/spots>
+#include <titan/giant>
 
 #include "titan-mvm/globals.sp"
 #include "titan-mvm/mission.sp"
