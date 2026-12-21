@@ -7,7 +7,9 @@
 // did, so a build that is not installed yet cannot reload the map in a loop.
 // A newer *required* build reloads the map after 5 s; a newer optional build
 // reloads an empty server after 30 s (also when the last player leaves),
-// otherwise it is applied at the next map change. `!version` prints the
+// otherwise it is applied at the next map change. Either reload waits until a
+// new titan-server.smx is on disk (a pinned server keeps its older release, so
+// a reload would only change the map). `!version` prints the
 // running build (and the commit it was built from, TITAN_COMMIT); how it
 // compares with the published build goes to staff and the console only
 // (titantf/titan#1044). The published build follows the plugins-stable release
@@ -28,9 +30,14 @@ static Handle s_hVersionRestart;
 // (a reload that installed new plugin files starts fresh), so a reload that changed nothing is not
 // repeated: without this an empty server reloads its map every minute or two forever.
 static char s_sVersionReloadedFor[32];
+// Change time of this plugin's own .smx when it loaded. A server pinned to an older release
+// (plugin-pull) keeps the same file, so a reload for a newer published build would install
+// nothing and only change the map; reloads wait until a new file is on disk.
+static int s_iVersionFileTime = -1;
 
 void Version_Init()
 {
+	s_iVersionFileTime = Version_FileTime();
 	RegConsoleCmd("sm_v", Command_Version, "Show the running Titan build.");
 	RegConsoleCmd("sm_version", Command_Version, "Show the running Titan build.");
 }
@@ -115,7 +122,24 @@ static bool Version_IsDev()
  *  already reloaded for this published build. */
 static bool Version_MayReload()
 {
-	return !Version_IsDev() && !StrEqual(s_sVersionReloadedFor, g_sVersionGlobal);
+	return !Version_IsDev() && !StrEqual(s_sVersionReloadedFor, g_sVersionGlobal) && Version_IsStaged();
+}
+
+/** Change time of plugins/<this plugin>.smx, -1 when unknown. */
+static int Version_FileTime()
+{
+	char file[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
+	GetPluginFilename(null, file, sizeof(file));
+	BuildPath(Path_SM, path, sizeof(path), "plugins/%s", file);
+	return GetFileTime(path, FileTime_LastChange);
+}
+
+/** A new build of this plugin is on disk since it loaded (installed at the next map change). Unknown
+ *  times count as staged, so the old behaviour stays when the file cannot be read. */
+static bool Version_IsStaged()
+{
+	int now = Version_FileTime();
+	return s_iVersionFileTime == -1 || now == -1 || now != s_iVersionFileTime;
 }
 
 /** >0 when the published build is newer than the running one. */
@@ -265,6 +289,10 @@ static void Version_Evaluate()
 		if (Version_IsDev())
 		{
 			LogMessage("A newer server build is published (%s -> %s). Not reloading the map: this build is installed by setup, not by a reload.", TITAN_VERSION, g_sVersionGlobal);
+		}
+		else if (!Version_IsStaged())
+		{
+			LogMessage("A newer server build is published (%s -> %s). Not reloading the map: it is not on this server yet (pinned release).", TITAN_VERSION, g_sVersionGlobal);
 		}
 		else
 		{
