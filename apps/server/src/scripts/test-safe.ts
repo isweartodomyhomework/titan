@@ -65,7 +65,7 @@ try {
 	}
 	const tried = new Set(
 		(
-			await SafeAttemptModel.find({ safeId: safe._id })
+			await SafeAttemptModel.find({ safeId: String(safe._id) })
 				.select("code")
 				.lean<{ code: number }[]>()
 		).map((a) => a.code)
