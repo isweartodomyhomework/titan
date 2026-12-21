@@ -23,6 +23,7 @@ import {
 import { adminLevelForXp, adminRankForLevel } from "@hype/contracts/admin-xp";
 import {
 	AdminXpEventModel,
+	type mongoose,
 	ProfileModel,
 	SERVER_STAT_ALL,
 	SupportReplyModel,
@@ -252,8 +253,14 @@ interface StaffFace {
 }
 
 /** XP per staff member (all time, or the rows matching `match`). */
+/** Team levels XP of one staff member (`_id` is their user id). */
+interface XpGain {
+	_id: mongoose.Types.ObjectId;
+	xp: number;
+}
+
 const xpPerUser = (match: Record<string, unknown>) =>
-	AdminXpEventModel.aggregate<{ _id: unknown; xp: number }>([
+	AdminXpEventModel.aggregate<XpGain>([
 		{ $match: match },
 		{ $group: { _id: "$userId", xp: { $sum: "$xp" } } },
 	]);
@@ -408,11 +415,20 @@ async function readServers(now: Date): Promise<OverviewServer[]> {
 }
 
 /** Tickets of a group that need a reply (open, or the player answered). */
-const needsReply = (group: "bans" | "reports") =>
-	SupportTicketModel.countDocuments({
-		...groupFilter(group),
-		status: { $in: STATUS_VALUES["needs-reply"] },
-	});
+// groupFilter() is an untyped Mongo clause, which countDocuments' typed
+// filter does not take; a $match stage does.
+const needsReply = async (group: "bans" | "reports") => {
+	const [row] = await SupportTicketModel.aggregate<{ n: number }>([
+		{
+			$match: {
+				...groupFilter(group),
+				status: { $in: STATUS_VALUES["needs-reply"] },
+			},
+		},
+		{ $count: "n" },
+	]);
+	return row?.n ?? 0;
+};
 
 export async function adminOverviewSeries(
 	range: AdminOverviewRange,

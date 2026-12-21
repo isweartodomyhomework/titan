@@ -8,7 +8,13 @@
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { type AppEnv, cacheFor, requireUser, validate } from "../../lib/http";
+import {
+	type AppEnv,
+	cacheFor,
+	rateLimit,
+	requireUser,
+	validate,
+} from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {
@@ -51,6 +57,7 @@ export const placementRoutes = new Hono<AppEnv>()
 		"/:id/placement",
 		describe({ summary: "Change where this item goes and its price" }),
 		requireUser,
+		rateLimit({ key: "workshop.placement", max: 30, windowMs: 3_600_000 }),
 		idempotent(),
 		validate("param", idParam),
 		validate("json", placementBody),

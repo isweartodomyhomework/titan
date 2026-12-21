@@ -72,7 +72,8 @@ describe("items.weapon.keep", () => {
 		const copy = await InventoryItemModel.findById(result.inventoryId).lean();
 		expect(String(copy?.itemId)).toBe(String(def?._id));
 		expect(copy?.serial).toBeGreaterThan(0);
-		expect(copy?.weapon).toEqual(MINIGUN);
+		// The lean copy types attrs as a Mongoose array; compare the values.
+		expect(copy?.weapon as unknown).toEqual(MINIGUN);
 
 		const found = await FoundEntryModel.find({
 			"ref.id": result.inventoryId,
@@ -102,7 +103,7 @@ describe("items.weapon.keep", () => {
 				return InventoryItemModel.findById(inventoryId).lean();
 			})
 		);
-		expect(copies.map((c) => c?.weapon?.attrs)).toEqual([
+		expect(copies.map((c) => c?.weapon?.attrs as unknown)).toEqual([
 			MINIGUN.attrs,
 			other.attrs,
 		]);
