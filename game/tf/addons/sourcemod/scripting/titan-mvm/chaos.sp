@@ -14,7 +14,6 @@
 // turns Chaos off.
 //
 // Players learn about !chaos the first time they spawn on a map where it can run.
-// Where it can run (Chaos_Here), judged on the current mission after a switch: chaos-mission.sp.
 
 #define CHAOS_VOTE_TIME 30
 #define CHAOS_SOUND "misc/halloween/spell_lightning_ball_cast.wav"
