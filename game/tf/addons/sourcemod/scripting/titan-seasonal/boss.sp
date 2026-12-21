@@ -25,7 +25,7 @@ float g_flBossPos[3][3];
 void Boss_Init()
 {
 	HookEvent("halloween_boss_killed", Event_BossKilled);
-	RegAdminCmd("sm_spawnboss", Command_SpawnBoss, ADMFLAG_ROOT, "Spawn a random boss where you stand");
+	RegAdminCmd("sm_spawnboss", Command_SpawnBoss, ADMFLAG_CHEATS, "Spawn a random boss where you stand");
 	RegAdminCmd("sm_deleteboss", Command_DeleteBosses, ADMFLAG_GENERIC, "Remove every boss on the map");
 }
 

@@ -7,8 +7,8 @@ char g_sChosenKey[MISSION_KEY_LEN]; // sm_setmission: the pool entry the next dr
 
 void Run_Init()
 {
-	RegAdminCmd("sm_startmission", Command_StartMission, ADMFLAG_ROOT, "Start a team mission (any argument forces the scoring mode).");
-	RegAdminCmd("sm_setmission", Command_SetMission, ADMFLAG_ROOT, "Switch the team mission to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console.");
+	RegAdminCmd("sm_startmission", Command_StartMission, ADMFLAG_CONFIG, "Start a team mission (any argument forces the scoring mode).");
+	RegAdminCmd("sm_setmission", Command_SetMission, ADMFLAG_CONFIG, "Switch the team mission to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console.");
 	CreateTimer(1.0, Timer_MissionTick, _, TIMER_REPEAT);
 	g_cvInterval.AddChangeHook(Run_OnIntervalChanged);
 	Run_ScheduleDraws();

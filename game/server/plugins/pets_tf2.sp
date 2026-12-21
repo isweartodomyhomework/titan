@@ -124,7 +124,7 @@ public void OnPluginStart()
 	RegConsoleCmd("sm_petname", Command_Name);
 	RegConsoleCmd("sm_petsname", Command_Name);
 	RegConsoleCmd("sm_petstatus", Command_Status);
-	RegAdminCmd("sm_reloadpets", Command_Reload, ADMFLAG_ROOT);
+	RegAdminCmd("sm_reloadpets", Command_Reload, ADMFLAG_CONFIG);
 
 	HookEvent("player_spawn", Event_Spawn);
 	HookEvent("player_death", Event_Death);

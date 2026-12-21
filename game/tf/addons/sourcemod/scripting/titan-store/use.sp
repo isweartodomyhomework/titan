@@ -49,7 +49,7 @@ void Use_Init()
 {
 	g_hChestHud = CreateHudSynchronizer();
 	g_hCountdownHud = CreateHudSynchronizer();
-	RegAdminCmd("sm_store_use", Command_StoreUse, ADMFLAG_ROOT, "Debug: use an inventory item by id: sm_store_use <inventoryId>");
+	RegAdminCmd("sm_store_use", Command_StoreUse, ADMFLAG_CHEATS, "Debug: use an inventory item by id: sm_store_use <inventoryId>");
 }
 
 void Use_OnMapStart()

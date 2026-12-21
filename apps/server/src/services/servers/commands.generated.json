@@ -3,25 +3,25 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_titanapi_status",
-		"description": "Titan API state, outbox depth, breaker timers. Staff only (admin flag z)."
+		"description": "Titan API state, outbox depth, breaker timers. Staff only (admin flag m)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_titanapi_flush",
-		"description": "Flush counters and the outbox now. Staff only (admin flag z)."
+		"description": "Flush counters and the outbox now. Staff only (admin flag m)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_titanapi_reload",
-		"description": "Re-read configs/titan/api.cfg and probe. Staff only (admin flag z)."
+		"description": "Re-read configs/titan/api.cfg and probe. Staff only (admin flag m)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_titanapi_selftest",
-		"description": "Emit debug.echo events (dev servers) and check ordering. Staff only (admin flag z)."
+		"description": "Emit debug.echo events (dev servers) and check ordering. Staff only (admin flag m)."
 	},
 	{
 		"alias": "!mail, !noti, !notification, !notifications",
@@ -177,7 +177,7 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_nexttip",
-		"description": "Show the next chat tip now. Staff only (admin flag z)."
+		"description": "Show the next chat tip now. Staff only (admin flag i)."
 	},
 	{
 		"alias": "",
@@ -219,67 +219,67 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_supplydrop",
-		"description": "Spawn a supply drop where you stand. Staff only (admin flag z)."
+		"description": "Spawn a supply drop where you stand. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_vault",
-		"description": "Spawn a vault where you stand. Staff only (admin flag z)."
+		"description": "Spawn a vault where you stand. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_supplychest",
-		"description": "Spawn supply chests (first one where you stand). Staff only (admin flag z)."
+		"description": "Spawn supply chests (first one where you stand). Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_supplyfaucet [tier 0-7]",
-		"description": "sm_supplyfaucet [tier 0-7] - spawn a supply faucet where you stand (tier honoured on dev servers). Staff only (admin flag z)."
+		"description": "sm_supplyfaucet [tier 0-7] - spawn a supply faucet where you stand (tier honoured on dev servers). Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_itemdrop",
-		"description": "Spawn an item drop box where you stand. Staff only (admin flag z)."
+		"description": "Spawn an item drop box where you stand. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_spawngems",
-		"description": "Spawn gems where you stand. Staff only (admin flag z)."
+		"description": "Spawn gems where you stand. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_spawngold",
-		"description": "Spawn gold where you stand. Staff only (admin flag z)."
+		"description": "Spawn gold where you stand. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_spawnbadges",
-		"description": "Spawn XP badges where you stand. Staff only (admin flag z)."
+		"description": "Spawn XP badges where you stand. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_spawnxp",
-		"description": "Spawn an XP vial where you stand. Staff only (admin flag z)."
+		"description": "Spawn an XP vial where you stand. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_spawnoddities",
-		"description": "Spawn random oddities (first one where you stand). Staff only (admin flag z)."
+		"description": "Spawn random oddities (first one where you stand). Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_spawncrumpkins",
-		"description": "Spawn crumpkins where you stand. Staff only (admin flag z)."
+		"description": "Spawn crumpkins where you stand. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
@@ -519,7 +519,7 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_store_use <inventoryId>",
-		"description": "Debug: use an inventory item by id: sm_store_use <inventoryId>. Staff only (admin flag z)."
+		"description": "Debug: use an inventory item by id: sm_store_use <inventoryId>. Staff only (admin flag n)."
 	},
 	{
 		"alias": "!shoppingcart",
@@ -627,19 +627,19 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_startmission",
-		"description": "Start a team mission (any argument forces the scoring mode). Staff only (admin flag z)."
+		"description": "Start a team mission (any argument forces the scoring mode). Staff only (admin flag i)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_setmission <key>",
-		"description": "Switch the team mission to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console. Staff only (admin flag z)."
+		"description": "Switch the team mission to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console. Staff only (admin flag i)."
 	},
 	{
 		"alias": "sm_sidequest",
 		"category": "Staff",
 		"command": "sm_forcecontract <escort/protect/…> [red/blue]",
-		"description": "Force-start a team contract on this server now: <escort/protect/defend/destroy/capture/extract/line/crits/noupgrades/giant/money/buster/medic/nest/hotzone/crate/wanted/king/wager/pumpkin/goldrush/ducks/heist/cart/defuse/tank/sniper/supply/laststand/random/stop> [red/blue]. Staff tests: goto moves you or the named players to the objective. Staff only (admin flag b)."
+		"description": "Force-start a team contract on this server now: <escort/protect/defend/destroy/capture/extract/line/crits/noupgrades/giant/money/buster/medic/nest/hotzone/crate/wanted/king/wager/pumpkin/goldrush/ducks/heist/cart/defuse/tank/sniper/supply/laststand/fort/random/stop> [red/blue]. Staff tests: goto moves you or the named players to the objective. Staff only (admin flag b)."
 	},
 	{
 		"alias": "",
@@ -657,7 +657,7 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_qc [kind 1-12]",
-		"description": "sm_qc [kind 1-12] — start a quick challenge now. Staff only (admin flag z)."
+		"description": "sm_qc [kind 1-12] — start a quick challenge now. Staff only (admin flag i)."
 	},
 	{
 		"alias": "!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs",
@@ -723,19 +723,19 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_te",
-		"description": "Start a target elimination round. Staff only (admin flag z)."
+		"description": "Start a target elimination round. Staff only (admin flag i)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_trivia [mode: 1 normal, 2 flash]",
-		"description": "Start a trivia battle: sm_trivia [mode: 1 normal, 2 flash]. Staff only (admin flag z)."
+		"description": "Start a trivia battle: sm_trivia [mode: 1 normal, 2 flash]. Staff only (admin flag i)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_triviac <id>",
-		"description": "Load trivia questions of an OpenTDB category: sm_triviac <id>. Staff only (admin flag z)."
+		"description": "Load trivia questions of an OpenTDB category: sm_triviac <id>. Staff only (admin flag i)."
 	},
 	{
 		"alias": "!v",
@@ -980,32 +980,38 @@
 	{
 		"alias": "",
 		"category": "Staff",
+		"command": "sm_adminflags",
+		"description": "List the admins in game with their flags, immunity and website role, the admin commands each can use, and any command that still needs root (z). Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
 		"command": "sm_god <target> <0/1>",
-		"description": "sm_god <target> <0/1>. Staff only (admin flag z)."
+		"description": "sm_god <target> <0/1>. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_hiddenurl <target> <url>",
-		"description": "sm_hiddenurl <target> <url>. Staff only (admin flag z)."
+		"description": "sm_hiddenurl <target> <url>. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_restartmap",
-		"description": "Reload the current map. Staff only (admin flag z)."
+		"description": "Reload the current map. Staff only (admin flag g)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_sc <command>",
-		"description": "sm_sc <command> - run a server command and show its output. Staff only (admin flag z)."
+		"description": "sm_sc <command> - run a server command and show its output. Staff only (admin flag m)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_destroy",
-		"description": "Remove the entity you are looking at. Staff only (admin flag z)."
+		"description": "Remove the entity you are looking at. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
@@ -1215,25 +1221,25 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_fh <0-11>",
-		"description": "Force a holiday: sm_fh <0-11>. Staff only (admin flag z)."
+		"description": "Force a holiday: sm_fh <0-11>. Staff only (admin flag i)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_spawnspells",
-		"description": "Spawn rare spells where you stand. Staff only (admin flag z)."
+		"description": "Spawn rare spells where you stand. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_spawnhorde",
-		"description": "Raise a zombie horde where you stand. Staff only (admin flag z)."
+		"description": "Raise a zombie horde where you stand. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_spawnboss",
-		"description": "Spawn a random boss where you stand. Staff only (admin flag z)."
+		"description": "Spawn a random boss where you stand. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
@@ -1251,7 +1257,7 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_weather <none/rain/snow/ash/auto>",
-		"description": "Set this map's weather: sm_weather <none/rain/snow/ash/auto>. Staff only (admin flag z)."
+		"description": "Set this map's weather: sm_weather <none/rain/snow/ash/auto>. Staff only (admin flag i)."
 	},
 	{
 		"alias": "",
@@ -1269,13 +1275,13 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_spawnstatues",
-		"description": "Spawn the soldier statues where you stand. Staff only (admin flag z)."
+		"description": "Spawn the soldier statues where you stand. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_newyear [utc offset] [seconds]",
-		"description": "New Year countdown: sm_newyear [preview / info / test [utc offset] [seconds] / stop]. Staff only (admin flag z)."
+		"description": "New Year countdown: sm_newyear [preview / info / test [utc offset] [seconds] / stop]. Staff only (admin flag i)."
 	},
 	{
 		"alias": "",
@@ -1299,31 +1305,31 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_legendweapon <legend number 1-7> <player>",
-		"description": "sm_legendweapon <legend number 1-7> <player>: drop that awake legend's signature weapon in front of the player (a test; no fight, kill or reward). Staff only (admin flag z)."
+		"description": "sm_legendweapon <legend number 1-7> <player>: drop that awake legend's signature weapon in front of the player (a test; no fight, kill or reward). Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_spawnlegend [legend id, numeral or name] [health] [size] [test]",
-		"description": "sm_spawnlegend [legend id, numeral or name] [health] [size] [test]: spawn the awake legend where you aim; health and size (model scale 0.5 to 3.0) change only this spawn, the pool loses the usual robot health (0 or - keeps the default; test: not reported to the pool). Staff only (admin flag z)."
+		"description": "sm_spawnlegend [legend id, numeral or name] [health] [size] [test]: spawn the awake legend where you aim; health and size (model scale 0.5 to 3.0) change only this spawn, the pool loses the usual robot health (0 or - keeps the default; test: not reported to the pool). Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_despawnlegend [legend id, numeral or name, or #userid]",
-		"description": "sm_despawnlegend [legend id, numeral or name, or #userid]: remove that legend on this server, or every one with no argument. Staff only (admin flag z)."
+		"description": "sm_despawnlegend [legend id, numeral or name, or #userid]: remove that legend on this server, or every one with no argument. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_legends",
-		"description": "List the legends: pool health and who is awake. Staff only (admin flag z)."
+		"description": "List the legends: pool health and who is awake. Staff only (admin flag i)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_robotweapon <player> [giant]",
-		"description": "sm_robotweapon <player> [giant]: drop a robot copy of the player's active weapon in front of them (a test). Staff only (admin flag z)."
+		"description": "sm_robotweapon <player> [giant]: drop a robot copy of the player's active weapon in front of them (a test). Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
@@ -1449,19 +1455,19 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_rainbowme",
-		"description": "Rainbow outline. Staff only (admin flag z)."
+		"description": "Rainbow outline. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_nuke",
-		"description": "Place a nuke at your crosshair. Staff only (admin flag z)."
+		"description": "Place a nuke at your crosshair. Staff only (admin flag n)."
 	},
 	{
 		"alias": "sm_gi",
 		"category": "Staff",
 		"command": "sm_giveitem",
-		"description": "Give a custom item. Staff only (admin flag z)."
+		"description": "Give a custom item. Staff only (admin flag n)."
 	},
 	{
 		"alias": "",

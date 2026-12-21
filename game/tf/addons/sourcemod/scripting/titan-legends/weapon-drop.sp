@@ -45,7 +45,7 @@ void WeaponDrop_Start()
 	HookEvent("teamplay_round_start", WeaponDrop_OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEventEx("mvm_wave_complete", WeaponDrop_OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEventEx("mvm_wave_failed", WeaponDrop_OnRoundEnd, EventHookMode_PostNoCopy);
-	RegAdminCmd("sm_legendweapon", WeaponDrop_Command, ADMFLAG_ROOT,
+	RegAdminCmd("sm_legendweapon", WeaponDrop_Command, ADMFLAG_CHEATS,
 		"sm_legendweapon <legend number 1-7> <player>: drop that awake legend's signature weapon in front of the player (a test; no fight, kill or reward)");
 	WeaponHold_Start();
 }

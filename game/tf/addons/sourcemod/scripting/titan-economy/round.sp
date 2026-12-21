@@ -27,11 +27,10 @@ float Round_Seconds()
 	return GetEngineTime() - g_flRoundStart;
 }
 
-/** Legacy staff flags protected between rounds (root, custom1, generic, custom4, custom5). */
+/** Legacy staff flags protected between rounds (custom1, generic, custom4, custom5; no root tier, #1312). */
 static bool Round_IsProtectedStaff(int client)
 {
-	return CheckCommandAccess(client, "root_admin", ADMFLAG_ROOT, false)
-		|| CheckCommandAccess(client, "custom1_admin", ADMFLAG_CUSTOM1, false)
+	return CheckCommandAccess(client, "custom1_admin", ADMFLAG_CUSTOM1, false)
 		|| CheckCommandAccess(client, "generic_admin", ADMFLAG_GENERIC, false)
 		|| CheckCommandAccess(client, "custom4_admin", ADMFLAG_CUSTOM4, false)
 		|| CheckCommandAccess(client, "custom5_admin", ADMFLAG_CUSTOM5, false);

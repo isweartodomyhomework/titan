@@ -57,8 +57,8 @@ static const int s_CategoryIds[] = { 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 
 
 void Trivia_Init()
 {
-	RegAdminCmd("sm_trivia", Command_Trivia, ADMFLAG_ROOT, "Start a trivia battle: sm_trivia [mode: 1 normal, 2 flash]");
-	RegAdminCmd("sm_triviac", Command_TriviaCategory, ADMFLAG_ROOT, "Load trivia questions of an OpenTDB category: sm_triviac <id>");
+	RegAdminCmd("sm_trivia", Command_Trivia, ADMFLAG_CONFIG, "Start a trivia battle: sm_trivia [mode: 1 normal, 2 flash]");
+	RegAdminCmd("sm_triviac", Command_TriviaCategory, ADMFLAG_CONFIG, "Load trivia questions of an OpenTDB category: sm_triviac <id>");
 	Trivia_Fetch(-1);
 }
 

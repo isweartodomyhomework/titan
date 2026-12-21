@@ -21,7 +21,7 @@ import {
 	banPlayerWithIp,
 	liftIpBan,
 } from "../../admin/ip-bans";
-import { upsertStaff } from "../../admin/staff";
+import { ADMIN_GAME_FLAGS, upsertStaff } from "../../admin/staff";
 import { createSimServer, type SimServer } from "../testing/sim";
 import { staffRights } from "./roles";
 import {
@@ -110,7 +110,7 @@ describe("roles section scope", () => {
 		).toEqual([pub.serverId]);
 
 		const here = await rolesOn(pub);
-		expect(here.flags).toContain("bcdefgjk");
+		expect(here.flags).toBe(ADMIN_GAME_FLAGS);
 		expect(here.immunity).toBe(80);
 		expect(here.servers).toEqual([pub.serverId]);
 
@@ -123,7 +123,7 @@ describe("roles section scope", () => {
 	test("a mode entry (tag:mvm) covers every server with that tag", async () => {
 		const [pub, mvm] = await twoServers();
 		await grant(["tag:mvm"]);
-		expect((await rolesOn(mvm)).flags).toContain("bcdefgjk");
+		expect((await rolesOn(mvm)).flags).toBe(ADMIN_GAME_FLAGS);
 		expect((await rolesOn(pub)).flags?.replace(/[rt]/g, "")).toBe("");
 	});
 
@@ -135,7 +135,7 @@ describe("roles section scope", () => {
 		for (const sim of [pub, mvm]) {
 			// biome-ignore lint/performance/noAwaitInLoops: two servers
 			const roles = await rolesOn(sim);
-			expect(roles.flags).toContain("bcdefgjk");
+			expect(roles.flags).toBe(ADMIN_GAME_FLAGS);
 			expect(roles.servers).toEqual(["*"]);
 		}
 	});
@@ -172,6 +172,29 @@ describe("roles section scope", () => {
 		expect(elsewhere.unban).toBe(false);
 		expect(elsewhere.flags.replace(/[rt]/g, "")).toBe("");
 		expect(elsewhere.servers).toEqual([pub.serverId]);
+	});
+
+	test("admins and root get every flag but root (a–t), mods their own letters; nobody gets z (#1312)", async () => {
+		const [pub] = await twoServers();
+		await grant(["*"]);
+		expect(await rolesOn(pub)).toMatchObject({
+			flags: ADMIN_GAME_FLAGS,
+			immunity: 80,
+		});
+		await upsertStaff(await userIdOf(PLAYER), PLAYER, {
+			expiresAt: null,
+			flags: "z",
+			nickname: "Owner",
+			role: "root",
+		});
+		// The owner keeps immunity 100 in place of `z`.
+		expect(await rolesOn(pub, PLAYER)).toMatchObject({
+			flags: ADMIN_GAME_FLAGS,
+			immunity: 100,
+		});
+		await grant(["*"], "mod");
+		const mod = await rolesOn(pub);
+		expect(mod.flags?.replace(/[rt]/g, "")).toBe("cdefgjko");
 	});
 
 	test("a grant can't name a server or a mode that does not exist", async () => {

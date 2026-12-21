@@ -12,7 +12,7 @@ void Tips_Init()
 {
 	g_cvDiscordInvite = CreateConVar("titan_discord_invite_code", "VxPwYfXduh",
 		"Discord invite code used for the %DISCORD% tip (public invite, not a secret)");
-	RegAdminCmd("sm_nexttip", Command_NextTip, ADMFLAG_ROOT, "Show the next chat tip now");
+	RegAdminCmd("sm_nexttip", Command_NextTip, ADMFLAG_CONFIG, "Show the next chat tip now");
 }
 
 void Tips_OnMapStart()

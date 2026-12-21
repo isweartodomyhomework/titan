@@ -71,7 +71,7 @@ float g_flHordePos[3];
 
 void Horde_Init()
 {
-	RegAdminCmd("sm_spawnhorde", Command_SpawnHorde, ADMFLAG_ROOT, "Raise a zombie horde where you stand");
+	RegAdminCmd("sm_spawnhorde", Command_SpawnHorde, ADMFLAG_CHEATS, "Raise a zombie horde where you stand");
 }
 
 void Horde_OnMapStart()

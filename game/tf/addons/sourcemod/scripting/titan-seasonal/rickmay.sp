@@ -32,7 +32,7 @@ static const char g_sTributeLines[][] =
 
 void RickMay_Init()
 {
-	RegAdminCmd("sm_spawnstatues", Command_SpawnStatues, ADMFLAG_ROOT, "Spawn the soldier statues where you stand");
+	RegAdminCmd("sm_spawnstatues", Command_SpawnStatues, ADMFLAG_CHEATS, "Spawn the soldier statues where you stand");
 	CreateTimer(0.2, Timer_StatueAim, _, TIMER_REPEAT);
 }
 

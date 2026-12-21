@@ -53,7 +53,7 @@ void NewYear_Init()
 {
 	s_cvNewYear = CreateConVar("titan_newyear", "1", "New Year countdown and fireworks on 31 Dec / 1 Jan as each time zone reaches midnight (1 = on)", _, true, 0.0, true, 1.0);
 	s_hNewYearHud = CreateHudSynchronizer();
-	RegAdminCmd("sm_newyear", Command_NewYear, ADMFLAG_ROOT, "New Year countdown: sm_newyear [preview | info | test [utc offset] [seconds] | stop]");
+	RegAdminCmd("sm_newyear", Command_NewYear, ADMFLAG_CONFIG, "New Year countdown: sm_newyear [preview | info | test [utc offset] [seconds] | stop]");
 	CreateTimer(0.25, Timer_NewYear, _, TIMER_REPEAT);
 	int now = GetTime();
 	int turn = NY_YearNear(now);

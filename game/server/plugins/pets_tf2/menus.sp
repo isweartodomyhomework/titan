@@ -80,7 +80,7 @@ void ShowAdopt(int client, int first)
 		if (g_Pet[i].missing)
 			continue; // the server has no model for it (#48)
 		IntToString(i, info, sizeof info);
-		if (g_Pet[i].flags == 0 || (bits & g_Pet[i].flags) != 0 || (bits & ADMFLAG_ROOT) != 0)
+		if (g_Pet[i].flags == 0 || (bits & g_Pet[i].flags) != 0)
 			menu.AddItem(info, g_Pet[i].name);
 		else if (!g_Pet[i].hidden)
 		{

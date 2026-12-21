@@ -2,11 +2,12 @@
 # Part of step 5 of setup.sh: SourceMod admins.
 # Sourced by setup.sh, never run alone: it uses the variables and helpers that setup.sh defines.
 
-# SourceMod admins: titan.tf staff, same group and flags as the Renown servers (all but root z and rcon m)
+# SourceMod admins: titan.tf staff. Every admin gets every flag but root (a-t, rcon m included); no one gets z (#1312).
+# The website roles (titan-admin) give admins and root the same a-t.
 c=$SM/configs
 {
 	echo "// Written by game/server/setup.sh. Hand edits are lost."; echo 'Groups'; echo '{'
-	printf '\t"titan-admins"\n\t{\n\t\t"flags"\t\t\t"abcdefghijklnopqrst"\n\t\t"immunity"\t\t"90"\n\t}\n'
+	printf '\t"titan-admins"\n\t{\n\t\t"flags"\t\t\t"abcdefghijklmnopqrst"\n\t\t"immunity"\t\t"90"\n\t}\n'
 	echo '}'
 } | tf2_write "$c/admin_groups.cfg" 644
 {

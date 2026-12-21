@@ -160,7 +160,7 @@ function indexPage(rows: Row[], sections: Map<string, Row[]>): Page {
 			`Every command the titan.tf server plugins register (${rows.length} commands in ${sections.size} sections), generated from the plugin code. The player list is [Commands](/docs/commands).`,
 			[
 				"- **Parameters**: `<required>` and `[optional]` arguments from the help text, else the `Usage:` line the command prints. `reads arg 1 → name` is a `GetCmdArg` call in the callback (or a plugin function it calls) and the variable it fills; `all args` is `GetCmdArgString`. **No parameters**: the callback reads no argument.",
-				"- **Permission**: **everyone** for `RegConsoleCmd`; for `RegAdminCmd` the `ADMFLAG_*` flags it is registered with and their admin letter. Root (`z`) has every flag.",
+				"- **Permission**: **everyone** for `RegConsoleCmd`; for `RegAdminCmd` the `ADMFLAG_*` flags it is registered with and their admin letter. Every admin has every flag but root (`a` to `t`); no one has root (`z`) on the game servers (titantf/titan#1312).",
 				"- **Example**: the command as typed in chat (`!name` for `sm_name`; console-only names as they are), optional arguments left out and the first entry of a choice list filled in.",
 			].join("\n"),
 			"## Sections",

@@ -28,7 +28,7 @@ void Setspawn_OnClientDisconnect(int client)
 
 static bool Setspawn_CanUse(int client, const char[] command)
 {
-	return client > 0 && IsClientInGame(client) && CommandExists(command) && CheckCommandAccess(client, command, ADMFLAG_ROOT);
+	return client > 0 && IsClientInGame(client) && CommandExists(command) && CheckCommandAccess(client, command, ADMFLAG_GENERIC);
 }
 
 /** `pos` is inside a spawn room of another team, or next to another team's spawn point. */

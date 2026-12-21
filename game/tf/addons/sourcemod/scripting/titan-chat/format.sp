@@ -84,7 +84,17 @@ void Format_NameDye(int client, char[] out, int maxlen)
 }
 
 /**
- * The Titan+ heart (admin flag custom4) and the Titan+ custom title in front
+ * The owner (website role root). Game servers no longer give anyone the root
+ * flag `z` (#1312), so the site role says who the owner is.
+ */
+static bool Format_IsOwner(int client)
+{
+	char role[16];
+	return g_bApi && TitanAPI_GetString(client, "roles.siteRole", role, sizeof(role)) && StrEqual(role, "root");
+}
+
+/**
+ * The Titan+ heart (admin flag custom4; never for the owner) and the Titan+ custom title in front
  * of the name. The staff and contributor icons come from the API
  * (adminbadge.sp, #1241), no longer from admin flags, so a player's hide
  * settings (#1242) hold on every server.
@@ -92,7 +102,7 @@ void Format_NameDye(int client, char[] out, int maxlen)
 static void Format_Symbols(int client, char[] out, int maxlen)
 {
 	out[0] = '\0';
-	if (!CheckCommandAccess(client, "root_admin", ADMFLAG_ROOT, false)
+	if (!Format_IsOwner(client)
 		&& CheckCommandAccess(client, "custom4_admin", ADMFLAG_CUSTOM4, false))
 	{
 		StrCat(out, maxlen, "\x07EF4293❤");

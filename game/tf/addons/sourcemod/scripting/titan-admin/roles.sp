@@ -17,6 +17,11 @@
 // per player as `admin.log {kind: rolesCheckSkipped, message: reason}`; the
 // API opens a `rolesCheckSkipped` alert for staff. The API only sends the
 // flags meant for this server (a grant limited to other servers gives none).
+//
+// No root tier (#1312): admins and root get every flag but root (a-t) from the
+// API and the titan-admins group; a `z` from anywhere is never applied here.
+// `sm_adminflags` lists each admin's flags and the commands that still need
+// root (proof: "adminflags: summary ... root holders 0").
 
 #define ROLES_WAIT_SECONDS 3.0
 #define ROLES_WAIT_ONLINE_SECONDS 10.0
@@ -29,6 +34,7 @@ AdminId g_RolesAdmin[MAXPLAYERS + 1] = { INVALID_ADMIN_ID, ... };
 void Roles_Init()
 {
 	AddCommandListener(Command_ReloadAdmins, "sm_reloadadmins");
+	RegAdminCmd("sm_adminflags", Command_AdminFlags, ADMFLAG_GENERIC, "List the admins in game with their flags, immunity and website role, the admin commands each can use, and any command that still needs root (z)");
 }
 
 void Roles_Reset(int client)
@@ -239,7 +245,10 @@ void Roles_Apply(int client)
 		int count = FlagBitsToArray(groupId.GetFlags(), list, sizeof(list));
 		for (int i = 0; i < count; i++)
 		{
-			admin.SetFlag(list[i], true);
+			if (list[i] != Admin_Root)
+			{
+				admin.SetFlag(list[i], true);
+			}
 		}
 	}
 	else
@@ -247,6 +256,10 @@ void Roles_Apply(int client)
 		AdminFlag flag;
 		for (int i = 0; flags[i] != '\0'; i++)
 		{
+			if (flags[i] == 'z')
+			{
+				continue; // no root tier on the game servers (#1312)
+			}
 			if (FindFlagByChar(flags[i], flag))
 			{
 				admin.SetFlag(flag, true);
@@ -300,4 +313,115 @@ public Action Command_ReloadAdmins(int client, const char[] command, int args)
 		}
 	}
 	return Plugin_Continue;
+}
+
+/** Admin flag bits as letters ("abc..."). */
+static void Roles_FlagLetters(int bits, char[] out, int maxlen)
+{
+	out[0] = '\0';
+	int c;
+	for (int i = 0; i < view_as<int>(AdminFlags_TOTAL); i++)
+	{
+		AdminFlag flag = view_as<AdminFlag>(i);
+		if ((bits & FlagToBit(flag)) != 0 && FindFlagChar(flag, c))
+		{
+			Format(out, maxlen, "%s%c", out, c);
+		}
+	}
+}
+
+/** Flags a command needs: its override (admin_overrides.cfg) or its registration. */
+static int Roles_CommandFlags(const char[] name, int registered)
+{
+	int flags;
+	return GetCommandOverride(name, Override_Command, flags) ? flags : registered;
+}
+
+/** Admin commands (any flag) `client` may use. */
+static int Roles_ReachableCommands(int client)
+{
+	char name[64];
+	int reachable;
+	CommandIterator it = new CommandIterator();
+	while (it.Next())
+	{
+		it.GetName(name, sizeof(name));
+		int flags = Roles_CommandFlags(name, it.Flags);
+		if (flags != 0 && CheckCommandAccess(client, name, flags))
+		{
+			reachable++;
+		}
+	}
+	delete it;
+	return reachable;
+}
+
+/**
+ * sm_adminflags (#1312): no one holds root (z) here and every admin reaches
+ * every admin command. One line per admin in game (Titan+ only players are
+ * skipped), the commands that still need root, and a summary that also goes
+ * to the SourceMod log.
+ */
+public Action Command_AdminFlags(int client, int args)
+{
+	char letters[32], name[64], rootOnly[256];
+	GroupId group = FindAdmGroup("titan-admins");
+	if (group != INVALID_GROUP_ID)
+	{
+		Roles_FlagLetters(group.GetFlags(), letters, sizeof(letters));
+		ReplyToCommand(client, "adminflags: group titan-admins %s", letters);
+	}
+	else
+	{
+		ReplyToCommand(client, "adminflags: group titan-admins not loaded");
+	}
+	int adminCommands, rootCommands;
+	CommandIterator it = new CommandIterator();
+	while (it.Next())
+	{
+		it.GetName(name, sizeof(name));
+		int flags = Roles_CommandFlags(name, it.Flags);
+		if (flags == 0)
+		{
+			continue;
+		}
+		adminCommands++;
+		if ((flags & ADMFLAG_ROOT) != 0)
+		{
+			rootCommands++;
+			Format(rootOnly, sizeof(rootOnly), "%s%s%s", rootOnly, rootOnly[0] != '\0' ? ", " : "", name);
+		}
+	}
+	delete it;
+	int admins, rootHolders;
+	char role[16];
+	for (int target = 1; target <= MaxClients; target++)
+	{
+		int bits = Admin_IsHuman(target) ? GetUserFlagBits(target) : 0;
+		if ((bits & ~(ADMFLAG_CUSTOM4 | ADMFLAG_CUSTOM6)) == 0)
+		{
+			continue;
+		}
+		admins++;
+		if ((bits & ADMFLAG_ROOT) != 0)
+		{
+			rootHolders++;
+		}
+		strcopy(role, sizeof(role), "?");
+		if (g_bApi)
+		{
+			TitanAPI_GetString(target, "roles.siteRole", role, sizeof(role));
+		}
+		Roles_FlagLetters(bits, letters, sizeof(letters));
+		AdminId admin = GetUserAdmin(target);
+		ReplyToCommand(client, "adminflags: %L flags %s immunity %d role %s root %s commands %d/%d",
+			target, letters, admin != INVALID_ADMIN_ID ? admin.ImmunityLevel : 0, role,
+			(bits & ADMFLAG_ROOT) != 0 ? "yes" : "no", Roles_ReachableCommands(target), adminCommands);
+	}
+	ReplyToCommand(client, "adminflags: commands needing root %d%s%s", rootCommands, rootCommands > 0 ? ": " : "", rootOnly);
+	ReplyToCommand(client, "adminflags: summary admins %d, root holders %d, admin commands %d, needing root %d",
+		admins, rootHolders, adminCommands, rootCommands);
+	LogMessage("adminflags: summary admins %d, root holders %d, admin commands %d, needing root %d (%L)",
+		admins, rootHolders, adminCommands, rootCommands, client);
+	return Plugin_Handled;
 }

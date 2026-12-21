@@ -75,7 +75,7 @@ void Weather_Init()
 		"1 = our map-wide func_precipitation (snow, rain, ash) may be made. Off: it crashes TF2 clients on big maps (AttackonTeufort/AOT#94).",
 		_, true, 0.0, true, 1.0);
 	s_cvWeatherPrecip.AddChangeHook(OnWeatherHolidayChanged);
-	RegAdminCmd("sm_weather", Command_Weather, ADMFLAG_ROOT, "Set this map's weather: sm_weather <none|rain|snow|ash|auto>");
+	RegAdminCmd("sm_weather", Command_Weather, ADMFLAG_CONFIG, "Set this map's weather: sm_weather <none|rain|snow|ash|auto>");
 	HookEvent("player_spawn", Event_WeatherSpawn);
 	HookEvent("teamplay_round_start", Event_WeatherRoundStart, EventHookMode_PostNoCopy);
 	if (g_cvForceHoliday != null)

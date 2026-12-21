@@ -31,8 +31,19 @@ is always set and letters of a higher role are dropped on save:
 | `admin` | `b` | `abcdefgjk` | 80 |
 | `mod` | `o` | `acdejko` | 50 |
 
-`root` always has every server. Ban rights in game: `d` (or `z`, or site role mod and up)
-bans, `e` (or `z`, or site role admin and up) unbans. On the website mods and up may ban and
+`root` always has every server. Ban rights in game: `d` (or site role mod and up) bans, `e` (or
+site role admin and up) unbans.
+
+No root tier in game (#1312): the role levels are for display and the website. On the game
+servers every admin and root gets every SourceMod flag but root, `a` to `t` (`ADMIN_GAME_FLAGS`
+in `services/admin/staff.ts`), whatever letters the grant holds; root also gets immunity 100.
+`z` stays on the website only: the `roles` section never carries it, the plugin ignores it, and
+the `titan-admins` group (`game/server/setup-admins.sh`) is `a` to `t` too. Mods keep the letters
+of their grant. The commands that needed root now need an admin flag (`m` rcon for server
+internals, `i` config for events and reloads, `n` cheats for spawning and god mode, `g` for
+`sm_restartmap`). Proof on a server: `sm_adminflags` (server console or rcon) prints each admin's
+flags and how many admin commands they can use, and logs
+`adminflags: summary admins N, root holders 0, admin commands N, needing root 0`. On the website mods and up may ban and
 unban players they outrank (unchanged).
 
 Staff whose grant is limited to some servers ban inside it only:
@@ -83,7 +94,7 @@ for every server takes a player out of them.
 
 ```json
 {
-  "flags": "abcdefgjkrt",
+  "flags": "abcdefghijklmnopqrst",
   "group": "",
   "immunity": 80,
   "expiresAt": null,
@@ -92,7 +103,7 @@ for every server takes a player out of them.
 }
 ```
 
-- `flags` only holds what applies on the calling server. A grant limited to other servers gives
+- `flags` only holds what applies on the calling server, never `z`; admins and root get `a` to `t`. A grant limited to other servers gives
   no staff flags there and no site-role fallback either; Titan+ (`rt`) still applies.
 - `servers` is the grant's scope, informational for the plugin.
 

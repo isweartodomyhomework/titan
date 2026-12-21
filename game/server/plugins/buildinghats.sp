@@ -124,9 +124,9 @@ public void OnPluginStart()
 	g_hClientCookie = new Cookie("BuildingHats", "sm_bhats_enabled", CookieAccess_Private);
 
 	RegAdminCmd("sm_buildinghats", Command_iDontWantHatsOnMyThings, 0);
-	RegAdminCmd("sm_bhats_reloadconfig", Command_Parse, ADMFLAG_ROOT);
+	RegAdminCmd("sm_bhats_reloadconfig", Command_Parse, ADMFLAG_CONFIG);
 	RegAdminCmd("sm_rerollhat", Command_RerollHats, 0);
-	RegAdminCmd("sm_buildinghateffect", Command_ChooseBuildingEffect, ADMFLAG_ROOT);
+	RegAdminCmd("sm_buildinghateffect", Command_ChooseBuildingEffect, ADMFLAG_CHEATS);
 
 	AutoExecConfig(true);
 

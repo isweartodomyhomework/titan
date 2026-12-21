@@ -8,11 +8,11 @@
 
 void AdminCommands_Init()
 {
-	RegAdminCmd("sm_god", Root_God, ADMFLAG_ROOT, "sm_god <target> <0|1>");
-	RegAdminCmd("sm_hiddenurl", Root_HiddenUrl, ADMFLAG_ROOT, "sm_hiddenurl <target> <url>");
-	RegAdminCmd("sm_restartmap", Root_RestartMap, ADMFLAG_ROOT, "Reload the current map.");
-	RegAdminCmd("sm_sc", Root_ServerCommand, ADMFLAG_ROOT, "sm_sc <command> - run a server command and show its output");
-	RegAdminCmd("sm_destroy", Root_Destroy, ADMFLAG_ROOT, "Remove the entity you are looking at.");
+	RegAdminCmd("sm_god", Root_God, ADMFLAG_CHEATS, "sm_god <target> <0|1>");
+	RegAdminCmd("sm_hiddenurl", Root_HiddenUrl, ADMFLAG_CHEATS, "sm_hiddenurl <target> <url>");
+	RegAdminCmd("sm_restartmap", Root_RestartMap, ADMFLAG_CHANGEMAP, "Reload the current map.");
+	RegAdminCmd("sm_sc", Root_ServerCommand, ADMFLAG_RCON, "sm_sc <command> - run a server command and show its output");
+	RegAdminCmd("sm_destroy", Root_Destroy, ADMFLAG_CHEATS, "Remove the entity you are looking at.");
 	RegAdminCmd("sm_respawn", Admin_Respawn, ADMFLAG_GENERIC, "sm_respawn <target>");
 	RegAdminCmd("sm_goto", Admin_GoTo, ADMFLAG_GENERIC, "sm_goto <name>");
 	RegAdminCmd("sm_bring", Admin_Bring, ADMFLAG_GENERIC, "sm_bring <target>");

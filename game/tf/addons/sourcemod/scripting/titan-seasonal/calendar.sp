@@ -16,7 +16,7 @@ void Calendar_Init()
 {
 	g_cvForceHoliday = CreateConVar("titan_force_holiday", "0", "Force a holiday on this server (legacy TitanEvent value, 0 = calendar)");
 	g_cvForceHoliday.AddChangeHook(OnForceHolidayChanged);
-	RegAdminCmd("sm_fh", Command_ForceHoliday, ADMFLAG_ROOT, "Force a holiday: sm_fh <0-11>");
+	RegAdminCmd("sm_fh", Command_ForceHoliday, ADMFLAG_CONFIG, "Force a holiday: sm_fh <0-11>");
 }
 
 public void OnForceHolidayChanged(ConVar convar, const char[] oldValue, const char[] newValue)

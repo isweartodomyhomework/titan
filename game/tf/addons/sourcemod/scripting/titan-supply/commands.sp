@@ -3,17 +3,17 @@
 
 void Commands_Register()
 {
-	RegAdminCmd("sm_supplydrop", Command_SupplyDrop, ADMFLAG_ROOT, "Spawn a supply drop where you stand");
-	RegAdminCmd("sm_vault", Command_Vault, ADMFLAG_ROOT, "Spawn a vault where you stand");
-	RegAdminCmd("sm_supplychest", Command_SupplyChest, ADMFLAG_ROOT, "Spawn supply chests (first one where you stand)");
-	RegAdminCmd("sm_supplyfaucet", Command_SupplyFaucet, ADMFLAG_ROOT, "sm_supplyfaucet [tier 0-7] - spawn a supply faucet where you stand (tier honoured on dev servers)");
-	RegAdminCmd("sm_itemdrop", Command_ItemDrop, ADMFLAG_ROOT, "Spawn an item drop box where you stand");
-	RegAdminCmd("sm_spawngems", Command_SpawnGems, ADMFLAG_ROOT, "Spawn gems where you stand");
-	RegAdminCmd("sm_spawngold", Command_SpawnGold, ADMFLAG_ROOT, "Spawn gold where you stand");
-	RegAdminCmd("sm_spawnbadges", Command_SpawnBadges, ADMFLAG_ROOT, "Spawn XP badges where you stand");
-	RegAdminCmd("sm_spawnxp", Command_SpawnXp, ADMFLAG_ROOT, "Spawn an XP vial where you stand");
-	RegAdminCmd("sm_spawnoddities", Command_SpawnOddities, ADMFLAG_ROOT, "Spawn random oddities (first one where you stand)");
-	RegAdminCmd("sm_spawncrumpkins", Command_SpawnCrumpkins, ADMFLAG_ROOT, "Spawn crumpkins where you stand");
+	RegAdminCmd("sm_supplydrop", Command_SupplyDrop, ADMFLAG_CHEATS, "Spawn a supply drop where you stand");
+	RegAdminCmd("sm_vault", Command_Vault, ADMFLAG_CHEATS, "Spawn a vault where you stand");
+	RegAdminCmd("sm_supplychest", Command_SupplyChest, ADMFLAG_CHEATS, "Spawn supply chests (first one where you stand)");
+	RegAdminCmd("sm_supplyfaucet", Command_SupplyFaucet, ADMFLAG_CHEATS, "sm_supplyfaucet [tier 0-7] - spawn a supply faucet where you stand (tier honoured on dev servers)");
+	RegAdminCmd("sm_itemdrop", Command_ItemDrop, ADMFLAG_CHEATS, "Spawn an item drop box where you stand");
+	RegAdminCmd("sm_spawngems", Command_SpawnGems, ADMFLAG_CHEATS, "Spawn gems where you stand");
+	RegAdminCmd("sm_spawngold", Command_SpawnGold, ADMFLAG_CHEATS, "Spawn gold where you stand");
+	RegAdminCmd("sm_spawnbadges", Command_SpawnBadges, ADMFLAG_CHEATS, "Spawn XP badges where you stand");
+	RegAdminCmd("sm_spawnxp", Command_SpawnXp, ADMFLAG_CHEATS, "Spawn an XP vial where you stand");
+	RegAdminCmd("sm_spawnoddities", Command_SpawnOddities, ADMFLAG_CHEATS, "Spawn random oddities (first one where you stand)");
+	RegAdminCmd("sm_spawncrumpkins", Command_SpawnCrumpkins, ADMFLAG_CHEATS, "Spawn crumpkins where you stand");
 	RegAdminCmd("sm_destroydrop", Command_DestroyDrop, ADMFLAG_GENERIC, "Destroy the supply drop you are looking at");
 	RegAdminCmd("sm_destroyvault", Command_DestroyVault, ADMFLAG_GENERIC, "Destroy the vault you are looking at");
 }

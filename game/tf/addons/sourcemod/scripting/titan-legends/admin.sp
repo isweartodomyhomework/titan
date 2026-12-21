@@ -50,9 +50,9 @@ bool Legends_CapReached(char[] reason, int maxlen)
 
 void Admin_Register()
 {
-	RegAdminCmd("sm_spawnlegend", Command_SpawnLegend, ADMFLAG_ROOT, "sm_spawnlegend [legend id, numeral or name] [health] [size] [test]: spawn the awake legend where you aim; health and size (model scale 0.5 to 3.0) change only this spawn, the pool loses the usual robot health (0 or - keeps the default; test: not reported to the pool)");
-	RegAdminCmd("sm_despawnlegend", Command_DespawnLegend, ADMFLAG_ROOT, "sm_despawnlegend [legend id, numeral or name, or #userid]: remove that legend on this server, or every one with no argument");
-	RegAdminCmd("sm_legends", Command_Legends, ADMFLAG_ROOT, "List the legends: pool health and who is awake");
+	RegAdminCmd("sm_spawnlegend", Command_SpawnLegend, ADMFLAG_CHEATS, "sm_spawnlegend [legend id, numeral or name] [health] [size] [test]: spawn the awake legend where you aim; health and size (model scale 0.5 to 3.0) change only this spawn, the pool loses the usual robot health (0 or - keeps the default; test: not reported to the pool)");
+	RegAdminCmd("sm_despawnlegend", Command_DespawnLegend, ADMFLAG_CHEATS, "sm_despawnlegend [legend id, numeral or name, or #userid]: remove that legend on this server, or every one with no argument");
+	RegAdminCmd("sm_legends", Command_Legends, ADMFLAG_CONFIG, "List the legends: pool health and who is awake");
 }
 
 /** Index in the poll of the legend an admin named (id, numeral or part of the name); -1 when none. */

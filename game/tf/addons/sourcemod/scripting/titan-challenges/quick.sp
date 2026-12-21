@@ -56,7 +56,7 @@ void Quick_Init()
 	g_cvQcIntervalMax = CreateConVar("titan_quickchallenge_interval_max", "600", "Maximum seconds between automatic quick challenge attempts.", _, true, 30.0);
 	g_cvQcAuto.AddChangeHook(Quick_OnAutoChanged);
 
-	RegAdminCmd("sm_qc", Command_QuickChallenge, ADMFLAG_ROOT, "sm_qc [kind 1-12] — start a quick challenge now.");
+	RegAdminCmd("sm_qc", Command_QuickChallenge, ADMFLAG_CONFIG, "sm_qc [kind 1-12] — start a quick challenge now.");
 
 	HookEvent("player_death", Quick_OnPlayerDeath);
 	HookEvent("player_changeclass", Quick_OnChangeClass);
