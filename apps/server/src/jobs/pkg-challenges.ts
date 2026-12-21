@@ -12,6 +12,7 @@ import {
 	ensureSeasonPack,
 	SEASON_PACKS,
 } from "../services/challenges/season-pack";
+import { unlockPastPacksOnce } from "../services/challenges/unlock-past";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -132,11 +133,30 @@ const autoStartJob = defineJob({
 	schedule: "* * * * *",
 });
 
+/**
+ * Every past challenge pack can be played again (#751): a one-time step at
+ * the first deploy (services/challenges/unlock-past.ts), a single marker read
+ * after that. Battle pass packs and disabled packs stay as they are.
+ */
+const unlockPastPacksJob = defineJob({
+	name: "challenges-unlock-past-packs",
+	async run(ctx) {
+		const result = await unlockPastPacksOnce(new Date());
+		if (result) {
+			ctx.log("past packs unlocked", { ...result });
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "17 * * * *",
+});
+
 export const challengesJobs: Job[] = [
 	communityChallengeRefresh,
 	communityChallengeComplete,
 	ensureSeasonPackJob,
 	ensureSeasonContractsJob,
 	ensureModeModulesJob,
+	unlockPastPacksJob,
 	autoStartJob,
 ];
