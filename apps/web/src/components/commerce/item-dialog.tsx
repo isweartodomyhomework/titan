@@ -93,7 +93,7 @@ export function ItemDialog({
 			toastError(e);
 		},
 		onSuccess: async (res) => {
-			const bought = res.items[0];
+			const [bought] = res.items;
 			if (loaded && bought && loaded.id === bought.id && !res.recipient) {
 				// The item card turns over and shows the level this copy rolled (#852).
 				const level = bought.level ?? null;

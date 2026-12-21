@@ -1,7 +1,6 @@
 "use client";
 
 import type { UpdatesPage } from "@hype/contracts/updates";
-import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -67,7 +66,7 @@ function Heading({ children, dot }: { children: ReactNode; dot?: boolean }) {
 
 /** Live now and Starting next (updated live; polls every minute without the live stream), then Upcoming. */
 function UpcomingView({ initial }: { initial: LiveAndSoon | null }) {
-	const { data, error, isPending, refetch } = useQuery({
+	const { data, error, refetch } = useQuery({
 		initialData: initial ?? undefined,
 		queryFn: () => api.get<LiveAndSoon>("/api/events"),
 		queryKey: EVENTS_LIVE_KEY,
@@ -77,7 +76,6 @@ function UpcomingView({ initial }: { initial: LiveAndSoon | null }) {
 	const soon = data?.soon ?? [];
 	return (
 		<div className="space-y-10">
-			{isPending ? <Skeleton className="h-40 w-full rounded-2xl" /> : null}
 			{error && !data ? (
 				<QueryError
 					error={error}

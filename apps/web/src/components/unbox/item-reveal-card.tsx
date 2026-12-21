@@ -59,7 +59,21 @@ export function rolledLine(
 
 function randomIn(min: number, max: number, not: number): number {
 	const value = min + Math.floor(Math.random() * (max - min + 1));
-	return value === not ? (value === max ? min : value + 1) : value;
+	if (value !== not) {
+		return value;
+	}
+	return value === max ? min : value + 1;
+}
+
+/** The tick under each rolled level: higher and louder on the one that lands. */
+function tickSound(
+	i: number,
+	final: boolean
+): { pitch: number; volume: number } {
+	if (final) {
+		return { pitch: 1.25, volume: 0.45 };
+	}
+	return { pitch: 0.9 + i * 0.03, volume: 0.25 };
 }
 
 /**
@@ -89,18 +103,14 @@ function useRolledLevel(
 		for (const [i, step] of ROLL_STEPS.entries()) {
 			at += step;
 			const final = i === ROLL_STEPS.length - 1;
+			const tick = tickSound(i, final);
 			timers.push(
 				window.setTimeout(() => {
 					last = final ? level : randomIn(min, max, last);
 					setShown(last);
-					if (final) {
-						setLanded(true);
-					}
+					setLanded(final);
 					if (sound) {
-						playSfx("tick", {
-							pitch: final ? 1.25 : 0.9 + i * 0.03,
-							volume: final ? 0.45 : 0.25,
-						});
+						playSfx("tick", tick);
 					}
 				}, at)
 			);
