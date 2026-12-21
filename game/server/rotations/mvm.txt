@@ -277,6 +277,7 @@ mvm_coastrock_rc3
 mvm_decay_rc1a
 mvm_faztown
 mvm_oilrig_rc5d
+mvm_oxidize_rr18
 mvm_rustvalley_rc4
 mvm_transmission
 mvm_ventus_b6

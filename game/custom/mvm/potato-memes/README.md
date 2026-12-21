@@ -16,6 +16,7 @@ test, 20 Dec 2026). The first 13 need no file the players lack: their maps are a
 their popfiles name only stock models, sounds and icons. The other 19 (batch 2) bring their own maps,
 icons, models, sounds and upgrade lists: [content.txt](content.txt) lists every such file with its git
 blob hash and source commit, and all of them are on the FastDL (release `content-20261221-potato-memes`).
+The last 2 (Oxidize) play on `mvm_oxidize_rr18`, whose map went up as release `content-20261221-oxidize-rr18`.
 Players download a map's files only when they join that map (`game/server/plugins/map-downloads.sp`).
 
 | Mission | Map | Written by |
@@ -52,6 +53,8 @@ Players download a map's files only when they join that map (`game/server/plugin
 | Donacdum | `mvm_teien_rc6` | Tindall Berry |
 | Something on the Air | `mvm_transmission` | not named in the file |
 | Deluge Dirge | `mvm_ventus_b6` | UltimentM |
+| Garden Warfare | `mvm_oxidize_rr18` | Herple Nerp |
+| There Is No Meme | `mvm_oxidize_rr18` | not named in the file |
 
 Notes:
 
@@ -59,8 +62,8 @@ Notes:
   `robot_potm.pop`, renamed so they never replace TF2's stock `robot_giant.pop` or the older
   `robot_potm.pop` of `population-community/`. The missions' `#base` lines follow the new names. That
   is the only change; the files are otherwise as released (line endings LF). Batch 2 renames the same
-  way `birdy_blimp`, `decay_ducks`, `robot_moonlight_nai`, `robot_radiobot_lower`, `robot_radiobot_upper`
-  and `robot_transmission` (each now `<name>_potato.pop`).
+  way `birdy_blimp`, `decay_ducks`, `robot_moonlight_nai`, `robot_radiobot_lower`, `robot_radiobot_upper`,
+  `robot_transmission` and (for Garden Warfare) `robot_pvz` (each now `<name>_potato.pop`).
 - Batch 2 changes: Miss.io.n's `#base squidgame.pop` and Trash's `CustomUpgradesFile "mvm_upgrades_trash2.txt"`
   are commented out, as the pack has neither file (Trash keeps the stock upgrades). Roguelikemod is the
   pack's `mvm_rottenburg_advanced2_roguelikemod.pop`, renamed to `mvm_<map>_<difficulty>_<mission>.pop`
@@ -81,6 +84,6 @@ folders in name order before `tf/scripts/population`, so these copies win over t
 `game/server/setup-potato-memes.sh` also fetches the files of content.txt from the FastDL into that folder
 (each checked against its blob hash) and writes the per-map list `map-downloads.smx` reads.
 
-Missions of the pack that failed the test are listed with the reason on titantf/titan#962. The two
-Oxidize missions passed but wait for a fix of `maps/mvm_oxidize_rr18.bsp.bz2` on the FastDL (it holds a
-Git LFS pointer, not the map).
+Missions of the pack that failed the test are listed with the reason on titantf/titan#962. Until 21 Dec
+2026 the FastDL held a Git LFS pointer as `maps/mvm_oxidize_rr18.bsp.bz2`; it now holds the real map (blob
+`8a7908ef`, the sha256 the pointer named), so the two Oxidize missions are in.

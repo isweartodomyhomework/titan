@@ -3,7 +3,8 @@
 #   <map>  <git blob SHA-1>  <bytes>  <source>  <path below tf/>
 # <source> is a GitHub repository at a commit (owner/repo@commit), or `titan` for a file of this folder.
 #   - Every file is on the FastDL: the release content-20261221-potato-memes (a zip of these files, each checked
-#     against its blob hash) went up through .github/workflows/fastdl-content.yml.
+#     against its blob hash) went up through .github/workflows/fastdl-content.yml, and content-20261221-oxidize-rr18
+#     for maps/mvm_oxidize_rr18.bsp (FastDL held a Git LFS pointer under that name until then).
 #   - game/server/setup-potato-memes.sh fetches the files that are neither maps nor `titan` from the FastDL into
 #     tf/custom/potato-memes, checking each blob hash (maps come from the map fetcher, `titan` files from this
 #     folder), and writes configs/map-downloads.txt.
@@ -18,6 +19,8 @@ mvm_faztown	7f6453f3972fadf69570515b0cdd7f0c88a3505b	10670139	potato-tf/MemesAss
 mvm_faztown	685b9030ce7b7aa8156a86d030614cca33a1d7c1	956864	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	maps/mvm_faztown.nav
 mvm_oilrig_rc5d	313617353fd10aebdd6a2cc7ebd924381b47a35f	29341328	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	maps/mvm_oilrig_rc5d.bsp
 mvm_oilrig_rc5d	b5eb555e70bb5e0b06a91b331615a3df468a4cfb	250382	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	maps/mvm_oilrig_rc5d.nav
+mvm_oxidize_rr18	8a7908efc23098a7b5424bc5b657d04312dc4f49	20259284	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	maps/mvm_oxidize_rr18.bsp
+mvm_oxidize_rr18	b41852d419d76e89eea4f90ac2e08baf7fe1917e	860433	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	maps/mvm_oxidize_rr18.nav
 mvm_transmission	5a11aaef69ca70485bdfb0c78e07b8a712905017	22349706	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	maps/mvm_transmission.bsp
 mvm_4_5_3_15_25_a42	1d3bf7d013fa6a15a13dadcfb5b0228d1ee52cb4	158	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	materials/hud/leaderboard_class_heavy_fists.vmt
 mvm_4_5_3_15_25_a42	8a433c43006b7f1125419db0fc64831065325ff4	5696	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	materials/hud/leaderboard_class_heavy_fists.vtf

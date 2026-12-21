@@ -150,6 +150,7 @@
   "mvm_overgreen": "mvm_overgreen_nor_default|normal|5|Default; mvm_overgreen_nor_normal1|normal|6|Normal 1; mvm_overgreen_nor_riverside_assault|normal|6|Riverside Assault; mvm_overgreen_int_forest_fire|intermediate|7|Forest Fire; mvm_overgreen_int_intermediate1|intermediate|5|Intermediate 1; mvm_overgreen_adv_advanced1|advanced|5|Advanced 1; mvm_overgreen_adv_advanced2|advanced|6|Advanced 2",
   "mvm_overlord_b3": "mvm_overlord_b3_int_default|intermediate|6|Default; mvm_overlord_b3_adv_advanced|advanced|6|Advanced; mvm_overlord_b3_adv_ironman|advanced|4|Ironman",
   "mvm_oxidize_rc18": "mvm_oxidize_rc18_int_biomebattle|intermediate|6|Biomebattle; mvm_oxidize_rc18_int_there_is_no_meme|intermediate|1|There Is No Meme; mvm_oxidize_rc18_adv_frostedfurnace|advanced|7|Frostedfurnace; mvm_oxidize_rc18_adv_garden_warfare|advanced|6|Garden Warfare; mvm_oxidize_rc18_adv_mannure|advanced|7|Mannure",
+  "mvm_oxidize_rr18": "mvm_oxidize_rr18_int_there_is_no_meme|intermediate|1|There Is No Meme; mvm_oxidize_rr18_adv_garden_warfare|advanced|6|Garden Warfare",
   "mvm_paradigm_rc5": "mvm_paradigm_rc5_adv_default|advanced|7|Default",
   "mvm_piratesbeach_planet_v02": "mvm_piratesbeach_planet_v02_int_intermediate|intermediate|5|Intermediate; mvm_piratesbeach_planet_v02_adv_advanced|advanced|5|Advanced",
   "mvm_pitchfork_v3": "mvm_pitchfork_v3_int_hittnthehay|intermediate|8|Hittnthehay; mvm_pitchfork_v3_adv_barrenburn|advanced|7|Barrenburn",
