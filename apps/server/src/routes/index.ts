@@ -40,6 +40,7 @@ import { marketBrowseRoutes } from "./market/browse";
 import { marketExchangeRoutes } from "./market/exchange";
 import { tradePostRoutes } from "./market/posts";
 import { meRoutes } from "./me";
+import { medalsRoutes } from "./medals";
 import { mediaUploadRoutes } from "./media-uploads";
 import { pageBackgroundRoutes } from "./page-background";
 import { playRoutes } from "./play";
@@ -101,6 +102,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/tradebot", tradebotRoutes)
 	.route("/content", contentRoutes)
 	.route("/flair", flairRoutes)
+	.route("/medals", medalsRoutes)
 	.route("/game/v1", gameV1Routes)
 	.route("/play", playRoutes)
 	.route("/player-contracts", playerContractsRoutes)

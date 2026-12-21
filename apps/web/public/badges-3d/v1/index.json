@@ -1248,6 +1248,56 @@
 		"bytes": 260648
 	},
 	{
+		"file": "challenges-1.glb",
+		"badge": "challenges:1",
+		"family": "challenges",
+		"grade": "Challenge sets",
+		"metal": "steel",
+		"name": "First Set",
+		"tier": 1,
+		"bytes": 323488
+	},
+	{
+		"file": "challenges-10.glb",
+		"badge": "challenges:10",
+		"family": "challenges",
+		"grade": "Challenge sets",
+		"metal": "gold",
+		"name": "10 Sets",
+		"tier": 3,
+		"bytes": 337120
+	},
+	{
+		"file": "challenges-25.glb",
+		"badge": "challenges:25",
+		"family": "challenges",
+		"grade": "Challenge sets",
+		"metal": "platinum",
+		"name": "25 Sets",
+		"tier": 4,
+		"bytes": 367436
+	},
+	{
+		"file": "challenges-5.glb",
+		"badge": "challenges:5",
+		"family": "challenges",
+		"grade": "Challenge sets",
+		"metal": "silver",
+		"name": "5 Sets",
+		"tier": 2,
+		"bytes": 327056
+	},
+	{
+		"file": "challenges-50.glb",
+		"badge": "challenges:50",
+		"family": "challenges",
+		"grade": "Challenge sets",
+		"metal": "diamond",
+		"name": "50 Sets",
+		"tier": 5,
+		"bytes": 398652
+	},
+	{
 		"file": "collector-cards-archivist-complete.glb",
 		"badge": "collector:cards:5:1",
 		"complete": true,
@@ -1870,6 +1920,176 @@
 		},
 		"rank": "Rookie",
 		"bytes": 155364
+	},
+	{
+		"file": "contracts-grand.glb",
+		"badge": "contracts:grand",
+		"family": "contracts",
+		"grade": "Contract ranks",
+		"metal": "platinum",
+		"name": "Grand Quest",
+		"tier": 4,
+		"bytes": 304968
+	},
+	{
+		"file": "contracts-s.glb",
+		"badge": "contracts:s",
+		"family": "contracts",
+		"grade": "Contract ranks",
+		"metal": "steel",
+		"name": "S Class",
+		"tier": 1,
+		"bytes": 290196
+	},
+	{
+		"file": "contracts-ss.glb",
+		"badge": "contracts:ss",
+		"family": "contracts",
+		"grade": "Contract ranks",
+		"metal": "silver",
+		"name": "SS Class",
+		"tier": 2,
+		"bytes": 308928
+	},
+	{
+		"file": "contracts-sss.glb",
+		"badge": "contracts:sss",
+		"family": "contracts",
+		"grade": "Contract ranks",
+		"metal": "gold",
+		"name": "SSS Class",
+		"tier": 3,
+		"bytes": 319608
+	},
+	{
+		"file": "contracts-year10.glb",
+		"badge": "contracts:year10",
+		"family": "contracts",
+		"grade": "Contract ranks",
+		"metal": "diamond",
+		"name": "10 Year Quest",
+		"tier": 5,
+		"bytes": 291080
+	},
+	{
+		"file": "contracts-year100.glb",
+		"badge": "contracts:year100",
+		"family": "contracts",
+		"grade": "Contract ranks",
+		"metal": "titan",
+		"name": "100 Year Quest",
+		"tier": 6,
+		"bytes": 322848
+	},
+	{
+		"file": "contributor-1.glb",
+		"badge": "contributor:1",
+		"family": "contributor",
+		"grade": "Contributor",
+		"metal": "steel",
+		"name": "Contributor I",
+		"tier": 1,
+		"bytes": 344456
+	},
+	{
+		"file": "contributor-2.glb",
+		"badge": "contributor:2",
+		"family": "contributor",
+		"grade": "Contributor",
+		"metal": "silver",
+		"name": "Contributor II",
+		"tier": 2,
+		"bytes": 344800
+	},
+	{
+		"file": "contributor-3.glb",
+		"badge": "contributor:3",
+		"family": "contributor",
+		"grade": "Contributor",
+		"metal": "gold",
+		"name": "Contributor III",
+		"tier": 3,
+		"bytes": 352536
+	},
+	{
+		"file": "contributor-4.glb",
+		"badge": "contributor:4",
+		"family": "contributor",
+		"grade": "Contributor",
+		"metal": "platinum",
+		"name": "Contributor IV",
+		"tier": 4,
+		"bytes": 384572
+	},
+	{
+		"file": "contributor-5.glb",
+		"badge": "contributor:5",
+		"family": "contributor",
+		"grade": "Contributor",
+		"metal": "diamond",
+		"name": "Contributor V",
+		"tier": 5,
+		"bytes": 410012
+	},
+	{
+		"file": "donor-1.glb",
+		"badge": "donor:1",
+		"family": "donor",
+		"grade": "Donor",
+		"metal": "steel",
+		"name": "Donor I",
+		"tier": 1,
+		"bytes": 320212
+	},
+	{
+		"file": "donor-2.glb",
+		"badge": "donor:2",
+		"family": "donor",
+		"grade": "Donor",
+		"metal": "silver",
+		"name": "Donor II",
+		"tier": 2,
+		"bytes": 321144
+	},
+	{
+		"file": "donor-3.glb",
+		"badge": "donor:3",
+		"family": "donor",
+		"grade": "Donor",
+		"metal": "gold",
+		"name": "Donor III",
+		"tier": 3,
+		"bytes": 328056
+	},
+	{
+		"file": "donor-4.glb",
+		"badge": "donor:4",
+		"family": "donor",
+		"grade": "Donor",
+		"metal": "platinum",
+		"name": "Donor IV",
+		"tier": 4,
+		"bytes": 327552
+	},
+	{
+		"file": "donor-5.glb",
+		"badge": "donor:5",
+		"family": "donor",
+		"grade": "Donor",
+		"metal": "diamond",
+		"name": "Donor V",
+		"tier": 5,
+		"bytes": 358892
+	},
+	{
+		"file": "donor-6.glb",
+		"badge": "donor:6",
+		"family": "donor",
+		"grade": "Donor",
+		"metal": "titan",
+		"name": "Donor VI",
+		"tier": 6,
+		"bytes": 388324
 	},
 	{
 		"file": "legacy-titan-1.glb",
@@ -3450,5 +3670,291 @@
 		},
 		"seasonMaterial": "season",
 		"bytes": 117056
+	},
+	{
+		"file": "secret-santa-gave.glb",
+		"badge": "secret-santa:gave",
+		"family": "secret-santa",
+		"grade": "Secret Santa",
+		"metal": "gold",
+		"name": "Gift Giver",
+		"tier": 2,
+		"number": {
+			"at": [
+				0,
+				-0.6545,
+				0.054
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.02727
+		},
+		"bytes": 374184
+	},
+	{
+		"file": "secret-santa-joined.glb",
+		"badge": "secret-santa:joined",
+		"family": "secret-santa",
+		"grade": "Secret Santa",
+		"metal": "silver",
+		"name": "Secret Santa",
+		"tier": 1,
+		"number": {
+			"at": [
+				0,
+				-0.6545,
+				0.054
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.02727
+		},
+		"bytes": 336988
+	},
+	{
+		"file": "secret-santa-opened.glb",
+		"badge": "secret-santa:opened",
+		"family": "secret-santa",
+		"grade": "Secret Santa",
+		"metal": "platinum",
+		"name": "Gift Opened",
+		"tier": 3,
+		"number": {
+			"at": [
+				0,
+				-0.6545,
+				0.054
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.02727
+		},
+		"bytes": 336612
+	},
+	{
+		"file": "smissmas-1.glb",
+		"badge": "smissmas:1",
+		"family": "smissmas",
+		"grade": "Smissmas",
+		"metal": "silver",
+		"name": "First Door",
+		"tier": 1,
+		"number": {
+			"at": [
+				0,
+				-0.6545,
+				0.054
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.02727
+		},
+		"bytes": 387396
+	},
+	{
+		"file": "smissmas-12.glb",
+		"badge": "smissmas:12",
+		"family": "smissmas",
+		"grade": "Smissmas",
+		"metal": "gold",
+		"name": "Twelve Doors",
+		"tier": 2,
+		"number": {
+			"at": [
+				0,
+				-0.6545,
+				0.054
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.02727
+		},
+		"bytes": 394100
+	},
+	{
+		"file": "smissmas-25.glb",
+		"badge": "smissmas:25",
+		"family": "smissmas",
+		"grade": "Smissmas",
+		"metal": "diamond",
+		"name": "Every Door",
+		"tier": 3,
+		"number": {
+			"at": [
+				0,
+				-0.6545,
+				0.054
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.02727
+		},
+		"bytes": 411892
+	},
+	{
+		"file": "years-1.glb",
+		"badge": "years:1",
+		"family": "years",
+		"grade": "Years with Titan",
+		"metal": "steel",
+		"name": "1 Year with Titan",
+		"tier": 1,
+		"number": {
+			"at": [
+				0,
+				-0.3182,
+				0.054
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.04182
+		},
+		"bytes": 348492
+	},
+	{
+		"file": "years-10.glb",
+		"badge": "years:10",
+		"family": "years",
+		"grade": "Years with Titan",
+		"metal": "diamond",
+		"name": "10 Years with Titan",
+		"tier": 5,
+		"number": {
+			"at": [
+				0,
+				-0.3182,
+				0.054
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.04182
+		},
+		"bytes": 406084
+	},
+	{
+		"file": "years-3.glb",
+		"badge": "years:3",
+		"family": "years",
+		"grade": "Years with Titan",
+		"metal": "silver",
+		"name": "3 Years with Titan",
+		"tier": 2,
+		"number": {
+			"at": [
+				0,
+				-0.3182,
+				0.054
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.04182
+		},
+		"bytes": 347948
+	},
+	{
+		"file": "years-5.glb",
+		"badge": "years:5",
+		"family": "years",
+		"grade": "Years with Titan",
+		"metal": "gold",
+		"name": "5 Years with Titan",
+		"tier": 3,
+		"number": {
+			"at": [
+				0,
+				-0.3182,
+				0.054
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.04182
+		},
+		"bytes": 387664
+	},
+	{
+		"file": "years-7.glb",
+		"badge": "years:7",
+		"family": "years",
+		"grade": "Years with Titan",
+		"metal": "platinum",
+		"name": "7 Years with Titan",
+		"tier": 4,
+		"number": {
+			"at": [
+				0,
+				-0.3182,
+				0.054
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.04182
+		},
+		"bytes": 381772
 	}
 ]

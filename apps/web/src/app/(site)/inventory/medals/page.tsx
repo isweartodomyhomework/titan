@@ -1,4 +1,8 @@
 import type { FlairMine } from "@hype/contracts/flair";
+import {
+	type MedalProgress,
+	yearsBetween,
+} from "@hype/contracts/medal-progress";
 import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
 import type {
 	PlayerSeasonsResponse,
@@ -25,7 +29,8 @@ const soft = <T,>(read: Promise<T | null>): Promise<T | null> =>
 
 /**
  * The medal collection (#769, #450): every badge and medal titan gives, from
- * the career, season, collector, rebirth and legacy reads the site has.
+ * the career, season, collector, rebirth and legacy reads the site has, and
+ * the family medals' progress (/api/medals/progress).
  */
 export default async function MedalsPage() {
 	const me = await getMe();
@@ -45,7 +50,7 @@ export default async function MedalsPage() {
 	}
 	// An account without a Steam id has no levels or seasons to read.
 	const steamId = me.user.steamId ? encodeURIComponent(me.user.steamId) : null;
-	const [levels, seasons, overview, flair] = await Promise.all([
+	const [levels, seasons, overview, flair, progress] = await Promise.all([
 		steamId
 			? soft(
 					apiGetOrNull<PlayerLevelsResponse>(
@@ -62,12 +67,17 @@ export default async function MedalsPage() {
 			: null,
 		soft(apiGetPublicOrNull<SeasonsResponse>("/api/progression/seasons")),
 		soft(apiGetOrNull<FlairMine>("/api/flair/mine")),
+		soft(apiGetOrNull<MedalProgress>("/api/medals/progress")),
 	]);
+	// Worked out here, once, so the page and its hydration agree.
+	const since = progress?.memberSince ? new Date(progress.memberSince) : null;
 	const sources: MedalSources = {
 		flair: flair ? { badgeYear: flair.badgeYear, owned: flair.owned } : null,
 		levels,
+		progress,
 		seasonList: overview?.items ?? [],
 		seasons,
+		years: since ? yearsBetween(since, new Date()) : null,
 	};
 	return <MedalCollection sources={sources} />;
 }

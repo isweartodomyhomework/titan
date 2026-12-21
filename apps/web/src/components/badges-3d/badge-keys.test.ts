@@ -19,6 +19,7 @@ import {
 	seasonRankBadgeKey,
 	seasonRankMetal,
 } from "@/components/badges-3d/badge-keys";
+import { KIT_MEDALS, yearsKey } from "@/components/badges-3d/medal-kit";
 
 const PRESTIGE_KEY = /^prestige:\d:\d$/;
 const MODELS = join(import.meta.dir, "../../../public", BADGE_MODEL_BASE);
@@ -35,7 +36,7 @@ const index: IndexEntry[] = JSON.parse(
 
 describe("badge models", () => {
 	test("every model's key maps back to its own file", () => {
-		expect(index.length).toBe(145);
+		expect(index.length).toBe(178);
 		for (const { badge, file, bytes } of index) {
 			expect(`${badgeModelName(badge)}.glb`).toBe(file);
 			expect(statSync(join(MODELS, file)).size).toBe(bytes);
@@ -53,6 +54,9 @@ describe("badge models", () => {
 			"season-end:top5",
 			"season-rank:platinum",
 			"legacy:3",
+			"contributor:6",
+			"years:2",
+			"contracts:x",
 			"nope",
 		]) {
 			expect(badgeModelName(key)).toBeNull();
@@ -78,6 +82,8 @@ describe("key builders", () => {
 			levelBadgeKey("pass", 12, { showNumber: false }),
 			legacyBadgeKey(1),
 			legacyBadgeKey(2),
+			...KIT_MEDALS.map((m) => m.key),
+			...Array.from({ length: 30 }, (_, i) => yearsKey(i + 1)),
 		];
 		for (const key of built) {
 			expect(keys.has(key)).toBe(true);
@@ -108,6 +114,19 @@ describe("key builders", () => {
 			"bronze",
 			"steel",
 			"tin",
+		]);
+	});
+
+	test("years: a model per step, the count drawn on it", () => {
+		expect([1, 2, 3, 6, 7, 9, 10, 40].map(yearsKey)).toEqual([
+			"years:1",
+			"years:1",
+			"years:3",
+			"years:5",
+			"years:7",
+			"years:7",
+			"years:10",
+			"years:10",
 		]);
 	});
 

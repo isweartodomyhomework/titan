@@ -1,0 +1,213 @@
+import { RANK_NAMES } from "@hype/contracts/contract-ranks";
+import type { MedalProgress } from "@hype/contracts/medal-progress";
+
+import {
+	ADVENT_STEPS,
+	CHALLENGE_SETS,
+	CONTRACT_RANKS,
+	CONTRIBUTOR_COMMITS,
+	DONOR_CENTS,
+	kitMedal,
+	SANTA_STEPS,
+	type SantaStep,
+	YEAR_STEPS,
+} from "@/components/badges-3d/medal-kit";
+import { formatMoney, formatNumberFull } from "@/lib/format";
+
+import {
+	group,
+	type Medal,
+	type MedalGroup,
+	type MedalSources,
+} from "./medal-types";
+
+/*
+ * The medal families of titan#769, one section each: contributor and donor
+ * levels, years with Titan, the Smissmas advent and Secret Santa medals,
+ * challenge sets and contract ranks. Drawn from medal-kit.ts (2D and the 3D
+ * models), earned from GET /api/medals/progress.
+ */
+
+/** A kit medal as a collection medal; `id` is the key with a dash. */
+function kit(
+	key: string,
+	earned: boolean,
+	how: string,
+	detail: string | null,
+	number: number | null = null
+): Medal {
+	const medal = kitMedal(key);
+	const family = key.split(":")[0] as Medal["family"];
+	return {
+		art: { key, kind: "family", number },
+		detail: earned ? detail : null,
+		earned,
+		family,
+		how,
+		id: key.replace(":", "-"),
+		model: key,
+		name: medal?.name ?? key,
+		...(number === null ? {} : { number }),
+	};
+}
+
+const plural = (n: number, one: string, many: string) =>
+	`${formatNumberFull(n)} ${n === 1 ? one : many}`;
+
+const dollars = (cents: number) =>
+	formatMoney(cents / 100, "USD", { decimals: cents % 100 === 0 ? 0 : 2 });
+
+function contributorGroup(p: MedalProgress | null): MedalGroup {
+	const commits = p?.commits ?? 0;
+	return group(
+		"contributor",
+		"Contributor",
+		"Commits to titan's public code on GitHub, from the GitHub account linked in Settings.",
+		CONTRIBUTOR_COMMITS.map((need, i) =>
+			kit(
+				`contributor:${i + 1}`,
+				commits >= need,
+				need === 1
+					? "Get a commit into titan's public code on GitHub."
+					: `Get ${formatNumberFull(need)} commits into titan's public code on GitHub.`,
+				`${plural(commits, "commit", "commits")} so far`
+			)
+		)
+	);
+}
+
+function donorGroup(p: MedalProgress | null): MedalGroup {
+	const cents = p?.donatedCents ?? 0;
+	return group(
+		"donor",
+		"Donor",
+		"Everything you've given in US dollars: Titan Plus and other payments, and items given to the trade bot.",
+		DONOR_CENTS.map((need, i) =>
+			kit(
+				`donor:${i + 1}`,
+				cents >= need,
+				`Give ${dollars(need)} in total.`,
+				`${dollars(cents)} given so far`
+			)
+		)
+	);
+}
+
+function yearsGroup(years: number | null): MedalGroup {
+	const have = years ?? 0;
+	return group(
+		"years",
+		"Years with Titan",
+		"Counted from when you joined: your account here, or your Titan 2 join date if that is earlier.",
+		YEAR_STEPS.map((step) =>
+			kit(
+				`years:${step}`,
+				have >= step,
+				`Be on Titan for ${plural(step, "year", "years")}.`,
+				`${plural(have, "year", "years")} with Titan`,
+				step
+			)
+		)
+	);
+}
+
+const ADVENT_HOW: Record<number, string> = {
+	1: "Open a door of the Smissmas advent calendar.",
+	12: "Open 12 doors of the advent calendar in one Smissmas.",
+	25: "Open all 25 doors of the advent calendar in one Smissmas.",
+};
+
+function smissmasGroup(p: MedalProgress | null): MedalGroup {
+	const years = p?.advent ?? [];
+	return group(
+		"smissmas",
+		"Smissmas",
+		"The advent calendar on the home page, every December: the year you first did it is struck on the medal.",
+		ADVENT_STEPS.map((need) => {
+			const first = years.find((y) => y.doors >= need) ?? null;
+			return kit(
+				`smissmas:${need}`,
+				first !== null,
+				ADVENT_HOW[need] ?? "",
+				first
+					? `Smissmas ${first.year}, ${plural(first.doors, "door", "doors")}`
+					: null,
+				first?.year ?? null
+			);
+		})
+	);
+}
+
+const SANTA_HOW: Record<SantaStep, string> = {
+	gave: "Wrap a gift for the player you're matched with, and have it opened.",
+	joined: "Sign up for Secret Santa.",
+	opened: "Open the gift your Secret Santa wrapped for you.",
+};
+
+function santaGroup(p: MedalProgress | null): MedalGroup {
+	return group(
+		"secret-santa",
+		"Secret Santa",
+		"Titan's gift swap each Smissmas: the year is struck on the medal.",
+		SANTA_STEPS.map((step) => {
+			const year = p?.santa[step] ?? null;
+			return kit(
+				`secret-santa:${step}`,
+				year !== null,
+				SANTA_HOW[step],
+				year ? `Secret Santa ${year}` : null,
+				year
+			);
+		})
+	);
+}
+
+function challengesGroup(p: MedalProgress | null): MedalGroup {
+	const sets = p?.challengeSets ?? 0;
+	return group(
+		"challenges",
+		"Challenge sets",
+		"A set counts when every challenge in it is done.",
+		CHALLENGE_SETS.map((need) =>
+			kit(
+				`challenges:${need}`,
+				sets >= need,
+				need === 1
+					? "Finish every challenge in a set."
+					: `Finish every challenge in ${formatNumberFull(need)} sets.`,
+				`${plural(sets, "set", "sets")} finished`
+			)
+		)
+	);
+}
+
+function contractsGroup(p: MedalProgress | null): MedalGroup {
+	const cleared = new Set(p?.contractRanks ?? []);
+	return group(
+		"contracts",
+		"Contract ranks",
+		"Class contracts, one medal per rank: finish a contract of that rank.",
+		CONTRACT_RANKS.map((rank) =>
+			kit(
+				`contracts:${rank}`,
+				cleared.has(rank),
+				`Finish a ${RANK_NAMES[rank].name} contract.`,
+				`${RANK_NAMES[rank].name} contract finished`
+			)
+		)
+	);
+}
+
+/** The family sections, in the collection's order. */
+export function familyGroups(sources: MedalSources): MedalGroup[] {
+	const p = sources.progress;
+	return [
+		yearsGroup(sources.years),
+		contributorGroup(p),
+		donorGroup(p),
+		challengesGroup(p),
+		contractsGroup(p),
+		smissmasGroup(p),
+		santaGroup(p),
+	];
+}

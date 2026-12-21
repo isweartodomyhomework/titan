@@ -1,3 +1,4 @@
+import type { MedalProgress } from "@hype/contracts/medal-progress";
 import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
 import type {
 	PlayerSeasonsResponse,
@@ -18,7 +19,14 @@ export type MedalFamily =
 	| "rebirth"
 	| "season-end"
 	| "season-rank"
-	| "legacy";
+	| "legacy"
+	| "contributor"
+	| "donor"
+	| "years"
+	| "smissmas"
+	| "secret-santa"
+	| "challenges"
+	| "contracts";
 
 /** How the 2D badge (the fallback and the small tile) is drawn. */
 export type MedalArt =
@@ -32,7 +40,9 @@ export type MedalArt =
 	| { kind: "rebirth"; rebirths: number }
 	| { kind: "season-end"; badge: SeasonBadgeKind; season: SeasonLook }
 	| { kind: "season-rank"; place: number; season: SeasonLook }
-	| { kind: "legacy"; generation: 1 | 2; year: number | null };
+	| { kind: "legacy"; generation: 1 | 2; year: number | null }
+	/** The families of medal-kit.ts, by key, with the number they carry. */
+	| { kind: "family"; key: string; number: number | null };
 
 export interface Medal {
 	/** The 2D drawing of the same medal. */
@@ -76,9 +86,13 @@ export interface MedalSources {
 	/** Owned flair ids and the Titan 2 join year (the viewer's own only). */
 	flair: { badgeYear: number | null; owned: readonly string[] } | null;
 	levels: PlayerLevelsResponse | null;
+	/** Progress toward the family medals (GET /api/medals/progress). */
+	progress: MedalProgress | null;
 	/** Every season (GET /api/progression/seasons), for colours and names. */
 	seasonList: readonly SeasonDto[];
 	seasons: PlayerSeasonsResponse | null;
+	/** Whole years with Titan, worked out on the server (null: not known). */
+	years: number | null;
 }
 
 export function group(

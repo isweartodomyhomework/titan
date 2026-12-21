@@ -5,6 +5,7 @@ import {
 	RebirthBadge3D,
 	SeasonRankBadge3D,
 } from "@/components/badges-3d/badge-3d-kinds";
+import { FamilyMedal3D } from "@/components/badges-3d/family-medal-3d";
 import {
 	LegacyMedal3D,
 	SeasonEndBadge3D,
@@ -86,6 +87,15 @@ export function MedalArt3D({
 					{...motion}
 					at={art.year ? `${art.year}-06-01T00:00:00.000Z` : null}
 					generation={art.generation}
+					size={size}
+				/>
+			);
+		case "family":
+			return (
+				<FamilyMedal3D
+					{...motion}
+					medalKey={art.key}
+					number={art.number}
 					size={size}
 				/>
 			);

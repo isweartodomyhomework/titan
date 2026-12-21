@@ -14,6 +14,7 @@ import {
 import type { SeasonLook } from "@/components/seasons/season-look";
 import { formatNumberFull } from "@/lib/format";
 
+import { familyGroups } from "./medal-families";
 import {
 	passGroup,
 	seasonCardGroup,
@@ -36,7 +37,8 @@ import {
  *
  *   career:<grade>:<tier>, prestige:<metal>:<stars>, season:<rim>:<stars>,
  *   pass:number, collector:<items|cards>:<rank>:<0|1>, rebirth:<n>,
- *   season-end:<kind>[:xmas], season-rank:<metal>[:xmas], legacy:<1|2>
+ *   season-end:<kind>[:xmas], season-rank:<metal>[:xmas], legacy:<1|2>,
+ *   and the families of medal-kit.ts (medal-families.ts)
  *
  * Pure: no React, no fetching. medal-collection.tsx draws it.
  */
@@ -254,5 +256,6 @@ export function medalCollection(sources: MedalSources): MedalGroup[] {
 		seasonEndGroup(sources, byNumber, preview),
 		seasonRankGroup(sources, preview),
 		legacyGroup(sources),
+		...familyGroups(sources),
 	];
 }

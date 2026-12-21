@@ -1,5 +1,6 @@
 "use client";
 
+import { FamilyMedalArt } from "@/components/badges-3d/family-medal-art";
 import { LegacyMedal } from "@/components/brand/legacy-medal";
 import { LevelBadge } from "@/components/progression/level-badge";
 import { RebirthBadgeArt } from "@/components/rebirth/rebirth-badge-art";
@@ -60,6 +61,10 @@ export function MedalArt2D({ art, size }: { art: MedalArt; size: number }) {
 					generation={art.generation}
 					size={size}
 				/>
+			);
+		case "family":
+			return (
+				<FamilyMedalArt medalKey={art.key} number={art.number} size={size} />
 			);
 		default:
 			return null;

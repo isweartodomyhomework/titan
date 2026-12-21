@@ -1,6 +1,7 @@
 import { COLLECTOR_RANKS } from "@hype/contracts/collector-levels";
 import { REBIRTH_BADGES } from "@hype/contracts/rebirth";
 
+import { kitMedal } from "@/components/badges-3d/medal-kit";
 import {
 	careerRank,
 	GRADES,
@@ -26,6 +27,9 @@ import { formatNumber } from "@/lib/format";
  *   collector:<items|cards>:<rank 0-5>:<complete 0/1>
  *   rebirth:<1,2,3,4,5,10,25,50>         legacy:<1|2>
  *   season-end:<kind>[:xmas]             season-rank:<metal>[:xmas]
+ *
+ * The family medals of titan#769 (contributor, donor, years, smissmas,
+ * secret-santa, challenges, contracts) take their keys from medal-kit.ts.
  */
 
 /** A model's key, as in its root node's `extras.badge`. */
@@ -243,7 +247,7 @@ export function badgeModelName(key: BadgeKey): string | null {
 	const file = Object.hasOwn(FAMILY_FILES, family)
 		? FAMILY_FILES[family]
 		: undefined;
-	return file ? file(parts) : null;
+	return file ? file(parts) : (kitMedal(key)?.file ?? null);
 }
 
 /** The model's URL for a key, or null when no model has that key. */
