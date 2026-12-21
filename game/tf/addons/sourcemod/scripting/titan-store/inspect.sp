@@ -60,6 +60,27 @@ void Inspect_ForgetAll()
 	}
 }
 
+/**
+ * TitanAPI_SanitizeRemoteText line by line: it drops every control byte, so
+ * on the whole text it glued "Line one\nLine two" into "Line oneLine two"
+ * (#1257). The description's real "\n" breaks are kept for the wrap.
+ */
+static void Inspect_SanitizeLines(char[] text, int maxlen)
+{
+	char lines[INSPECT_MAX_LINES][INSPECT_TEXT_LEN];
+	int count = ExplodeString(text, "\n", lines, sizeof(lines), sizeof(lines[]), true);
+	text[0] = '\0';
+	for (int i = 0; i < count; i++)
+	{
+		TitanAPI_SanitizeRemoteText(lines[i], sizeof(lines[]));
+		if (i > 0)
+		{
+			StrCat(text, maxlen, "\n");
+		}
+		StrCat(text, maxlen, lines[i]);
+	}
+}
+
 void Inspect_ResetClient(int client)
 {
 	s_bPanelOpen[client] = false;
@@ -122,7 +143,7 @@ public void Inspect_OnDetail(int httpStatus, JSON body, const char[] error, any 
 		return; // the panel stays as drawn (without the text, as before on a failed read)
 	}
 	root.GetString("description", description, sizeof(description));
-	TitanAPI_SanitizeRemoteText(description, sizeof(description));
+	Inspect_SanitizeLines(description, sizeof(description));
 	// One shared explanation per item type, kept on the server (item-schema).
 	char explanation[256];
 	if (root.HasKey("typeExplanation"))

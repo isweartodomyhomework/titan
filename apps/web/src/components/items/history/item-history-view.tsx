@@ -5,6 +5,10 @@ import type { HistoryEvent, ItemHistory } from "@hype/contracts/item-history";
 import { useCursorList } from "@/components/market/use-cursor-list";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
+import {
+	ITEM_DESCRIPTION_CLASS,
+	itemDescriptionText,
+} from "@/lib/item-description";
 import { ITEMS_KEY } from "../query-keys";
 import { HistoryTimeline } from "./history-timeline";
 import { ItemPapers } from "./item-papers";
@@ -29,8 +33,10 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 			<BackLink href="/drops">Recent drops</BackLink>
 			<ItemPapers history={initial} />
 			{initial.item.description ? (
-				<p className="max-w-prose whitespace-pre-line px-1 text-muted-foreground text-sm">
-					{initial.item.description.replaceAll("\\n", "\n")}
+				<p
+					className={`${ITEM_DESCRIPTION_CLASS} max-w-prose px-1 text-muted-foreground text-sm`}
+				>
+					{itemDescriptionText(initial.item.description)}
 				</p>
 			) : null}
 			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">

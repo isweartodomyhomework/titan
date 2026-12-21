@@ -325,10 +325,18 @@ export const PLUS_GIFT_MS = 2_678_400_000;
 /** ItemImage(): shared with web/native (see @hype/contracts/items). */
 export { itemImageUrl } from "@hype/contracts/items";
 
-/** Description unescape (load_inventory_item.php): '' → ', literal \n → newline, \r dropped. */
+/** A real Windows (`\r\n`) or old Mac (`\r`) line break. */
+const CR_BREAK = /\r\n?/gu;
+
+/**
+ * Description unescape (load_inventory_item.php): '' → ', literal \n →
+ * newline, \r dropped. Decoded once here: every line break leaves as one
+ * real "\n" (JSON sends it as `\n`, the plugins wrap at it; #1257, #1104).
+ */
 export const cleanDescription = (desc: string | null | undefined): string =>
 	cleanItemName(
 		(desc ?? "")
+			.replace(CR_BREAK, "\n")
 			.replaceAll("\\n", "\n")
 			.replaceAll("\\r", "")
 			.replaceAll("\\'", "'")
