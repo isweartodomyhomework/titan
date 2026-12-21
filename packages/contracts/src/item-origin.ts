@@ -20,6 +20,10 @@ export const ITEM_GIFT_VIAS = [
 	"supply",
 	"basket-of-eggs",
 	"stack-of-chests",
+	/** Unwrapped from a Gift Wrap present (#1351). */
+	"gift_wrap",
+	/** Launched with a Giftapult in game (#276, #1351). */
+	"giftapult",
 ] as const;
 export type ItemGiftVia = (typeof ITEM_GIFT_VIAS)[number];
 
