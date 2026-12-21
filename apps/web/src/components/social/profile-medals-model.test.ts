@@ -17,6 +17,7 @@ import {
 } from "./profile-medals-model";
 
 const NOW = new Date("2026-12-21T12:00:00.000Z");
+const SIXTEEN_LEVELS_TO = /^16 levels to /;
 
 const medals: PlayerMedals = {
 	flair: { badgeYear: 2019, owned: [LEGACY_BADGE_TITAN2] },
@@ -113,7 +114,7 @@ describe("profile medals (#769)", () => {
 		expect(top?.standing).toBe("career level 60");
 		// Level 60 of the step from 51 to the next from 76.
 		expect(top?.percent).toBeCloseTo(36);
-		expect(top?.next).toMatch(/^16 levels to /);
+		expect(top?.next).toMatch(SIXTEEN_LEVELS_TO);
 		// A lower medal says where the player stands now, not when it was won.
 		expect(at("career-0-1")?.tier).toBe("Tier I, 1 of 6");
 		expect(at("career-0-1")?.percent).toBeCloseTo(36);

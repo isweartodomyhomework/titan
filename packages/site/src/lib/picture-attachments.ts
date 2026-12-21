@@ -208,7 +208,7 @@ export function createAttachments(deps: AttachmentDeps) {
 		 * this order (`urls`, `withPictures`). Uploads go on as they were.
 		 */
 		move(id: string, to: number) {
-			const from = items.findIndex((item) => item.id === id);
+			const from = items.findIndex((entry) => entry.id === id);
 			const item = items[from];
 			const place = Math.min(Math.max(0, to), items.length - 1);
 			if (!item || from === place) {

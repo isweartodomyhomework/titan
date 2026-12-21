@@ -181,12 +181,12 @@ export function ProfileMedalsCard({
 			<CardContent className="space-y-4">
 				{shelves.map((s) => (
 					<Shelf
+						inspect={inspect}
 						key={s.title}
 						onOpen={(m) => {
 							pushed.current = true;
 							window.history.pushState(null, "", hrefWith(m.id));
 						}}
-						inspect={inspect}
 						shelf={s}
 						who={isOwner ? "You" : name}
 					/>
@@ -246,7 +246,11 @@ function Shelf({
 					return (
 						<li className="flex" key={m.id} title={m.detail ?? m.name}>
 							{inspection ? (
-								<ProfileMedalPopover inspection={inspection} medal={m} who={who}>
+								<ProfileMedalPopover
+									inspection={inspection}
+									medal={m}
+									who={who}
+								>
 									<MedalFace medal={m} />
 								</ProfileMedalPopover>
 							) : (

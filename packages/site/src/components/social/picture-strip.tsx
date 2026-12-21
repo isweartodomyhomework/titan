@@ -156,7 +156,7 @@ function Card({
 					ratio={ratio}
 				/>
 			) : (
-				<span className="ps-card flex items-center justify-center text-muted-foreground">
+				<span className="flex items-center justify-center ps-card text-muted-foreground">
 					<ImageIcon aria-hidden="true" className="size-6" />
 				</span>
 			)}

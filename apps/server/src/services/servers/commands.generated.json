@@ -762,10 +762,16 @@
 		"description": "Open the welcome panel."
 	},
 	{
-		"alias": "!cmds, !command, !commands",
+		"alias": "!cmds, !command",
 		"category": "Server, links and fun",
 		"command": "!cmd",
 		"description": "Open the command reference."
+	},
+	{
+		"alias": "",
+		"category": "Server, links and fun",
+		"command": "!commands <words>",
+		"description": "Open the command reference, or search it: !commands <words>."
 	},
 	{
 		"alias": "!disc, !discord",

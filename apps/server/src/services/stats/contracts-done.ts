@@ -2,12 +2,19 @@
 // (`Profile.stats.questsCompleted`) and the contract runs a player finished
 // count as one number everywhere it is shown: the profile, its featured
 // stats, the leaderboards and the statistics dashboard.
-import { ContractRunModel, type mongoose, ProfileModel } from "@hype/db";
+import {
+	ContractRunModel,
+	type ContractRunStatus,
+	type mongoose,
+	ProfileModel,
+} from "@hype/db";
 
 type ObjectIdT = mongoose.Types.ObjectId;
 
 /** A finished contract run (paid out or waiting to be claimed). */
-export const CONTRACT_RUN_DONE = {
+export const CONTRACT_RUN_DONE: {
+	status: { $in: ContractRunStatus[] };
+} = {
 	status: { $in: ["complete", "rewarded"] },
 };
 

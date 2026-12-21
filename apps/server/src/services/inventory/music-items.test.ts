@@ -25,7 +25,7 @@ const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 const DIR = { "Dispenser Theme": 22, "Spawn Music": 78 } as const;
 const filePath = (item: (typeof MUSIC_ITEMS)[number]) => {
 	const dir = DIR[item.type as keyof typeof DIR];
-	const name = item.function.split(",")[0];
+	const [name] = item.function.split(",");
 	return `sound/Titan2.1/Content/Items/${dir}/${name}.mp3`;
 };
 

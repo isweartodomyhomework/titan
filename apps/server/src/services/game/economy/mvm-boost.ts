@@ -95,8 +95,7 @@ export async function loadMvmFill(
 			: new Set(
 					rows
 						.filter(
-							(p) =>
-								p.team === DEFENDERS_TEAM && present.has(String(p.steamId))
+							(p) => p.team === DEFENDERS_TEAM && present.has(String(p.steamId))
 						)
 						.map((p) => String(p.steamId))
 				).size;

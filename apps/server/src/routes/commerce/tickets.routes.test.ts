@@ -205,7 +205,15 @@ describe("earning on approved reports", () => {
 
 describe("earning on accepted workshop items", () => {
 	test("accepting grants 3 tickets once; a mod closing it claws them back", async () => {
+		// An item the shop can sell as it is, or accepting it is refused (#1330).
 		const doc = await WorkshopSubmissionModel.create({
+			itemDescription: "A hat.",
+			itemFunction: "E7B53B",
+			itemImage: "https://img.example/hat.png",
+			itemName: "Name Tag: Hat",
+			itemPrice: 42_000,
+			itemRarity: "Rare",
+			itemType: "Name Tag",
 			title: "Hat",
 			type: "Item",
 			userId: oid(other.id),
