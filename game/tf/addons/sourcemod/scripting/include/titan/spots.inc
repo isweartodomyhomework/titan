@@ -148,7 +148,7 @@ stock const char TITAN_SPOTS_SCRIPT[] =
 ... "		list.append(a)\n"
 ... "		cw.append(total)\n"
 ... "	}\n"
-... "	return { list = list, cw = cw, total = total, all = all.len() }\n"
+... "	return { list = list, cw = cw, total = total, all = all.len(), reach = reach }\n"
 ... "}\n"
 ... "function TitanSpots_Pick(n) {\n"
 ... "	if (tsCache == null)\n"
@@ -169,6 +169,23 @@ stock const char TITAN_SPOTS_SCRIPT[] =
 ... "		got++\n"
 ... "	}\n"
 ... "	self.KeyValueFromString(\"targetname\", format(\"ts %d %d\", c.all, c.list.len()) + s)\n"
+... "}\n"
+... "function TitanSpots_At(x, y, z) {\n"
+... "	if (tsCache == null)\n"
+... "		tsCache = TitanSpots_Build()\n"
+... "	local p = Vector(x, y, z), r = \"ok\"\n"
+... "	local a = NavMesh.GetNavArea(p, 96.0)\n"
+... "	if (a == null)\n"
+... "		a = NavMesh.GetNearestNavArea(p, 128.0, false, true)\n"
+... "	if (tsCache.all == 0)\n"
+... "		r = \"nonav\"\n"
+... "	else if (a == null)\n"
+... "		r = \"off\"\n"
+... "	else if (a.HasAttributeTF(2 | 4))\n"
+... "		r = \"room\"\n"
+... "	else if (tsCache.reach && !a.IsReachableByTeam(2) && !a.IsReachableByTeam(3))\n"
+... "		r = \"unreachable\"\n"
+... "	self.KeyValueFromString(\"targetname\", \"tsa \" + r)\n"
 ... "}\n";
 
 /** The plugin's script entity, created on first use each map; -1 when it cannot be made. */
@@ -258,10 +275,7 @@ stock int TitanSpots_NavCandidates(float out[][3], int max)
 stock int TitanSpots_Find(float spots[][3], TitanSpotSource[] sources, const TitanSpotOptions opt)
 {
 	int want = opt.count < 1 ? 1 : (opt.count > TITAN_SPOTS_MAX ? TITAN_SPOTS_MAX : opt.count);
-	for (int r = 0; r < TitanSpotReject_Count; r++)
-	{
-		g_iTitanSpotsRejects[r] = 0;
-	}
+	TitanSpots_ClearRejects();
 	TitanSpots_ReadMap();
 	int found = 0;
 	float cand[TITAN_SPOTS_NAV_BATCH][3];
@@ -322,6 +336,83 @@ stock int TitanSpots_Find(float spots[][3], TitanSpotSource[] sources, const Tit
 		}
 	}
 	return found;
+}
+
+stock void TitanSpots_ClearRejects()
+{
+	for (int r = 0; r < TitanSpotReject_Count; r++)
+	{
+		g_iTitanSpotsRejects[r] = 0;
+	}
+}
+
+/**
+ * The nav area at `pos` (titantf/titan#1265): not a spawn room, and a team can
+ * walk to it from its spawn. True when the map has no nav mesh or VScript is
+ * off; else false with the reason for the player.
+ */
+stock bool TitanSpots_NavOk(const float pos[3], char[] reason, int maxlen)
+{
+	int ent = TitanSpots_Script();
+	if (ent == -1)
+	{
+		return true;
+	}
+	char cmd[96], reply[32];
+	DispatchKeyValue(ent, "targetname", "");
+	FormatEx(cmd, sizeof(cmd), "TitanSpots_At(%.0f, %.0f, %.0f)", pos[0], pos[1], pos[2]);
+	SetVariantString(cmd);
+	AcceptEntityInput(ent, "RunScriptCode"); // runs now, in this frame
+	GetEntPropString(ent, Prop_Data, "m_iName", reply, sizeof(reply));
+	if (StrEqual(reply, "tsa room"))
+	{
+		strcopy(reason, maxlen, "that is inside a spawn room");
+		return false;
+	}
+	if (StrEqual(reply, "tsa unreachable") || StrEqual(reply, "tsa off"))
+	{
+		strcopy(reason, maxlen, "players cannot walk to that place");
+		return false;
+	}
+	return true;
+}
+
+/**
+ * One point the finder did not pick itself (an egg's or an admin's aim point,
+ * a legend's teleport target) gets the finder's place checks (#1265): out of
+ * every spawn room (func_respawnroom) and damaging trigger_hurt, and on a map
+ * with a nav mesh on a nav area that is no spawn room and that a team can walk
+ * to. False with the reason for the player; with `log` each refusal is logged
+ * with `who` (a search that tries many points logs its summary instead).
+ */
+stock bool TitanSpots_PointOk(const float pos[3], const char[] who, char[] reason, int maxlen, bool log = true)
+{
+	TitanSpots_ReadMap();
+	bool ok = true;
+	if (TitanSpots_InTrigger(pos, TITAN_SPOTS_ROOMS, 32.0))
+	{
+		strcopy(reason, maxlen, "that is inside a spawn room");
+		g_iTitanSpotsRejects[TitanSpotReject_SpawnRoom]++;
+		ok = false;
+	}
+	else if (TitanSpots_InTrigger(pos, TITAN_SPOTS_HURTS, 0.0))
+	{
+		strcopy(reason, maxlen, "that place hurts players");
+		g_iTitanSpotsRejects[TitanSpotReject_Hurt]++;
+		ok = false;
+	}
+	else if (!TitanSpots_NavOk(pos, reason, maxlen))
+	{
+		g_iTitanSpotsRejects[TitanSpotReject_SpawnRoom]++;
+		ok = false;
+	}
+	if (!ok && log)
+	{
+		char map[64];
+		GetCurrentMap(map, sizeof(map));
+		LogMessage("spots %s map=%s refused %.0f %.0f %.0f: %s (#1265)", who, map, pos[0], pos[1], pos[2], reason);
+	}
+	return ok;
 }
 
 /** Map start: forget the last map's spots (the script entity is recreated on its own). */

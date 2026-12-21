@@ -292,7 +292,8 @@ static bool Neutral_NearSpawn(const float pos[3])
  * objective (control point, flag, cart) so it comes where the fight is, then
  * any spot the finder picks (nav mesh, near a player, near a pack). Every one
  * gets the finder's checks (ground, water, spawn rooms, hurt triggers, players,
- * fair to both teams) and a giant's hull.
+ * fair to both teams), a giant's hull and the nav check of TitanSpots_PointOk
+ * (#1265: no spawn-room nav, reachable), with one log line per search.
  */
 bool Neutral_FindSpot(int client, float out[3])
 {
@@ -300,8 +301,10 @@ bool Neutral_FindSpot(int client, float out[3])
 	opt.Init();
 	opt.objectiveClear = NEUTRAL_OBJECTIVE_CLEAR;
 	opt.remember = false;
+	TitanSpots_ClearRejects();
 	if (Neutral_ObjectiveSpot(client, opt, out))
 	{
+		Neutral_LogSpot(1, 1);
 		return true;
 	}
 	opt.Init();
@@ -313,12 +316,30 @@ bool Neutral_FindSpot(int client, float out[3])
 	int found = TitanSpots_Find(spots, sources, opt);
 	for (int i = 0; i < found; i++)
 	{
-		if (Neutral_GiantFits(client, spots[i], out))
+		if (Neutral_SpotOk(client, spots[i], out))
 		{
+			Neutral_LogSpot(1, found);
 			return true;
 		}
 	}
+	Neutral_LogSpot(0, found);
 	return false;
+}
+
+/** A giant fits at the finder's floor point and the place passes TitanSpots_PointOk (spawn rooms and unreachable nav, #1265). */
+static bool Neutral_SpotOk(int client, const float spot[3], float out[3])
+{
+	char why[64];
+	return Neutral_GiantFits(client, spot, out) && TitanSpots_PointOk(out, "legend-teleport", why, sizeof(why), false);
+}
+
+/** One log line per legend teleport search: how many spots were left and why the others were turned down (#1265). */
+static void Neutral_LogSpot(int picked, int found)
+{
+	TitanSpotSource none[1];
+	char line[256];
+	TitanSpots_Summary("legend-teleport", picked, found, none, line, sizeof(line));
+	LogMessage("%s", line);
 }
 
 /** A spot around a random objective that passes the finder's checks and fits a giant. */
@@ -344,7 +365,7 @@ static bool Neutral_ObjectiveSpot(int client, const TitanSpotOptions opt, float 
 			at[0] = base[0] + s_fNeutralOffsets[k][0];
 			at[1] = base[1] + s_fNeutralOffsets[k][1];
 			at[2] = base[2];
-			if (Neutral_Floor(client, at, ground) && TitanSpots_Check(ground, opt, none, 0, spot) && Neutral_GiantFits(client, spot, out))
+			if (Neutral_Floor(client, at, ground) && TitanSpots_Check(ground, opt, none, 0, spot) && Neutral_SpotOk(client, spot, out))
 			{
 				return true;
 			}
