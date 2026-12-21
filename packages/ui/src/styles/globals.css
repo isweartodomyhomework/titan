@@ -437,12 +437,12 @@
 		@apply font-sans;
 	}
 	body {
-		@apply bg-background font-sans text-foreground antialiased;
 		/* A word too long for its line (a player-chosen name such as
 		 * "SLAAAAAAAAAAAAAA") breaks instead of running out of its box
 		 * (titan#1305). Only words that would overflow break; `truncate` and
 		 * `whitespace-nowrap` text is unaffected. */
 		overflow-wrap: break-word;
+		@apply bg-background font-sans text-foreground antialiased;
 	}
 	::selection {
 		@apply bg-brand text-brand-foreground;

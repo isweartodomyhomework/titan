@@ -12,7 +12,7 @@
 export const TAG_FONT = { max: 20, maxTwoLines: 15, min: 6.5 } as const;
 
 const NARROW = new Set([..."iljI!|.,:;'`\u00a0"]);
-const SEMI_NARROW = new Set([..."frt()[]{}-/\\\"*"]);
+const SEMI_NARROW = new Set([...'frt()[]{}-/\\"*']);
 const WIDE = new Set([..."mwMW@%&"]);
 const ELLIPSIS = "…";
 const SPACES = /\s+/g;
