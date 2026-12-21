@@ -73475,6 +73475,97 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/progression/dailies/weekly/{tier}/claim": {
+			"post": {
+				"operationId": "post_api_progression_dailies_weekly_tier_claim",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"granted": {
+											"type": "object",
+											"properties": {
+												"claimable": {"type":"boolean"},
+												"claimed": {"type":"boolean"},
+												"hours": {"type":"number"},
+												"items": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"quality":{"type":"string"},"qty":{"type":"number"}},"required":["name","quality","qty"],"additionalProperties":false}},
+												"key": {"type":"string"},
+												"reward": {"type":"string"}
+											},
+											"required": ["claimable","claimed","hours","items","key","reward"],
+											"additionalProperties": false
+										},
+										"weekly": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"claimable": {"type":"boolean"},
+													"claimed": {"type":"boolean"},
+													"hours": {"type":"number"},
+													"items": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"quality":{"type":"string"},"qty":{"type":"number"}},"required":["name","quality","qty"],"additionalProperties":false}},
+													"key": {"type":"string"},
+													"reward": {"type":"string"}
+												},
+												"required": ["claimable","claimed","hours","items","key","reward"],
+												"additionalProperties": false
+											}
+										},
+										"weeklyHours": {"type":"number"}
+									},
+									"required": ["granted","weekly","weeklyHours"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["progression"],
+				"summary": "Claim a weekly playtime reward the in-game hours reached (once per tier per week, shared with the in-game grant)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "tier",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"enum": ["h10","h25","h50"]
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/progression/hub": {
 			"get": {
 				"operationId": "get_api_progression_hub",
