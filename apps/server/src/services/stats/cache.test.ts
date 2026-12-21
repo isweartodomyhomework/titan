@@ -3,7 +3,7 @@
 // is tested in stats.test.ts.
 import { describe, expect, test } from "bun:test";
 
-import { cached, clearCache } from "./cache";
+import { cached, clearCache, MAX_CACHE_ENTRIES } from "./cache";
 
 /** A load whose answers are released by hand, counting its calls. */
 function gatedLoad() {
@@ -60,6 +60,19 @@ describe("stale cache", () => {
 		expect(await cached("stale:c", 1, async () => 1)).toBe(1);
 		await tick();
 		expect(await cached("stale:c", 1, async () => 2)).toBe(2);
+	});
+
+	test("a full cache drops plain entries before a stale board", async () => {
+		clearCache();
+		await cached("stale:keep", 1, async () => 1, 60_000);
+		await Promise.all(
+			Array.from({ length: MAX_CACHE_ENTRIES + 10 }, (_, i) =>
+				cached(`plain:${i}`, 60_000, async () => i)
+			)
+		);
+		await tick();
+		expect(await cached("stale:keep", 60_000, async () => 2, 60_000)).toBe(1);
+		clearCache();
 	});
 
 	test("a value past its stale window is worked out again first", async () => {

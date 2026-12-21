@@ -21,11 +21,11 @@ import { cached } from "../stats/cache";
 import { countryCode, countryName } from "../stats/countries";
 import { kdr } from "../stats/formulas";
 import {
-	countryLeaderboard,
 	dodgeballLeaderboard,
 	overallLeaderboard,
 } from "../stats/leaderboards";
 import { standingRanks } from "../stats/player-standing";
+import { countryStandings } from "../stats/standings";
 import type {
 	Board,
 	LeaderboardRow,
@@ -40,9 +40,9 @@ const TOP = 10;
 
 export async function leaderboardRows(board: Board): Promise<LeaderboardRow[]> {
 	if (board === "countries") {
-		const rows = await cached("lb:countries", LB_TTL_MS, () =>
-			countryLeaderboard()
-		);
+		// The site's cached standings (same key), so the bot never forces a
+		// recount while a stale value is still being served.
+		const rows = await countryStandings();
 		return rows.slice(0, TOP).map((r) => ({
 			countryCode: r.code ?? null,
 			name: r.name,

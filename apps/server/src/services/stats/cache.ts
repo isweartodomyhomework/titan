@@ -31,16 +31,27 @@ function makeRoom(now: number): void {
 		return;
 	}
 	for (const [key, entry] of entries) {
-		if (entry.expires <= now) {
+		if (entry.staleUntil <= now) {
 			entries.delete(key);
 		}
 	}
-	// Still full: drop the oldest insertions (Map keeps insertion order).
-	for (const key of entries.keys()) {
+	// Still full: drop the oldest insertions (Map keeps insertion order), plain
+	// entries before the slow boards' stale values. Prod's cache is full of
+	// per-item and per-player keys, so dropping every expired entry here threw
+	// the stale boards away and each first hit after 5 minutes recounted for
+	// 4-17 s again (titan#475).
+	dropOldest((entry) => entry.staleUntil === entry.expires);
+	dropOldest(() => true);
+}
+
+function dropOldest(pick: (entry: Entry) => boolean): void {
+	for (const [key, entry] of entries) {
 		if (entries.size < MAX_CACHE_ENTRIES) {
-			break;
+			return;
 		}
-		entries.delete(key);
+		if (pick(entry)) {
+			entries.delete(key);
+		}
 	}
 }
 
