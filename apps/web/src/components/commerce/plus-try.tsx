@@ -4,8 +4,10 @@
 // before you buy. Chat and HUD perks show on Scene A (the TF2 screen, with the
 // text the Titan plugins print), Trails+ on Scene B (your merc running), the
 // name colour as the website shows it. Signed out, the name is "You" on RED.
+// For a Titan+ member the custom tag is their saved one and can be saved here
+// (plus-try-tag.tsx, #1166); every other perk is a preview.
 import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { LazyMercScene } from "@/components/tf2-scene/merc/lazy-merc-scene";
 import {
 	TRAIL_TYPE_NAMES,
@@ -31,6 +33,7 @@ import {
 	TextField,
 } from "./plus-try-options";
 import { type PlusSkin, SKIN_OPTIONS, SkinStage } from "./plus-try-skins";
+import { PlusTagSave, type TagLook } from "./plus-try-tag";
 
 /** The perks with a preview, by their title in plus-perks.ts. */
 export const TRY_GROUPS = [
@@ -119,9 +122,12 @@ function PerkList({
 }
 
 export function PlusTry({
+	member = false,
 	onPick,
 	perk,
 }: {
+	/** Signed in with Titan+: the custom tag is the saved one. */
+	member?: boolean;
 	onPick: (perk: TryPerk) => void;
 	perk: TryPerk;
 }) {
@@ -130,6 +136,10 @@ export function PlusTry({
 	const [look, setLook] = useState<Look>(START);
 	const set = (key: keyof Look) => (value: string) =>
 		setLook((now) => ({ ...now, [key]: value }));
+	const loadTag = useCallback(
+		(tag: TagLook) => setLook((now) => ({ ...now, ...tag })),
+		[]
+	);
 
 	const name = me?.profile?.name ?? "You";
 	const level = me?.level ?? 1;
@@ -180,6 +190,14 @@ export function PlusTry({
 						onChange={set("tagColor")}
 						value={look.tagColor}
 					/>
+					{member ? (
+						<PlusTagSave look={look} onLoad={loadTag} />
+					) : (
+						<p className="text-muted-foreground text-xs">
+							A preview. With Titan+ you save your tag here or with !tag in
+							game, and both show the same one.
+						</p>
+					)}
 				</>
 			);
 			caption = "Your tag sits between the heart and your name.";

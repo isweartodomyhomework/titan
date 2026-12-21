@@ -3,6 +3,15 @@
 // public `plus` snapshot section. Every write needs an active Titan+ and is
 // per-key last-write-wins against `Profile.plusUpdatedAt` (Profile fields) or
 // `GameCosmetics.updatedAt` (lost trails).
+//
+// The chat tag is one value (#1166): `!tag` here and the website's Custom
+// Title (`/api/core/player-settings` `customTitle`) both write
+// `Profile.customTitle`, and the `plus` section reads it back to the game.
+import {
+	PLAYER_SETTINGS,
+	type PlayerSetting,
+	type PlayerSettingKey,
+} from "@hype/contracts/player-settings";
 import { GameCosmeticsModel, ProfileModel } from "@hype/db";
 import {
 	COSMETIC_RANDOM,
@@ -48,6 +57,30 @@ const PROFILE_FIELDS = {
 
 type ProfileField = keyof typeof PROFILE_FIELDS;
 
+const TITLE_SETTING = (
+	PLAYER_SETTINGS as readonly (PlayerSetting & { key: PlayerSettingKey })[]
+).find(({ key }) => key === "customTitle");
+
+/**
+ * The website's Custom Title limit: a tag set in game is stored no longer, so
+ * the website shows all of it and saving it there keeps it whole.
+ */
+export const TAG_MAX =
+	TITLE_SETTING?.type === "text" ? TITLE_SETTING.maxLength : PLUS_TAG_MAX;
+
+/**
+ * Last-write-wins for a player's own command. The game stamps events in whole
+ * seconds and the website in milliseconds, so a website write within the
+ * command's second is not newer than it: the later `!tag` must not be dropped
+ * because the game clock rounded it down (#1166).
+ */
+function commandIsNewest(ctx: EventCtx, ...stamps: (Date | null)[]): boolean {
+	const second = ctx.occurredAt.getTime();
+	return stamps.every(
+		(s) => s === null || Math.floor(s.getTime() / 1000) * 1000 <= second
+	);
+}
+
 function checkLostTrail(ctx: EventCtx, point: string, value: string) {
 	if (value === "" || value === COSMETIC_RANDOM) {
 		return;
@@ -80,7 +113,7 @@ async function setProfileField(
 		stamps.push(stampOf(profile?.gameSettingsUpdatedAt, key));
 		$set[`gameSettingsUpdatedAt.${key}`] = ctx.occurredAt;
 	}
-	if (!isNewest(ctx, ...stamps)) {
+	if (!commandIsNewest(ctx, ...stamps)) {
 		return false;
 	}
 	await ProfileModel.updateOne(
@@ -141,7 +174,8 @@ export async function applyPlusSet(
 		return await setLostTrails(ctx, player, points, values);
 	}
 	const { key } = PROFILE_FIELDS[p.field];
-	const ok = await setProfileField(ctx, player, p.field, p.value);
+	const value = p.field === "tag" ? p.value.slice(0, TAG_MAX).trim() : p.value;
+	const ok = await setProfileField(ctx, player, p.field, value);
 	return ok ? { applied: [key], ignored: [] } : { applied: [], ignored: [key] };
 }
 

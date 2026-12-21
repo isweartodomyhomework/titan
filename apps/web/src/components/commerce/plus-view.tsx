@@ -100,7 +100,11 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 				</div>
 			) : null}
 
-			<PlusTry onPick={setTryPerk} perk={tryPerk} />
+			<PlusTry
+				member={Boolean(status?.active)}
+				onPick={setTryPerk}
+				perk={tryPerk}
+			/>
 
 			<div
 				className={

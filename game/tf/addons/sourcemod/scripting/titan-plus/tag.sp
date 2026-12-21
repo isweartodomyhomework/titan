@@ -3,6 +3,9 @@
 // through titan-chat (TitanChat_CaptureInput) so the tag can contain
 // characters the chat command parser would split. `!tcolor <hex>` sets its
 // colour. titan-chat reads `plus.customTitle` / `plus.customTitleColor`.
+// One tag per player (#1166): `plus.set` writes the same stored value as the
+// website's Custom Title (Titan+ settings on /loadout and the /plus page), and
+// a website change reaches the game through the `plus` section refresh.
 
 void Tag_Init()
 {
@@ -19,6 +22,13 @@ public Action Command_CustomTag(int client, int args)
 	}
 	if (args == 0)
 	{
+		// The tag is the website's Custom Title too (#1166): read it again so a
+		// change made there shows, and say what it is now.
+		TitanAPI_RefreshPlayer(client, "plus");
+		if (g_Plus[client].tag[0] != '\0')
+		{
+			Plus_Reply(client, "Your tag is \"%s\". It is also your Custom Title on titan.tf/loadout.", g_Plus[client].tag);
+		}
 		if (g_bChat && TitanChat_CaptureInput(client, Tag_OnCaptured, 0, 30.0))
 		{
 			Plus_Reply(client, "Type your new tag in chat (30 seconds). Type \"cancel\" to keep the current one.");

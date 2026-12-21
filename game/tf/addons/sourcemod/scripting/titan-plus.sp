@@ -158,6 +158,18 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, const char[] steamId64,
                                    TitanEventStatus status, const char[] code, JSONObject result)
 {
+	if ((status == TitanEvent_Applied || status == TitanEvent_Duplicate) && StrEqual(type, TITAN_EV_PLUS_SET))
+	{
+		// A newer website change of the same value won (last-write-wins, #1166):
+		// show the stored value again instead of keeping the local one.
+		int owner = g_bApi ? TitanAPI_FindClientBySteamId64(steamId64) : 0;
+		if (Plus_HasIgnored(result) && Plus_IsHuman(owner))
+		{
+			Plus_Reply(owner, "A newer change from the website was kept. Change it again to replace it.");
+			TitanAPI_RefreshPlayer(owner, "plus");
+		}
+		return;
+	}
 	if (status != TitanEvent_Rejected && status != TitanEvent_Expired && status != TitanEvent_Offline)
 	{
 		return;

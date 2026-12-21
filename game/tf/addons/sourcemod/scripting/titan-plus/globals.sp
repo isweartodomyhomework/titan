@@ -162,6 +162,23 @@ bool Plus_SetString(int client, const char[] field, const char[] value, const ch
 	return ok;
 }
 
+/** True when a `plus.set` result names keys the server kept (a newer website write). */
+bool Plus_HasIgnored(JSONObject result)
+{
+	if (result == null || !result.HasKey("ignored"))
+	{
+		return false;
+	}
+	JSONArray ignored = view_as<JSONArray>(result.Get("ignored"));
+	if (ignored == null)
+	{
+		return false;
+	}
+	bool any = ignored.Length > 0;
+	delete ignored;
+	return any;
+}
+
 bool Plus_SetInt(int client, const char[] field, int value, const char[] snapshotKey)
 {
 	JSONObject payload = new JSONObject();
