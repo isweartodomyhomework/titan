@@ -21,9 +21,11 @@ export default defineConfig({
 	// loads the picture walls from R2 (deploy step, once); backfill-admin-xp
 	// rebuilds staff admin XP from past work (#1202, rerunnable);
 	// backfill-item-levels rolls levels on copies older than item levels
-	// (#851, rerunnable, dry run by default).
+	// (#851, rerunnable, dry run by default); backfill-discord-bans runs the
+	// titan.tf <-> Discord ban sync once (#1361, dry run by default).
 	entry: {
 		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
+		"backfill-discord-bans": "./src/scripts/backfill-discord-bans.ts",
 		"backfill-item-levels": "./src/scripts/backfill-item-levels.ts",
 		"email-test-send": "./src/scripts/email-test-send.ts",
 		"gallery-import": "./src/scripts/gallery-import.ts",

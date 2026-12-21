@@ -13,6 +13,7 @@
     "contracts:seed-ranks": "bun src/scripts/seed-rank-contracts.ts",
     "db:sync-indexes": "bun src/scripts/sync-indexes.ts",
     "dev": "bun run --hot src/index.ts",
+    "discord-bans:backfill": "bun src/scripts/backfill-discord-bans.ts",
     "env:generate": "varlock codegen",
     "gallery:import": "bun src/scripts/gallery-import.ts",
     "game:backfill": "bun run scripts/game-backfill.ts",
