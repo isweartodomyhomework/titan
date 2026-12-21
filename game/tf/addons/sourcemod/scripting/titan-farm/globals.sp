@@ -8,6 +8,7 @@
 #define FARM_ID_LEN 16
 #define FARM_NAME_LEN 48
 #define FARM_NOTICE_SEED_FOUND "farm.seedFound"
+#define FARM_COLOR_SEED "\x0711C26D" // titan brand green (site --success), the found seed (#1342)
 #define FARM_STAGE_LEN 16
 #define FARM_DRIP_SECONDS 240      // a drip every 4 minutes when the state does not tell
 #define FARM_FRESH_SECONDS 15.0    // a copy younger than this opens without a read behind it

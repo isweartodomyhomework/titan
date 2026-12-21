@@ -67,6 +67,10 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 		"settings.hideContributorLevel",
 		"settingsUpdatedAt.hideContributorLevel"
 	),
+	hideRoleIcons: at(
+		"settings.hideRoleIcons",
+		"settingsUpdatedAt.hideRoleIcons"
+	),
 	launchOptions: at(
 		"launcherSettings.launchOptions",
 		"settingsUpdatedAt.launchOptions"

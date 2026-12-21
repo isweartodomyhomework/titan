@@ -253,17 +253,27 @@ export const ProfileSectionSchema = z.object({
 	/** True while it is the player's birthday in their own time zone (chat badge). */
 	birthday: z.boolean(),
 	/**
-	 * The role icon before the name in chat (#1241), drawn part by part as
-	 * `\x07<color><glyph>`: `staff` the plain staff star of a staff member
-	 * (Admin red, Mod blue). Chat shows no admin or contributor level
-	 * (#1308), so `contributor` is always empty and stays only for older
-	 * plugins. Empty = no icon; undercover staff send none, and `adminBadge`
-	 * is then empty too. Titles never show in chat, only over the head.
+	 * The role icons before the name in chat (#1241, #1342), drawn part by
+	 * part as `\x07<color><glyph>`, the site's role marks
+	 * (@hype/contracts/role-marks): `staff` the star of a staff member (Admin
+	 * purple, Mod green), `plus` the pink heart of Titan+ (empty for staff, who
+	 * wear their star, as on the site), `contributor` the teal diamond of a
+	 * Contributor. Never a level (#1308). Empty = no icon; undercover staff
+	 * send no staff or contributor icon and no `adminBadge`, and Role Icons off
+	 * (`hideRoleIcons`) sends none at all. Titles never show in chat, only over
+	 * the head.
 	 */
 	chatIcons: z.object({
 		contributor: z.array(ChatIconPartSchema).max(3),
+		plus: z.array(ChatIconPartSchema).max(3),
 		staff: z.array(ChatIconPartSchema).max(3),
 	}),
+	/**
+	 * True when the profile shows a Contributor badge (a merged contribution to
+	 * titantf), whatever the player hides: the Contributor chat prefix (#814,
+	 * #1342) is the player's own choice.
+	 */
+	contributor: z.boolean(),
 	country: z.string(),
 	/** Profile status text (legacy `description`). */
 	description: z.string(),

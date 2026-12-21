@@ -87,21 +87,24 @@ export function registerFoundation(): void {
 				contributorLevelOf(profile.userId),
 			]);
 			const plusUntil = profile.plusUntil ?? null;
+			const plusActive = isPlusActive(plusUntil);
 			return ProfileSectionSchema.parse({
 				...profileLevelBody(profile),
 				...gameRoleBadges({
 					adminBadge,
 					choices: profile.settings,
 					contributorLevel,
+					plus: plusActive,
 					role: user?.role,
 				}),
 				birthday: isBirthdayToday(profile),
+				contributor: contributorLevel > 0,
 				country: profile.country ?? "",
 				description: profile.statusText ?? "",
 				joinedAt: unix(profile.joinedAt),
 				name: profile.name ?? "",
 				plus: {
-					active: isPlusActive(plusUntil),
+					active: plusActive,
 					expiresAt: unix(plusUntil),
 				},
 				siteRole: user?.role ?? "user",
@@ -117,8 +120,8 @@ export function registerFoundation(): void {
 	// `profile.birthday`; the clock moving it is ./birthday-revs.ts. A rebirth
 	// is done on the website too: the level drops and the R mark changes. A new
 	// display name or handle changes who an in-game @mention finds. Hiding an
-	// admin or contributor level, or going undercover (#1242), changes the chat
-	// icons and the admin badge.
+	// admin or contributor level, going undercover (#1242) or turning Role
+	// Icons off (#1342) changes the chat icons and the admin badge.
 	registerRevWatch({
 		collection: "profiles",
 		fields: [
@@ -127,6 +130,7 @@ export function registerFoundation(): void {
 			"rebirth",
 			"settings.hideAdminLevel",
 			"settings.hideContributorLevel",
+			"settings.hideRoleIcons",
 			"settings.timezone",
 			"settings.undercover",
 			"username",

@@ -84,7 +84,7 @@ Staff, Titan+ members and contributors show a small mark next to their name, the
 - Purple star: **Admin**
 - Green star: **Mod**
 - Pink heart: **Titan+**
-- Red outlined star: **Contributor**
+- Teal diamond: **Contributor**
 
 Hover over a mark, or tap it on a phone, to see its name.
 

@@ -18,10 +18,12 @@ const BADGE_SETTINGS = settingsIn("badges");
 const BADGE_KEYS = BADGE_SETTINGS.map(({ key }) => key);
 
 /**
- * Settings > Privacy > Badges (#1242): hide the contributor level, and for
- * staff the admin level or the whole staff role (undercover). Only the rows
- * that apply show: the contributor row to a player with a Contributor badge,
- * the staff rows to staff. Nothing shows for anyone else.
+ * Settings > Privacy > Badges (#1242, #1342): the role icons in game chat,
+ * the contributor level, and for staff the admin level or the whole staff
+ * role (undercover). Only the rows that apply show: Role Icons to a player
+ * with a role icon (staff, Titan+ or Contributor), the contributor row to a
+ * player with a Contributor badge, the staff rows to staff. Nothing shows for
+ * anyone else.
  */
 export function BadgesCard({ steamId }: { steamId: string }) {
 	const { data } = usePlayerSettings();
@@ -29,7 +31,9 @@ export function BadgesCard({ steamId }: { steamId: string }) {
 	// The own profile, as the hover card reads it: is there a Contributor badge?
 	const profile = useQuery({
 		queryFn: () =>
-			api.get<{ contributor?: unknown }>(`/api/social/profiles/${steamId}`),
+			api.get<{ contributor?: unknown; user?: { badge?: unknown } }>(
+				`/api/social/profiles/${steamId}`
+			),
 		queryKey: profileViewKey(steamId),
 		retry: false,
 		staleTime: 5 * 60_000,
@@ -38,11 +42,16 @@ export function BadgesCard({ steamId }: { steamId: string }) {
 		return null;
 	}
 	const contributor = Boolean(profile.data?.contributor);
-	const shown = BADGE_SETTINGS.filter(({ key }) =>
-		key === "hideContributorLevel"
+	// A staff or Titan+ mark (the profile's badge) or a Contributor badge.
+	const roleIcon = contributor || Boolean(profile.data?.user?.badge);
+	const shown = BADGE_SETTINGS.filter(({ key }) => {
+		if (key === "hideRoleIcons") {
+			return roleIcon;
+		}
+		return key === "hideContributorLevel"
 			? contributor
-			: !data.lockedSettings.includes(key)
-	);
+			: !data.lockedSettings.includes(key);
+	});
 	if (shown.length === 0) {
 		return null;
 	}

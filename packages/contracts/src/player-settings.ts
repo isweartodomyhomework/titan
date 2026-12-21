@@ -127,6 +127,9 @@ const CHAT_PREFIXES: readonly SettingOption<number>[] = [
 	{ access: "mod", label: "Mod", value: 23 },
 	{ access: "admin", label: "Admin", value: 24 },
 	{ access: "root", label: "Developer", value: 25 },
+	// Everyone may pick it; the tag shows for a Contributor, "I ♥ Contributors"
+	// for the rest, like YouTuber (#814, #1342).
+	{ label: "Contributor", value: 26 },
 ];
 
 /** Colour names of the old site; `grey` is its word for "no colour". */
@@ -396,10 +399,16 @@ export const PLAYER_SETTINGS = [
 	]),
 	// What other players see of a staff or contributor role (#1242): profiles,
 	// hover cards and names on the site, and the admin rank on the game's target
-	// panel. Game chat never shows a level (#1308). The player and staff still
+	// panel. Game chat never shows a level (#1308); Role Icons takes the role
+	// icons out of game chat (#1342). The player and staff still
 	// see it all; staff tools and moderation logs read the real role. Applied by the API (services/social/
 	// badge-choices.ts, services/game/core/chat-icons.ts), so no plugin reads them.
 	...rows("badges", SITE, [
+		flag("hideRoleIcons", "Role Icons", false, {
+			description:
+				"Show your role icons before your name in game chat: the staff star, the Titan+ heart and the Contributor diamond. Hidden, your name shows without them.",
+			inverted: true,
+		}),
 		flag("hideContributorLevel", "Contributor Level", false, {
 			description:
 				"Show your contributor level on your profile. Hidden, others see the Contributor badge without a level. Game chat never shows levels.",
