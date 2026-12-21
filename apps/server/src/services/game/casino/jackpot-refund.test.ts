@@ -66,6 +66,10 @@ async function rejoinNotices(sim: SimServer, steamId: string) {
 const refund = (sim: SimServer, payload: Record<string, unknown>) =>
 	run(sim, "casino.jackpot.refund", null, payload, { duplicate: true });
 
+/** Sent once: a replayed rejection answers `duplicate`, not `rejected`. */
+const refundOnce = (sim: SimServer, payload: Record<string, unknown>) =>
+	run(sim, "casino.jackpot.refund", null, payload);
+
 describe("casino.jackpot.refund", () => {
 	test("timeout refunds the lone entry once; the round resets", async () => {
 		const sim = await createSimServer(app);
@@ -110,7 +114,10 @@ describe("casino.jackpot.refund", () => {
 		await join(sim, [A, B]);
 		await deposit(sim, A, "round-two");
 		await deposit(sim, B, "round-two");
-		const res = await refund(sim, { reason: "timeout", roundId: "round-two" });
+		const res = await refundOnce(sim, {
+			reason: "timeout",
+			roundId: "round-two",
+		});
 		expect(res.status).toBe("rejected");
 		expect(res.code).toBe("NOT_REFUNDABLE");
 		const gone = await refund(sim, {
