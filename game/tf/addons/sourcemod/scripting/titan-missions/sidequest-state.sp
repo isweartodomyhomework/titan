@@ -48,7 +48,6 @@ bool g_bSqBot[MAXPLAYERS + 1];    // our fake clients (Engineers, the Civilian)
 float g_flSqNextDraw;             // engine time of the next random draw
 float g_flSqNextLabel;            // engine time of the next marker refresh
 Handle g_hSqTimer;
-Handle g_hSqHud;
 
 ConVar g_cvSqEnabled;
 ConVar g_cvSqRandom;
@@ -136,7 +135,6 @@ void SideQuest_InitState()
 	g_cvSqKindXp[SQ_KIND_FORT] = CreateConVar("titan_sidequests_fort_xp", "0", "Base XP a contributor gets for a won Defend the Fort side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
 	g_cvSqLineCrossings = CreateConVar("titan_sidequests_line_crossings", "0", "Enemy crossings that fail hold the line (0: 3, and 1 on MvM).", _, true, 0.0, true, 20.0);
 	g_cvSqCritsCond = CreateConVar("titan_sidequests_crits_cond", "0", "Crit window boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits elsewhere.", _, true, 0.0, true, 2.0);
-	g_hSqHud = CreateHudSynchronizer();
 }
 
 /** The clock of `kind`: its own setting, else titan_sidequests_seconds; at least 30 s. */

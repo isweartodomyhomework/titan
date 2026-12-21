@@ -1,7 +1,7 @@
 // titan-missions: what players see of a side quest (#865). A side quest is a
 // team contract (#1251): the side panel (#748) shows it in the contract block
-// style with a [Team] badge, next to the player's own contract; the status
-// line on screen is only the fallback without titan-hud. Every panel and
+// style with a [Team] badge, next to the player's own contract, and has no
+// separate on-screen text (owner add-on to #1251). Every panel and
 // marker text is key hint safe (#1307). Markers are TF2 annotations over the Civilian,
 // the Engineers, the zone and the targets, and chat lines name the
 // contributors with their styled names (#747). The objective's health is also
@@ -28,7 +28,7 @@ int g_iSqHudRobots;               // last robot markers shown at the last refres
 /** The settings; called once from the plugin start. */
 void SideQuestHud_Init()
 {
-	g_cvSqHudMarkers = CreateConVar("titan_sidequests_markers", "1", "Side quest markers over the objective, the zone ring and the MvM last robot markers (1 on, 0 off; chat and the status line stay).", _, true, 0.0, true, 1.0);
+	g_cvSqHudMarkers = CreateConVar("titan_sidequests_markers", "1", "Side quest markers over the objective, the zone ring and the MvM last robot markers (1 on, 0 off; chat and the side panel stay).", _, true, 0.0, true, 1.0);
 	g_cvSqHudLastRobots = CreateConVar("titan_sidequests_last_robots", "3", "MvM: mark each robot for RED when this many or fewer are left in the wave (0 off).", _, true, 0.0, true, 8.0);
 }
 
@@ -192,23 +192,26 @@ static void SideQuestHud_Title(int kind, char[] out, int maxlen)
 /**
  * Every tick: the team contract's block in the side panel for everyone with
  * mission stats on, in the contract block style (name and badge, giver,
- * time, progress, reward; #1251). Without titan-hud the status line on
- * screen stands in for it. Buffers start empty and every text is key hint
- * safe: no "%" and whole UTF-8 characters only (#1307).
+ * time, progress, reward; #1251). There is no separate on-screen text: the
+ * side panel is the only place it shows (owner, #1251), so without titan-hud
+ * players get the chat lines and markers only. Buffers start empty and every
+ * text is key hint safe: no "%" and whole UTF-8 characters only (#1307).
  */
 void SideQuestHud_Tick(const char[] status)
 {
+	if (!g_bHud)
+	{
+		return;
+	}
 	char clock[16] = "";
 	char when[24] = "";
 	char label[8] = "";
 	char title[48] = "";
-	char line[256] = "";
 	char block[256] = "";
 	char xp[16] = "";
 	if (g_iSqKind == SQ_KIND_NOUPGRADES)
 	{
-		strcopy(clock, sizeof(clock), "ONE WAVE"); // not on a clock
-		strcopy(when, sizeof(when), "This wave");
+		strcopy(when, sizeof(when), "This wave"); // not on a clock
 	}
 	else
 	{
@@ -218,44 +221,23 @@ void SideQuestHud_Tick(const char[] status)
 	SideQuestHud_Title(g_iSqKind, title, sizeof(title));
 	QL_Number(SideQuest_KindXp(g_iSqKind), xp, sizeof(xp));
 	SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
-	int color[4] = { 140, 190, 255, 255 };
 	if (g_bSqRace)
 	{
 		// Both scores are in `status` ("RED 12 s / BLU 7 s").
-		FormatEx(line, sizeof(line), "CONTRACT RACE: %s  %s\n%s", g_sSqKindTitles[g_iSqKind], clock, status);
 		FormatEx(block, sizeof(block), "%s [Team]\nRED vs BLU race\n%s\n%s\nReward: %s XP each\n \n", title, when, status, xp);
-		color[0] = 255;
-		color[1] = 215;
-		color[2] = 90;
 	}
 	else
 	{
-		FormatEx(line, sizeof(line), "%s TEAM CONTRACT: %s  %s\n%s", label, g_sSqKindTitles[g_iSqKind], clock, status);
 		FormatEx(block, sizeof(block), "%s [Team]\n%s team contract\n%s\n%s\nReward: %s XP each\n \n", title, label, when, status, xp);
 	}
-	Titan_HintSafe(line, sizeof(line));
 	Titan_HintSafe(block, sizeof(block));
-	if (!g_bSqRace && g_iSqTeam == view_as<int>(TFTeam_Red))
-	{
-		color[0] = 255;
-		color[1] = 110;
-		color[2] = 110;
-	}
-	SetHudTextParamsEx(-1.0, 0.14, SQ_TICK + 0.25, color, { 0, 0, 0, 0 }, 0, 0.0, 0.0, 0.0);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!QL_IsHuman(client))
 		{
 			continue;
 		}
-		if (!g_bHud)
-		{
-			if (g_bProgress[client])
-			{
-				ShowSyncHudText(client, g_hSqHud, "%s", line);
-			}
-		}
-		else if (g_bStats[client])
+		if (g_bStats[client])
 		{
 			TitanHud_SetPanelLine(client, SQ_HUD_OWNER, SQ_HUD_ORDER, block);
 		}
@@ -275,7 +257,6 @@ void SideQuestHud_Clear()
 		{
 			continue;
 		}
-		ClearSyncHud(client, g_hSqHud);
 		if (g_bHud)
 		{
 			TitanHud_ClearPanel(client, SQ_HUD_OWNER);
