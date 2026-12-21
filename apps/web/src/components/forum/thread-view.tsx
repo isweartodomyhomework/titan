@@ -365,6 +365,7 @@ export function ThreadView({
 				canComment={viewer.canComment}
 				initial={initialComments}
 				locked={thread.locked}
+				marks={{ author: thread.author, viewerIsAuthor: viewer.isAuthor }}
 				onChanged={actions.refresh}
 				signedIn={viewer.signedIn}
 				threadId={id}

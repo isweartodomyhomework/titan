@@ -1,15 +1,12 @@
 // Thread comments (legacy thread_comment.php, like_forum_comment.php,
 // delete_forum_comment.php and the comment list of load_thread.php).
 import type {
-	ForumComment as CommentDto,
 	CreateCommentResponse,
 	ForumCommentList,
 } from "@hype/contracts/forum";
 import {
 	FORUM_DELETED,
 	FORUM_SCORE,
-	type ForumComment,
-	ForumCommentLikeModel,
 	ForumCommentModel,
 	ForumSubscriptionModel,
 	ForumThreadModel,
@@ -21,20 +18,11 @@ import { mentionedUserIds } from "../core/mention-links";
 import { blockedIdsOf, blockersAmong } from "../social/block-checks";
 import { withFolds } from "../support/reported-comments";
 import { assertNotArchived, NOT_ARCHIVED } from "./archive";
-import {
-	authorOf,
-	type ForumAuthor,
-	loadAuthors,
-	loadPostCounts,
-} from "./authors";
-import { isLegacyComment, renderCommentHtml } from "./comment-html";
+import { authorOf, loadAuthors } from "./authors";
+import { type CommentDoc, hydrate } from "./comment-dto";
 import { findComment } from "./comment-likes";
 import { commentNotFound, ForumError } from "./errors";
-import {
-	buildRenderContext,
-	extractReplyToken,
-	type RenderContext,
-} from "./format";
+import { extractReplyToken } from "./format";
 import { type ObjectId, Types } from "./mongo";
 import {
 	type ForumNotificationInput,
@@ -60,63 +48,6 @@ export {
 	COMMENT_LIKE_NOTIFY_WINDOW_MS,
 	toggleCommentLike,
 } from "./comment-likes";
-
-type CommentDoc = ForumComment & { _id: ObjectId };
-
-function toDto(
-	c: CommentDoc,
-	ctx: RenderContext,
-	authors: Map<string, ForumAuthor>,
-	posts: Map<string, number>,
-	liked: Set<string>,
-	viewer: Viewer | null
-): CommentDto {
-	return {
-		author: {
-			...authorOf(authors, c.authorId),
-			posts: posts.get(String(c.authorId)) ?? 0,
-		},
-		canDelete: Boolean(
-			viewer && (String(c.authorId) === viewer.id || isMod(viewer))
-		),
-		createdAt: new Date(c.createdAt).toISOString(),
-		html: renderCommentHtml(c, ctx),
-		id: String(c._id),
-		legacyId: typeof c.legacyId === "number" ? c.legacyId : null,
-		liked: liked.has(String(c._id)),
-		likes: c.likeCount ?? 0,
-		parentId: c.parentId ? String(c.parentId) : null,
-		replies: [],
-	};
-}
-
-async function hydrate(
-	docs: CommentDoc[],
-	viewer: Viewer | null
-): Promise<CommentDto[]> {
-	if (docs.length === 0) {
-		return [];
-	}
-	const authorIds = docs.map((d) => d.authorId);
-	const [authors, posts, ctx, likes] = await Promise.all([
-		loadAuthors(authorIds),
-		loadPostCounts(authorIds),
-		buildRenderContext(
-			docs.map((d) => d.message),
-			docs.filter(isLegacyComment).map((d) => d.message)
-		),
-		viewer
-			? ForumCommentLikeModel.find({
-					commentId: { $in: docs.map((d) => d._id) },
-					userId: new Types.ObjectId(viewer.id),
-				})
-					.select({ commentId: 1 })
-					.lean()
-			: Promise.resolve([]),
-	]);
-	const liked = new Set(likes.map((l) => String(l.commentId)));
-	return docs.map((d) => toDto(d, ctx, authors, posts, liked, viewer));
-}
 
 /** Top-level comments per page when the client does not ask (old clients). */
 export const COMMENTS_DEFAULT_LIMIT = 100;
@@ -190,7 +121,7 @@ export async function listComments(
 		: [];
 	const dtos = await withFolds(
 		"forum_comment",
-		await hydrate([...top, ...replies], viewer),
+		await hydrate([...top, ...replies], viewer, thread.authorId),
 		viewer?.id ?? null
 	);
 	const items = dtos.slice(0, top.length);
@@ -360,7 +291,7 @@ export async function createComment(
 		threadId: thread._id,
 		threadTitle: thread.title,
 	});
-	const [dto] = await hydrate([comment], viewer);
+	const [dto] = await hydrate([comment], viewer, thread.authorId);
 	if (!dto) {
 		throw commentNotFound();
 	}

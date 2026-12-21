@@ -178,6 +178,8 @@ export interface ThreadDetail {
 
 export interface ForumComment {
 	author: ForumAuthor & { posts: number };
+	/** Written by the thread's author: an Author badge by the name (#529). */
+	byThreadAuthor?: boolean;
 	canDelete: boolean;
 	createdAt: string;
 	/** Folded for this viewer after reports (#201); absent: it shows. */
@@ -186,6 +188,8 @@ export interface ForumComment {
 	id: string;
 	legacyId: number | null;
 	liked: boolean;
+	/** The thread's author liked it (never on their own comments). */
+	likedByThreadAuthor?: boolean;
 	likes: number;
 	parentId: string | null;
 	replies: ForumComment[];
