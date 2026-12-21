@@ -1,21 +1,25 @@
-// Meme sounds (#1267): Medic Calls and Battle Cries made from freely licensed
-// (CC0) recordings, credited in game/custom/meme-sounds/CREDITS.md. The files
-// live on FastDL (release content-20261221-meme-sounds), never in git; the
-// game adds them to the downloads table (titan-effects voice.sp) and the site
-// plays them through /item-sounds like every other sound item. The ensure job
-// adds an item to the catalog only once its file answers on FastDL, so nothing
-// goes on sale that cannot be heard. The music items of music-items.ts (#305)
-// use the same check.
-import { StoreItemModel } from "@hype/db";
+// Meme sounds (#1267, #1341): Medic Calls and Battle Cries made from the
+// well-known viral meme clips, sources in game/custom/meme-sounds/CREDITS.md.
+// The files live on FastDL (release content-20261222-meme-sounds-v2), never in
+// git; the game adds them to the downloads table (titan-effects voice.sp) and
+// the site plays them through /item-sounds like every other sound item. The
+// ensure job adds an item to the catalog only once its file answers on FastDL,
+// so nothing goes on sale that cannot be heard. The music items of
+// music-items.ts (#305) use the same check.
+import { itemSearchName, mongoose, StoreItemModel } from "@hype/db";
 
 import { ensureReleasedItems, type ReleasedItemDef } from "./released-items";
+import { invalidateItemCaches } from "./staff-items/audit";
 
 /** A released sound item: the stored type keeps the legacy name (#846). */
 export interface SoundItemDef extends Omit<ReleasedItemDef, "type"> {
 	type: "Battle Call" | "Dispenser Theme" | "Medic Cry" | "Spawn Music";
 }
 
-/** Legacy ids 4040-4045, clear of the cards and the consumables. */
+/**
+ * Legacy ids 4040-4049 and 4056-4059, clear of the cards, the consumables and
+ * the music items (4050 on).
+ */
 export const MEME_SOUND_FIRST_ID = 4040;
 
 const MEDIC_DESCRIPTION = "Replaces your MEDIC! voice line with";
@@ -54,13 +58,52 @@ const battleCry = (
 });
 
 export const MEME_SOUND_ITEMS: SoundItemDef[] = [
-	medicCall(0, "Huh?", "meme_huh", 'a confused "Huh?".'),
-	medicCall(1, "Oof", "meme_oof", 'a short "Oof".'),
-	medicCall(2, "Bruh", "meme_bruh", 'a tired "Bruh".'),
-	battleCry(3, "Air Horn", "meme_airhorn", "a DJ air horn."),
-	battleCry(4, "Yeet!", "meme_yeet", 'a loud "Yeet!".'),
-	battleCry(5, "Bonk", "meme_bonk", "a cartoon bonk."),
+	medicCall(0, "Huh Cat", "meme_huh_cat", 'the viral "Huh?" cat.'),
+	medicCall(1, "Roblox Oof", "meme_roblox_oof", "the old Roblox death sound."),
+	medicCall(2, "Bruh", "meme_bruh_classic", 'the "Bruh" meme sound.'),
+	battleCry(3, "MLG Air Horn", "meme_mlg_airhorn", "the MLG air horn."),
+	battleCry(4, "Yeet", "meme_yeet_vine", 'the "Yeet!" Vine.'),
+	battleCry(5, "Bonk", "meme_cheems_bonk", 'the Cheems "bonk".'),
+	medicCall(6, "Vine Boom", "meme_vine_boom", "the Vine boom."),
+	medicCall(
+		7,
+		"Emotional Damage",
+		"meme_emotional_damage",
+		'Steven He\'s "Emotional damage!".'
+	),
+	medicCall(
+		8,
+		"Emergency Meeting",
+		"meme_emergency_meeting",
+		"the Among Us emergency meeting alarm."
+	),
+	battleCry(9, "Metal Pipe", "meme_metal_pipe", "the falling metal pipe."),
+	battleCry(16, "FBI Open Up", "meme_fbi_open_up", '"FBI, open up!".'),
+	battleCry(17, "Taco Bell Bong", "meme_taco_bell", "the Taco Bell bong."),
+	battleCry(
+		18,
+		"Fart with Reverb",
+		"meme_fart_reverb",
+		"the fart with reverb."
+	),
+	battleCry(19, "Anime Wow", "meme_anime_wow", 'the anime "Wow".'),
 ];
+
+/**
+ * The generic clips the first six items played (#1267), replaced by the real
+ * memes in #1341. Only items still on one of these are rewritten, so a staff
+ * edit is never undone.
+ */
+export const REPLACED_MEME_FUNCTIONS: readonly string[] = [
+	"meme_huh",
+	"meme_oof",
+	"meme_bruh",
+	"meme_airhorn",
+	"meme_yeet",
+	"meme_bonk",
+];
+
+export const MEME_SOUND_MIGRATION = "meme-sounds-1341";
 
 const FASTDL_BASE = "https://zeus.titan.tf/tf";
 /** FastDL lets through requests from the site's pages (app/item-sounds/serve.ts). */
@@ -127,8 +170,95 @@ export async function ensureSoundItems(
 	return ensureReleasedItems(await onFastDl(missing, fetcher));
 }
 
-/** Adds the meme sound items whose files are on FastDL (ensureSoundItems). */
-export const ensureMemeSoundItems = (
+interface SoundBackup {
+	_id: string;
+	at: Date;
+	before: { description: string; function: string; name: string };
+	coll: "store_items";
+	docId: mongoose.Types.ObjectId;
+	migration: string;
+}
+
+const backups = () =>
+	mongoose.connection.collection<SoundBackup>("data_migration_backups");
+
+/**
+ * Points the meme items people already own at their new sound (#1341): an item
+ * still on a replaced clip gets its new file, name and description once the
+ * new file answers on FastDL. The id stays, so nobody loses the item. The row
+ * before goes to data_migration_backups; the write moves updatedAt (the shop
+ * catalog revision), so the game servers fetch the new sound. Once all are
+ * done, a run is a single read that finds nothing. Returns how many changed.
+ */
+export async function replaceOldMemeSounds(
 	items: readonly SoundItemDef[] = MEME_SOUND_ITEMS,
 	fetcher: Fetcher = fetch
-): Promise<number> => ensureSoundItems(items, fetcher);
+): Promise<number> {
+	const rows = await StoreItemModel.find(
+		{
+			function: { $in: [...REPLACED_MEME_FUNCTIONS] },
+			legacyId: { $in: items.map((i) => i.legacyId) },
+		},
+		{ description: 1, function: 1, legacyId: 1, name: 1, quality: 1 }
+	).lean();
+	if (rows.length === 0) {
+		return 0;
+	}
+	const ready = await onFastDl(
+		items.filter((i) => rows.some((r) => r.legacyId === i.legacyId)),
+		fetcher
+	);
+	let changed = 0;
+	for (const item of ready) {
+		const row = rows.find((r) => r.legacyId === item.legacyId);
+		if (!row) {
+			continue;
+		}
+		// biome-ignore lint/performance/noAwaitInLoops: six rows, once
+		await backups().updateOne(
+			{ _id: `${MEME_SOUND_MIGRATION}:${row._id.toString()}` },
+			{
+				$setOnInsert: {
+					at: new Date(),
+					before: {
+						description: row.description ?? "",
+						function: row.function ?? "",
+						name: row.name,
+					},
+					coll: "store_items",
+					docId: row._id,
+					migration: MEME_SOUND_MIGRATION,
+				},
+			},
+			{ upsert: true }
+		);
+		// The function it was read with: a staff edit in between wins.
+		const result = await StoreItemModel.updateOne(
+			{ _id: row._id, function: row.function },
+			{
+				$set: {
+					description: item.description,
+					function: item.function,
+					name: item.name,
+					searchName: itemSearchName(row.quality ?? "", item.name),
+				},
+			}
+		);
+		changed += result.modifiedCount;
+	}
+	if (changed > 0) {
+		invalidateItemCaches();
+	}
+	return changed;
+}
+
+/**
+ * Adds the meme sound items whose files are on FastDL (ensureSoundItems) and
+ * moves the owned ones off the replaced clips (replaceOldMemeSounds).
+ */
+export const ensureMemeSoundItems = async (
+	items: readonly SoundItemDef[] = MEME_SOUND_ITEMS,
+	fetcher: Fetcher = fetch
+): Promise<number> =>
+	(await ensureSoundItems(items, fetcher)) +
+	(await replaceOldMemeSounds(items, fetcher));
