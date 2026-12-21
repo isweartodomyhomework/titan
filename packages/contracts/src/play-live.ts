@@ -33,10 +33,26 @@ export interface PlayLiveRaid extends RaidItem {
 	servers: number;
 }
 
+/**
+ * The goal's reward as the catalog item it is (#1113), for the item tile:
+ * its art (`itemImageUrl`: site-relative or https), name and quality.
+ */
+export interface PlayLiveRewardItem {
+	description: string;
+	image: string;
+	/** Item definition id, for the preview card's catalog read. */
+	itemId: string;
+	name: string;
+	quality: string;
+	type: string;
+}
+
 /** The community goal of the week, while it runs. */
 export interface PlayLiveGoal extends CommunityWeek {
 	/** What everyone who helps gets once the goal is met. */
 	reward: string;
+	/** That reward as an item; left out when the catalog lacks it. */
+	rewardItem?: PlayLiveRewardItem | null;
 }
 
 /** `GET /api/play/live`. */
@@ -97,6 +113,17 @@ const playLiveGoalSchema = z.object({
 	percent: z.number(),
 	progress: z.number(),
 	reward: z.string(),
+	rewardItem: z
+		.object({
+			description: z.string(),
+			image: z.string(),
+			itemId: z.string(),
+			name: z.string(),
+			quality: z.string(),
+			type: z.string(),
+		})
+		.nullable()
+		.optional(),
 	startedAt: z.string(),
 	status: z.enum(["active", "completed"]),
 	topContributors: z.array(

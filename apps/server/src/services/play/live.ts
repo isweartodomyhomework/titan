@@ -17,13 +17,19 @@ import type {
 	PlayLive,
 	PlayLiveMe,
 	PlayLiveNext,
+	PlayLiveRewardItem,
 } from "@hype/contracts/play-live";
-import type { mongoose } from "@hype/db";
+import {
+	COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID,
+	type mongoose,
+	StoreItemModel,
+} from "@hype/db";
 
 import { communityPartOf, currentCommunityWeek } from "../challenges/community";
 import { isFlagEnabled } from "../core/flags";
 import { currentRaid } from "../events/reports";
 import { daySlot } from "../events/schedule";
+import { toItemDefView } from "../inventory/catalog";
 import { publicHunt, viewerLegends } from "../legends/read";
 import { getServerViews } from "../servers/live";
 
@@ -88,10 +94,14 @@ export function raidPart(
 	};
 }
 
-/** The goal while it runs: active and not past its end. */
+/**
+ * The goal while it runs: active and not past its end, with its reward as
+ * the catalog item when there is one (#1113).
+ */
 export function goalPart(
 	week: CommunityWeek | null,
-	now: Date
+	now: Date,
+	rewardItem: PlayLiveRewardItem | null = null
 ): PlayLive["goal"] {
 	if (week?.status !== "active") {
 		return null;
@@ -100,7 +110,37 @@ export function goalPart(
 	if (Number.isFinite(ends) && ends <= now.getTime()) {
 		return null;
 	}
-	return { ...week, reward: GOAL_REWARD };
+	return {
+		...week,
+		reward: GOAL_REWARD,
+		...(rewardItem ? { rewardItem } : {}),
+	};
+}
+
+/**
+ * The goal's reward item (store item 2518) for the cards' item tile; null
+ * when the catalog lacks it or the read fails, so the card keeps its name.
+ */
+async function readRewardItem(): Promise<PlayLiveRewardItem | null> {
+	try {
+		const doc = await StoreItemModel.findOne({
+			legacyId: COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID,
+		}).lean();
+		if (!doc) {
+			return null;
+		}
+		const view = toItemDefView(doc);
+		return {
+			description: view.description,
+			image: view.image,
+			itemId: view.itemId,
+			name: view.name,
+			quality: view.quality,
+			type: view.type,
+		};
+	} catch {
+		return null;
+	}
 }
 
 async function readRaid(): Promise<{
@@ -128,14 +168,15 @@ async function buildPlayLive(now: Date): Promise<PlayLive> {
 		isFlagEnabled("legendsHunt"),
 		isFlagEnabled("challenges"),
 	]);
-	const [hunt, raid, week] = await Promise.all([
+	const [hunt, raid, week, rewardItem] = await Promise.all([
 		huntOn ? publicHunt(now) : null,
 		readRaid(),
 		goalsOn ? currentCommunityWeek(now) : null,
+		goalsOn ? readRewardItem() : null,
 	]);
 	return {
 		...legendPart(hunt, now),
-		goal: goalPart(week, now),
+		goal: goalPart(week, now, rewardItem),
 		raid: raidPart(raid.raid, raid.servers, now),
 	};
 }

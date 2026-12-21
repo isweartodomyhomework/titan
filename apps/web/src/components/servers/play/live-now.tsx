@@ -39,6 +39,7 @@ import {
 	raidRows,
 	timeLeft,
 } from "./live-now-model";
+import { LiveReward } from "./live-reward";
 
 /** All three move slowly: a new read every half minute is plenty. */
 const REFRESH_MS = 30_000;
@@ -310,10 +311,6 @@ function GoalCard({
 	// Open goal at 390 or in the narrow third column at 1440.
 	const players = countLabel(week.participants, "player");
 	const ends = endsLine(now, Date.parse(week.expiresAt));
-	const reward = metaLine([
-		`${week.reward} for everyone who helps`,
-		youLine(points, "points"),
-	]);
 	return (
 		<article
 			aria-label={`Community goal: ${week.challengeName}`}
@@ -345,9 +342,12 @@ function GoalCard({
 				</span>
 				<b className="text-foreground">{shown}%</b>
 			</p>
-			<p className="mt-1 text-muted-foreground text-xs tabular-nums">
-				{reward}
-			</p>
+			<LiveReward
+				className="mt-3"
+				item={week.rewardItem}
+				name={week.reward}
+				points={points}
+			/>
 			<div className="mt-auto flex items-center gap-3 pt-3">
 				<div className="flex min-w-0 flex-1 items-center gap-2">
 					{faces.length > 0 ? (
