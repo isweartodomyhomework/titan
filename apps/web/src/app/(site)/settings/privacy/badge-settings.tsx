@@ -1,7 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { PlayerSettingRow, SaveNote } from "@/components/core/player-setting-rows";
+import {
+	PlayerSettingRow,
+	SaveNote,
+} from "@/components/core/player-setting-rows";
 import { SettingsCard } from "@/components/core/setting-controls";
 import {
 	usePlayerSettings,

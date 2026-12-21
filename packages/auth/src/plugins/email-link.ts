@@ -138,7 +138,8 @@ async function issueLink(
 const invalidLink = () =>
 	new APIError("BAD_REQUEST", {
 		code: "INVALID_LINK",
-		message: "This sign-in link expired or was already used. Ask for a new one.",
+		message:
+			"This sign-in link expired or was already used. Ask for a new one.",
 	});
 
 function readUserId(value: string): string | null {
@@ -178,6 +179,7 @@ async function signInWithToken(
 	} catch (error) {
 		if (error instanceof APIError && error.body?.code === "BANNED_USER") {
 			const { steamId } = user;
+			// biome-ignore lint/style/useErrorCause: APIError takes no cause; this ban reply replaces the original error on purpose
 			throw new APIError("FORBIDDEN", {
 				code: "BANNED_USER",
 				message: "This account is banned.",

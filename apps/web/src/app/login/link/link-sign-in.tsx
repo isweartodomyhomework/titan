@@ -88,8 +88,10 @@ function Failed({ result }: { result: EmailLinkResult }) {
 	let message =
 		result.message ?? "This sign-in link expired or was already used.";
 	if (result.code === "INVALID_LINK") {
-		message = "This sign-in link expired or was already used. Ask for a new one.";
+		message =
+			"This sign-in link expired or was already used. Ask for a new one.";
 	}
+	const alertText = banned ? "This account is banned." : message;
 	return (
 		<>
 			<div className="space-y-1">
@@ -97,7 +99,7 @@ function Failed({ result }: { result: EmailLinkResult }) {
 					{banned ? "Account banned" : "Link not valid"}
 				</h1>
 				<p className="text-muted-foreground text-sm" role="alert">
-					{banned ? "This account is banned." : message}
+					{alertText}
 				</p>
 			</div>
 			{banned ? (

@@ -16,7 +16,10 @@ import type { ProfileSection } from "@hype/game-contract";
 
 import { logEvent } from "../../../lib/request-log";
 import { profileLinksOf } from "../../social/profile-links";
-import { type GameAdminBadge, NO_GAME_ADMIN_BADGE } from "../../titles/game-tag";
+import {
+	type GameAdminBadge,
+	NO_GAME_ADMIN_BADGE,
+} from "../../titles/game-tag";
 
 type ChatIconParts = ProfileSection["chatIcons"]["staff"];
 
