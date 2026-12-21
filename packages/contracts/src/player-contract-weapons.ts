@@ -98,11 +98,7 @@ export const PLAYER_CONTRACT_WEAPON_GROUPS = {
 	},
 	pistols: {
 		classes: ["scout", "engineer"],
-		classnames: [
-			w("handgun_scout_secondary"),
-			w("pistol"),
-			w("pistol_scout"),
-		],
+		classnames: [w("handgun_scout_secondary"), w("pistol"), w("pistol_scout")],
 		label: "Pistols",
 	},
 	revolvers: {
@@ -302,7 +298,7 @@ export const PLAYER_CONTRACT_WEAPONS = {
 	},
 	machina: {
 		classes: ["sniper"],
-		defindexes: [526, 30665],
+		defindexes: [526, 30_665],
 		label: "Machina",
 	},
 	manmelter: {

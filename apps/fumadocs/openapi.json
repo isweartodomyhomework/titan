@@ -71554,12 +71554,33 @@
 																"code": {"type":"string"},
 																"gamemodes": {"type":"array","items":{"type":"string"}},
 																"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"killTypes": {"type":"array","items":{"type":"string"}},
 																"label": {"type":"string"},
 																"maps": {"type":"array","items":{"type":"string"}},
+																"mapTypes": {"type":"array","items":{"type":"string"}},
 																"name": {"type":"string"},
-																"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}}
+																"serverNames": {"type":"array","items":{"type":"string"}},
+																"servers": {"type":"array","items":{"type":"string"}},
+																"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
+																"weaponGroups": {"type":"array","items":{"type":"string"}},
+																"weapons": {"type":"array","items":{"type":"string"}}
 															},
-															"required": ["classes","code","gamemodes","goal","label","maps","name","teams"],
+															"required": [
+																"classes",
+																"code",
+																"gamemodes",
+																"goal",
+																"killTypes",
+																"label",
+																"maps",
+																"mapTypes",
+																"name",
+																"serverNames",
+																"servers",
+																"teams",
+																"weaponGroups",
+																"weapons"
+															],
 															"additionalProperties": false
 														}
 													}
@@ -71613,7 +71634,7 @@
 					}
 				},
 				"tags": ["player-contracts"],
-				"summary": "Player Jobs board: live jobs with filters and sort",
+				"summary": "Workshop contracts board: live contracts with filters and sort",
 				"parameters": [
 					{
 						"in": "query",
@@ -71752,12 +71773,33 @@
 															"code": {"type":"string"},
 															"gamemodes": {"type":"array","items":{"type":"string"}},
 															"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"killTypes": {"type":"array","items":{"type":"string"}},
 															"label": {"type":"string"},
 															"maps": {"type":"array","items":{"type":"string"}},
+															"mapTypes": {"type":"array","items":{"type":"string"}},
 															"name": {"type":"string"},
-															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}}
+															"serverNames": {"type":"array","items":{"type":"string"}},
+															"servers": {"type":"array","items":{"type":"string"}},
+															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
+															"weaponGroups": {"type":"array","items":{"type":"string"}},
+															"weapons": {"type":"array","items":{"type":"string"}}
 														},
-														"required": ["classes","code","gamemodes","goal","label","maps","name","teams"],
+														"required": [
+															"classes",
+															"code",
+															"gamemodes",
+															"goal",
+															"killTypes",
+															"label",
+															"maps",
+															"mapTypes",
+															"name",
+															"serverNames",
+															"servers",
+															"teams",
+															"weaponGroups",
+															"weapons"
+														],
 														"additionalProperties": false
 													}
 												}
@@ -71883,7 +71925,7 @@
 					}
 				},
 				"tags": ["player-contracts"],
-				"summary": "Design, fund and publish a player job",
+				"summary": "Design, fund and publish a workshop contract",
 				"parameters": [
 					{
 						"description": "UUID identifying one logical attempt; replays return the stored response.",
@@ -71980,17 +72022,128 @@
 													"items": {"type":"string","minLength":1,"maxLength":64}
 												},
 												"goal": {"type":"integer","minimum":1,"maximum":9007199254740991},
+												"killTypes": {
+													"maxItems": 4,
+													"type": "array",
+													"items": {
+														"type": "string",
+														"enum": [
+															"backstab",
+															"bleed",
+															"burning",
+															"charge",
+															"decapitation",
+															"headshot",
+															"sentry",
+															"spell",
+															"stomp",
+															"taunt",
+															"telefrag"
+														]
+													}
+												},
 												"maps": {
 													"default": [],
 													"maxItems": 5,
 													"type": "array",
 													"items": {"type":"string","minLength":1,"maxLength":64}
 												},
+												"mapTypes": {
+													"maxItems": 3,
+													"type": "array",
+													"items": {
+														"type": "string",
+														"enum": ["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]
+													}
+												},
+												"servers": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
 												"teams": {
 													"default": [],
 													"maxItems": 2,
 													"type": "array",
 													"items": {"type":"string","enum":["red","blue"]}
+												},
+												"weaponGroups": {
+													"maxItems": 4,
+													"type": "array",
+													"items": {
+														"type": "string",
+														"enum": [
+															"bows",
+															"explosives",
+															"flamethrowers",
+															"flare_guns",
+															"grenade_launchers",
+															"knives",
+															"melee",
+															"miniguns",
+															"pistols",
+															"revolvers",
+															"rocket_launchers",
+															"scatterguns",
+															"shotguns",
+															"smgs",
+															"sniper_rifles",
+															"stickybomb_launchers",
+															"swords",
+															"syringe_guns"
+														]
+													}
+												},
+												"weapons": {
+													"maxItems": 8,
+													"type": "array",
+													"items": {
+														"type": "string",
+														"enum": [
+															"air_strike",
+															"ambassador",
+															"axtinguisher",
+															"baby_faces_blaster",
+															"backburner",
+															"bazaar_bargain",
+															"beggars_bazooka",
+															"black_box",
+															"brass_beast",
+															"classic",
+															"cow_mangler",
+															"crusaders_crossbow",
+															"degreaser",
+															"direct_hit",
+															"dragons_fury",
+															"equalizer",
+															"eyelander",
+															"force_a_nature",
+															"frontier_justice",
+															"gunslinger",
+															"half_zatoichi",
+															"holy_mackerel",
+															"huntsman",
+															"kunai",
+															"liberty_launcher",
+															"loch_n_load",
+															"loose_cannon",
+															"machina",
+															"manmelter",
+															"market_gardener",
+															"natascha",
+															"original",
+															"phlogistinator",
+															"pomson",
+															"rescue_ranger",
+															"righteous_bison",
+															"sandman",
+															"scottish_resistance",
+															"shortstop",
+															"soda_popper",
+															"sydney_sleeper",
+															"tomislav",
+															"ubersaw",
+															"ullapool_caber",
+															"wrap_assassin",
+															"your_eternal_reward"
+														]
+													}
 												}
 											},
 											"required": ["code","goal"]
@@ -72049,12 +72202,33 @@
 													"code": {"type":"string"},
 													"gamemodes": {"type":"array","items":{"type":"string"}},
 													"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"killTypes": {"type":"array","items":{"type":"string"}},
 													"label": {"type":"string"},
 													"maps": {"type":"array","items":{"type":"string"}},
+													"mapTypes": {"type":"array","items":{"type":"string"}},
 													"name": {"type":"string"},
-													"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}}
+													"serverNames": {"type":"array","items":{"type":"string"}},
+													"servers": {"type":"array","items":{"type":"string"}},
+													"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
+													"weaponGroups": {"type":"array","items":{"type":"string"}},
+													"weapons": {"type":"array","items":{"type":"string"}}
 												},
-												"required": ["classes","code","gamemodes","goal","label","maps","name","teams"],
+												"required": [
+													"classes",
+													"code",
+													"gamemodes",
+													"goal",
+													"killTypes",
+													"label",
+													"maps",
+													"mapTypes",
+													"name",
+													"serverNames",
+													"servers",
+													"teams",
+													"weaponGroups",
+													"weapons"
+												],
 												"additionalProperties": false
 											}
 										},
@@ -72182,7 +72356,7 @@
 					}
 				},
 				"tags": ["player-contracts"],
-				"summary": "One player job",
+				"summary": "One workshop contract",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f\\d]{24}$"}}
 				]
@@ -72233,12 +72407,33 @@
 															"code": {"type":"string"},
 															"gamemodes": {"type":"array","items":{"type":"string"}},
 															"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"killTypes": {"type":"array","items":{"type":"string"}},
 															"label": {"type":"string"},
 															"maps": {"type":"array","items":{"type":"string"}},
+															"mapTypes": {"type":"array","items":{"type":"string"}},
 															"name": {"type":"string"},
-															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}}
+															"serverNames": {"type":"array","items":{"type":"string"}},
+															"servers": {"type":"array","items":{"type":"string"}},
+															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
+															"weaponGroups": {"type":"array","items":{"type":"string"}},
+															"weapons": {"type":"array","items":{"type":"string"}}
 														},
-														"required": ["classes","code","gamemodes","goal","label","maps","name","teams"],
+														"required": [
+															"classes",
+															"code",
+															"gamemodes",
+															"goal",
+															"killTypes",
+															"label",
+															"maps",
+															"mapTypes",
+															"name",
+															"serverNames",
+															"servers",
+															"teams",
+															"weaponGroups",
+															"weapons"
+														],
 														"additionalProperties": false
 													}
 												}
@@ -72406,12 +72601,33 @@
 															"code": {"type":"string"},
 															"gamemodes": {"type":"array","items":{"type":"string"}},
 															"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"killTypes": {"type":"array","items":{"type":"string"}},
 															"label": {"type":"string"},
 															"maps": {"type":"array","items":{"type":"string"}},
+															"mapTypes": {"type":"array","items":{"type":"string"}},
 															"name": {"type":"string"},
-															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}}
+															"serverNames": {"type":"array","items":{"type":"string"}},
+															"servers": {"type":"array","items":{"type":"string"}},
+															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
+															"weaponGroups": {"type":"array","items":{"type":"string"}},
+															"weapons": {"type":"array","items":{"type":"string"}}
 														},
-														"required": ["classes","code","gamemodes","goal","label","maps","name","teams"],
+														"required": [
+															"classes",
+															"code",
+															"gamemodes",
+															"goal",
+															"killTypes",
+															"label",
+															"maps",
+															"mapTypes",
+															"name",
+															"serverNames",
+															"servers",
+															"teams",
+															"weaponGroups",
+															"weapons"
+														],
 														"additionalProperties": false
 													}
 												}
@@ -72572,12 +72788,33 @@
 															"code": {"type":"string"},
 															"gamemodes": {"type":"array","items":{"type":"string"}},
 															"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"killTypes": {"type":"array","items":{"type":"string"}},
 															"label": {"type":"string"},
 															"maps": {"type":"array","items":{"type":"string"}},
+															"mapTypes": {"type":"array","items":{"type":"string"}},
 															"name": {"type":"string"},
-															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}}
+															"serverNames": {"type":"array","items":{"type":"string"}},
+															"servers": {"type":"array","items":{"type":"string"}},
+															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
+															"weaponGroups": {"type":"array","items":{"type":"string"}},
+															"weapons": {"type":"array","items":{"type":"string"}}
 														},
-														"required": ["classes","code","gamemodes","goal","label","maps","name","teams"],
+														"required": [
+															"classes",
+															"code",
+															"gamemodes",
+															"goal",
+															"killTypes",
+															"label",
+															"maps",
+															"mapTypes",
+															"name",
+															"serverNames",
+															"servers",
+															"teams",
+															"weaponGroups",
+															"weapons"
+														],
 														"additionalProperties": false
 													}
 												}
@@ -72738,12 +72975,33 @@
 															"code": {"type":"string"},
 															"gamemodes": {"type":"array","items":{"type":"string"}},
 															"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"killTypes": {"type":"array","items":{"type":"string"}},
 															"label": {"type":"string"},
 															"maps": {"type":"array","items":{"type":"string"}},
+															"mapTypes": {"type":"array","items":{"type":"string"}},
 															"name": {"type":"string"},
-															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}}
+															"serverNames": {"type":"array","items":{"type":"string"}},
+															"servers": {"type":"array","items":{"type":"string"}},
+															"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
+															"weaponGroups": {"type":"array","items":{"type":"string"}},
+															"weapons": {"type":"array","items":{"type":"string"}}
 														},
-														"required": ["classes","code","gamemodes","goal","label","maps","name","teams"],
+														"required": [
+															"classes",
+															"code",
+															"gamemodes",
+															"goal",
+															"killTypes",
+															"label",
+															"maps",
+															"mapTypes",
+															"name",
+															"serverNames",
+															"servers",
+															"teams",
+															"weaponGroups",
+															"weapons"
+														],
 														"additionalProperties": false
 													}
 												}
@@ -72912,12 +73170,33 @@
 																"code": {"type":"string"},
 																"gamemodes": {"type":"array","items":{"type":"string"}},
 																"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"killTypes": {"type":"array","items":{"type":"string"}},
 																"label": {"type":"string"},
 																"maps": {"type":"array","items":{"type":"string"}},
+																"mapTypes": {"type":"array","items":{"type":"string"}},
 																"name": {"type":"string"},
-																"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}}
+																"serverNames": {"type":"array","items":{"type":"string"}},
+																"servers": {"type":"array","items":{"type":"string"}},
+																"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
+																"weaponGroups": {"type":"array","items":{"type":"string"}},
+																"weapons": {"type":"array","items":{"type":"string"}}
 															},
-															"required": ["classes","code","gamemodes","goal","label","maps","name","teams"],
+															"required": [
+																"classes",
+																"code",
+																"gamemodes",
+																"goal",
+																"killTypes",
+																"label",
+																"maps",
+																"mapTypes",
+																"name",
+																"serverNames",
+																"servers",
+																"teams",
+																"weaponGroups",
+																"weapons"
+															],
 															"additionalProperties": false
 														}
 													},
@@ -73082,12 +73361,33 @@
 																"code": {"type":"string"},
 																"gamemodes": {"type":"array","items":{"type":"string"}},
 																"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"killTypes": {"type":"array","items":{"type":"string"}},
 																"label": {"type":"string"},
 																"maps": {"type":"array","items":{"type":"string"}},
+																"mapTypes": {"type":"array","items":{"type":"string"}},
 																"name": {"type":"string"},
-																"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}}
+																"serverNames": {"type":"array","items":{"type":"string"}},
+																"servers": {"type":"array","items":{"type":"string"}},
+																"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
+																"weaponGroups": {"type":"array","items":{"type":"string"}},
+																"weapons": {"type":"array","items":{"type":"string"}}
 															},
-															"required": ["classes","code","gamemodes","goal","label","maps","name","teams"],
+															"required": [
+																"classes",
+																"code",
+																"gamemodes",
+																"goal",
+																"killTypes",
+																"label",
+																"maps",
+																"mapTypes",
+																"name",
+																"serverNames",
+																"servers",
+																"teams",
+																"weaponGroups",
+																"weapons"
+															],
 															"additionalProperties": false
 														}
 													},
@@ -73219,6 +73519,15 @@
 												"additionalProperties": false
 											}
 										},
+										"servers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+												"required": ["id","name"],
+												"additionalProperties": false
+											}
+										},
 										"teams": {"type":"array","items":{"type":"string","enum":["red","blue"]}},
 										"todayFundedCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"trusted": {"type":"boolean"}
@@ -73230,6 +73539,7 @@
 										"gamemodes",
 										"maps",
 										"modules",
+										"servers",
 										"teams",
 										"todayFundedCents",
 										"trusted"

@@ -363,10 +363,7 @@ function accumulate(
 		const i = ok ? index.get(taskId) : undefined;
 		const task = i === undefined ? undefined : tasks[i];
 		// A task limited to other servers (#1003) counts nothing here.
-		if (
-			i === undefined ||
-			!(task && taskCountsOn(task.data, ctx.server._id))
-		) {
+		if (i === undefined || !(task && taskCountsOn(task.data, ctx.server._id))) {
 			out.ignored.push(entry.key);
 			continue;
 		}

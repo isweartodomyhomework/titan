@@ -178,16 +178,17 @@ export async function createPlayerContract(
 		action: "workshop_contracts.created",
 		workshopContract: {
 			id: String(created.pcId),
-			targets: tasks.map((t) =>
-				[
-					t.data.weaponGroups.length > 0 ? "weaponGroups" : "",
-					t.data.weapons.length > 0 ? "weapons" : "",
-					t.data.mapTypes.length > 0 ? "mapTypes" : "",
-					t.data.killTypes.length > 0 ? "killTypes" : "",
-					t.data.servers.length > 0 ? "servers" : "",
-				]
-					.filter(Boolean)
-					.join("+") || "any"
+			targets: tasks.map(
+				(t) =>
+					[
+						t.data.weaponGroups.length > 0 ? "weaponGroups" : "",
+						t.data.weapons.length > 0 ? "weapons" : "",
+						t.data.mapTypes.length > 0 ? "mapTypes" : "",
+						t.data.killTypes.length > 0 ? "killTypes" : "",
+						t.data.servers.length > 0 ? "servers" : "",
+					]
+						.filter(Boolean)
+						.join("+") || "any"
 			),
 		},
 	});
