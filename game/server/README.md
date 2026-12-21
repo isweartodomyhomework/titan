@@ -223,7 +223,7 @@ TITAN_HUB_PLUGINS="... cash comcycle mvm_killfeed mvm_mobileupgrades ..."
 
 Keep `titan-mvm` in `TITAN_PLUGINS` (it is in the default set). Then copy the ready rotation, the
 stock MvM maps, the Machine Attacks maps (fetched from FastDL at setup) and the normal maps Attack on
-Teufort runs, and run setup:
+Teufort runs, and run setup (Machine Attacks only: `rotations/ma.txt`, see [MA-SERVER.md](MA-SERVER.md)):
 
 ```bash
 sudo cp /srv/titan/src/game/server/rotations/mvm.txt /etc/titan/mapcycle.txt

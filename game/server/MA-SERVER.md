@@ -1,0 +1,28 @@
+# Machine Attacks only server
+
+The DE and VA servers on titan-mm-eu-1 and titan-mm-us-1 run Machine Attacks only since 21 Dec 2026
+(titantf/titan#1193). Before that they ran the old Multi-Mod modes as "x1000". They are set up like
+HK 2 MvM ([MvM x1000 server](README.md#mvm-x1000-server)), with the same `TITAN_SM_STOCK`,
+`TITAN_HUB_PLUGINS`, 32 slots and 10 defenders. These lines of `/etc/titan/server.env` differ:
+
+```bash
+TITAN_HOSTNAME="titan.tf DE | Machine Attacks"   # "titan.tf VA | Machine Attacks" on titan-mm-us-1
+TITAN_MAP=mvm_ma_ep1_3_v4
+TITAN_GAMEMODES=mvm
+TITAN_MVM_DEFENDERS=10
+```
+
+The rotation is [`rotations/ma.txt`](rotations/ma.txt): the Machine Attacks episodes of `mvm.txt`, in the
+same order. `titan-episodes` changes to the next episode when one ends. `sv_tags` come from TF2 and
+titan-server (`24/7,fast,mvm,titan`), the same as HK 2.
+
+```bash
+sudo cp /srv/titan/src/game/server/rotations/ma.txt /etc/titan/mapcycle.txt
+sudo /srv/titan/src/game/server/setup.sh --restart
+```
+
+Plugin updates keep coming through `plugin-pull@x1000` (the instance name only names the sources file,
+which pins the same release as HK 2). The old drop-in `titan-tf2.service.d/infra3-startmap.conf` (a
+whole `ExecStart` with `+map cp_orange_transport_alpha3`) was removed in the switch, as HK 2 has none:
+the unit from `setup.sh` starts on `TITAN_MAP` through `boot-map.sh`. A copy is in
+`/srv/titan/state/backup-1193-20261221/`.
