@@ -1,6 +1,7 @@
 // The gift origin of a copy (#1053): which giving brought it to its owner.
 // Pure rules, no database: the item gateway calls them when a copy is
-// created, unwrapped from a parcel or won in a giveaway, and the backfill
+// created, unwrapped from a parcel, handed over by a gift trade (#1351) or
+// won in a giveaway, and the backfill
 // (./item-origin-backfill.ts) reads the same rules off the item history, so
 // both agree. The origin is then carried with the copy (ITEM_COPY_FIELDS).
 import {
@@ -62,6 +63,8 @@ export function originOfCause(
 /** Gift parcels by their ref type (ItemRef.type). */
 const PARCEL_VIAS: Record<string, ItemGiftVia> = {
 	BirthdayGift: "birthday",
+	Giftapult: "giftapult",
+	GiftWrap: "gift_wrap",
 	SecretSantaParcel: "secret-santa",
 };
 
@@ -80,6 +83,13 @@ export function originOfParcel(
 
 /** The hold ref type of a user giveaway (services/casino/giveaway.ts). */
 export const GIVEAWAY_REF_TYPE = "Giveaway";
+
+/** The history `via` of a trade offer sent as a gift (#1351). */
+export const TRADE_GIFT_VIA = "trade-gift";
+
+/** The origin of a copy a trade offer sent as a gift hands over (#1351). */
+export const originOfTradeGift = (giverId: Id, at: Date): StoredItemOrigin =>
+	make("gift", "trade", giverId, at);
 
 /** The origin of a copy a giveaway hands to its winner (`hostId` put it up). */
 export function originOfHold(
@@ -107,7 +117,10 @@ export interface OriginHistoryEntry {
 /** History `via` of parcel deliveries (lower-cased ref types). */
 const HISTORY_PARCEL_VIAS: Record<string, ItemGiftVia> = {
 	birthdaygift: "birthday",
+	giftapult: "giftapult",
+	giftwrap: "gift_wrap",
 	secretsanta: "secret-santa",
+	[TRADE_GIFT_VIA]: "trade",
 };
 
 /** The origin one history entry gives a copy, or null. */

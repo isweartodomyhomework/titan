@@ -127,7 +127,7 @@ function StateLine({ history }: { history: ItemHistory }) {
 }
 
 /**
- * How this copy came to its owner (#1053): "Gift from <player> · <date>",
+ * How this copy came to its owner (#1053): "Gifted by <player> · <date>",
  * "Giveaway prize · <date>", "Staff grant · <date>". A private giver and the
  * staff member of a grant are not named.
  */
@@ -143,7 +143,8 @@ function GiftLine({ gift }: { gift: ItemGiftView }) {
 			<span className="min-w-0">
 				{player ? (
 					<>
-						from <HistoryPlayerChip player={player} /> ·{" "}
+						{gift.kind === "gift" ? "Gifted by" : "from"}{" "}
+						<HistoryPlayerChip player={player} /> ·{" "}
 					</>
 				) : null}
 				<DateText iso={gift.at} />

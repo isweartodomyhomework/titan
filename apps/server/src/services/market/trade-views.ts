@@ -45,6 +45,8 @@ export interface OfferLean {
 	endedAt?: Date | null;
 	expiresAt?: Date | null;
 	gems: number;
+	/** Sent as a gift (#1351). */
+	gift?: boolean | null;
 	legacyId?: number | string | null;
 	message?: string;
 	money: number;
@@ -107,6 +109,7 @@ const toOfferViews = Effect.fnUntraced(function* (
 			expiresAt: (
 				o.expiresAt ?? new Date(o.createdAt.getTime() + TRADE_OFFER_TTL_MS)
 			).toISOString(),
+			...(o.gift ? { gift: true } : {}),
 			id: String(o._id),
 			message: o.message ?? "",
 			partner: side(o.partnerId, o.partnerMoney, o.partnerGems),
