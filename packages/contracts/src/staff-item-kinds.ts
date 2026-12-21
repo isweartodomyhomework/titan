@@ -456,7 +456,11 @@ export function parseItemFunction(
 	const match = itemFunctionFormat(kind)?.exec(fn) ?? null;
 	switch (input) {
 		case "color":
-			return { color: match ? (fn.includes(" ") ? fn : fn.toUpperCase()) : "" };
+			if (!match) {
+				return { color: "" };
+			}
+			// A gradient spec keeps its words; a plain colour is upper case.
+			return { color: fn.includes(" ") ? fn : fn.toUpperCase() };
 		case "twoColors":
 			return {
 				blu: match?.[2]?.toUpperCase() ?? "",
