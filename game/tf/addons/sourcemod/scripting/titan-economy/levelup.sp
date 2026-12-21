@@ -292,6 +292,9 @@ void LevelUp_ShowBot(int bot, int level)
 	LevelUp_PlayVoice(bot);
 }
 
+/** The chest of the level-up panel on screen, offered to open after Continue (#141). */
+static char g_sLevelUpChest[MAXPLAYERS + 1][48];
+
 void LevelUp_OnReward(int client, JSONObject data)
 {
 	if (!Economy_IsHuman(client) || data == null)
@@ -333,9 +336,33 @@ void LevelUp_OnReward(int client, JSONObject data)
 	Format(line, sizeof(line), " ⤷ %s\n \n", credits);
 	panel.DrawText(line);
 	panel.DrawItem("Continue", ITEMDRAW_CONTROL);
-	panel.Send(client, Titan_MenuHandler_Close, MENU_TIME_FOREVER);
+	if (chest[0] != '\0' && GetFeatureStatus(FeatureType_Native, "TitanItems_OfferChest") == FeatureStatus_Available)
+	{
+		// Named after Send: the panel it replaces is cancelled inside Send and clears the name.
+		panel.Send(client, LevelUp_PanelHandler, MENU_TIME_FOREVER);
+		Format(g_sLevelUpChest[client], sizeof(g_sLevelUpChest[]), "%s Chest", chest);
+	}
+	else
+	{
+		panel.Send(client, Titan_MenuHandler_Close, MENU_TIME_FOREVER);
+	}
 	delete panel;
 	LevelUp_Sound(client, LEVELUP_SOUND_PANEL);
+}
+
+/** Continue: titan-items asks "Open your <rarity> Chest now?" (#141). */
+public int LevelUp_PanelHandler(Menu menu, MenuAction action, int client, int key)
+{
+	if (action == MenuAction_Select && g_sLevelUpChest[client][0] != '\0'
+		&& GetFeatureStatus(FeatureType_Native, "TitanItems_OfferChest") == FeatureStatus_Available)
+	{
+		TitanItems_OfferChest(client, g_sLevelUpChest[client]);
+	}
+	if (action == MenuAction_Select || action == MenuAction_Cancel)
+	{
+		g_sLevelUpChest[client][0] = '\0';
+	}
+	return 0;
 }
 
 /**

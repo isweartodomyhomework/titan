@@ -44,6 +44,7 @@
 #include <titan/law>
 #include <titan/hud>
 #include <titan/legends>
+#include <titan/items>
 #include <idlesystem>
 
 #include "titan-economy/pure.sp"
