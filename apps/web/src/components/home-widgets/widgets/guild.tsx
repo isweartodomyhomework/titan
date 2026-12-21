@@ -57,8 +57,7 @@ function GuildHead({ guild, rank }: { guild: GuildSummary; rank: Rank }) {
 					<TagPlate tag={guild.tag} />
 				</span>
 				<span className="block truncate text-muted-foreground text-xs">
-					{RANK_LABELS[rank]} · {guild.memberCount} of {guild.memberCap}{" "}
-					members
+					{RANK_LABELS[rank]} · {guild.memberCount} of {guild.memberCap} members
 					{playing ? ` · ${playing} playing now` : null}
 				</span>
 				<span className="block truncate text-muted-foreground text-xs">

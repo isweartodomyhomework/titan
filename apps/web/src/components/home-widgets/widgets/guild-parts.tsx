@@ -17,9 +17,9 @@ import { MEDAL_NAMES } from "@/components/guilds-hq/words";
 import type { BrowserResponse } from "@/components/servers/types";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
+import { formatNumber } from "@/lib/format";
 import { myGuildPartKey, serverBrowserKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
-import { formatNumber } from "@/lib/format";
 
 import { WidgetEmpty, WidgetLoading } from "../widget-card";
 import { useWidgetSeed } from "../widget-seed";
