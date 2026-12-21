@@ -38,3 +38,4 @@ titan-farm.sp
 titan-maps.sp
 titan-legends.sp
 titan-revives.sp
+titan-robotweapons.sp
