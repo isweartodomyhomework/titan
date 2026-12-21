@@ -1,8 +1,9 @@
 // Tests of the side quest rules (titan-missions/sidequest-rules.sp, #865):
 // kinds, the director's pick, scaling, capture and defend steps, the class
 // pick, the clock, the mode block-list and the extract and line rules
-// (#1084, #1085), the crit window (#1089), the no upgrades round (#1090)
-// and the boss bar (#1092). Run by `bun run game:test:sm`.
+// (#1084, #1085), the crit window (#1089), the no upgrades round (#1090),
+// the boss bar (#1092) and the MvM giant hunt, money magnet and Sentry Buster
+// (#1086 to #1088). Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -46,6 +47,9 @@ public void OnPluginStart()
 	Tests_Run("SideQuest_BarLow", Test_BarLow);
 	Tests_Run("SideQuest_BarFree", Test_BarFree);
 	Tests_Run("SideQuest_IsPurchase", Test_IsPurchase);
+	Tests_Run("SideQuest_MvMOnly", Test_MvMOnly);
+	Tests_Run("SideQuest_WayPercent", Test_WayPercent);
+	Tests_Run("SideQuest_MoneyResult", Test_MoneyResult);
 	Tests_End();
 }
 
@@ -55,6 +59,9 @@ void Test_KindFromId()
 	AssertEq("case", SideQuest_KindFromId("Capture"), SQ_KIND_CAPTURE);
 	AssertEq("extract", SideQuest_KindFromId("extract"), SQ_KIND_EXTRACT);
 	AssertEq("line", SideQuest_KindFromId("LINE"), SQ_KIND_LINE);
+	AssertEq("giant", SideQuest_KindFromId("giant"), SQ_KIND_GIANT);
+	AssertEq("money", SideQuest_KindFromId("Money"), SQ_KIND_MONEY);
+	AssertEq("buster", SideQuest_KindFromId("buster"), SQ_KIND_BUSTER);
 	AssertEq("crits", SideQuest_KindFromId("crits"), SQ_KIND_CRITS);
 	AssertEq("noupgrades", SideQuest_KindFromId("NoUpgrades"), SQ_KIND_NOUPGRADES);
 	AssertEq("unknown", SideQuest_KindFromId("heist"), SQ_KIND_NONE);
@@ -65,7 +72,11 @@ void Test_ParseKinds()
 	AssertEq("two", SideQuest_ParseKinds("escort, defend"), (1 << SQ_KIND_ESCORT) | (1 << SQ_KIND_DEFEND));
 	AssertEq("unknown left out", SideQuest_ParseKinds("nope,destroy"), 1 << SQ_KIND_DESTROY);
 	AssertEq("empty", SideQuest_ParseKinds(""), 0);
-	AssertEq("all", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades"), (1 << SQ_KIND_COUNT) - 1);
+	AssertEq("first nine", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades"), (1 << 9) - 1);
+	AssertEq("MvM kinds", SideQuest_ParseKinds("giant,money,buster,noupgrades"),
+		(1 << SQ_KIND_GIANT) | (1 << SQ_KIND_MONEY) | (1 << SQ_KIND_BUSTER) | (1 << SQ_KIND_NOUPGRADES));
+	AssertEq("all twelve", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades,giant,money,buster"),
+		(1 << SQ_KIND_COUNT) - 1);
 }
 
 void Test_PickKind()
@@ -241,4 +252,34 @@ void Test_IsPurchase()
 	AssertTrue("bought", SideQuest_IsPurchase(800, 400));
 	AssertFalse("refund", SideQuest_IsPurchase(400, 800));
 	AssertFalse("nothing", SideQuest_IsPurchase(400, 400));
+}
+
+void Test_MvMOnly()
+{
+	AssertTrue("giant", SideQuest_MvMOnly(SQ_KIND_GIANT));
+	AssertTrue("money", SideQuest_MvMOnly(SQ_KIND_MONEY));
+	AssertTrue("buster", SideQuest_MvMOnly(SQ_KIND_BUSTER));
+	AssertTrue("noupgrades", SideQuest_MvMOnly(SQ_KIND_NOUPGRADES));
+	AssertFalse("crits also off MvM", SideQuest_MvMOnly(SQ_KIND_CRITS));
+	AssertFalse("line", SideQuest_MvMOnly(SQ_KIND_LINE));
+}
+
+void Test_WayPercent()
+{
+	AssertEq("at the mark", SideQuest_WayPercent(2600.0, 2600.0, 600.0), 0);
+	AssertEq("half way", SideQuest_WayPercent(2600.0, 1600.0, 600.0), 50);
+	AssertEq("there", SideQuest_WayPercent(2600.0, 600.0, 600.0), 100);
+	AssertEq("past it", SideQuest_WayPercent(2600.0, 100.0, 600.0), 100);
+	AssertEq("walked away", SideQuest_WayPercent(2600.0, 3000.0, 600.0), 0);
+	AssertEq("marked inside", SideQuest_WayPercent(500.0, 400.0, 600.0), 0);
+}
+
+void Test_MoneyResult()
+{
+	AssertEq("running", SideQuest_MoneyResult(2, 0, 3, false), 0);
+	AssertEq("a pack lost", SideQuest_MoneyResult(5, 1, 3, false), -1);
+	AssertEq("lost at the end", SideQuest_MoneyResult(5, 1, 3, true), -1);
+	AssertEq("all picked", SideQuest_MoneyResult(5, 0, 3, true), 1);
+	AssertEq("too few dropped", SideQuest_MoneyResult(2, 0, 3, true), -1);
+	AssertEq("just enough", SideQuest_MoneyResult(3, 0, 3, true), 1);
 }

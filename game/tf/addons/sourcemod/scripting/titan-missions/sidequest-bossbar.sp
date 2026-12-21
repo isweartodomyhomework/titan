@@ -1,6 +1,7 @@
 // titan-missions: the side quest's objective health on TF2's own boss bar
 // (#1092, Renown's objective_hud.inc), for every player of both teams: the
-// Civilian (escort), the lowest Engineer (protect) or the spot (defend).
+// Civilian (escort), the lowest Engineer (protect), the spot (defend), or the
+// marked giant robot or Sentry Buster on MvM (giant #1086, buster #1088).
 // Server side only: the map's monster_resource (m_iBossHealthPercentageByte
 // 0..255, 0 hides it), or one made when the map has none. TF2 has one bar:
 // while a Tank, MONOCULUS, Horsemann or Merasmus is alive, or something else
@@ -50,6 +51,13 @@ static bool SideQuestBar_Health(int &health, int &most, char[] name, int maxlen)
 			most = 100;
 			strcopy(name, maxlen, "The spot");
 			return true;
+		}
+		case SQ_KIND_GIANT, SQ_KIND_BUSTER:
+		{
+			health = SideQuestMvM_TargetHealth();
+			most = SideQuestMvM_TargetMost();
+			strcopy(name, maxlen, g_iSqKind == SQ_KIND_GIANT ? "The giant" : "The Sentry Buster");
+			return health > 0;
 		}
 	}
 	return false;

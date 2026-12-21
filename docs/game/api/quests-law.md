@@ -363,7 +363,10 @@ Payload:
         "extract",
         "line",
         "crits",
-        "noupgrades"
+        "noupgrades",
+        "giant",
+        "money",
+        "buster"
       ]
     },
     "outcome": {
@@ -479,7 +482,10 @@ Payload:
         "extract",
         "line",
         "crits",
-        "noupgrades"
+        "noupgrades",
+        "giant",
+        "money",
+        "buster"
       ]
     },
     "runKey": {

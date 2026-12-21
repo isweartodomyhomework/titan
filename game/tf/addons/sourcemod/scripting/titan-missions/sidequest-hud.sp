@@ -2,22 +2,47 @@
 // (objective health, the clock) is on everyone's screen while it runs, the
 // side panel tracks it (#748), markers are TF2 annotations over the Civilian,
 // the Engineers, the zone and the targets, and chat lines name the
-// contributors with their styled names (#747).
+// contributors with their styled names (#747). The objective's health is also
+// on TF2's boss bar (sidequest-bossbar.sp, #1092). On MvM the last robots of a
+// wave get a marker for RED (#1094). titan_sidequests_markers 0 turns every
+// marker off; a player with mission progress off sees none.
 
 #define SQ_HUD_OWNER "sidequests"
 #define SQ_HUD_ORDER 11
-#define SQ_ANNOTATION_ID 8650     // + 0..2 NPCs, + 3 zone, + 10.. targets
+#define SQ_ANNOTATION_ID 8650     // + 0..2 NPCs, + 3 zone, + 10.. targets, + 30.. last robots
 #define SQ_ANNOTATION_TARGETS 8
+#define SQ_ANNOTATION_ROBOTS 30
+#define SQ_LAST_ROBOTS_MAX 8
+#define SQ_MVM_CLASS_NORMAL 1     // TF2's wave icon flag of robots the wave needs killed
+
+ConVar g_cvSqHudMarkers;
+ConVar g_cvSqHudLastRobots;
+int g_iSqHudRobots;               // last robot markers shown at the last refresh
+
+/** The settings; called once from the plugin start. */
+void SideQuestHud_Init()
+{
+	g_cvSqHudMarkers = CreateConVar("titan_sidequests_markers", "1", "Side quest markers over the objective, the zone ring and the MvM last robot markers (1 on, 0 off; chat and the status line stay).", _, true, 0.0, true, 1.0);
+	g_cvSqHudLastRobots = CreateConVar("titan_sidequests_last_robots", "3", "MvM: mark each robot for RED when this many or fewer are left in the wave (0 off).", _, true, 0.0, true, 8.0);
+}
 
 void SideQuestHud_OnMapStart()
 {
 	PrecacheSound(SQ_SOUND_START, true);
 	PrecacheSound(SQ_SOUND_WIN, true);
 	PrecacheSound(SQ_SOUND_FAIL, true);
+	g_iSqHudRobots = 0;
+	CreateTimer(2.0, SideQuestHud_RobotsTimer, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+}
+
+/** Markers on for this server (titan_sidequests_markers). */
+bool SideQuestHud_MarkersOn()
+{
+	return g_cvSqHudMarkers == null || g_cvSqHudMarkers.BoolValue;
 }
 
 /** "RED SIDE QUEST" in the team colour, for chat. */
-static void SideQuestHud_Tag(char[] out, int maxlen)
+void SideQuestHud_Tag(char[] out, int maxlen)
 {
 	char color[16];
 	char label[8];
@@ -51,7 +76,7 @@ void SideQuestHud_Announce()
 	}
 	SideQuest_FormatClock(g_iSqSeconds, clock, sizeof(clock));
 	Titan_PrintPlainAll("%s: %s%s\x01. %s on the clock. %s", tag, QL_COLOR_MYTHIC, g_sSqGoal, clock,
-		g_iSqKind == SQ_KIND_CRITS ? "Go!" : "Follow the marker.");
+		g_iSqKind == SQ_KIND_CRITS ? "Go!" : (SideQuestHud_MarkersOn() ? "Follow the marker." : ""));
 	SideQuestHud_Sound(SQ_SOUND_START);
 }
 
@@ -183,10 +208,14 @@ void SideQuestHud_Clear()
 	}
 }
 
-/** A marker for everyone over `follow` (an entity), or at `pos` when `follow` is 0. */
-void SideQuestHud_Mark(int id, int follow, const float pos[3], const char[] text)
+/**
+ * Fires one annotation to every human with mission progress on (only those
+ * on `team` when it is not 0), over `follow` (an entity) or at `pos` when
+ * `follow` is 0.
+ */
+static void SideQuestHud_Annotate(int id, int follow, const float pos[3], const char[] text, int team)
 {
-	Event event = CreateEvent("show_annotation");
+	Event event = CreateEvent("show_annotation", true);
 	if (event == null)
 	{
 		return;
@@ -202,7 +231,23 @@ void SideQuestHud_Mark(int id, int follow, const float pos[3], const char[] text
 	event.SetBool("show_distance", true);
 	event.SetBool("show_effect", false);
 	event.SetString("play_sound", "misc/null.wav");
-	event.Fire();
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (QL_IsHuman(client) && g_bProgress[client] && (team == 0 || GetClientTeam(client) == team))
+		{
+			event.FireToClient(client);
+		}
+	}
+	event.Cancel();
+}
+
+/** A side quest marker over `follow` (an entity), or at `pos` when `follow` is 0, while markers are on. */
+void SideQuestHud_Mark(int id, int follow, const float pos[3], const char[] text)
+{
+	if (SideQuestHud_MarkersOn())
+	{
+		SideQuestHud_Annotate(id, follow, pos, text, 0);
+	}
 }
 
 void SideQuestHud_Hide(int id)
@@ -214,4 +259,104 @@ void SideQuestHud_Hide(int id)
 	}
 	event.SetInt("id", id);
 	event.Fire();
+}
+
+/** Robots of one wave icon array that the wave still needs killed (support robots do not count). */
+static int SideQuestHud_WaveCount(int resource, const char[] counts, const char[] flags)
+{
+	if (!HasEntProp(resource, Prop_Send, counts) || !HasEntProp(resource, Prop_Send, flags))
+	{
+		return 0;
+	}
+	int size = GetEntPropArraySize(resource, Prop_Send, counts);
+	int flagSize = GetEntPropArraySize(resource, Prop_Send, flags);
+	int left = 0;
+	for (int index = 0; index < size && index < flagSize; index++)
+	{
+		if ((GetEntProp(resource, Prop_Send, flags, _, index) & SQ_MVM_CLASS_NORMAL) != 0)
+		{
+			left += GetEntProp(resource, Prop_Send, counts, _, index);
+		}
+	}
+	return left;
+}
+
+/** An MvM wave runs and it has `limit` or fewer robots left to kill (TF2's wave icons; without them, any running wave). */
+static bool SideQuestHud_WaveEnding(int limit)
+{
+	if (GameRules_GetRoundState() != RoundState_RoundRunning)
+	{
+		return false;
+	}
+	int resource = FindEntityByClassname(-1, "tf_objective_resource");
+	if (resource == -1 || !HasEntProp(resource, Prop_Send, "m_bMannVsMachineBetweenWaves"))
+	{
+		return true;
+	}
+	if (GetEntProp(resource, Prop_Send, "m_bMannVsMachineBetweenWaves") != 0)
+	{
+		return false;
+	}
+	return SideQuestHud_WaveCount(resource, "m_nMannVsMachineWaveClassCounts", "m_nMannVsMachineWaveClassFlags")
+		+ SideQuestHud_WaveCount(resource, "m_nMannVsMachineWaveClassCounts2", "m_nMannVsMachineWaveClassFlags2") <= limit;
+}
+
+/**
+ * The living robots out of their spawn room into `robots`; 0 when more than
+ * `limit` robots are alive (those still in the spawn room count too).
+ */
+static int SideQuestHud_LastRobots(int[] robots, int limit)
+{
+	int alive = 0;
+	int count = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsClientInGame(client) || !IsPlayerAlive(client) || g_bSqBot[client] || GetClientTeam(client) != view_as<int>(TFTeam_Blue))
+		{
+			continue;
+		}
+		alive++;
+		if (alive > limit)
+		{
+			return 0;
+		}
+		// TF2 hides robots in their spawn room behind this condition.
+		if (!TF2_IsPlayerInCondition(client, TFCond_UberchargedHidden))
+		{
+			robots[count++] = client;
+		}
+	}
+	return count;
+}
+
+/** Every 2 s on MvM: a "Last robot" marker for RED over each robot when the wave is nearly done. */
+public Action SideQuestHud_RobotsTimer(Handle timer)
+{
+	int limit = g_cvSqHudLastRobots != null ? g_cvSqHudLastRobots.IntValue : 0;
+	limit = limit > SQ_LAST_ROBOTS_MAX ? SQ_LAST_ROBOTS_MAX : limit;
+	int robots[SQ_LAST_ROBOTS_MAX];
+	int count = 0;
+	if (limit > 0 && g_cvSqEnabled.BoolValue && SideQuestHud_MarkersOn() && QL_IsMvM() && SideQuestHud_WaveEnding(limit))
+	{
+		count = SideQuestHud_LastRobots(robots, limit);
+	}
+	float none[3];
+	for (int index = 0; index < count; index++)
+	{
+		SideQuestHud_Annotate(SQ_ANNOTATION_ID + SQ_ANNOTATION_ROBOTS + index, robots[index], none, "Last robot", view_as<int>(TFTeam_Red));
+	}
+	for (int index = count; index < g_iSqHudRobots; index++)
+	{
+		SideQuestHud_Hide(SQ_ANNOTATION_ID + SQ_ANNOTATION_ROBOTS + index);
+	}
+	if (count > 0 && g_iSqHudRobots == 0)
+	{
+		LogMessage("MvM: marking the last %d robots of the wave", count);
+	}
+	else if (count == 0 && g_iSqHudRobots > 0)
+	{
+		LogMessage("MvM: last robot markers cleared");
+	}
+	g_iSqHudRobots = count;
+	return Plugin_Continue;
 }

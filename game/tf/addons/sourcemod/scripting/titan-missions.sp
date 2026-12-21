@@ -23,12 +23,16 @@
 // Side quests (#865, #670; titan-missions/sidequest-*.sp, docs/game/SIDEQUESTS.md):
 // short team quests ported from Renown (escort the Civilian, protect the
 // Engineers, defend a spot, destroy, capture and hold, reach extraction, hold
-// the line, crit window, MvM no upgrades round), one at a time, at random (titan_sidequests_random) or by the
-// root-only sm_sidequest. Modules: sidequest-rules (pure, tested), -state
-// (settings), -zones (spots, ring), -npc (fake clients), -escort (nav path
-// walk), -extract (trip spot), -line (the line, crossings), -hud, -bossbar
-// (objective health on TF2's boss bar), -crits, -noupgrades, -api (events),
-// -kinds, -director (draws, command, round hooks).
+// the line, crit window, MvM no upgrades round, and the MvM giant hunt, money
+// magnet and Sentry Buster, #1086 to #1088), one at a time, at random
+// (titan_sidequests_random) or by the root-only sm_sidequest. Modules:
+// sidequest-rules (pure, tested), -state (settings), -zones (spots, ring),
+// -npc (fake clients), -escort (nav path walk), -extract (trip spot), -line
+// (the line, crossings), -hud, -bossbar (objective health on TF2's boss bar),
+// -crits, -noupgrades, -mvm (robots, waves), -mvm-credits (credit packs), -api
+// (events), -kinds (feasibility, setup), -kinds-tick (ticks, markers, kills),
+// -director (draws, MvM reactions, command), -lifecycle (start, end, round
+// hooks).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -42,6 +46,7 @@
 #include <titan/common/number>
 #include <titan/common/chat>
 #include <titan/common/entity>
+#include <sdkhooks>
 #include <titan/events/quests-law>
 #include <titan/lawextra>
 #include <titan/modes>
@@ -69,9 +74,13 @@
 #include "titan-missions/sidequest-bossbar.sp"
 #include "titan-missions/sidequest-crits.sp"
 #include "titan-missions/sidequest-noupgrades.sp"
+#include "titan-missions/sidequest-mvm.sp"
+#include "titan-missions/sidequest-mvm-credits.sp"
 #include "titan-missions/sidequest-api.sp"
 #include "titan-missions/sidequest-kinds.sp"
+#include "titan-missions/sidequest-kinds-tick.sp"
 #include "titan-missions/sidequest-director.sp"
+#include "titan-missions/sidequest-lifecycle.sp"
 
 public Plugin myinfo =
 {
@@ -162,6 +171,17 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		return Plugin_Continue;
 	}
 	return SideQuestEscort_RunCmd(client, buttons, vel, angles);
+}
+
+/** Money magnet: credit packs as they drop and go (sidequest-mvm-credits.sp). */
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	SideQuestMvM_OnEntityCreated(entity, classname);
+}
+
+public void OnEntityDestroyed(int entity)
+{
+	SideQuestMvM_OnEntityDestroyed(entity);
 }
 
 public void TitanAPI_OnReady()

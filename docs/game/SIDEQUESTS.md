@@ -1,4 +1,4 @@
-# Side quests (#865, #670, #1084, #1085, #1089, #1090, #1092)
+# Side quests (#865, #670, #1084, #1085, #1086, #1087, #1088, #1089, #1090, #1091, #1092, #1094)
 
 Short team quests ported from Renown's side quests (`sidequest_*.inc`), run as team contracts by
 the `titan-missions` plugin (`titan-missions/sidequest-*.sp`). One quest runs at a time on a
@@ -19,6 +19,9 @@ events of #670 are the same code (`titan_sidequests_random 1`).
 | `line` | Let no enemy over the marked line (60 s clock) | the clock runs out with fewer crossings than allowed | the allowed crossings are used up (3, 1 on MvM) |
 | `crits` | Kill N enemies inside a 30 s crit window (3, one more for every enemy past the first, 1 to 20) | N kills inside the window | the window closes first |
 | `noupgrades` | MvM only: win the next wave without buying at the upgrade station | the wave is won with no purchase | a defender buys an upgrade or a canteen charge, or the wave is lost |
+| `giant` | MvM only: kill the marked giant robot before it reaches the hatch (#1086) | it dies | it gets within 600 units of the bomb hatch, leaves the game, or the clock runs out (120 s) |
+| `money` | MvM only: pick up every credit pack the robots drop (#1087) | the clock (90 s) or the wave ends with no pack lost and at least 3 dropped | a pack expires on the ground, or fewer than 3 dropped |
+| `buster` | MvM only: kill the Sentry Buster before it detonates (#1088) | a defender deals its killing hit | it detonates, leaves the game, or the clock runs out (45 s) |
 
 - Extract (#1084): the point is a free nav spot about 1100 units from the team (of 10 candidates,
   the one whose nearest teammate is closest to that trip), like Renown's extraction. Only living
@@ -75,18 +78,21 @@ hour). Bots and the quest's own NPCs never count.
 | Convar | Default | What |
 |---|---|---|
 | `titan_sidequests` | `1` | Side quests on this server (0 also blocks `sm_sidequest`). |
-| `titan_sidequests_random` | `0` | 1: random draws during a match (#670). 0: only `sm_sidequest`. |
+| `titan_sidequests_random` | `1` | 1: random draws during a match (#670). 0: only `sm_sidequest`. |
 | `titan_sidequests_interval` | `600` | Seconds between two random draws (also the gap after a quest ends). |
 | `titan_sidequests_chance` | `50` | Percent chance a draw starts a quest. |
 | `titan_sidequests_min_players` | `2` | Humans on RED or BLU needed for a random quest. |
-| `titan_sidequests_kinds` | all but `crits` | Kinds the random draws pick from (comma-separated). |
+| `titan_sidequests_kinds` | all but `crits` | Kinds the random draws pick from (comma-separated). The MvM kinds never start off MvM. |
 | `titan_sidequests_blocked` | fun modes | Mode names (a part of the name) and map prefixes (ending in `_`) where side quests never run. |
 | `titan_sidequests_seconds` | `240` | The quest clock (30 to 1800). |
 | `titan_sidequests_xp` | `500` | Base XP a contributor gets for a win (0 to 2000). |
-| `titan_sidequests_<kind>_seconds` | `0` (`extract` 90, `line` 60, `crits` 30, `noupgrades` 1800) | A kind's own clock; 0 uses `titan_sidequests_seconds`. One for each kind. |
+| `titan_sidequests_<kind>_seconds` | `0` (`extract` 90, `line` 60, `crits` 30, `noupgrades` 1800, `giant` 120, `money` 90, `buster` 45) | A kind's own clock; 0 uses `titan_sidequests_seconds`. One for each kind. |
 | `titan_sidequests_<kind>_xp` | `0` (`noupgrades` 1000) | A kind's own base XP; 0 uses `titan_sidequests_xp`. One for each kind. |
 | `titan_sidequests_line_crossings` | `0` | Enemy crossings that fail hold the line; 0 means 3, and 1 on MvM. |
 | `titan_sidequests_crits_cond` | `0` | The crit window's boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits on PvP. |
+| `titan_sidequests_npc_damage_cap` | `12` | Most damage the Civilian or an Engineer takes in one second, in percent of its max health (at least 20 HP); 0 turns the cap off (#1091). |
+| `titan_sidequests_markers` | `1` | Annotations and the zone ring (0 hides them). |
+| `titan_sidequests_last_robots` | `3` | MvM: mark the last N robots of a wave (0 off, up to 8, #1094). |
 | `titan_sidequests_civilian_model` | `models/player/civilian/civilian.mdl` | The escorted Civilian's model; checked at each map start. |
 
 A random draw also waits for: no team mission running, the round running (no waiting for
@@ -95,10 +101,17 @@ start the no upgrades round.
 
 ## Command
 
-`sm_sidequest <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|random|stop> [red|blue]` (root, `z`).
+`sm_sidequest <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|random|stop> [red|blue]` (root, `z`).
 Starts that kind now for the named team (ignored on one-team modes), or a random kind the map
 can host, or stops the running quest (no reward). Without arguments it prints the usage and the
-running quest. It answers why a kind cannot start ("no free spot on this map", ...).
+running quest. It answers why a kind cannot start ("no free spot on this map", "MvM only: ...",
+...), and the server log records it.
+
+`sm_sidequest goto [player]` is a staff test helper: it moves you (or the named living players)
+onto a ring around the running quest's spot (the zone, the Civilian or first Engineer, or the
+marked giant or Sentry Buster). It does nothing for
+`destroy`, `money`, `crits` and `noupgrades`. It is logged, and it is how the live proof runs
+reach a zone fast.
 
 ## What players see
 
@@ -110,7 +123,7 @@ running quest. It answers why a kind cannot start ("no free spot on this map", .
   crossed`, `Crit window: 4/8 kills`, `No upgrades bought, wave 3 running`), for every player of
   both teams who shows mission progress.
 - Boss bar (#1092): while the quest has something with health (the Civilian, the lowest
-  Engineer, the defended spot), every player of both teams sees it on TF2's own boss health bar
+  Engineer, the defended spot, the marked giant or Sentry Buster), every player of both teams sees it on TF2's own boss health bar
   at the top of the screen (the map's `monster_resource`, or one made when the map has none,
   server side only). TF2 has one bar: while a Tank, MONOCULUS, Horsemann or Merasmus is alive,
   or a titan legend (#1082) shows its health there, the quest leaves the bar alone and keeps its
@@ -119,8 +132,15 @@ running quest. It answers why a kind cannot start ("no free spot on this map", .
 - Side panel block (for players with the stats panel on): `Side Quest (RED)`, the title, the
   clock and the status.
 - Markers: TF2 annotations over the Civilian, each Engineer, the zone, the extraction point,
-  the line and the targets, with their health or progress; a beam ring on the zone and the
+  the line, the targets and (no upgrades round) the upgrade stations, with their health or
+  progress; a beam ring on the zone and the
   extraction point (red or blue, white while contested); the line as beams.
+  Annotations go only to players with mission progress on (the default), and none show while
+  `titan_sidequests_markers` is 0.
+- The Civilian and the Engineers spawn with 8 seconds of Uber and take at most
+  `titan_sidequests_npc_damage_cap` percent of their health a second (#1091), so one crit
+  rocket cannot end the quest at once.
+- MvM (#1094): the last robots of a wave get a marker with their distance, every 2 seconds.
 - Chat at the end: `RED SIDE QUEST complete! <styled name>, <styled name> and 3 more earn the
   reward.` or `RED SIDE QUEST failed: the Civilian went down. No reward this time.` Each paid
   player also gets a private `You earned 500 XP from the side quest.`
@@ -146,18 +166,42 @@ spots and routes avoid the robots' spawn and the bomb's path only as far as `spo
 escort are skipped on a full server. Extract works as on PvP. Hold the line sits on the robots'
 path to the hatch and fails on the first robot or tank over it (`titan_sidequests_line_crossings`).
 
+The MvM kinds `giant`, `money` and `buster` (#1086, #1087, #1088) use only TF2's own robots,
+credit packs and events; off MvM they answer "MvM only" and the draws leave them out.
+
+- `giant`: the marked robot is the giant (`m_bIsMiniBoss`, not a Sentry Buster) with the most
+  health that is still more than 900 units from the hatch. With no giant alive `sm_sidequest
+  giant` (or a draw) waits up to 30 s and starts on the next giant that spawns. The HUD shows
+  its health and how far it got to the hatch; its health is on the boss bar.
+- `money`: counts the credit packs (`item_currencypack_*`) robots drop while it runs. A pack
+  that disappears without a pickup (`mvm_pickup_currency`) is lost, except red packs (already
+  paid out) and the packs TF2 collects when the wave ends. Markers float over packs on the
+  ground.
+- `buster`: the marked robot is the Sentry Buster (its stock `bot_sentry_buster` model). A
+  defender's killing hit wins even though TF2 still blows a killed Buster up; a detonation of
+  its own (`mvm_sentrybuster_detonate`, or its own death) fails.
+
+How they start with `titan_sidequests_random 1` (same checks as a draw: the interval passed,
+the kind on `titan_sidequests_kinds`, not the last kind, the chance):
+
+- a Sentry Buster spawns while a defender's sentry stands: `buster`;
+- a giant robot spawns during a wave: `giant`;
+- the normal draws can pick `giant` and `money` during a wave (between waves only `noupgrades`).
+
 ## Adding a kind (batch 2, #941)
 
-Batch 2 so far: `crits` (#1089, `sidequest-crits.sp`) and `noupgrades` (#1090,
-`sidequest-noupgrades.sp`); their `case`s in `sidequest-kinds.sp` call into those files.
+Batch 2 so far: `crits` (#1089, `sidequest-crits.sp`), `noupgrades` (#1090,
+`sidequest-noupgrades.sp`) and `giant`, `money`, `buster` (#1086 to #1088, `sidequest-mvm.sp`
+and `sidequest-mvm-credits.sp`); their `case`s in `sidequest-kinds.sp` and
+`sidequest-kinds-tick.sp` call into those files.
 
 1. `sidequest-rules.sp`: a new `SQ_KIND_*` (before `SQ_KIND_COUNT`), its id and title.
-2. `sidequest-kinds.sp`: a `case` in `Feasible`, `Setup`, `Tick`, `Markers` (and `OnDeath` if
-   kills count).
+2. `sidequest-kinds.sp`: a `case` in `Feasible` and `Setup`; `sidequest-kinds-tick.sp`: one in
+   `Tick`, `Markers` (and `OnDeath` if kills count); and literal
+   `titan_sidequests_<kind>_seconds` and `_xp` convars in `sidequest-state.sp` (the docs
+   generator needs literal names).
 3. The contract's `SIDEQUEST_KINDS`, `SIDE_QUEST_KINDS` and `SIDE_QUEST_NAMES` in
    `packages/contracts/src/sidequests.ts`, the model's `kind` enum and the docs (gen).
-4. `sidequest-state.sp`: its `titan_sidequests_<kind>_seconds` and `_xp` convars (literal
-   names, so the docs generator sees them).
 
 ## Open items
 
@@ -165,3 +209,6 @@ Batch 2 so far: `crits` (#1089, `sidequest-crits.sp`) and `noupgrades` (#1090,
   as a download with its skins. A server without the model file skips escort.
 - The fake clients' movement (`OnPlayerRunCmd`) and the NPCs on MvM are untested on a live
   server.
+- `giant`, `money` and `buster` are untested on a live server: the order of the Sentry
+  Buster's detonate and kill events, whether a pack goes away in the same tick as its pickup,
+  whether TF2 collects packs at a wave's end, and `teamplay_round_win` on a lost wave.

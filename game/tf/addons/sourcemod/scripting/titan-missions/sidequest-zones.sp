@@ -1,7 +1,9 @@
 // titan-missions: side quest places (#865). Spots come from titan/spots.inc
 // (nav mesh, never a spawn room or the map's own objectives); the zone of
-// "defend the spot" and "capture and hold" is a beam ring on the ground,
-// redrawn every tick, as in Renown's sidequest_zone.inc.
+// "defend the spot", "capture and hold" and "reach extraction" is a beam ring
+// on the ground, redrawn every tick, as in Renown's sidequest_zone.inc. The
+// extraction point and the hold line are in sidequest-extract.sp and
+// sidequest-line.sp.
 
 #define SQ_BEAM "materials/sprites/laserbeam.vmt"
 #define SQ_HALO "materials/sprites/halo01.vmt"
@@ -121,20 +123,34 @@ void SideQuestZone_Count(int &owners, int &enemies)
 	}
 }
 
-/** The ring in the owner team's colour, white while contested. */
-void SideQuestZone_Ring(bool contested)
+/** The owner team's colour, or white. */
+static void SideQuestZone_Color(bool white, int color[4])
 {
-	int color[4] = { 255, 255, 255, 255 };
-	if (!contested && g_iSqTeam == view_as<int>(TFTeam_Red))
+	color[0] = 255;
+	color[1] = 255;
+	color[2] = 255;
+	color[3] = 255;
+	if (!white && g_iSqTeam == view_as<int>(TFTeam_Red))
 	{
 		color[1] = 64;
 		color[2] = 64;
 	}
-	else if (!contested)
+	else if (!white)
 	{
 		color[0] = 80;
 		color[1] = 160;
 	}
+}
+
+/** The ring in the owner team's colour, white while contested. */
+void SideQuestZone_Ring(bool contested)
+{
+	if (!SideQuestHud_MarkersOn())
+	{
+		return;
+	}
+	int color[4];
+	SideQuestZone_Color(contested, color);
 	float ground[3];
 	ground[0] = g_flSqZone[0];
 	ground[1] = g_flSqZone[1];

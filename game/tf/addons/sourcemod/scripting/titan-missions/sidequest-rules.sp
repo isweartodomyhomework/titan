@@ -14,15 +14,20 @@
 #define SQ_KIND_LINE 6    // #1085
 #define SQ_KIND_CRITS 7   // #1089
 #define SQ_KIND_NOUPGRADES 8 // #1090, MvM only
-#define SQ_KIND_COUNT 9
+#define SQ_KIND_GIANT 9      // #1086, MvM only
+#define SQ_KIND_MONEY 10     // #1087, MvM only
+#define SQ_KIND_BUSTER 11    // #1088, MvM only
+#define SQ_KIND_COUNT 12
 
 // The crit window's boost (#1089): TF2's crit canteen glow or the Buff Banner's mini-crits.
 #define SQ_CRITS_FULL 1
 #define SQ_CRITS_MINI 2
 
-stock char g_sSqKindIds[SQ_KIND_COUNT][] = { "escort", "protect", "defend", "destroy", "capture", "extract", "line", "crits", "noupgrades" };
+stock char g_sSqKindIds[SQ_KIND_COUNT][] = { "escort", "protect", "defend", "destroy", "capture", "extract", "line", "crits", "noupgrades",
+	"giant", "money", "buster" };
 stock char g_sSqKindTitles[SQ_KIND_COUNT][] = { "ESCORT THE CIVILIAN", "PROTECT THE ENGINEERS", "DEFEND THE SPOT", "DESTROY", "CAPTURE AND HOLD",
-	"REACH EXTRACTION", "HOLD THE LINE", "CRIT WINDOW", "NO UPGRADES ROUND" };
+	"REACH EXTRACTION", "HOLD THE LINE", "CRIT WINDOW", "NO UPGRADES ROUND",
+	"GIANT HUNT", "MONEY MAGNET", "STOP THE SENTRY BUSTER" };
 
 // Classes by TFClassType, for "Destroy 1 Heavy" and "Destroy 6 Heavies".
 stock char g_sSqClassNames[10][] = { "Enemy", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
@@ -300,4 +305,38 @@ stock bool SideQuest_BarFree(int current, int written, bool valveBoss)
 stock bool SideQuest_IsPurchase(int creditsBefore, int creditsAfter)
 {
 	return creditsAfter < creditsBefore;
+}
+
+/** Kinds that need MvM's robots and waves (#1086, #1087, #1088, #1090): elsewhere they are not offered. */
+stock bool SideQuest_MvMOnly(int kind)
+{
+	return kind == SQ_KIND_GIANT || kind == SQ_KIND_MONEY || kind == SQ_KIND_BUSTER || kind == SQ_KIND_NOUPGRADES;
+}
+
+/**
+ * How far (0 to 100 percent) a robot got on its way: `from` units from its
+ * goal at the mark, `now` units now, done at `stop` units (the giant at the
+ * hatch, the Sentry Buster at its sentry).
+ */
+stock int SideQuest_WayPercent(float from, float now, float stop)
+{
+	return SideQuest_Percent(from - now, from - stop);
+}
+
+/**
+ * Money magnet (#1087): failed once a pack is lost; at the end (`over`: the
+ * clock or the wave) won when at least `least` packs dropped. 1 won, -1
+ * failed, 0 still running.
+ */
+stock int SideQuest_MoneyResult(int dropped, int lost, int least, bool over)
+{
+	if (lost > 0)
+	{
+		return -1;
+	}
+	if (!over)
+	{
+		return 0;
+	}
+	return dropped >= least ? 1 : -1;
 }

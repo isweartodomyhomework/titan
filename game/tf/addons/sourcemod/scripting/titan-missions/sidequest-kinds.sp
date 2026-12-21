@@ -1,5 +1,5 @@
-// titan-missions: the side quest kinds (#865, #1084, #1085, #1089, #1090), from Renown's
-// sidequest_*.inc: setup, one tick and the status line of each.
+// titan-missions: the side quest kinds (#865, #1084, #1085, #1086 to #1090), from Renown's
+// sidequest_*.inc: which kinds can start now and the setup of each.
 //   escort   walk the Civilian to the marker on the enemy side
 //   protect  keep the friendly Engineers alive until the clock runs out
 //   defend   keep the enemy off the spot until the clock runs out
@@ -9,7 +9,12 @@
 //   line     let fewer enemies than allowed walk over the marked line
 //   crits    kill enough enemies inside a crit window (sidequest-crits.sp)
 //   noupgrades  win the next MvM wave without buying (sidequest-noupgrades.sp)
-// A tick returns 1 (won), -1 (failed, `why` says why) or 0 (still running).
+//   giant    MvM: kill the marked giant robot before it reaches the hatch
+//   money    MvM: pick up every credit pack the robots drop before it expires
+//   buster   MvM: kill the Sentry Buster before it detonates
+// The giant, money and buster kinds live on in sidequest-mvm.sp (robots,
+// packs, waves). The tick, markers and kill counting of each kind are in
+// sidequest-kinds-tick.sp.
 
 /** Free player slots for `count` more fake clients (one is kept for a joining human). */
 static bool SideQuestKinds_HasSlots(int count)
@@ -43,6 +48,17 @@ int SideQuestKinds_Feasible()
 	{
 		bits |= 1 << SQ_KIND_NOUPGRADES;
 	}
+	if (QL_IsMvM())
+	{
+		if (SideQuestMvM_WaveRunning())
+		{
+			bits |= (1 << SQ_KIND_GIANT) | (1 << SQ_KIND_MONEY);
+		}
+		if (SideQuestMvM_FindBuster(view_as<int>(TFTeam_Red)) != 0)
+		{
+			bits |= 1 << SQ_KIND_BUSTER;
+		}
+	}
 	return bits;
 }
 
@@ -70,6 +86,11 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 {
 	float spot[3];
 	g_flSqProgress = 0.0;
+	if (SideQuest_MvMOnly(g_iSqKind) && !QL_IsMvM())
+	{
+		strcopy(why, maxlen, "MvM only: this kind needs the robots and waves of Mann vs. Machine");
+		return false;
+	}
 	switch (g_iSqKind)
 	{
 		case SQ_KIND_ESCORT:
@@ -203,234 +224,63 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 			g_flSqGoal = float(count);
 			FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Destroy %d enemy %s", count, count == 1 ? g_sSqClassNames[g_iSqTargetClass] : g_sSqClassPlurals[g_iSqTargetClass]);
 		}
+		case SQ_KIND_GIANT:
+		{
+			if (!SideQuestMvM_WaveRunning())
+			{
+				strcopy(why, maxlen, "no wave is running");
+				return false;
+			}
+			if (!SideQuestMvM_HasHatch())
+			{
+				strcopy(why, maxlen, "no bomb hatch on this map");
+				return false;
+			}
+			int giant = g_iSqPick > 0 && SideQuestMvM_IsGiant(g_iSqPick, g_iSqTeam) ? g_iSqPick : SideQuestMvM_FindGiant(g_iSqTeam);
+			if (giant == 0)
+			{
+				if (g_iSqPick == 0)
+				{
+					SideQuestMvM_WaitForGiant(g_iSqTeam);
+					strcopy(why, maxlen, "no giant robot alive; waiting up to 30 s for the next one");
+				}
+				else
+				{
+					strcopy(why, maxlen, "the giant robot is gone");
+				}
+				return false;
+			}
+			GetClientAbsOrigin(giant, spot);
+			SideQuestMvM_Mark(giant, SideQuestMvM_HatchDistance(spot));
+			g_flSqGoal = 1.0;
+			int cls = view_as<int>(TF2_GetPlayerClass(giant));
+			FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Kill the marked Giant %s before it reaches the hatch",
+				cls > 0 && cls < 10 ? g_sSqClassNames[cls] : "robot");
+		}
+		case SQ_KIND_MONEY:
+		{
+			if (!SideQuestMvM_WaveRunning())
+			{
+				strcopy(why, maxlen, "no wave is running");
+				return false;
+			}
+			g_flSqGoal = float(SQ_MONEY_LEAST);
+			strcopy(g_sSqGoal, sizeof(g_sSqGoal), "Pick up every credit pack the robots drop before it expires");
+		}
+		case SQ_KIND_BUSTER:
+		{
+			int buster = g_iSqPick > 0 && SideQuestMvM_IsBuster(g_iSqPick, g_iSqTeam) ? g_iSqPick : SideQuestMvM_FindBuster(g_iSqTeam);
+			if (buster == 0)
+			{
+				strcopy(why, maxlen, "no Sentry Buster alive");
+				return false;
+			}
+			GetClientAbsOrigin(buster, spot);
+			float from = SideQuestMvM_NearestSentry(spot, g_iSqTeam);
+			SideQuestMvM_Mark(buster, from > 0.0 ? from : 0.0);
+			g_flSqGoal = 1.0;
+			strcopy(g_sSqGoal, sizeof(g_sSqGoal), "Kill the Sentry Buster before it detonates");
+		}
 	}
 	return true;
-}
-
-/** One tick of the running kind. `status` gets the HUD's second line. */
-int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int whyLen)
-{
-	int owners;
-	int enemies;
-	switch (g_iSqKind)
-	{
-		case SQ_KIND_ESCORT:
-		{
-			if (!SideQuestNpc_Standing(0))
-			{
-				strcopy(why, whyLen, "the Civilian went down");
-				return -1;
-			}
-			int civilian = SideQuestNpc_Get(0);
-			SideQuestNpc_MarkNear(0, SQ_NEAR);
-			int follow = SideQuestNpc_MarkNear(0, SQ_ESCORT_FOLLOW);
-			bool atGoal = SideQuestEscort_Tick(civilian, follow, g_flSqProgress);
-			FormatEx(status, maxlen, "Civilian %d/%d HP, %d%% of the way%s", SideQuestNpc_Health(0), SideQuestNpc_Most(0),
-				SideQuest_Percent(g_flSqProgress, g_flSqGoal), follow > 0 ? "" : " (waiting for you)");
-			SideQuestZone_Ring(false);
-			if (atGoal)
-			{
-				return 1;
-			}
-		}
-		case SQ_KIND_PROTECT:
-		{
-			int fallen;
-			int standing = SideQuestNpc_CountStanding(fallen);
-			if (fallen != -1)
-			{
-				strcopy(why, whyLen, "an Engineer went down");
-				return -1;
-			}
-			int lowest = 0;
-			for (int slot = 0; slot < g_iSqNpcCount; slot++)
-			{
-				SideQuestNpc_MarkNear(slot, SQ_NEAR);
-				int health = SideQuestNpc_Health(slot);
-				lowest = lowest == 0 || health < lowest ? health : lowest;
-			}
-			FormatEx(status, maxlen, "Engineers %d/%d, lowest %d/%d HP", standing, g_iSqNpcCount, lowest, SideQuestNpc_Most(0));
-			if (timeUp)
-			{
-				return 1;
-			}
-		}
-		case SQ_KIND_DEFEND:
-		{
-			SideQuestZone_Count(owners, enemies);
-			g_flSqProgress = SideQuest_DefendStep(g_flSqProgress, owners, enemies, SQ_DEFEND_DRAIN, SQ_DEFEND_IDLE_DRAIN, SQ_TICK);
-			SideQuestZone_Ring(enemies > 0);
-			FormatEx(status, maxlen, "Spot %d%%%s", RoundToCeil(g_flSqProgress), owners == 0 && enemies > 0 ? ", under attack" : "");
-			if (g_flSqProgress <= 0.0)
-			{
-				strcopy(why, whyLen, "the enemy took the spot");
-				return -1;
-			}
-			if (timeUp)
-			{
-				return 1;
-			}
-		}
-		case SQ_KIND_CAPTURE:
-		{
-			SideQuestZone_Count(owners, enemies);
-			g_flSqProgress = SideQuest_CaptureStep(g_flSqProgress, owners, enemies, SQ_TICK);
-			SideQuestZone_Ring(owners > 0 && enemies > 0);
-			FormatEx(status, maxlen, "Held %d/%d s%s", RoundToFloor(g_flSqProgress), RoundToFloor(g_flSqGoal),
-				owners > 0 && enemies > 0 ? ", contested" : "");
-			if (g_flSqProgress >= g_flSqGoal)
-			{
-				return 1;
-			}
-		}
-		case SQ_KIND_DESTROY:
-		{
-			FormatEx(status, maxlen, "%d/%d %s destroyed", RoundToFloor(g_flSqProgress), RoundToFloor(g_flSqGoal), g_sSqClassPlurals[g_iSqTargetClass]);
-			if (g_flSqProgress >= g_flSqGoal)
-			{
-				return 1;
-			}
-		}
-		case SQ_KIND_EXTRACT:
-		{
-			int inside;
-			int alive;
-			SideQuestExtract_Count(inside, alive);
-			SideQuestZone_Ring(false);
-			g_flSqProgress = float(inside);
-			g_flSqGoal = float(alive);
-			FormatEx(status, maxlen, "%d/%d at the extraction point", inside, alive);
-			if (SideQuest_SquadExtracted(inside, alive))
-			{
-				return 1;
-			}
-		}
-		case SQ_KIND_LINE:
-		{
-			SideQuestLine_Tick();
-			g_flSqProgress = float(g_iSqLineCrossed);
-			if (g_iSqLineCrossed == 0)
-			{
-				FormatEx(status, maxlen, "Line held, 0/%d crossed", g_iSqLineAllowed);
-			}
-			else
-			{
-				FormatEx(status, maxlen, "%d/%d crossed", g_iSqLineCrossed, g_iSqLineAllowed);
-			}
-			int result = SideQuest_LineResult(g_iSqLineCrossed, g_iSqLineAllowed, timeUp);
-			if (result < 0)
-			{
-				strcopy(why, whyLen, QL_IsMvM() ? "the robots got past the line" : "the enemy got past the line");
-			}
-			if (result != 0)
-			{
-				return result;
-			}
-		}
-		case SQ_KIND_CRITS:
-		{
-			return SideQuestCrits_Tick(timeUp, status, maxlen, why, whyLen);
-		}
-		case SQ_KIND_NOUPGRADES:
-		{
-			return SideQuestNoUpgrades_Tick(timeUp, status, maxlen, why, whyLen);
-		}
-	}
-	if (timeUp)
-	{
-		strcopy(why, whyLen, "the clock ran out");
-		return -1;
-	}
-	return 0;
-}
-
-/** Markers, refreshed every 2 s (an annotation fades on its own). */
-void SideQuestKinds_Markers()
-{
-	char text[48];
-	float none[3];
-	switch (g_iSqKind)
-	{
-		case SQ_KIND_ESCORT:
-		{
-			FormatEx(text, sizeof(text), "Civilian: %d HP", SideQuestNpc_Health(0));
-			SideQuestHud_Mark(SQ_ANNOTATION_ID, SideQuestNpc_Get(0), none, text);
-			SideQuestHud_Mark(SQ_ANNOTATION_ID + 3, 0, g_flSqZone, "Civilian's goal");
-		}
-		case SQ_KIND_PROTECT:
-		{
-			for (int slot = 0; slot < g_iSqNpcCount; slot++)
-			{
-				int bot = SideQuestNpc_Get(slot);
-				if (bot > 0)
-				{
-					FormatEx(text, sizeof(text), "Protect: %d HP", SideQuestNpc_Health(slot));
-					SideQuestHud_Mark(SQ_ANNOTATION_ID + slot, bot, none, text);
-				}
-			}
-		}
-		case SQ_KIND_DEFEND:
-		{
-			FormatEx(text, sizeof(text), "Defend: %d%%", RoundToCeil(g_flSqProgress));
-			SideQuestHud_Mark(SQ_ANNOTATION_ID + 3, 0, g_flSqZone, text);
-		}
-		case SQ_KIND_CAPTURE:
-		{
-			FormatEx(text, sizeof(text), "Capture: %d/%d s", RoundToFloor(g_flSqProgress), RoundToFloor(g_flSqGoal));
-			SideQuestHud_Mark(SQ_ANNOTATION_ID + 3, 0, g_flSqZone, text);
-		}
-		case SQ_KIND_EXTRACT:
-		{
-			FormatEx(text, sizeof(text), "Extraction: %d/%d here", RoundToFloor(g_flSqProgress), RoundToFloor(g_flSqGoal));
-			SideQuestHud_Mark(SQ_ANNOTATION_ID + 3, 0, g_flSqZone, text);
-		}
-		case SQ_KIND_LINE:
-		{
-			FormatEx(text, sizeof(text), "Hold the line: %d/%d crossed", g_iSqLineCrossed, g_iSqLineAllowed);
-			SideQuestHud_Mark(SQ_ANNOTATION_ID + 3, 0, g_flSqZone, text);
-		}
-		case SQ_KIND_DESTROY, SQ_KIND_CRITS:
-		{
-			int enemy = SideQuest_Enemy(g_iSqTeam);
-			int marked = 0;
-			for (int client = 1; client <= MaxClients && marked < SQ_ANNOTATION_TARGETS; client++)
-			{
-				if (IsClientInGame(client) && IsPlayerAlive(client) && GetClientTeam(client) == enemy
-					&& (g_iSqKind == SQ_KIND_CRITS || view_as<int>(TF2_GetPlayerClass(client)) == g_iSqTargetClass))
-				{
-					SideQuestHud_Mark(SQ_ANNOTATION_ID + 10 + marked, client, none, "Target");
-					marked++;
-				}
-			}
-		}
-	}
-}
-
-/** player_death while "destroy" or "crits" runs: a kill by the owner team of the target class (crits: any enemy) counts. */
-void SideQuestKinds_OnDeath(int victim, int attacker, int assister, int deathFlags)
-{
-	if ((g_iSqKind != SQ_KIND_DESTROY && g_iSqKind != SQ_KIND_CRITS) || (deathFlags & 32) != 0 || victim <= 0 || victim > MaxClients || !IsClientInGame(victim))
-	{
-		return;
-	}
-	if (GetClientTeam(victim) != SideQuest_Enemy(g_iSqTeam) || g_bSqBot[victim]
-		|| (g_iSqKind == SQ_KIND_DESTROY && view_as<int>(TF2_GetPlayerClass(victim)) != g_iSqTargetClass))
-	{
-		return;
-	}
-	bool counted = false;
-	if (attacker > 0 && attacker <= MaxClients && attacker != victim && IsClientInGame(attacker) && GetClientTeam(attacker) == g_iSqTeam && !g_bSqBot[attacker])
-	{
-		g_bSqContributor[attacker] = true;
-		counted = true;
-	}
-	if (assister > 0 && assister <= MaxClients && IsClientInGame(assister) && GetClientTeam(assister) == g_iSqTeam && !g_bSqBot[assister])
-	{
-		g_bSqContributor[assister] = true;
-		counted = true;
-	}
-	if (counted && g_flSqProgress < g_flSqGoal)
-	{
-		g_flSqProgress += 1.0;
-	}
 }

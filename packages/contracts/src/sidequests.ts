@@ -14,6 +14,9 @@ export const SIDE_QUEST_KINDS = [
 	"line",
 	"crits",
 	"noupgrades",
+	"giant",
+	"money",
+	"buster",
 ] as const;
 
 export const runningSideQuestSchema = z.object({
@@ -40,13 +43,16 @@ export type RunningSideQuests = z.infer<typeof runningSideQuestsSchema>;
 
 /** Player-facing name of each kind. */
 export const SIDE_QUEST_NAMES: Record<SideQuestKindName, string> = {
+	buster: "Stop the Sentry Buster",
 	capture: "Capture and hold",
 	crits: "Crit window",
 	defend: "Defend the spot",
 	destroy: "Destroy",
 	escort: "Civilian escort",
 	extract: "Reach extraction",
+	giant: "Giant hunt",
 	line: "Hold the line",
+	money: "Money magnet",
 	noupgrades: "No upgrades round",
 	protect: "Protect the Engineers",
 };

@@ -1,0 +1,239 @@
+// titan-missions: side quest lifecycle (#865, #670). One side quest at a time:
+// the start, the tick timer, the end and the plugin, map, client and round
+// hooks. A side quest never changes the match result: when it fails only its
+// reward is lost. Ends with the round, the map or the plugin. What starts one
+// (draws, MvM reactions, sm_sidequest) is in sidequest-director.sp.
+
+void SideQuest_Init()
+{
+	SideQuest_InitState();
+	SideQuestNpc_Init();
+	SideQuestHud_Init();
+	LoadTranslations("common.phrases");
+	RegAdminCmd("sm_sidequest", Command_SideQuest, ADMFLAG_ROOT, "Start or stop a side quest now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
+	HookEvent("player_death", SideQuest_OnPlayerDeath);
+	HookEvent("teamplay_round_win", SideQuest_OnRoundWin);
+	HookEvent("teamplay_round_stalemate", SideQuest_OnRoundEnd);
+	SideQuestNoUpgrades_Init();
+	SideQuestMvM_Init();
+}
+
+void SideQuest_OnMapStart()
+{
+	g_iSqKind = SQ_KIND_NONE;
+	g_iSqLastKind = SQ_KIND_NONE;
+	g_hSqTimer = null;
+	g_flSqNextDraw = 0.0;
+	SideQuestZone_OnMapStart();
+	SideQuestNpc_OnMapStart();
+	SideQuestHud_OnMapStart();
+	SideQuestBar_OnMapStart();
+	SideQuestEscort_Reset();
+	SideQuestMvM_OnMapStart();
+	CreateTimer(SQ_DRAW_CHECK, SideQuest_DrawTimer, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+}
+
+/** The settings are read here: map start runs before the server's config. */
+void SideQuest_OnConfigsExecuted()
+{
+	SideQuestNpc_CheckModel();
+}
+
+/** Map end: no chat, the quest is recorded as failed and the fake clients leave. */
+void SideQuest_OnMapEnd()
+{
+	SideQuest_Finish(-1, "the map ended", true);
+	g_hSqTimer = null;
+}
+
+void SideQuest_OnPluginEnd()
+{
+	if (SideQuest_IsActive())
+	{
+		SideQuestHud_Clear();
+	}
+	SideQuestNpc_OnPluginEnd();
+	TitanSpots_Cleanup();
+}
+
+void SideQuest_OnClientDisconnect(int client)
+{
+	g_bSqContributor[client] = false;
+	g_bSqCritGiven[client] = false;
+	g_bSqBot[client] = false;
+}
+
+/** Starts `kind` for `team`. False and `why` when it cannot run here now. */
+bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
+{
+	if (SideQuest_IsActive())
+	{
+		strcopy(why, maxlen, "a side quest is already running");
+		return false;
+	}
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		g_bSqContributor[client] = false;
+	}
+	g_iSqTeam = team;
+	g_iSqKind = kind;
+	g_iSqTargetClass = 0;
+	g_bSqBarWarned = false;
+	SideQuestMvM_Reset();
+	bool ready = SideQuestKinds_Setup(why, maxlen);
+	g_iSqPick = 0;
+	if (!ready)
+	{
+		SideQuestNpc_RemoveAll();
+		SideQuestEscort_Reset();
+		SideQuestMvM_Reset();
+		g_iSqKind = SQ_KIND_NONE;
+		LogMessage("Side quest %s skipped for team %d: %s", g_sSqKindIds[kind], team, why);
+		return false;
+	}
+	g_flSqGiantWaitUntil = 0.0;
+	g_iSqSeconds = SideQuest_KindSeconds(kind);
+	g_iSqStartedAt = GetTime();
+	g_flSqEndsAt = GetGameTime() + float(g_iSqSeconds);
+	FormatEx(g_sSqRunKey, sizeof(g_sSqRunKey), "sq-%d-%04x", g_iSqStartedAt, GetRandomInt(0, 0xFFFF));
+	g_iSqLastKind = kind;
+	g_iSqLastTeam = team;
+	g_flSqNextLabel = 0.0;
+	SideQuestApi_Start();
+	SideQuestHud_Announce();
+	if (g_hSqTimer == null)
+	{
+		g_hSqTimer = CreateTimer(SQ_TICK, SideQuest_TickTimer, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	}
+	LogMessage("Side quest %s started for team %d: %s", g_sSqKindIds[kind], team, g_sSqGoal);
+	return true;
+}
+
+/**
+ * Ends the running side quest: `result` > 0 won, else failed (`why`).
+ * `silent` skips the chat (map end). The API gets the end either way.
+ */
+void SideQuest_Finish(int result, const char[] why, bool silent)
+{
+	if (!SideQuest_IsActive())
+	{
+		return;
+	}
+	bool won = result > 0;
+	int contributors[MAXPLAYERS + 1];
+	int count = 0;
+	for (int client = 1; client <= MaxClients && count < 64; client++)
+	{
+		if (g_bSqContributor[client] && QL_IsHuman(client) && GetClientTeam(client) == g_iSqTeam)
+		{
+			contributors[count++] = client;
+		}
+	}
+	if (!silent)
+	{
+		SideQuestHud_AnnounceEnd(won, why, contributors, count);
+	}
+	SideQuestApi_Complete(won, contributors, count);
+	SideQuestHud_Clear();
+	SideQuestCrits_End();
+	SideQuestNpc_RemoveAll();
+	SideQuestEscort_Reset();
+	LogMessage("Side quest %s %s (%d contributors): %s", g_sSqKindIds[g_iSqKind], won ? "won" : "failed", count, why);
+	SideQuestMvM_Reset();
+	g_iSqKind = SQ_KIND_NONE;
+	g_flSqNextDraw = GetGameTime() + g_cvSqInterval.FloatValue;
+}
+
+public Action SideQuest_TickTimer(Handle timer)
+{
+	if (!SideQuest_IsActive())
+	{
+		g_hSqTimer = null;
+		return Plugin_Stop;
+	}
+	char status[96];
+	char why[96];
+	bool timeUp = GetGameTime() >= g_flSqEndsAt;
+	int result = SideQuestKinds_Tick(timeUp, status, sizeof(status), why, sizeof(why));
+	if (result != 0)
+	{
+		SideQuest_Finish(result, why, false);
+		return Plugin_Continue;
+	}
+	SideQuestHud_Tick(status);
+	SideQuestBar_Tick();
+	if (GetGameTime() >= g_flSqNextLabel)
+	{
+		g_flSqNextLabel = GetGameTime() + 2.0;
+		SideQuestKinds_Markers();
+	}
+	return Plugin_Continue;
+}
+
+public void SideQuest_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
+{
+	if (g_iSqKind == SQ_KIND_ESCORT || g_iSqKind == SQ_KIND_PROTECT)
+	{
+		SideQuestNpc_OnDeath(GetClientOfUserId(event.GetInt("userid")), event.GetInt("death_flags"));
+	}
+	if (g_iSqKind != SQ_KIND_DESTROY && g_iSqKind != SQ_KIND_GIANT && g_iSqKind != SQ_KIND_BUSTER && g_iSqKind != SQ_KIND_CRITS)
+	{
+		return;
+	}
+	SideQuestKinds_OnDeath(GetClientOfUserId(event.GetInt("userid")), GetClientOfUserId(event.GetInt("attacker")),
+		GetClientOfUserId(event.GetInt("assister")), event.GetInt("death_flags"));
+}
+
+/**
+ * A round win. The no upgrades round is won with the wave. On MvM a won wave
+ * decides the money magnet, a lost one fails any quest.
+ */
+public void SideQuest_OnRoundWin(Event event, const char[] name, bool dontBroadcast)
+{
+	g_flSqGiantWaitUntil = 0.0;
+	if (!SideQuest_IsActive())
+	{
+		return;
+	}
+	if (g_iSqKind == SQ_KIND_NOUPGRADES)
+	{
+		bool won = event.GetInt("team") == g_iSqTeam;
+		SideQuest_Finish(won ? 1 : -1, won ? "the wave was won" : "the wave was lost", false);
+		return;
+	}
+	char status[96];
+	char why[96];
+	if (Titan_IsMvM() && g_iSqSettled == 0)
+	{
+		if (event.GetInt("team") != g_iSqTeam)
+		{
+			SideQuest_Finish(-1, "the wave was lost", false);
+			return;
+		}
+		if (g_iSqKind == SQ_KIND_MONEY)
+		{
+			g_bSqWaveOver = true;
+		}
+	}
+	int result = SideQuestKinds_Tick(false, status, sizeof(status), why, sizeof(why));
+	if (result != 0 && (g_iSqSettled != 0 || g_iSqKind == SQ_KIND_MONEY))
+	{
+		SideQuest_Finish(result, why, false);
+		return;
+	}
+	SideQuest_Finish(-1, "the round ended", false);
+}
+
+/** A stalemate ends the quest; one an event already decided keeps its result. */
+public void SideQuest_OnRoundEnd(Event event, const char[] name, bool dontBroadcast)
+{
+	g_flSqGiantWaitUntil = 0.0;
+	if (g_iSqSettled != 0)
+	{
+		char why[96];
+		strcopy(why, sizeof(why), g_sSqSettledWhy);
+		SideQuest_Finish(g_iSqSettled, why, false);
+		return;
+	}
+	SideQuest_Finish(-1, "the round ended", false);
+}

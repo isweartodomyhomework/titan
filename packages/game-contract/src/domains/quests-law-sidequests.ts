@@ -2,7 +2,9 @@
 // team quests ported from Renown that run inside titan-missions
 // (titan-missions/sidequest-*.sp, docs/game/SIDEQUESTS.md): escort the
 // Civilian, protect the Engineers, defend a spot, destroy, capture and hold,
-// reach the extraction point (#1084) and hold the line (#1085).
+// reach extraction (#1084), hold the line (#1085), a crit window (#1089) and
+// on MvM the giant hunt, money magnet, Sentry Buster and no upgrades round
+// (#1086, #1087, #1088, #1090).
 // One at a time per server. The plugin runs the quest locally; the API
 // records the running quest (`sidequests.start`, shown on the website's
 // contracts page) and pays every contributor of a won quest
@@ -34,6 +36,9 @@ export const SIDEQUEST_KINDS = [
 	"line",
 	"crits",
 	"noupgrades",
+	"giant",
+	"money",
+	"buster",
 ] as const;
 export const SideQuestKind = z.enum(SIDEQUEST_KINDS);
 export type SideQuestKind = z.infer<typeof SideQuestKind>;

@@ -8,7 +8,25 @@ char g_sSqNpcNames[SQ_MAX_NPCS][] = { "Engineer A", "Engineer B", "Engineer C" }
 int g_iSqNpcUserId[SQ_MAX_NPCS];
 int g_iSqNpcMost[SQ_MAX_NPCS];    // max health
 int g_iSqNpcCount;
+bool g_bSqNpcDown[SQ_MAX_NPCS];    // died once (instant respawn must not undo it)
 bool g_bSqCivilianReady;          // the model file is on the server (checked after the config)
+char g_sSqNpcName[SQ_MAX_NPCS][MAX_NAME_LENGTH];
+float g_flSqNpcWindowAt[SQ_MAX_NPCS];   // start of the current one-second damage window
+float g_flSqNpcWindowHurt[SQ_MAX_NPCS]; // damage taken in that window
+
+// The Civilian and the Engineers must not drop in the first seconds, also on
+// x1000 servers where one hit does thousands of damage (#1091, from Renown #285):
+// a short Uber at spawn, then at most a share of their max health a second.
+#define SQ_NPC_START_UBER 8.0
+#define SQ_NPC_HURT_FLOOR 20.0
+#define SQ_LEGACY_CIVILIAN "models/player/civilian.mdl"
+
+ConVar g_cvSqNpcHurtShare;
+
+void SideQuestNpc_Init()
+{
+	g_cvSqNpcHurtShare = CreateConVar("titan_sidequests_npc_damage_cap", "12", "Most damage the Civilian and the quest Engineers take a second, in percent of their max health (0 turns the cap off).", _, true, 0.0, true, 100.0);
+}
 
 void SideQuestNpc_OnMapStart()
 {
@@ -28,6 +46,13 @@ void SideQuestNpc_CheckModel()
 {
 	char model[PLATFORM_MAX_PATH];
 	g_cvSqCivilianModel.GetString(model, sizeof(model));
+	// Configs written before 3.1.0.79 name a path that never existed: use the default.
+	if (StrEqual(model, SQ_LEGACY_CIVILIAN, false) && !FileExists(model, true))
+	{
+		g_cvSqCivilianModel.RestoreDefault();
+		g_cvSqCivilianModel.GetString(model, sizeof(model));
+		LogMessage("titan_sidequests_civilian_model named the old path %s, using %s", SQ_LEGACY_CIVILIAN, model);
+	}
 	g_bSqCivilianReady = model[0] != '\0' && FileExists(model, true);
 	if (g_bSqCivilianReady)
 	{
@@ -96,9 +121,13 @@ int SideQuestNpc_Get(int slot)
 	return userId != 0 ? GetClientOfUserId(userId) : 0;
 }
 
-/** Alive, in game and still on the owner team. */
+/** Alive, in game, still on the owner team and not down once (instant respawn does not count). */
 bool SideQuestNpc_Standing(int slot)
 {
+	if (g_bSqNpcDown[slot])
+	{
+		return false;
+	}
 	int bot = SideQuestNpc_Get(slot);
 	return bot > 0 && IsClientInGame(bot) && IsPlayerAlive(bot) && GetClientTeam(bot) == g_iSqTeam;
 }
@@ -133,6 +162,8 @@ int SideQuestNpc_Spawn(const char[] name, const float spot[3], int health, bool 
 		return -1;
 	}
 	g_bSqBot[bot] = true;
+	// Bot name plugins rename fake clients as they join: keep the quest's name.
+	SetClientName(bot, name);
 	ChangeClientTeam(bot, g_iSqTeam);
 	TF2_SetPlayerClass(bot, TFClass_Engineer, false, true);
 	TF2_RespawnPlayer(bot);
@@ -155,10 +186,113 @@ int SideQuestNpc_Spawn(const char[] name, const float spot[3], int health, bool 
 	{
 		SetEntProp(bot, Prop_Send, "m_bGlowEnabled", 1);
 	}
+	TF2_AddCondition(bot, TFCond_UberchargedCanteen, SQ_NPC_START_UBER);
+	SDKHook(bot, SDKHook_OnTakeDamageAlive, SideQuestNpc_OnTakeDamage);
 	int slot = g_iSqNpcCount++;
 	g_iSqNpcUserId[slot] = GetClientUserId(bot);
+	g_bSqNpcDown[slot] = false;
 	g_iSqNpcMost[slot] = health;
+	g_flSqNpcWindowAt[slot] = 0.0;
+	g_flSqNpcWindowHurt[slot] = 0.0;
+	strcopy(g_sSqNpcName[slot], sizeof(g_sSqNpcName[]), name);
+	CreateTimer(1.0, SideQuestNpc_KeepName, slot, TIMER_FLAG_NO_MAPCHANGE);
 	return slot;
+}
+
+/** A second after the join, once more: some bot name plugins rename on a timer. */
+public Action SideQuestNpc_KeepName(Handle timer, int slot)
+{
+	int bot = SideQuestNpc_Get(slot);
+	if (bot > 0 && IsClientInGame(bot))
+	{
+		SetClientName(bot, g_sSqNpcName[slot]);
+	}
+	return Plugin_Stop;
+}
+
+/** The slot of fake client `bot`, -1 when it is not one of ours. */
+static int SideQuestNpc_SlotOf(int bot)
+{
+	int userId = GetClientUserId(bot);
+	for (int slot = 0; slot < g_iSqNpcCount; slot++)
+	{
+		if (g_iSqNpcUserId[slot] == userId)
+		{
+			return slot;
+		}
+	}
+	return -1;
+}
+
+/** Caps the damage a quest NPC takes in one second (titan_sidequests_npc_damage_cap). */
+public Action SideQuestNpc_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
+{
+	float share = g_cvSqNpcHurtShare.FloatValue;
+	int slot = SideQuestNpc_SlotOf(victim);
+	if (share <= 0.0 || slot == -1 || damage <= 0.0)
+	{
+		return Plugin_Continue;
+	}
+	float now = GetGameTime();
+	if (now - g_flSqNpcWindowAt[slot] >= 1.0)
+	{
+		g_flSqNpcWindowAt[slot] = now;
+		g_flSqNpcWindowHurt[slot] = 0.0;
+	}
+	float most = float(g_iSqNpcMost[slot]) * share / 100.0;
+	if (most < SQ_NPC_HURT_FLOOR)
+	{
+		most = SQ_NPC_HURT_FLOOR;
+	}
+	float room = most - g_flSqNpcWindowHurt[slot];
+	if (room < 0.0)
+	{
+		room = 0.0;
+	}
+	if (damage <= room)
+	{
+		g_flSqNpcWindowHurt[slot] += damage;
+		return Plugin_Continue;
+	}
+	damage = room;
+	g_flSqNpcWindowHurt[slot] += room;
+	return Plugin_Changed;
+}
+
+/** Where the running quest's objective stands now (the Civilian, an Engineer, the zone or the marked robot). */
+bool SideQuestNpc_ObjectiveSpot(float spot[3])
+{
+	switch (g_iSqKind)
+	{
+		case SQ_KIND_ESCORT, SQ_KIND_PROTECT:
+		{
+			// The first standing NPC, below.
+		}
+		case SQ_KIND_DEFEND, SQ_KIND_CAPTURE, SQ_KIND_EXTRACT, SQ_KIND_LINE:
+		{
+			spot[0] = g_flSqZone[0];
+			spot[1] = g_flSqZone[1];
+			spot[2] = g_flSqZone[2];
+			return true;
+		}
+		case SQ_KIND_GIANT, SQ_KIND_BUSTER:
+		{
+			return SideQuestMvM_TargetSpot(spot);
+		}
+		default:
+		{
+			return false;
+		}
+	}
+	for (int slot = 0; slot < g_iSqNpcCount; slot++)
+	{
+		if (SideQuestNpc_Standing(slot))
+		{
+			GetClientAbsOrigin(SideQuestNpc_Get(slot), spot);
+			return true;
+		}
+	}
+	return false;
 }
 
 /** Standing NPCs; `fallen` gets the first slot that is down or gone (-1 when none). */
@@ -178,6 +312,20 @@ int SideQuestNpc_CountStanding(int &fallen)
 		}
 	}
 	return standing;
+}
+
+/** player_death of `victim`: one of ours stays down for the quest even when the server respawns it at once. */
+void SideQuestNpc_OnDeath(int victim, int deathFlags)
+{
+	if (victim <= 0 || (deathFlags & TF_DEATHFLAG_DEADRINGER))
+	{
+		return;
+	}
+	int slot = SideQuestNpc_SlotOf(victim);
+	if (slot != -1)
+	{
+		g_bSqNpcDown[slot] = true;
+	}
 }
 
 /** Health of a slot, 0 when it is down. */

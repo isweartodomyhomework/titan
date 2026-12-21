@@ -1,65 +1,14 @@
-// titan-missions: side quest director (#865, #670). Starts one side quest at
-// a time: at random during a match (titan_sidequests_random 1, #670) or by
-// the root-only `sm_sidequest`. Never the same kind twice in a row, only
-// kinds this map and server can host, never while a Team Contract runs or in
-// the blocked game modes. A side quest never changes the match result: when
-// it fails only its reward is lost. Ends with the round, the map or the plugin.
+// titan-missions: side quest director (#865, #670). Picks when a side quest
+// starts: at random during a match (titan_sidequests_random 1, #670) or by
+// the root-only `sm_sidequest` (which also has `goto` for staff tests). Never
+// the same kind twice in a row, only kinds this map and server can host, never
+// while a Team Contract runs or in the blocked game modes. Between MvM waves
+// only the no upgrades round may start (#1090). On MvM a new Sentry Buster or
+// giant robot can start the matching quest at once (#1086, #1088), with the
+// same checks as a draw.
+// The start, the end and the round hooks are in sidequest-lifecycle.sp.
 
 #define SQ_DRAW_CHECK 10.0
-
-void SideQuest_Init()
-{
-	SideQuest_InitState();
-	RegAdminCmd("sm_sidequest", Command_SideQuest, ADMFLAG_ROOT, "Start or stop a side quest now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|random|stop> [red|blue]");
-	HookEvent("player_death", SideQuest_OnPlayerDeath);
-	HookEvent("teamplay_round_win", SideQuest_OnRoundEnd);
-	HookEvent("teamplay_round_stalemate", SideQuest_OnRoundEnd);
-	SideQuestNoUpgrades_Init();
-}
-
-void SideQuest_OnMapStart()
-{
-	g_iSqKind = SQ_KIND_NONE;
-	g_iSqLastKind = SQ_KIND_NONE;
-	g_hSqTimer = null;
-	g_flSqNextDraw = 0.0;
-	SideQuestZone_OnMapStart();
-	SideQuestNpc_OnMapStart();
-	SideQuestHud_OnMapStart();
-	SideQuestBar_OnMapStart();
-	SideQuestEscort_Reset();
-	CreateTimer(SQ_DRAW_CHECK, SideQuest_DrawTimer, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-}
-
-/** The settings are read here: map start runs before the server's config. */
-void SideQuest_OnConfigsExecuted()
-{
-	SideQuestNpc_CheckModel();
-}
-
-/** Map end: no chat, the quest is recorded as failed and the fake clients leave. */
-void SideQuest_OnMapEnd()
-{
-	SideQuest_Finish(-1, "the map ended", true);
-	g_hSqTimer = null;
-}
-
-void SideQuest_OnPluginEnd()
-{
-	if (SideQuest_IsActive())
-	{
-		SideQuestHud_Clear();
-	}
-	SideQuestNpc_OnPluginEnd();
-	TitanSpots_Cleanup();
-}
-
-void SideQuest_OnClientDisconnect(int client)
-{
-	g_bSqContributor[client] = false;
-	g_bSqCritGiven[client] = false;
-	g_bSqBot[client] = false;
-}
 
 /** The team that owns the next side quest: the only team in one-team modes, else RED and BLU by turns. */
 static int SideQuest_NextTeam()
@@ -80,107 +29,6 @@ static int SideQuest_NextTeam()
 	return GetRandomInt(0, 1) == 0 ? view_as<int>(TFTeam_Red) : view_as<int>(TFTeam_Blue);
 }
 
-/** Starts `kind` for `team`. False and `why` when it cannot run here now. */
-bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
-{
-	if (SideQuest_IsActive())
-	{
-		strcopy(why, maxlen, "a side quest is already running");
-		return false;
-	}
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		g_bSqContributor[client] = false;
-	}
-	g_iSqTeam = team;
-	g_iSqKind = kind;
-	g_iSqTargetClass = 0;
-	g_bSqBarWarned = false;
-	if (!SideQuestKinds_Setup(why, maxlen))
-	{
-		SideQuestNpc_RemoveAll();
-		SideQuestEscort_Reset();
-		g_iSqKind = SQ_KIND_NONE;
-		LogMessage("Side quest %s skipped for team %d: %s", g_sSqKindIds[kind], team, why);
-		return false;
-	}
-	g_iSqSeconds = SideQuest_KindSeconds(kind);
-	g_iSqStartedAt = GetTime();
-	g_flSqEndsAt = GetGameTime() + float(g_iSqSeconds);
-	FormatEx(g_sSqRunKey, sizeof(g_sSqRunKey), "sq-%d-%04x", g_iSqStartedAt, GetRandomInt(0, 0xFFFF));
-	g_iSqLastKind = kind;
-	g_iSqLastTeam = team;
-	g_flSqNextLabel = 0.0;
-	SideQuestApi_Start();
-	SideQuestHud_Announce();
-	if (g_hSqTimer == null)
-	{
-		g_hSqTimer = CreateTimer(SQ_TICK, SideQuest_TickTimer, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-	}
-	LogMessage("Side quest %s started for team %d: %s", g_sSqKindIds[kind], team, g_sSqGoal);
-	return true;
-}
-
-/**
- * Ends the running side quest: `result` > 0 won, else failed (`why`).
- * `silent` skips the chat (map end). The API gets the end either way.
- */
-void SideQuest_Finish(int result, const char[] why, bool silent)
-{
-	if (!SideQuest_IsActive())
-	{
-		return;
-	}
-	bool won = result > 0;
-	int contributors[MAXPLAYERS + 1];
-	int count = 0;
-	for (int client = 1; client <= MaxClients && count < 64; client++)
-	{
-		if (g_bSqContributor[client] && QL_IsHuman(client) && GetClientTeam(client) == g_iSqTeam)
-		{
-			contributors[count++] = client;
-		}
-	}
-	if (!silent)
-	{
-		SideQuestHud_AnnounceEnd(won, why, contributors, count);
-	}
-	SideQuestApi_Complete(won, contributors, count);
-	SideQuestHud_Clear();
-	SideQuestCrits_End();
-	SideQuestNpc_RemoveAll();
-	SideQuestEscort_Reset();
-	LogMessage("Side quest %s %s (%d contributors): %s", g_sSqKindIds[g_iSqKind], won ? "won" : "failed", count, why);
-	g_iSqKind = SQ_KIND_NONE;
-	g_flSqNextDraw = GetGameTime() + g_cvSqInterval.FloatValue;
-}
-
-public Action SideQuest_TickTimer(Handle timer)
-{
-	if (!SideQuest_IsActive())
-	{
-		g_hSqTimer = null;
-		return Plugin_Stop;
-	}
-	char status[96];
-	char why[96];
-	bool timeUp = GetGameTime() >= g_flSqEndsAt;
-	int result = SideQuestKinds_Tick(timeUp, status, sizeof(status), why, sizeof(why));
-	if (result != 0)
-	{
-		SideQuest_Finish(result, why, false);
-		return Plugin_Continue;
-	}
-	SideQuestHud_Tick(status);
-	SideQuestBar_Tick();
-	if (GetGameTime() >= g_flSqNextLabel)
-	{
-		g_flSqNextLabel = GetGameTime() + 2.0;
-		SideQuestKinds_Markers();
-	}
-	return Plugin_Continue;
-}
-
 /** May a random draw run now? */
 static bool SideQuest_CanDraw()
 {
@@ -198,13 +46,79 @@ static bool SideQuest_CanDraw()
 	{
 		return false;
 	}
+	return !SideQuest_MapBlocked();
+}
+
+/** This game mode or map is on titan_sidequests_blocked. */
+static bool SideQuest_MapBlocked()
+{
 	char blocked[512];
 	char path[PLATFORM_MAX_PATH];
 	char map[PLATFORM_MAX_PATH];
 	g_cvSqBlocked.GetString(blocked, sizeof(blocked));
 	GetCurrentMap(path, sizeof(path));
 	GetMapDisplayName(path, map, sizeof(map));
-	return !SideQuest_IsBlocked(blocked, g_sServerType, map);
+	return SideQuest_IsBlocked(blocked, g_sServerType, map);
+}
+
+/**
+ * May an MvM moment (a new robot, a won wave) start `kind` now? The checks
+ * of a random draw: on, nothing running, not the last kind, the draw
+ * interval passed, `kind` on titan_sidequests_kinds, then the chance.
+ */
+static bool SideQuest_CanReact(int kind)
+{
+	if (!g_cvSqEnabled.BoolValue || !g_cvSqRandom.BoolValue || SideQuest_IsActive() || Mission_IsActive()
+		|| kind == g_iSqLastKind || GetGameTime() < g_flSqNextDraw)
+	{
+		return false;
+	}
+	char kinds[160];
+	g_cvSqKinds.GetString(kinds, sizeof(kinds));
+	if ((SideQuest_ParseKinds(kinds) & (1 << kind)) == 0 || SideQuest_CountPlaying() < g_cvSqMinPlayers.IntValue || SideQuest_MapBlocked())
+	{
+		return false;
+	}
+	return SideQuest_ChanceHits(g_cvSqChance.IntValue, GetRandomInt(0, 99));
+}
+
+/** A Sentry Buster spawned on MvM (#1088): stop the Sentry Buster, while a sentry stands. */
+void SideQuest_ReactBuster(int client)
+{
+	int team = view_as<int>(TFTeam_Red);
+	if (!Titan_IsMvM() || !SideQuestMvM_WaveRunning() || !SideQuestMvM_SentryUp(team) || !SideQuest_CanReact(SQ_KIND_BUSTER))
+	{
+		return;
+	}
+	char why[96];
+	g_iSqPick = client;
+	if (!SideQuest_Begin(SQ_KIND_BUSTER, team, why, sizeof(why)))
+	{
+		LogMessage("Side quest buster skipped: %s", why);
+	}
+	g_iSqPick = 0;
+}
+
+/** A giant robot spawned on MvM (#1086): the giant hunt that waits for one, else a chance at a new one. */
+void SideQuest_ReactGiant(int client)
+{
+	int team = view_as<int>(TFTeam_Red);
+	if (g_flSqGiantWaitUntil > 0.0 && GetGameTime() <= g_flSqGiantWaitUntil)
+	{
+		team = g_iSqGiantWaitTeam;
+		g_flSqGiantWaitUntil = 0.0;
+	}
+	else if (!Titan_IsMvM() || !SideQuestMvM_WaveRunning() || !SideQuest_CanReact(SQ_KIND_GIANT))
+	{
+		return;
+	}
+	char why[96];
+	g_iSqPick = client;
+	if (!SideQuest_Begin(SQ_KIND_GIANT, team, why, sizeof(why)))
+	{
+		LogMessage("Side quest giant skipped: %s", why);
+	}
+	g_iSqPick = 0;
 }
 
 /** A random kind of `allowed` (one bit a kind) for `team`, tried until one can start. */
@@ -241,6 +155,11 @@ static bool SideQuest_BeginRandom(int allowed, int team, char[] why, int maxlen)
 public Action SideQuest_DrawTimer(Handle timer)
 {
 	float now = GetGameTime();
+	if (g_flSqGiantWaitUntil > 0.0 && now > g_flSqGiantWaitUntil)
+	{
+		g_flSqGiantWaitUntil = 0.0;
+		LogMessage("Side quest giant skipped: no giant spawned within 30 s");
+	}
 	if (g_flSqNextDraw == 0.0)
 	{
 		g_flSqNextDraw = now + g_cvSqInterval.FloatValue;
@@ -254,7 +173,7 @@ public Action SideQuest_DrawTimer(Handle timer)
 	{
 		return Plugin_Continue;
 	}
-	char kinds[96];
+	char kinds[160];
 	char why[96];
 	g_cvSqKinds.GetString(kinds, sizeof(kinds));
 	if (!SideQuest_BeginRandom(SideQuest_ParseKinds(kinds), SideQuest_NextTeam(), why, sizeof(why)))
@@ -262,27 +181,6 @@ public Action SideQuest_DrawTimer(Handle timer)
 		LogMessage("Side quest draw skipped: %s", why);
 	}
 	return Plugin_Continue;
-}
-
-public void SideQuest_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
-{
-	if (g_iSqKind != SQ_KIND_DESTROY && g_iSqKind != SQ_KIND_CRITS)
-	{
-		return;
-	}
-	SideQuestKinds_OnDeath(GetClientOfUserId(event.GetInt("userid")), GetClientOfUserId(event.GetInt("attacker")),
-		GetClientOfUserId(event.GetInt("assister")), event.GetInt("death_flags"));
-}
-
-public void SideQuest_OnRoundEnd(Event event, const char[] name, bool dontBroadcast)
-{
-	if (g_iSqKind == SQ_KIND_NOUPGRADES)
-	{
-		bool won = StrEqual(name, "teamplay_round_win") && event.GetInt("team") == g_iSqTeam;
-		SideQuest_Finish(won ? 1 : -1, won ? "the wave was won" : "the wave was lost", false);
-		return;
-	}
-	SideQuest_Finish(-1, "the round ended", false);
 }
 
 public Action Command_SideQuest(int client, int args)
@@ -296,7 +194,7 @@ public Action Command_SideQuest(int client, int args)
 	GetCmdArg(1, arg, sizeof(arg));
 	if (args < 1)
 	{
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_sidequest <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|random|stop> [red|blue]");
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_sidequest <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|random|stop> [red|blue], or sm_sidequest goto (player)");
 		if (SideQuest_IsActive())
 		{
 			ReplyToCommand(client, TITAN_TAG_PLAIN ... "Running: %s for team %d, %d s left. Kinds possible now: %d (bits).", g_sSqKindIds[g_iSqKind], g_iSqTeam, SideQuest_Left(), SideQuestKinds_Feasible());
@@ -314,6 +212,17 @@ public Action Command_SideQuest(int client, int args)
 		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Side quest stopped.");
 		return Plugin_Handled;
 	}
+	if (StrEqual(arg, "goto", false))
+	{
+		char pattern[64];
+		GetCmdArg(2, pattern, sizeof(pattern));
+		if (pattern[0] == '\0')
+		{
+			strcopy(pattern, sizeof(pattern), "@me");
+		}
+		SideQuest_Goto(client, pattern);
+		return Plugin_Handled;
+	}
 	if (SideQuest_IsActive())
 	{
 		ReplyToCommand(client, TITAN_TAG_PLAIN ... "A side quest is already running (sm_sidequest stop ends it).");
@@ -323,7 +232,7 @@ public Action Command_SideQuest(int client, int args)
 	bool pickRandom = StrEqual(arg, "random", false);
 	if (kind == SQ_KIND_NONE && !pickRandom)
 	{
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Unknown kind \"%s\". Kinds: escort, protect, defend, destroy, capture, extract, line, crits, noupgrades, random.", arg);
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Unknown kind \"%s\". Kinds: escort, protect, defend, destroy, capture, extract, line, crits, noupgrades, giant, money, buster, random.", arg);
 		return Plugin_Handled;
 	}
 	int team = SideQuest_NextTeam();
@@ -344,8 +253,50 @@ public Action Command_SideQuest(int client, int args)
 	if (!started)
 	{
 		ReplyToCommand(client, TITAN_TAG_PLAIN ... "The side quest did not start: %s.", why);
+		LogMessage("Side quest %s not started: %s", arg, why);
 		return Plugin_Handled;
 	}
 	ReplyToCommand(client, TITAN_TAG_PLAIN ... "Started \"%s\" for team %d: %s.", g_sSqKindIds[g_iSqKind], g_iSqTeam, g_sSqGoal);
 	return Plugin_Handled;
+}
+
+/**
+ * Staff and test helper: puts the living players `pattern` names around the
+ * running quest's objective (the Civilian, an Engineer or the zone).
+ */
+static void SideQuest_Goto(int client, const char[] pattern)
+{
+	float spot[3];
+	if (!SideQuest_IsActive() || !SideQuestNpc_ObjectiveSpot(spot))
+	{
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "No side quest with a spot to go to is running.");
+		return;
+	}
+	int targets[MAXPLAYERS];
+	char label[MAX_TARGET_LENGTH];
+	bool labelIsPhrase;
+	int count = ProcessTargetString(pattern, client, targets, sizeof(targets), COMMAND_FILTER_ALIVE, label, sizeof(label), labelIsPhrase);
+	if (count <= 0)
+	{
+		ReplyToTargetError(client, count);
+		return;
+	}
+	float zero[3];
+	int moved = 0;
+	for (int i = 0; i < count; i++)
+	{
+		if (g_bSqBot[targets[i]])
+		{
+			continue;
+		}
+		float turn = 6.2832 * float(moved) / float(count);
+		float at[3];
+		at[0] = spot[0] + 90.0 * Cosine(turn);
+		at[1] = spot[1] + 90.0 * Sine(turn);
+		at[2] = spot[2] + 8.0;
+		TeleportEntity(targets[i], at, NULL_VECTOR, zero);
+		moved++;
+	}
+	ReplyToCommand(client, TITAN_TAG_PLAIN ... "Moved %d player(s) to the side quest.", moved);
+	LogMessage("Side quest goto: %d player(s) moved to the %s objective", moved, g_sSqKindIds[g_iSqKind]);
 }
