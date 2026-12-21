@@ -162,6 +162,8 @@ describe("sidebar items (#742)", () => {
 		};
 		const ids = sectionItems(MAIN, saved, "home").map((item) => item.id);
 		expect(ids).not.toContain("servers");
-		expect(ids.slice(0, 2)).toEqual(["downloads", "custom"]);
+		// The saved rows keep their order; HUDs, which the save never had,
+		// slots in after its default neighbour Downloads.
+		expect(ids.slice(0, 3)).toEqual(["downloads", "huds", "custom"]);
 	});
 });
