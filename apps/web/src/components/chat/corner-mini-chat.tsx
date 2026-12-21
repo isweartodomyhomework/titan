@@ -1,0 +1,29 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
+
+import { useMe } from "@/hooks/use-me";
+
+import { useMiniChatDock } from "./use-mini-chat-dock";
+
+// The chat itself is its own chunk, loaded only once a player pops it out.
+const MiniChat = dynamic(() => import("./mini-chat").then((m) => m.MiniChat), {
+	ssr: false,
+});
+
+/**
+ * The popped-out mini chat (#1334), in the site layout so it stays open in
+ * the corner on every page while the player browses, not just on the home
+ * page it was popped out from. Signed in only, from md up (MiniChat hides
+ * it below), and not on the chat page itself.
+ */
+export function CornerMiniChat() {
+	const { dock } = useMiniChatDock();
+	const me = useMe();
+	const pathname = usePathname();
+	if (dock === "sidebar" || !me.data || pathname.startsWith("/chat")) {
+		return null;
+	}
+	return <MiniChat place="corner" />;
+}

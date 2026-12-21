@@ -17,6 +17,10 @@
 // "boss" (the Boss fight card, merged into the Legend Hunt card in #1198) is
 // rewritten when read (withoutBoss): a shown Boss fight becomes the Legend
 // Hunt card in its spot, so the next save names "hunt" once and no "boss".
+//
+// The mini chat is a widget too (#1334), "chat", first by default: it sat
+// above the widgets before. A save from before then gets it first (withChat),
+// shown, where it always was.
 import type { NavLayout, NavLayoutSection } from "@hype/contracts/nav-layout";
 import { mergeOrder, sectionOf } from "@hype/contracts/nav-layout-merge";
 
@@ -35,7 +39,11 @@ export const HOME_EVENT_WIDGETS = [
 	"advent",
 ] as const;
 
+/** The mini chat (or its sign-in card), first by default (#1334). */
+export const HOME_CHAT_WIDGET = "chat";
+
 export const HOME_WIDGET_IDS = [
+	HOME_CHAT_WIDGET,
 	...HOME_EVENT_WIDGETS,
 	"events",
 	"servers",
@@ -55,7 +63,8 @@ export const HOME_WIDGET_IDS = [
  * it after the widget before it here). This is the order saves were made in:
  * Secret Santa goes just before the season, and the legend hunt and the
  * advent calendar just after it, wherever the player moved the season. A new
- * event card goes after "advent" here too.
+ * event card goes after "advent" here too. The chat is not here: withChat
+ * puts it first in every save that does not name it yet.
  */
 const SAVED_SLOT_ORDER: readonly HomeWidgetId[] = [
 	"santa",
@@ -80,6 +89,7 @@ export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number];
 /** The names in the Customise list. */
 export const HOME_WIDGET_TITLES: Record<HomeWidgetId, string> = {
 	advent: "Advent calendar",
+	chat: "Chat",
 	drops: "Recent drops",
 	events: "Live and upcoming events",
 	farm: "Farm",
@@ -140,8 +150,21 @@ export function withoutBoss(
 	return { ...section, hidden, order: [...new Set(order)] };
 }
 
+/**
+ * The saved widgets section with the chat first when the save is from before
+ * the chat was a widget (#1334): it stays where it was, shown.
+ */
+export function withChat(
+	section: NavLayoutSection | undefined
+): NavLayoutSection | undefined {
+	if (!section || section.order.includes(HOME_CHAT_WIDGET)) {
+		return section;
+	}
+	return { ...section, order: [HOME_CHAT_WIDGET, ...section.order] };
+}
+
 const widgetsSection = (layout: NavLayout | null) =>
-	withoutBoss(sectionOf(layout, HOME_WIDGETS_SECTION));
+	withChat(withoutBoss(sectionOf(layout, HOME_WIDGETS_SECTION)));
 
 /**
  * The saved order with every id in it, unknown ones kept in place; the

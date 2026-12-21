@@ -4,6 +4,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 import { SiteAlertFloat } from "@/components/admin/site-alert";
+import { CornerMiniChat } from "@/components/chat/corner-mini-chat";
 import { PresenceHeartbeat } from "@/components/core/presence-heartbeat";
 import { NotifyLayer } from "@/components/notify/notify-layer";
 import { SeasonalMusic } from "@/components/seasonal/music/music-lazy";
@@ -124,6 +125,8 @@ export default async function SiteLayout({
 						<SeasonalLayer />
 						{/* The launcher keeps its own sound settings; the game panel has none. */}
 						{launcher || ingame ? null : <SeasonalMusic />}
+						{/* The popped-out mini chat follows the player to every page. */}
+						{launcher || ingame ? null : <CornerMiniChat />}
 					</div>
 					{launcher ? null : (
 						<>
