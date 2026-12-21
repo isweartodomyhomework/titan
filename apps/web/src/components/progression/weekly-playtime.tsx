@@ -7,9 +7,8 @@ import { Section } from "./section";
 import { itemLine, tierProgress } from "./weekly-playtime-model";
 
 /**
- * The weekly 10/25/50 h rewards with the hours so far (#1206). Game time and
- * active time on titan.tf or in Titan Desktop add up; each reward arrives on
- * its own the moment the hours reach it, wherever the player is.
+ * The weekly 10/25/50 h rewards with the in-game hours so far (#1206). Only
+ * time on titan game servers counts.
  */
 export function WeeklyPlaytime({
 	tiers,
@@ -25,7 +24,7 @@ export function WeeklyPlaytime({
 					{weeklyHours} h
 				</span>
 			}
-			description="Hours from the last 7 days on titan.tf servers, on titan.tf and in Titan Desktop (a minute in game is not counted twice). Rewards arrive on their own and can be earned again every Monday."
+			description="Hours played on titan.tf servers in the last 7 days. Rewards are collected in-game and reset every Monday."
 			title="Weekly playtime"
 		>
 			<ul className="divide-y">

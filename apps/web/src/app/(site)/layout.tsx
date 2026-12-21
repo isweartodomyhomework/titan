@@ -9,7 +9,6 @@ import type { ReactNode } from "react";
 import { SiteAlertFloat } from "@/components/admin/site-alert";
 import { PresenceHeartbeat } from "@/components/core/presence-heartbeat";
 import { NotifyLayer } from "@/components/notify/notify-layer";
-import { ActiveTimeBeat } from "@/components/progression/active-time-beat";
 import { SeasonalMusic } from "@/components/seasonal/music/music-lazy";
 import { SeasonalLayer } from "@/components/seasonal/seasonal-layer";
 import { AppSidebar } from "@/components/site/app-sidebar";
@@ -114,8 +113,6 @@ export default async function SiteLayout({
 							</main>
 						</div>
 						<PresenceHeartbeat />
-						{/* Game time counts in the MOTD panel already (#1206). */}
-						{ingame ? null : <ActiveTimeBeat />}
 						<NotifyLayer />
 						<LookSync />
 						<SeenBadges />

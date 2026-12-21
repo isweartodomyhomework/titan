@@ -2,7 +2,6 @@
 import type {
 	DailiesState,
 	DailyClaimResponse,
-	PlaytimeBeatResponse,
 } from "@hype/contracts/progression";
 import { ProfileModel } from "@hype/db";
 import { WEEKLY_REWARD_TIERS } from "@hype/game-contract";
@@ -19,9 +18,8 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { secondsSince } from "../../services/game/players-chat/playtime";
 import { hoursOf } from "../../services/game/players-chat/util";
-import { creditWebMinute } from "../../services/game/players-chat/web-playtime";
-import { weeklySeconds } from "../../services/game/players-chat/weekly-time";
 import {
 	claimDailyTask,
 	DAILY_TASK_DEFS,
@@ -51,26 +49,6 @@ const rewardItems = (
 		qty: item.qty,
 	}));
 
-const grantedItem = z.object({
-	name: z.string(),
-	quality: z.string(),
-	qty: z.number(),
-});
-
-/** `POST /playtime` answer (PlaytimeBeatResponse). */
-const playtimeBeatSchema = z.object({
-	credited: z.boolean(),
-	granted: z.array(
-		z.object({
-			hours: z.number(),
-			items: z.array(grantedItem),
-			label: z.string(),
-			tier: z.string(),
-		})
-	),
-	weeklyHours: z.number(),
-});
-
 /** Typed against the client contract so the server cannot drift from it. */
 async function loadState(userId: string): Promise<DailiesState> {
 	const profile = await ProfileModel.findOne(
@@ -81,7 +59,7 @@ async function loadState(userId: string): Promise<DailiesState> {
 		throw new HttpError(404, "PROFILE_NOT_FOUND", "Profile not found");
 	}
 	const weekSeconds = profile.steamId
-		? await weeklySeconds(profile.steamId, new Date())
+		? await secondsSince(profile.steamId, new Date(), 7)
 		: 0;
 	const streak = profile.activityStreak ?? 0;
 	return {
@@ -95,7 +73,7 @@ async function loadState(userId: string): Promise<DailiesState> {
 			...s,
 			...DAILY_TASK_DEFS[s.key],
 		})),
-		// Granted once the weekly hours reach them, in game or here; reset every Monday.
+		// The tiers the game grants (claimed in game; reset every Monday).
 		weekly: WEEKLY_REWARD_TIERS.map((tier) => ({
 			claimed: Number(profile.weekly?.[tier.flag] ?? 0) !== 0,
 			hours: tier.hours,
@@ -131,27 +109,6 @@ export const dailiesRoutes = new Hono<AppEnv>()
 			const body: DailyClaimResponse = {
 				...result,
 				state: await loadState(user.id),
-			};
-			return c.json(body);
-		}
-	)
-	.post(
-		"/playtime",
-		describe({
-			response: playtimeBeatSchema,
-			summary:
-				"Active-time heartbeat: one minute on titan.tf or in the launcher toward the weekly playtime rewards",
-			tags: TAGS,
-		}),
-		requireUser,
-		// One credit a minute; a little slack for several tabs and windows.
-		rateLimit({ key: "progression.playtime", max: 6, windowMs: 60_000 }),
-		async (c) => {
-			const result = await creditWebMinute(currentUser(c).id);
-			const body: PlaytimeBeatResponse = {
-				credited: result.credited,
-				granted: result.granted,
-				weeklyHours: hoursOf(result.weeklySeconds),
 			};
 			return c.json(body);
 		}
