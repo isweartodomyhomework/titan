@@ -35,6 +35,7 @@ import {
 	renderSiteCommands,
 	sectionOf,
 } from "./commands-site";
+import { devPages } from "./docs-gen-dev-commands";
 import { nativePages } from "./docs-gen-natives";
 import { liveOnlyCommands } from "./live-commands";
 import { listedPlugins, ROOT, resolveInclude, SCRIPTING } from "./plugin-deps";
@@ -682,6 +683,7 @@ export function generate(): Map<string, string> {
 			renderSiteCommands([...commands, ...liveOnlyCommands(known)], usage),
 		],
 		...nativePages(),
+		...devPages(commands, convars),
 	]);
 }
 
