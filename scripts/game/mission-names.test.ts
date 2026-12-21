@@ -15,6 +15,7 @@ import {
 	onTemplate,
 	RENAMES_JSON_PATH,
 	RENAMES_PATH,
+	readRenameMaps,
 	readRenames,
 	renderRenames,
 } from "./mission-renames";
@@ -31,7 +32,11 @@ const read = (path: string) =>
 
 const maps = readMaps();
 const pulled = readPulled(read(PULLED_PATH));
-const renames = readRenames(read(RENAMES_PATH));
+const renamesText = read(RENAMES_PATH);
+const renames = readRenames(renamesText);
+/** The rotation and the `// map:` lines: server-only old names are on maps off the rotation. */
+const offRotation = readRenameMaps(renamesText);
+const renameMaps = [...maps, ...offRotation];
 const popfiles = FOLDERS.flatMap((folder) =>
 	readdirSync(join(ROOT, folder))
 		.filter((file) => POPFILE.test(file))
@@ -64,7 +69,7 @@ describe("mission-renames.txt", () => {
 		expect(renames.length).toBeGreaterThan(400);
 		const seen = new Set<string>();
 		for (const { from, to } of renames) {
-			expect({ from, to, ok: onTemplate(maps, to) }).toEqual({
+			expect({ from, to, ok: onTemplate(renameMaps, to) }).toEqual({
 				from,
 				ok: true,
 				to,
@@ -91,14 +96,30 @@ describe("mission-renames.txt", () => {
 		}
 	});
 
+	test("a pulled mission keeps its name: titan-mvm finds it by that name", () => {
+		expect(
+			renames.filter(({ from }) => pulled.has(from.toLowerCase()))
+		).toEqual([]);
+	});
+
 	test("a renamed mission stays on its map", () => {
 		for (const { from, to } of renames) {
-			const map = mapOfPopfile(maps, from)?.toLowerCase() ?? null;
-			expect({ from, map: mapOfPopfile(maps, to) }).toEqual({ from, map });
+			const map = mapOfPopfile(renameMaps, from)?.toLowerCase() ?? null;
+			expect({ from, map: mapOfPopfile(renameMaps, to) }).toEqual({
+				from,
+				map,
+			});
 		}
 	});
 
 	test("the site's copy is what `bun run game:missions` writes", () => {
-		expect(read(RENAMES_JSON_PATH)).toBe(renderRenames(maps, renames));
+		expect(read(RENAMES_JSON_PATH)).toBe(renderRenames(renameMaps, renames));
+	});
+
+	test("each `// map:` line a map off the rotation, once", () => {
+		const rotation = new Set(maps.map((map) => map.toLowerCase()));
+		expect(offRotation.length).toBeGreaterThan(0);
+		expect(offRotation.filter((map) => rotation.has(map))).toEqual([]);
+		expect(new Set(offRotation).size).toBe(offRotation.length);
 	});
 });

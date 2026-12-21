@@ -30,6 +30,7 @@ import {
 import {
 	RENAMES_JSON_PATH,
 	RENAMES_PATH,
+	readRenameMaps,
 	readRenames,
 	renderRenames,
 } from "./mission-renames";
@@ -264,10 +265,14 @@ export function renderMissions(missions: Map<string, PoolMission[]>): string {
 }
 
 if (import.meta.main) {
-	const renames = readRenames(readFileSync(join(ROOT, RENAMES_PATH), "utf8"));
+	const renamesText = readFileSync(join(ROOT, RENAMES_PATH), "utf8");
+	const renameMaps = [...readMaps(), ...readRenameMaps(renamesText)];
 	const outputs = [
 		{ path: MISSIONS_PATH, text: renderMissions(buildMissions()) },
-		{ path: RENAMES_JSON_PATH, text: renderRenames(readMaps(), renames) },
+		{
+			path: RENAMES_JSON_PATH,
+			text: renderRenames(renameMaps, readRenames(renamesText)),
+		},
 	];
 	let stale = false;
 	for (const { path, text } of outputs) {

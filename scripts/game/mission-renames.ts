@@ -15,6 +15,7 @@ export const RENAMES_JSON_PATH =
 const NEWLINE = /\r?\n/u;
 /** What follows the map's name: a difficulty, then the mission in lower case. */
 const MISSION_PART = /^_(?:nor|int|adv|exp)_[a-z0-9][a-z0-9_-]*$/u;
+const MAP_LINE = /^\/\/ map: (mvm_[a-z0-9_]+)\s*$/u;
 
 export interface Rename {
 	from: string;
@@ -40,6 +41,17 @@ export function readRenames(text: string): Rename[] {
 			const [from = "", to = ""] = line.split("\t");
 			return { from: from.trim(), to: to.trim() };
 		});
+}
+
+/**
+ * `// map: <name>` lines in mission-renames.txt: maps off the rotation that
+ * server-only old names are for. With the rotation, the maps a rename is on.
+ */
+export function readRenameMaps(text: string): string[] {
+	return text.split(NEWLINE).flatMap((line) => {
+		const map = MAP_LINE.exec(line)?.[1];
+		return map ? [map] : [];
+	});
 }
 
 /** One line per map (of the new name): `old>new; old>new`, as missions.json. */
