@@ -16,7 +16,6 @@ import { useState } from "react";
 import { AdminRankBadge } from "@/components/admin-xp/rank-badge";
 import { Num } from "@/components/core/num";
 
-
 const TITLE = "Where the admin XP came from";
 
 /** XP and actions per source, largest first, then the total (#1202). */

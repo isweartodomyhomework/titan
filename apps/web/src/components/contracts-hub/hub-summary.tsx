@@ -62,6 +62,96 @@ const GRID: Record<number, string> = {
 	3: "grid-cols-2 lg:grid-cols-3",
 };
 
+function ReadyCell({
+	hub,
+	nowMs,
+	actions,
+}: {
+	hub: ContractsHub;
+	nowMs: number;
+	actions: HubActions;
+}) {
+	const ready = readyIds(hub.contracts, nowMs);
+	const claiming = ready.some((id) => actions.pending.includes(id));
+	const has = ready.length > 0;
+	return (
+		<Cell
+			action={
+				has ? (
+					<Button
+						className="self-end"
+						disabled={claiming}
+						onClick={() => actions.onClaim(ready)}
+					>
+						{ready.length > 1 ? `Claim all ${ready.length}` : "Claim"}
+					</Button>
+				) : null
+			}
+			label="Ready to claim"
+			note={
+				has ? "Paid to your account at once" : "Finished contracts wait here"
+			}
+			tone={has ? "text-success" : undefined}
+			value={ready.length}
+		/>
+	);
+}
+
+function SoonestCell({ hub, nowMs }: { hub: ContractsHub; nowMs: number }) {
+	const soonest = endingSoonest(hub.contracts, nowMs);
+	const late =
+		soonest !== null && displayState(soonest.contract, nowMs) === "late";
+	return (
+		<Cell
+			label={late ? "Late, fee charged in" : "Runs out first"}
+			note={
+				soonest
+					? `${soonest.contract.name || "Contract"} (${kindLabel(soonest.contract)})`
+					: "Nothing is on a clock"
+			}
+			tone={late ? "text-destructive" : undefined}
+			value={soonest ? formatSpan(soonest.endsAt - nowMs) : "None"}
+		/>
+	);
+}
+
+function RestockCell({ hub, nowMs }: { hub: ContractsHub; nowMs: number }) {
+	const restock = ms(hub.jobs.nextRestockAt) ?? nowMs;
+	return (
+		<Cell
+			label="Board restocks in"
+			note={
+				<>
+					<LocalTime date={restock} nowMs={nowMs} />, your time
+				</>
+			}
+			value={formatSpan(restock - nowMs)}
+		/>
+	);
+}
+
+function DropCell({ hub, nowMs }: { hub: ContractsHub; nowMs: number }) {
+	const drop = ms(hub.quests.nextDropAt);
+	const held = openCount(hub.contracts, "quest", nowMs);
+	const full = held >= hub.quests.max;
+	// No drop time: the next check while you play on Titan drops it.
+	let value = "When you play";
+	if (full) {
+		value = "Slots full";
+	} else if (drop !== null && drop > nowMs) {
+		value = formatSpan(drop - nowMs);
+	}
+	return (
+		<Cell
+			label="Next daily contract in"
+			note={
+				full ? "Finish one to free a slot" : questSlots(held, hub.quests.max)
+			}
+			value={value}
+		/>
+	);
+}
+
 /**
  * The clocks of a tab in one row: what can be claimed, and per tab what runs
  * out first, when the bounty board restocks or when the next daily contract
@@ -78,23 +168,7 @@ export function HubSummary({
 	actions: HubActions;
 	tab?: ContractsTab;
 }) {
-	const ready = readyIds(hub.contracts, nowMs);
-	const soonest = endingSoonest(hub.contracts, nowMs);
-	const restock = ms(hub.jobs.nextRestockAt) ?? nowMs;
-	const drop = ms(hub.quests.nextDropAt);
-	const held = openCount(hub.contracts, "quest", nowMs);
-	const claiming = ready.some((id) => actions.pending.includes(id));
-	const late =
-		soonest !== null && displayState(soonest.contract, nowMs) === "late";
-	// No drop time: the next check while you play on Titan drops it.
-	let dropValue = "When you play";
-	if (held >= hub.quests.max) {
-		dropValue = "Slots full";
-	} else if (drop !== null && drop > nowMs) {
-		dropValue = formatSpan(drop - nowMs);
-	}
 	const cells = CELLS[tab];
-
 	return (
 		<dl
 			className={cn(
@@ -102,61 +176,14 @@ export function HubSummary({
 				GRID[cells.length + 1]
 			)}
 		>
-			<Cell
-				action={
-					ready.length > 0 ? (
-						<Button
-							className="self-end"
-							disabled={claiming}
-							onClick={() => actions.onClaim(ready)}
-						>
-							{ready.length > 1 ? `Claim all ${ready.length}` : "Claim"}
-						</Button>
-					) : null
-				}
-				label="Ready to claim"
-				note={
-					ready.length > 0
-						? "Paid to your account at once"
-						: "Finished contracts wait here"
-				}
-				tone={ready.length > 0 ? "text-success" : undefined}
-				value={ready.length}
-			/>
+			<ReadyCell actions={actions} hub={hub} nowMs={nowMs} />
 			{cells.includes("soonest") ? (
-				<Cell
-					label={late ? "Late, fee charged in" : "Runs out first"}
-					note={
-						soonest
-							? `${soonest.contract.name || "Contract"} (${kindLabel(soonest.contract)})`
-							: "Nothing is on a clock"
-					}
-					tone={late ? "text-destructive" : undefined}
-					value={soonest ? formatSpan(soonest.endsAt - nowMs) : "None"}
-				/>
+				<SoonestCell hub={hub} nowMs={nowMs} />
 			) : null}
 			{cells.includes("restock") ? (
-				<Cell
-					label="Board restocks in"
-					note={
-						<>
-							<LocalTime date={restock} nowMs={nowMs} />, your time
-						</>
-					}
-					value={formatSpan(restock - nowMs)}
-				/>
+				<RestockCell hub={hub} nowMs={nowMs} />
 			) : null}
-			{cells.includes("drop") ? (
-				<Cell
-					label="Next daily contract in"
-					note={
-						held >= hub.quests.max
-							? "Finish one to free a slot"
-							: questSlots(held, hub.quests.max)
-					}
-					value={dropValue}
-				/>
-			) : null}
+			{cells.includes("drop") ? <DropCell hub={hub} nowMs={nowMs} /> : null}
 		</dl>
 	);
 }
