@@ -320,7 +320,7 @@ void SideQuestMedic_Markers()
 			int team = SQ_TEAM_RED + lane;
 			if (SideQuestMedic_Get(lane) != 0)
 			{
-				FormatEx(text, sizeof(text), "%s's Medic: %d percent", team == SQ_TEAM_RED ? "RED" : "BLU", RoundToFloor(g_flSqRaceScore[team]));
+				FormatEx(text, sizeof(text), "%s's Medic: %d％", team == SQ_TEAM_RED ? "RED" : "BLU", RoundToFloor(g_flSqRaceScore[team]));
 				SideQuestMedic_Mark(lane, SQ_ANNOTATION_ID + 3 + lane, text);
 			}
 		}

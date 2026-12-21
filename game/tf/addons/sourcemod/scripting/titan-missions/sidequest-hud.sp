@@ -191,8 +191,9 @@ static void SideQuestHud_Title(int kind, char[] out, int maxlen)
 
 /**
  * Every tick: the team contract's block in the side panel for everyone with
- * mission stats on, in the contract block style (name and badge, giver,
- * time, progress, reward; #1251). There is no separate on-screen text: the
+ * mission stats on, in the contract block style, one item per line (#1251):
+ * name and [Team] badge, team or race, the objective wrapped to two short
+ * lines, a blank line, then time left, progress and reward. There is no separate on-screen text: the
  * side panel is the only place it shows (owner, #1251), so without titan-hud
  * players get the chat lines and markers only. Buffers start empty and every
  * text is key hint safe: no "%" and whole UTF-8 characters only (#1307).
@@ -207,7 +208,8 @@ void SideQuestHud_Tick(const char[] status)
 	char when[24] = "";
 	char label[8] = "";
 	char title[48] = "";
-	char block[256] = "";
+	char goal[96] = "";
+	char block[320] = "";
 	char xp[16] = "";
 	if (g_iSqKind == SQ_KIND_NOUPGRADES)
 	{
@@ -221,14 +223,16 @@ void SideQuestHud_Tick(const char[] status)
 	SideQuestHud_Title(g_iSqKind, title, sizeof(title));
 	QL_Number(SideQuest_KindXp(g_iSqKind), xp, sizeof(xp));
 	SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
+	// The objective on its own short lines, like a contract's objective (#1251).
+	Titan_Wrap(g_sSqGoal, goal, sizeof(goal), 34, 2);
 	if (g_bSqRace)
 	{
 		// Both scores are in `status` ("RED 12 s / BLU 7 s").
-		FormatEx(block, sizeof(block), "%s [Team]\nRED vs BLU race\n%s\n%s\nReward: %s XP each\n \n", title, when, status, xp);
+		FormatEx(block, sizeof(block), "%s [Team]\nRED vs BLU race\n%s\n \n%s\n%s\nReward: %s XP each\n \n", title, goal, when, status, xp);
 	}
 	else
 	{
-		FormatEx(block, sizeof(block), "%s [Team]\n%s team contract\n%s\n%s\nReward: %s XP each\n \n", title, label, when, status, xp);
+		FormatEx(block, sizeof(block), "%s [Team]\n%s team contract\n%s\n \n%s\n%s\nReward: %s XP each\n \n", title, label, goal, when, status, xp);
 	}
 	Titan_HintSafe(block, sizeof(block));
 	for (int client = 1; client <= MaxClients; client++)

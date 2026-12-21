@@ -72,13 +72,16 @@ stock int Titan_Utf8Clean(char[] text)
 
 /**
  * Text that a key hint or an annotation draws as written: "40%" reads
- * "40 percent" (#1283), a "%" that does not fit as " percent" is dropped, so
- * no "%" is left, and only whole UTF-8 characters stay.
+ * "40％" (the full-width percent sign, U+FF05, which the client draws as a
+ * percent sign and never reads as a key bind, like titan-contracts' progress
+ * line; #1283, #1307), a "%" that does not fit as "％" is dropped, so no "%"
+ * is left, and only whole UTF-8 characters stay. Running it twice changes
+ * nothing.
  */
 stock void Titan_HintSafe(char[] text, int maxlen)
 {
 	// ReplaceString stops when the next replacement would not fit.
-	ReplaceString(text, maxlen, "%", " percent");
+	ReplaceString(text, maxlen, "%", "％");
 	int write = 0;
 	for (int read = 0; text[read] != '\0'; read++)
 	{
@@ -89,4 +92,78 @@ stock void Titan_HintSafe(char[] text, int maxlen)
 	}
 	text[write] = '\0';
 	Titan_Utf8Clean(text);
+}
+
+/** The last byte offset at or before `at` (and after `from`) that starts a whole UTF-8 character. */
+stock int Titan_Utf8Back(const char[] text, int from, int at)
+{
+	while (at > from && (text[at] & 0xC0) == 0x80)
+	{
+		at--;
+	}
+	return at;
+}
+
+/**
+ * `text` word-wrapped into `out` for the side panel: lines of at most `width`
+ * bytes, broken at spaces, at most `lines` lines; a text that does not fit
+ * ends in "..." on its last line. A word longer than a line is cut at a whole
+ * UTF-8 character. No line break at the end.
+ */
+stock void Titan_Wrap(const char[] text, char[] out, int maxlen, int width, int lines)
+{
+	out[0] = '\0';
+	int len = strlen(text);
+	int start = 0;
+	for (int line = 0; line < lines; line++)
+	{
+		while (start < len && text[start] == ' ')
+		{
+			start++;
+		}
+		if (start >= len)
+		{
+			return;
+		}
+		bool last = line == lines - 1;
+		int room = width;
+		if (last && len - start > width)
+		{
+			room = width - 3; // leaves room for "..."
+		}
+		int end = len;
+		if (len - start > room)
+		{
+			end = Titan_Utf8Back(text, start, start + room);
+			for (int i = start + room; i > start; i--)
+			{
+				if (text[i] == ' ')
+				{
+					end = i;
+					break;
+				}
+			}
+		}
+		if (out[0] != '\0')
+		{
+			StrCat(out, maxlen, "\n");
+		}
+		int at = strlen(out);
+		int bytes = end - start;
+		if (at + bytes >= maxlen)
+		{
+			bytes = maxlen - at - 1;
+		}
+		for (int k = 0; k < bytes; k++)
+		{
+			out[at + k] = text[start + k];
+		}
+		out[at + bytes] = '\0';
+		if (last && end < len)
+		{
+			TrimString(out);
+			StrCat(out, maxlen, "...");
+		}
+		start = end;
+	}
 }

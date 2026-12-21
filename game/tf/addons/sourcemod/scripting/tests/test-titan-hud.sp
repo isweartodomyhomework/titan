@@ -32,6 +32,7 @@ public void OnPluginStart()
 	Tests_Run("Panel_AppendLines", Test_PanelAppend);
 	Tests_Run("Panel_Clip", Test_PanelClip);
 	Tests_Run("Titan_HintSafe", Test_HintSafe);
+	Tests_Run("Titan_Wrap", Test_Wrap);
 	Tests_Run("Hud_ParseRgb", Test_ParseRgb);
 	Tests_Run("Hud_TitleColor", Test_TitleColor);
 	Tests_Run("Titan_ShimmerColor", Test_Shimmer);
@@ -189,7 +190,9 @@ void Test_HintSafe()
 	char text[64];
 	strcopy(text, sizeof(text), "Defusing 40%\nReward: 500 XP each\n \n");
 	Titan_HintSafe(text, sizeof(text));
-	AssertStrEq("percent spelt out (#1283)", text, "Defusing 40 percent\nReward: 500 XP each\n \n");
+	AssertStrEq("a real percent sign, never a key bind (#1283, #1307)", text, "Defusing 40％\nReward: 500 XP each\n \n");
+	Titan_HintSafe(text, sizeof(text));
+	AssertStrEq("running it twice changes nothing", text, "Defusing 40％\nReward: 500 XP each\n \n");
 	strcopy(text, sizeof(text), "ab★");
 	text[4] = '\0';
 	Titan_HintSafe(text, sizeof(text));
@@ -201,6 +204,19 @@ void Test_HintSafe()
 	strcopy(text, sizeof(text), "Team ★ King's Guard");
 	Titan_HintSafe(text, sizeof(text));
 	AssertStrEq("whole text stays", text, "Team ★ King's Guard");
+}
+
+void Test_Wrap()
+{
+	char out[96];
+	Titan_Wrap("Hold the point", out, sizeof(out), 34, 2);
+	AssertStrEq("a short objective stays on one line", out, "Hold the point");
+	Titan_Wrap("Push the cart to your side's goal before the other team pushes it to theirs", out, sizeof(out), 34, 2);
+	AssertStrEq("a long objective breaks at spaces and ends in dots (#1251)", out, "Push the cart to your side's goal\nbefore the other team pushes it...");
+	Titan_Wrap("★★★★★★★★★★★★★★★★★★★★", out, sizeof(out), 10, 1);
+	AssertStrEq("a long word is cut at a whole character", out, "★★...");
+	Titan_Wrap("", out, sizeof(out), 34, 2);
+	AssertStrEq("no objective, no lines", out, "");
 }
 
 void Test_ParseRgb()

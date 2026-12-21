@@ -203,10 +203,11 @@ static void Bubbles_Show(int speaker, const char[] phrase, bool teamOnly)
 	event.SetInt("follow_entindex", speaker);
 	event.SetFloat("lifetime", float(TITAN_FX_BUBBLE_SECONDS));
 	// The client reads %...% in annotation text as a key bind and prints
-	// "< NOT BOUND >" for anything else, so a typed "50%" is spelt out (#1283).
+	// "< NOT BOUND >" for anything else, so a typed "50%" shows the full-width
+	// "％", which draws as a percent sign (#1283, #1307).
 	char shown[256];
 	strcopy(shown, sizeof(shown), phrase);
-	ReplaceString(shown, sizeof(shown), "%", " percent");
+	ReplaceString(shown, sizeof(shown), "%", "％");
 	event.SetString("text", shown);
 	event.SetInt("visibilityBitfield", -1);
 	event.SetBool("show_distance", false);

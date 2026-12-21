@@ -10,8 +10,9 @@ void LootPrompt_Show(int client, int target, const char[] text)
 	char shown[256];
 	strcopy(shown, sizeof(shown), text);
 	TrimString(shown);
-	// Any other % would be read as a key bind and shown as "< NOT BOUND >".
-	ReplaceString(shown, sizeof(shown), "%", " percent");
+	// Any other % would be read as a key bind and shown as "< NOT BOUND >":
+	// the full-width "％" draws as a percent sign (#1307).
+	ReplaceString(shown, sizeof(shown), "%", "％");
 	ReplaceString(shown, sizeof(shown), "[RELOAD]", "[%+reload%]");
 	float pos[3];
 	GetEntPropVector(target, Prop_Data, "m_vecAbsOrigin", pos);

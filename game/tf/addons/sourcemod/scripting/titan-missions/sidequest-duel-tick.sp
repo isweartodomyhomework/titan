@@ -224,16 +224,16 @@ void SideQuestDuel_Markers()
 		}
 		case SQ_KIND_CAPTURE, SQ_KIND_EXTRACT, SQ_KIND_LINE:
 		{
-			// No "%" in an annotation: the client reads "%...%" as a key bind (#1283).
+			// No "%" in an annotation: the client reads "%...%" as a key bind (#1283); "％" draws as one (#1307).
 			FormatEx(text, sizeof(text), "%s: RED %d / BLU %d%s", g_iSqKind == SQ_KIND_CAPTURE ? "Capture point" : (g_iSqKind == SQ_KIND_LINE ? "Line" : "Extraction"),
-				RoundToFloor(g_flSqRaceScore[SQ_TEAM_RED]), RoundToFloor(g_flSqRaceScore[SQ_TEAM_BLU]), g_iSqKind == SQ_KIND_LINE ? "" : " percent");
+				RoundToFloor(g_flSqRaceScore[SQ_TEAM_RED]), RoundToFloor(g_flSqRaceScore[SQ_TEAM_BLU]), g_iSqKind == SQ_KIND_LINE ? "" : "％");
 			SideQuestHud_Mark(SQ_ANNOTATION_ID + 3, 0, g_flSqZone, text);
 		}
 		case SQ_KIND_DEFEND:
 		{
 			for (int team = SQ_TEAM_RED; team <= SQ_TEAM_BLU; team++)
 			{
-				FormatEx(text, sizeof(text), "%s's spot: %d percent", team == SQ_TEAM_RED ? "RED" : "BLU", RoundToCeil(g_flSqRaceScore[team]));
+				FormatEx(text, sizeof(text), "%s's spot: %d％", team == SQ_TEAM_RED ? "RED" : "BLU", RoundToCeil(g_flSqRaceScore[team]));
 				SideQuestHud_Mark(SQ_ANNOTATION_ID + 1 + team, 0, g_flSqDuelSpot[team], text);
 			}
 		}

@@ -292,7 +292,7 @@ int SideQuestFort_Tick(bool timeUp, char[] status, int maxlen, char[] why, int w
 	}
 	int health = RoundToCeil(g_flSqFortHealth[owner]);
 	g_flSqProgress = g_flSqRaceScore[owner];
-	FormatEx(status, maxlen, "Fort %d percent (%d/%d HP)%s", RoundToFloor(g_flSqProgress), health, g_iSqFortMost, g_bSqFortLive ? "" : ", setup: no damage yet");
+	FormatEx(status, maxlen, "Fort %d％ (%d/%d HP)%s", RoundToFloor(g_flSqProgress), health, g_iSqFortMost, g_bSqFortLive ? "" : ", setup: no damage yet");
 	int result = SideQuest_FortResult(health, timeUp, g_bSqFortLive);
 	if (result < 0)
 	{
@@ -322,11 +322,11 @@ void SideQuestFort_Markers()
 		if (g_bSqRace)
 		{
 			SideQuest_TeamLabel(team, label, sizeof(label)); // "RED ..." and "BLU ..." go to that team alone
-			FormatEx(text, sizeof(text), "%s fort: %d percent%s", label, left, g_bSqFortLive ? "" : " (setup)");
+			FormatEx(text, sizeof(text), "%s fort: %d％%s", label, left, g_bSqFortLive ? "" : " (setup)");
 		}
 		else
 		{
-			FormatEx(text, sizeof(text), "Defend the fort: %d percent%s", left, g_bSqFortLive ? "" : " (setup)");
+			FormatEx(text, sizeof(text), "Defend the fort: %d％%s", left, g_bSqFortLive ? "" : " (setup)");
 		}
 		SideQuestHud_Mark(SQ_ANNOTATION_ID + SQ_FORT_MARK + (team == SQ_TEAM_BLU ? 1 : 0), fort, none, text);
 	}

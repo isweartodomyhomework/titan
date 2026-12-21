@@ -5,7 +5,8 @@
 // slips back. The zone is a stock control point (sidequest-look.sp); the
 // status line, side panel, marker and boss bar show the percent. Annotations
 // and the side panel (a key hint) read "%...%" as a key bind and print
-// "< NOT BOUND >", so these texts spell out "percent" (#1283).
+// "< NOT BOUND >", so these texts use the full-width "％", which draws as a
+// percent sign (#1283, #1307).
 
 /** One tick: 1 captured, -1 the clock ran out, 0 still running. */
 int SideQuestCapture_Tick(bool timeUp, char[] status, int maxlen, char[] why, int whyLen)
@@ -22,11 +23,11 @@ int SideQuestCapture_Tick(bool timeUp, char[] status, int maxlen, char[] why, in
 	{
 		case 1:
 		{
-			FormatEx(status, maxlen, "Capturing %d percent, %d on the point", percent, owners);
+			FormatEx(status, maxlen, "Capturing %d％, %d on the point", percent, owners);
 		}
 		case 0:
 		{
-			FormatEx(status, maxlen, "Captured %d percent, contested", percent);
+			FormatEx(status, maxlen, "Captured %d％, contested", percent);
 		}
 		case -1:
 		{
@@ -39,11 +40,11 @@ int SideQuestCapture_Tick(bool timeUp, char[] status, int maxlen, char[] why, in
 			{
 				strcopy(cause, sizeof(cause), QL_IsMvM() ? "robots on the point" : "the enemy is on the point");
 			}
-			FormatEx(status, maxlen, "Captured %d percent, reverting: %s", percent, cause);
+			FormatEx(status, maxlen, "Captured %d％, reverting: %s", percent, cause);
 		}
 		default:
 		{
-			strcopy(status, maxlen, "Captured 0 percent: stand on the point");
+			strcopy(status, maxlen, "Captured 0％: stand on the point");
 		}
 	}
 	if (g_flSqProgress >= g_flSqGoal)
@@ -61,7 +62,7 @@ int SideQuestCapture_Tick(bool timeUp, char[] status, int maxlen, char[] why, in
 void SideQuestCapture_Markers()
 {
 	char text[48];
-	FormatEx(text, sizeof(text), "Capture point: %d percent", RoundToFloor(g_flSqProgress));
+	FormatEx(text, sizeof(text), "Capture point: %d％", RoundToFloor(g_flSqProgress));
 	SideQuestHud_Mark(SQ_ANNOTATION_ID + 3, 0, g_flSqZone, text);
 }
 

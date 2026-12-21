@@ -92,8 +92,9 @@ stock void SideQuest_RaceScoreTextAs(float red, float blu, int unit, char[] out,
 	else if (unit == SQ_SCORE_PERCENT)
 	{
 		// Never a "%": annotations, the side panel and hint text read "%...%"
-		// as a key bind and show "< NOT BOUND >" (#1283).
-		FormatEx(out, maxlen, "RED %d percent / BLU %d percent", RoundToFloor(red), RoundToFloor(blu));
+		// as a key bind and show "< NOT BOUND >" (#1283). The full-width "％"
+		// draws as a percent sign (#1307).
+		FormatEx(out, maxlen, "RED %d％ / BLU %d％", RoundToFloor(red), RoundToFloor(blu));
 	}
 	else
 	{
