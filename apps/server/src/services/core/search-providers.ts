@@ -24,6 +24,8 @@ import {
 	contentPreview,
 	loadContentRenderContext,
 } from "../social/content-text";
+// The Players section ranked for the viewer (#1056).
+import "../social/player-suggestions";
 import {
 	escapeRegex,
 	registerSearchProvider,

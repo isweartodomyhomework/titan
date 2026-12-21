@@ -70,8 +70,10 @@ export interface Recipient {
 	avatar: string;
 	id: string;
 	name: string;
-	/** On the site in the last 10 minutes (suggestions only). */
+	/** On the site in the last 10 minutes or in game now (#1056). */
 	online?: boolean;
+	/** Why they are suggested ("Friends", "Traded with you"), or null. */
+	reason?: string | null;
 	steamId: string;
 }
 

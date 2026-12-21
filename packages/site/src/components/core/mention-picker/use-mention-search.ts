@@ -17,6 +17,10 @@ export interface MentionCandidate {
 	name: string;
 	/** Titan+ name colour ("RRGGBB" or ""). */
 	nameColor?: string | null;
+	/** On the site or in game now (signed in, #1056). */
+	online?: boolean;
+	/** Why they are suggested ("Commented on your post"), signed in (#1056). */
+	reason?: string | null;
 	rebirths?: number;
 	steamId: string;
 	tags?: NameTags | null;
@@ -39,14 +43,16 @@ export type MentionSearchState =
 
 /**
  * The players for what is typed after `@`, from the first letter: by name
- * or username, case and accents ignored (the server's `searchUsers`).
- * `query` null asks nothing.
+ * or username, case and accents ignored (the server's `searchUsers`). A bare
+ * `@` asks for the viewer's recent contacts and online players (#1056; signed
+ * out there are none and the hint shows). `query` null asks nothing.
  */
 export function useMentionSearch(query: string | null): {
 	players: MentionCandidate[];
 	state: MentionSearchState;
 } {
-	const term = query === null ? null : mentionSearchTerm(query);
+	// "" (a bare `@`): the suggestions, not a search.
+	const term = query === null ? null : (mentionSearchTerm(query) ?? "");
 	const [asked, setAsked] = useState(term);
 	useEffect(() => {
 		const id = setTimeout(() => setAsked(term), DEBOUNCE_MS);
@@ -73,6 +79,9 @@ export function useMentionSearch(query: string | null): {
 		return { players, state: "found" };
 	}
 	if (asked === term && !result.isFetching) {
+		if (term === "") {
+			return { players, state: "hint" };
+		}
 		return { players, state: result.isError ? "error" : "none" };
 	}
 	return { players, state: "searching" };
