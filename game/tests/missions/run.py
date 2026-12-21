@@ -249,10 +249,13 @@ def play(slot, job, attempt):
     with open(f"{d}/up/tf/cfg/server.cfg", "w") as f:
         f.write(CFG)
     subprocess.run(["chown", "-R", USER, d], check=True)
+    # story-test.sp plays only when -tmmission is the map's name: since the #1151 renames a story mission is named
+    # mvm_ma_<map>_<difficulty>_default, and the map loads it by itself (titan-mvm)
+    target = job["map"] if story else job["mission"]
     script = (
         f"mount -t overlay overlay -o lowerdir={MAPS}:{BASE},upperdir={d}/up,workdir={d}/work {d}/m && ip link set lo up && cd {d}/m && "
         f"export HOME={d}/home LD_LIBRARY_PATH=.:bin && exec setpriv --reuid={USER} --regid={USER} --init-groups nice -n 5 "
-        f"./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 -tmmission {job['mission']} -tmspeed {speed} -tmstuck {stuck} "
+        f"./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 -tmmission {target} -tmspeed {speed} -tmstuck {stuck} "
         f"+ip 127.0.0.1 +sv_lan 1 +maxplayers 32 +map {job['map']} +servercfgfile server.cfg +mapcyclefile mapcycle.txt")
     log, t0, mem, seen, why = f"{d}/console.log", time.time(), 0, (0, time.time()), ""
     with open(log, "wb") as out:
