@@ -66,6 +66,10 @@ export const EXEMPT: readonly { glob: string; why: string }[] = [
 		why: "vendored third-party code: NativeVotes 1.1's include (Powerlord, GPL-3.0), two returns fixed for SourceMod 1.12",
 	},
 	{
+		glob: "game/server/plugins/umc/**",
+		why: "vendored third-party code: Ultimate Mapchooser 3.8.2 (Steell, GPL-3.0), UMC_DEBUG off (#827)",
+	},
+	{
 		glob: "game/server/plugins/slender/**",
 		why: "vendored third-party code: Slender Fortress 1.8.0 Alpha 2.73d (Mentrillum, GPL-3.0) and the CBaseNPC, CollisionHook and More Colors includes it builds against",
 	},

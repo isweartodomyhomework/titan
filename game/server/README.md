@@ -392,8 +392,8 @@ mode map vote...). Their builds sit in `plugins/disabled/hub/` (server archive, 
 `TITAN_HUB_PLUGINS` names the ones to load; setup.sh copies them into `plugins/`, installs
 `game/custom/hub/cfg/*.cfg` into `cfg/sourcemod/` and the Hub's map cycle as `tf/umc_mapcycle.txt`.
 
-With `umc-core` in the list, Ultimate Mapchooser replaces the stock map vote: `mapchooser`,
-`nominations` and `rockthevote` go to `plugins/disabled/`. `!nominate` and `!rtv` then offer maps by
+With `umc-core` in the list, Ultimate Mapchooser (the `umc-*` names are built from `game/server/plugins/umc`, not the
+archive) replaces the stock map vote: `mapchooser`, `nominations` and `rockthevote` go to `plugins/disabled/`. `!nominate` and `!rtv` then offer maps by
 game mode. Votes can offer maps that are not on disk; `titan-mapfetch` downloads the winner before
 the change ("Maps on demand" above). Map names in `umc_mapcycle.txt` must match the FastDL file
 names letter for letter: the FastDL is case-sensitive (`jump_quba`, not `jump_QuBA`).

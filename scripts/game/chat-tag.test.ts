@@ -245,7 +245,10 @@ describe("no old tag", () => {
 		const files = [
 			...sources("tf/addons/sourcemod/scripting"),
 			...sources("server/plugins"),
-		].filter((file) => !file.endsWith("titan-chattag.sp"));
+		]
+			// Ultimate Mapchooser is vendored as released (#827): titan-chattag swaps its [UMC] and [SM] at runtime.
+			.filter((file) => !file.startsWith("server/plugins/umc/"))
+			.filter((file) => !file.endsWith("titan-chattag.sp"));
 		expect(files.length).toBeGreaterThan(50);
 		const found = files.flatMap((file) =>
 			read(file)

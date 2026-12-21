@@ -274,6 +274,11 @@ for p in "${own[@]}"; do
 	"$SPCOMP" "$G/server/plugins/$p.sp" -i"$INC" -i"$G/tf/addons/sourcemod/scripting/include" -i"$G/server/plugins/include" -E -O2 -v0 \
 		-o"$BUILD.new/plugins/$p.smx" >>"$LOG" 2>&1 || { say "$p compile FAILED (see $LOG)"; exit 1; }
 done
+# Ultimate Mapchooser from game/server/plugins/umc (UMC_DEBUG 0, #827), not the archive's debug builds
+umc=(); for p in $TITAN_HUB_PLUGINS; do [[ $p == umc-* ]] && umc+=("$p"); done
+if [[ ${#umc[@]} -gt 0 ]]; then
+	bash "$G/scripts/compile-umc.sh" "$SPCOMP" "$BUILD.new/plugins" "${umc[@]}" >>"$LOG" 2>&1 || { say "UMC compile FAILED (see $LOG)"; exit 1; }
+fi
 list=()
 for p in $TITAN_PLUGINS; do
 	[[ $p =~ ^titan-[a-z0-9-]+$ ]] || { say "bad plugin name $p"; exit 2; }
