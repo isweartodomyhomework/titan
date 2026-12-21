@@ -5,7 +5,6 @@
 // Loaded on demand by ./gift-3d.tsx, together with three.js.
 
 import type { StageKit } from "@hype/tf-stage";
-import type * as Three from "three";
 
 import { BOX, buildPresent, type PresentMesh } from "./present-mesh";
 import { type GiftReward, rewardKey } from "./reward-kind";
@@ -91,11 +90,11 @@ export function createGiftScene(options: GiftSceneOptions): GiftScene {
 	scene.environmentIntensity = 0.55;
 
 	scene.add(new THREE.HemisphereLight("#fff3df", "#28324a", 0.9));
-	const key = new THREE.DirectionalLight("#ffe6c4", 2.1);
-	key.position.set(-2.2, 3.4, 2.6);
+	const keyLight = new THREE.DirectionalLight("#ffe6c4", 2.1);
+	keyLight.position.set(-2.2, 3.4, 2.6);
 	const rim = new THREE.DirectionalLight("#9fc3ff", 1.1);
 	rim.position.set(2.6, 2, -2.4);
-	scene.add(key, rim);
+	scene.add(keyLight, rim);
 
 	const present: PresentMesh = buildPresent(kit, options.wrap, options.bare);
 	scene.add(present.group);

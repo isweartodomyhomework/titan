@@ -180,7 +180,6 @@ export function Gift3D({
 				{fallback}
 			</span>
 			<canvas
-				aria-hidden="true"
 				className={cn(
 					"pointer-events-none absolute opacity-0 transition-opacity duration-300",
 					canvasClassName ?? "inset-0 size-full",

@@ -169,9 +169,8 @@ export function buildPresent(
 	if (bow) {
 		bow.position.y = lidHome + LID.h / 2;
 		bow.traverse((node) => {
-			const mesh = node as Three.Mesh;
-			if (mesh.isMesh) {
-				keep(mesh.geometry);
+			if ((node as Partial<Three.Mesh>).isMesh === true) {
+				keep((node as Three.Mesh).geometry);
 			}
 		});
 		rig.add(bow);
