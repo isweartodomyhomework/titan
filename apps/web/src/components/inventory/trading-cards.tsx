@@ -1,7 +1,6 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import { linkTargetProps } from "@hype/contracts/own-site";
 import { filterByWords, searchWords } from "@hype/contracts/search-words";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
@@ -37,6 +36,7 @@ import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { AutoCraftButton, AutoCraftResult, useAutoCraft } from "./auto-craft";
+import { CardArtTrigger, CardArtViewer } from "./card-art-viewer";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 
 import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
@@ -48,16 +48,25 @@ const seriesText = (s: CardSeries) =>
 		" "
 	);
 
-/** Under a Series 5 card (#904): the card it is based on, opening its art (#1222: no "SFM edition" text). */
+/**
+ * Under a Series 5 card (#904): the card it is based on, opening its art in
+ * the viewer (#907; #1222: no "SFM edition" text).
+ */
 function SfmBaseChip({ base }: { base: CardBaseView }) {
+	const name = plainText(base.name);
+	const chip =
+		"rounded-md border bg-muted/40 px-1.5 py-1 text-center text-[11px] text-muted-foreground leading-tight";
+	if (!base.fullImage) {
+		return <p className={chip}>Based on {name}</p>;
+	}
 	return (
-		<a
-			className="rounded-md border bg-muted/40 px-1.5 py-1 text-center text-[11px] text-muted-foreground leading-tight hover:bg-muted hover:text-foreground"
-			href={base.fullImage}
-			{...linkTargetProps(base.fullImage)}
+		<CardArtTrigger
+			className={`${chip} hover:bg-muted hover:text-foreground`}
+			itemId={base.itemId}
+			label={`Based on ${name}: view its art`}
 		>
-			Based on {base.name}
-		</a>
+			Based on {name}
+		</CardArtTrigger>
 	);
 }
 
@@ -118,7 +127,7 @@ export function TradingCards({ query }: { query: string }) {
 	const words = searchWords(query);
 	const shown = filterByWords(series, query, seriesText);
 	return (
-		<div className="space-y-4">
+		<CardArtViewer className="space-y-4" series={series} shown={shown}>
 			<CollectorPanel
 				kind="cards"
 				sets={series.map((s) => ({ owned: s.owned, total: s.total }))}
@@ -177,10 +186,10 @@ export function TradingCards({ query }: { query: string }) {
 						<ItemGrid>
 							{s.cards.map((card) => (
 								<div className="flex w-28 flex-col gap-1.5" key={card.itemId}>
-									{card.count > 0 ? (
-										<a
-											href={card.fullImage}
-											{...linkTargetProps(card.fullImage)}
+									{card.count > 0 && card.fullImage ? (
+										<CardArtTrigger
+											itemId={card.itemId}
+											label={`${card.quality} ${plainText(card.name)}: view art`}
 										>
 											<ItemTile
 												count={card.count}
@@ -188,9 +197,15 @@ export function TradingCards({ query }: { query: string }) {
 												size="lg"
 												tooltip={false}
 											/>
-										</a>
+										</CardArtTrigger>
 									) : (
-										<ItemTile item={card} missing size="lg" tooltip={false} />
+										<ItemTile
+											count={card.count}
+											item={card}
+											missing={card.count === 0}
+											size="lg"
+											tooltip={false}
+										/>
 									)}
 									{card.base ? <SfmBaseChip base={card.base} /> : null}
 									{card.designer ? (
@@ -253,6 +268,6 @@ export function TradingCards({ query }: { query: string }) {
 					</Badge>
 				</DialogContent>
 			</Dialog>
-		</div>
+		</CardArtViewer>
 	);
 }
