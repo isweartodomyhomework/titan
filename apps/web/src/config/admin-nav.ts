@@ -139,10 +139,10 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "Subscribers",
 			},
 			{
-				description: "Staff members, their roles and when they end",
+				description: "Staff members, their roles and Team levels",
 				href: "/admin/staff",
 				icon: ShieldIcon,
-				minRole: "root",
+				minRole: "mod",
 				title: "Team",
 			},
 			{

@@ -410,9 +410,9 @@ export const PLAYER_SETTINGS = [
 		"badges",
 		SITE,
 		[
-			flag("hideAdminLevel", "Admin Level", false, {
+			flag("hideAdminLevel", "Team level", false, {
 				description:
-					"Show your admin rank and level on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels.",
+					"Show your Team level and rank on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels.",
 				inverted: true,
 			}),
 			flag("undercover", "Undercover", false, {
