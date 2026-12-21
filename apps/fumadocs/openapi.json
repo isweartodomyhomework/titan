@@ -7379,6 +7379,89 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/admin/search": {
+			"get": {
+				"operationId": "get_api_admin_search",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"groups": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"items": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"href": {"type":"string","description":"Staff page it opens, with #anchor where it has one"},
+																"id": {"type":"string"},
+																"image": {"type":"string"},
+																"sub": {"type":"string"},
+																"title": {"type":"string"}
+															},
+															"required": ["href","id","title"],
+															"additionalProperties": false
+														}
+													},
+													"kind": {
+														"type": "string",
+														"enum": ["players","orders","items","servers","tickets","reviews","invoices"]
+													},
+													"title": {"type":"string"}
+												},
+												"required": ["items","kind","title"],
+												"additionalProperties": false
+											},
+											"description": "Groups with results, only those the viewer's role may open"
+										},
+										"q": {"type":"string"}
+									},
+									"required": ["groups","q"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Search the staff console (players, orders, items, servers, tickets)",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "q",
+						"required": false,
+						"schema": {"default":"","type":"string","maxLength":64}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/admin/staff": {
 			"get": {
 				"operationId": "get_api_admin_staff",
