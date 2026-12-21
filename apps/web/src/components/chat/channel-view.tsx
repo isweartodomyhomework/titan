@@ -200,6 +200,9 @@ export function ChannelView({
 		onError: (error) => toast.error(error.message),
 		onSuccess: (_data, id) => feed.removeEntry(id),
 	});
+	// Stable (TanStack keeps `mutate` the same), so the memoized list does not
+	// draw every message again on each render of this view.
+	const deleteMessage = removeMessage.mutate;
 
 	// The live list (stream and polls keep it current), not the first load's.
 	const { players } = feed;
@@ -225,7 +228,7 @@ export function ChannelView({
 				 * scroller and make the whole page as tall as the history.
 				 */}
 				<div
-					className="relative h-full overflow-y-auto overscroll-contain"
+					className="scroll-fade-t relative h-full overflow-y-auto overscroll-contain"
 					onScroll={onScroll}
 					ref={scroller}
 				>
@@ -263,22 +266,38 @@ export function ChannelView({
 								No messages yet. Say hi!
 							</p>
 						) : null}
-						<SkeletonOf
-							data={open.isPending ? null : lines}
-							label="Loading messages"
-							sample={SAMPLE_ENTRIES}
-						>
-							{(rows) => (
-								<MessageList
-									canModerate={canModerate}
-									emotes={feed.emotes}
-									entries={rows}
-									onDelete={(id) => removeMessage.mutate(id)}
-									showServer={channelId === GLOBAL_CHANNEL}
-									size={size}
-								/>
-							)}
-						</SkeletonOf>
+						{/*
+						 * The skeleton only while the first read is out: wrapped around
+						 * the loaded list it measured every new line again and held the
+						 * page up for seconds on a busy channel.
+						 */}
+						{open.isPending ? (
+							<SkeletonOf
+								data={null}
+								label="Loading messages"
+								sample={SAMPLE_ENTRIES}
+							>
+								{(rows) => (
+									<MessageList
+										canModerate={false}
+										emotes={feed.emotes}
+										entries={rows}
+										onDelete={deleteMessage}
+										showServer={channelId === GLOBAL_CHANNEL}
+										size={size}
+									/>
+								)}
+							</SkeletonOf>
+						) : (
+							<MessageList
+								canModerate={canModerate}
+								emotes={feed.emotes}
+								entries={lines}
+								onDelete={deleteMessage}
+								showServer={channelId === GLOBAL_CHANNEL}
+								size={size}
+							/>
+						)}
 					</div>
 				</div>
 				{showJump ? (

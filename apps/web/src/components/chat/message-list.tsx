@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
+import { memo } from "react";
 
 import { MapChangeLine, MapChangeMarker } from "./map-change-marker";
 import {
@@ -24,9 +25,11 @@ export {
 /**
  * The channel timeline: bubble groups, join/leave lines, map change markers
  * (lines in Global) and the unread marker. The same list renders the chat
- * page (`size="default"`) and the mini chat (`size="compact"`).
+ * page (`size="default"`) and the mini chat (`size="compact"`). Memoized: the
+ * view re-renders on every scroll and live count, the list only when its
+ * lines change.
  */
-export function MessageList({
+export const MessageList = memo(function MessageList({
 	entries,
 	emotes,
 	showServer,
@@ -86,4 +89,4 @@ export function MessageList({
 			})}
 		</div>
 	);
-}
+});

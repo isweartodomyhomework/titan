@@ -79,8 +79,6 @@ export function useChatStream({
 		let retry: ReturnType<typeof setTimeout> | undefined;
 		let failures = 0;
 		let stopped = false;
-		/** Connections that reached `ready`: the first needs no catch-up read. */
-		let readies = 0;
 		/** When the current connection last sent anything (or was opened). */
 		let lastEvent = Date.now();
 		let lastCheck: number | null = null;
@@ -119,11 +117,11 @@ export function useChatStream({
 			source = es;
 			on(es, "ready", (data) => {
 				failures = 0;
-				readies += 1;
 				setStatus("live");
-				// A reconnect replays from the last cursor; the read also covers
-				// a server that restarted or a cursor it no longer holds.
-				if (!data.resumed || readies > 1) {
+				// A reconnect replays what was missed from the last cursor, so no
+				// second read then. A server that restarted or no longer holds the
+				// cursor says `resumed: false`: reload the channel.
+				if (!data.resumed) {
 					handlersRef.current.onResync();
 				}
 			});
