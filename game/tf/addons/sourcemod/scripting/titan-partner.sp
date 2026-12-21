@@ -21,6 +21,7 @@
 #include <sdktools>
 #include <ripext>
 #include <titan/version>
+#include <titan/common/tag>
 
 #define TEAM_RED 2
 #define TEAM_BLU 3
@@ -433,11 +434,11 @@ void Report_Notify(JSONObject data)
 		if (held && !g_bToldHeld[client])
 		{
 			g_bToldHeld[client] = true;
-			PrintToChat(client, "[titan] Sign in once at titan.tf with Steam to earn titan XP on this server.");
+			PrintToChat(client, TITAN_TAG ... "Sign in once at titan.tf with Steam to earn titan XP on this server.");
 		}
 		else if (!held && xp > 0)
 		{
-			PrintToChat(client, "[titan] +%d titan XP for playing here", xp);
+			PrintToChat(client, TITAN_TAG ... "+%d titan XP for playing here", xp);
 		}
 	}
 	delete players;

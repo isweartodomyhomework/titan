@@ -1909,7 +1909,6 @@ materials/hud/leaderboard_class_zombie_pigman.vmt	map
 materials/hud/leaderboard_class_zombie_yeti.vmt	mode-mvm
 materials/hud/leaderboard_class_zomboni.vmt	core
 materials/hud/leaderboard_class_zomboss.vmt	core
-materials/hud/leaderboard_class_zombot_9000.vmt	mode-mvm
 models/antlion.mdl	stock
 models/bots/boss_bot/boss_blimp.mdl	mode-mvm
 models/bots/boss_bot/boss_blimp_damage1.mdl	mode-mvm
