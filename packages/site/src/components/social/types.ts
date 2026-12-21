@@ -1,4 +1,5 @@
 // Response shapes of the social API (apps/server/src/routes/social/*).
+import type { AdminBadge } from "@hype/contracts/admin-xp";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { PostGuild } from "@hype/contracts/guild-social";
 import type { GuildTagRef } from "@hype/contracts/guilds";
@@ -310,6 +311,8 @@ export interface ProfileLinks {
  */
 export interface ProfileView extends ProfileBirthday {
 	activity: ActivityCounts;
+	/** Staff rank, level and XP total from admin XP (#1164, #1203); null for players. */
+	adminBadge?: AdminBadge | null;
 	background: string;
 	badgeShowcase: ItemCard | null;
 	bio: { html: string; markdown: string };

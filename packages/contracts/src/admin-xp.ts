@@ -80,11 +80,16 @@ export function adminRankForLevel(level: number): AdminRank {
 	return rank;
 }
 
-/** Public badge. `level` only when the viewer is staff. */
+/**
+ * Public badge. `level` only when the viewer is staff, except on the public
+ * profile, which shows everyone the level and the XP total (#1203).
+ */
 export interface AdminBadge {
 	level?: number;
 	rank: AdminRank;
 	rankName: string;
+	/** Ledger total, only on the public profile. */
+	xp?: number;
 }
 
 export const ADMIN_XP_SOURCES = [

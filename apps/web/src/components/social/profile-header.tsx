@@ -143,6 +143,7 @@ export function ProfileHeader({
 }) {
 	const { user } = data;
 	const view = "stats" in data ? data : null;
+	const adminBadge = adminBadgeOf(data);
 	const presence = view?.presence;
 	const face = (
 		<AuthorAvatar
@@ -260,8 +261,6 @@ export function ProfileHeader({
 								{user.name}
 							</PlayerName>
 							<RoleBadge badge={user.badge} />
-							{/* Staff rank from admin XP (#1164); staff viewers see the level. */}
-							<AdminRankBadge badge={adminBadgeOf(data)} />
 							<ContributorBadge contributor={view?.contributor} />
 							<SeasonRankBadgesLazy steamId={user.steamId} />
 							<StreakChip author={user} days={streak} />
@@ -271,10 +270,16 @@ export function ProfileHeader({
 							<p className="text-muted-foreground text-sm">@{user.username}</p>
 						) : null}
 					</div>
-					{/* Career, season and collector levels. A private profile shows
-					    only the career level. */}
+					{/* Career, season and collector levels, then a staff member's
+					    admin rank and level from admin XP (#1164, #1203). A private
+					    profile shows only the career level. */}
 					<PlayerLevels
 						career={user.level}
+						extra={
+							adminBadge ? (
+								<AdminRankBadge badge={adminBadge} variant="level" />
+							) : null
+						}
 						name={user.name}
 						rebirths={user.rebirths}
 						steamId={view ? user.steamId : null}

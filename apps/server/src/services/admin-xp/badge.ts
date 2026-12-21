@@ -1,7 +1,7 @@
 // Admin XP badges (#1164) for profiles, the staff list and the game chat tag.
 // Read from the ledger. Only current staff with XP above 0 get one: past XP
 // stays in the ledger when someone leaves staff, but the badge is hidden.
-import { staffRoleQuery } from "@hype/auth";
+import { hasRole, staffRoleQuery } from "@hype/auth";
 import { type AdminBadge, adminBadgeForXp } from "@hype/contracts/admin-xp";
 import { AdminXpEventModel, mongoose, UserModel } from "@hype/db";
 
@@ -50,6 +50,23 @@ export async function adminBadgesFor(
 		}
 	}
 	return badges;
+}
+
+/**
+ * The badge on a public profile (#1203): rank, level and XP total, shown to
+ * every viewer. Null for players and for staff without XP above 0, so only
+ * current staff with an admin XP track get one.
+ */
+export async function profileAdminBadge(
+	userId: string,
+	role: string | null | undefined
+): Promise<AdminBadge | null> {
+	if (!(hasRole(role, "mod") && ObjectId.isValid(userId))) {
+		return null;
+	}
+	const totals = await adminXpTotals([new ObjectId(userId)]);
+	const xp = totals.get(userId) ?? 0;
+	return xp > 0 ? { ...adminBadgeForXp(xp, { viewerIsStaff: true }), xp } : null;
 }
 
 /** Badges by SteamID64 (game servers), for current staff with XP above 0. */

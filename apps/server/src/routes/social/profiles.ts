@@ -1,6 +1,7 @@
 // Profile endpoints (profiles.php, profile.php, load_profile_comments.php,
 // post_profile_comment.php). Profile timelines use GET /feed?author=.
 
+import type { AdminBadge } from "@hype/contracts/admin-xp";
 import type { FeaturedStatsView } from "@hype/contracts/featured-stats";
 import {
 	type MemberCardResponse,
@@ -33,6 +34,7 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
+import { profileAdminBadge } from "../../services/admin-xp/badge";
 import { searchProfiles } from "../../services/social/directory";
 import { featuredStatsFor } from "../../services/social/featured-stats";
 import { memberCardOf } from "../../services/social/member-card";
@@ -50,6 +52,7 @@ import {
 	canViewProfile,
 	getProfileView,
 	loadProfileDoc,
+	type ProfileView,
 	resolveProfile,
 } from "../../services/social/profiles";
 import {
@@ -107,9 +110,22 @@ export const profileRoutes = new Hono<AppEnv>()
 		}
 	)
 	/** GET /profiles/:steamId → profile view (or { viewable: false } when private). */
-	.get("/:steamId", validate("param", steamIdParam), async (c) =>
-		c.json(await getProfileView(c.req.valid("param").steamId, viewerOf(c)))
-	)
+	.get("/:steamId", validate("param", steamIdParam), async (c) => {
+		const view = await getProfileView(
+			c.req.valid("param").steamId,
+			viewerOf(c)
+		);
+		if (!("stats" in view)) {
+			return c.json(view);
+		}
+		// Staff with admin XP: rank, level and XP total for every viewer (#1203).
+		const { id, role } = view.user;
+		const body: ProfileView & { adminBadge: AdminBadge | null } = {
+			...view,
+			adminBadge: await profileAdminBadge(id, role),
+		};
+		return c.json(body);
+	})
 	/** GET /profiles/:steamId/levels → career, season, collector and battle pass levels. */
 	.get(
 		"/:steamId/levels",

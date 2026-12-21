@@ -144,12 +144,15 @@ function ChipParts({
  */
 export function PlayerLevelChips({
 	className,
+	extra,
 	levels,
 	name,
 	onMuted = false,
 	steamId,
 }: {
 	className?: string;
+	/** One more chip after the levels (the admin level on a profile, #1203). */
+	extra?: ReactNode;
 	levels: readonly PlayerLevel[];
 	name?: string | null;
 	onMuted?: boolean;
@@ -204,6 +207,7 @@ export function PlayerLevelChips({
 					</li>
 				);
 			})}
+			{extra ? <li className="inline-flex max-w-full">{extra}</li> : null}
 		</ul>
 	);
 }
@@ -212,6 +216,7 @@ export function PlayerLevelChips({
 export function PlayerLevels({
 	career,
 	className,
+	extra,
 	name,
 	onMuted,
 	rebirths,
@@ -219,6 +224,8 @@ export function PlayerLevels({
 }: {
 	career: number;
 	className?: string;
+	/** One more chip after the levels (the admin level on a profile, #1203). */
+	extra?: ReactNode;
 	/** The player's name, for the badge window ("Kettle is here"). */
 	name?: string | null;
 	onMuted?: boolean;
@@ -229,6 +236,7 @@ export function PlayerLevels({
 	return (
 		<PlayerLevelChips
 			className={className}
+			extra={extra}
 			levels={levels}
 			name={name}
 			onMuted={onMuted}
