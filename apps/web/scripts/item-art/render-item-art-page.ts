@@ -70,13 +70,17 @@ try {
 		new URLSearchParams(location.search).get("items") ??
 		Object.keys(items).join()
 	).split(",");
-	const pictures: Record<string, string> = {};
-	for (const name of wanted) {
+	const chosen = wanted.map((name) => {
 		const item = items[name];
 		if (!item) {
 			throw new Error(`unknown item ${name}`);
 		}
-		await item.load?.();
+		return [name, item] as const;
+	});
+	// Fetch every real model and render first, then draw one at a time.
+	await Promise.all(chosen.map(([, item]) => item.load?.()));
+	const pictures: Record<string, string> = {};
+	for (const [name, item] of chosen) {
 		const still = item.draw
 			? composeItem(512, item)
 			: renderItem(512, "ItemDisplay", item);
