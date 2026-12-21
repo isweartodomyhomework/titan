@@ -1,5 +1,4 @@
-import { isValidChannel } from "@hype/contracts/chat";
-import { GLOBAL_CHANNEL } from "@hype/contracts/chat-limits";
+import { GLOBAL_CHANNEL, isValidChannel } from "@hype/contracts/chat-limits";
 
 /**
  * Where the home page's mini chat is: in the side panel, popped out as a

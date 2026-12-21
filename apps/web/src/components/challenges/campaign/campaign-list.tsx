@@ -188,7 +188,7 @@ export function CampaignStrip({
 	useEffect(() => {
 		const box = strip.current;
 		const card = box?.querySelector<HTMLElement>('[aria-current="true"]');
-		if (!(box && card)) {
+		if (!(selected && box && card)) {
 			return;
 		}
 		const left = card.offsetLeft - box.offsetLeft - 16;
@@ -200,7 +200,7 @@ export function CampaignStrip({
 	return (
 		<nav
 			aria-label="Campaigns"
-			className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2"
+			className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2"
 			ref={strip}
 		>
 			{groups.map(({ category, sets }) => (

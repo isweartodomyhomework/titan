@@ -31,6 +31,34 @@ export const placementBody = z.object({
 	price: z.number().int().min(0).max(100_000_000).default(0),
 });
 
+const currencySchema = z.enum(["credits", "gems"]);
+
+/** `GET /api/workshop/destinations` (WorkshopDestinations). */
+const destinationsResponse = z.object({
+	categories: z.array(z.string()),
+	destinations: z.array(
+		z.object({
+			currencies: z.array(currencySchema),
+			description: z.string(),
+			id: z.string(),
+			kind: z.enum(["battlepass", "chest", "shop", "supply"]),
+			label: z.string(),
+		})
+	),
+});
+
+/** A submission's placement (WorkshopPlacementView). */
+const placementResponse = z.object({
+	canEdit: z.boolean(),
+	currency: currencySchema.nullable(),
+	destination: z.string(),
+	itemId: z.string().nullable(),
+	label: z.string(),
+	live: z.boolean(),
+	placedAt: z.string().nullable(),
+	price: z.number().int(),
+});
+
 /** `placement` of a new submission's body, when it sent one (the rest is ./schemas). */
 export const createPlacementBody = z.object({
 	placement: placementBody.optional(),
@@ -38,7 +66,10 @@ export const createPlacementBody = z.object({
 
 export const destinationRoutes = new Hono<AppEnv>().get(
 	"/",
-	describe({ summary: "Where Workshop items can go, and their categories" }),
+	describe({
+		response: destinationsResponse,
+		summary: "Where Workshop items can go, and their categories",
+	}),
 	async (c) => {
 		cacheFor(c, 30);
 		return c.json(await listDestinations());
@@ -48,14 +79,20 @@ export const destinationRoutes = new Hono<AppEnv>().get(
 export const placementRoutes = new Hono<AppEnv>()
 	.get(
 		"/:id/placement",
-		describe({ summary: "Where this item goes when accepted" }),
+		describe({
+			response: placementResponse,
+			summary: "Where this item goes when accepted",
+		}),
 		validate("param", idParam),
 		async (c) =>
 			c.json(await getPlacement(c.req.valid("param").id, optionalActor(c)))
 	)
 	.put(
 		"/:id/placement",
-		describe({ summary: "Change where this item goes and its price" }),
+		describe({
+			response: placementResponse,
+			summary: "Change where this item goes and its price",
+		}),
 		requireUser,
 		rateLimit({ key: "workshop.placement", max: 30, windowMs: 3_600_000 }),
 		idempotent(),

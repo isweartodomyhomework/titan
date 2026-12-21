@@ -13,7 +13,7 @@ import {
 	EMOTE_DESCRIPTION_MAX,
 	EMOTE_NAME_MAX,
 	EMOTE_NAME_RE,
-	GLOBAL_CHANNEL,
+	isValidChannel,
 	LFG_DESCRIPTION_MAX,
 	LFG_MAX_TAGS,
 	LFG_PLAYERS_DEFAULT,
@@ -36,6 +36,7 @@ export {
 	EMOTE_NAME_MAX,
 	EMOTE_NAME_RE,
 	GLOBAL_CHANNEL,
+	isValidChannel,
 	LFG_DESCRIPTION_MAX,
 	LFG_MAX_TAGS,
 	LFG_PLAYERS_DEFAULT,
@@ -46,12 +47,8 @@ export {
 
 /* -------------------------------- constants ------------------------------- */
 
-// Zod-free limits live in ./chat-limits (client bundles import them there).
-const SERVER_CHANNEL_RE = /^[A-Za-z0-9.-]{1,253}:\d{1,5}$/;
-
-/** "global" or a server "host:port". */
-export const isValidChannel = (channel: string): boolean =>
-	channel === GLOBAL_CHANNEL || SERVER_CHANNEL_RE.test(channel);
+// Zod-free limits and isValidChannel live in ./chat-limits (client bundles
+// import them there).
 
 /* --------------------------------- schemas -------------------------------- */
 
