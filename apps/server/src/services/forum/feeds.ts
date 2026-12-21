@@ -6,8 +6,8 @@
 // stays stable while new threads arrive and never walks a deep `skip`.
 import {
 	FEED_PAGE_SIZE,
+	type ForumSearchSort,
 	type NewThreadsResponse,
-	SEARCH_MIN_LENGTH,
 	type ThreadFeed,
 	type ThreadFeedPage,
 } from "@hype/contracts/forum";
@@ -23,10 +23,10 @@ import {
 } from "@hype/db/lib/pagination";
 import { z } from "zod";
 
-import { phraseSearch } from "../core/text-search";
 import { ARCHIVED, NOT_ARCHIVED } from "./archive";
 import { ForumError } from "./errors";
 import { Types } from "./mongo";
+import { searchForum } from "./search";
 import {
 	type CategoryDoc,
 	findCategory,
@@ -79,15 +79,20 @@ export interface FeedQuery {
 	category?: string;
 	cursor?: string;
 	feed: ThreadFeed;
+	/** Search feed: posts on or after this time. */
+	from?: Date;
 	limit?: number;
 	q?: string;
+	/** Search feed order (default relevance). */
+	sort?: ForumSearchSort;
+	/** Search feed: posts before this time. */
+	to?: Date;
 	viewer?: Viewer | null;
 }
 
 async function feedFilter(
-	feed: ThreadFeed,
+	feed: Exclude<ThreadFeed, "search">,
 	category: CategoryDoc | null,
-	q: string | undefined,
 	viewer: Viewer | null | undefined
 ): Promise<Record<string, unknown>> {
 	const filter: Record<string, unknown> = { deleted: FORUM_DELETED.none };
@@ -98,10 +103,11 @@ async function feedFilter(
 		filter.pinned = false;
 	}
 	// Archived threads (#451) leave the main feeds; the Archive tab lists only
-	// them, and search and a player's subscriptions still include them.
+	// them, and search (search.ts) and a player's subscriptions still include
+	// them.
 	if (feed === "archive") {
 		Object.assign(filter, ARCHIVED);
-	} else if (feed !== "search" && feed !== "subscribed") {
+	} else if (feed !== "subscribed") {
 		Object.assign(filter, NOT_ARCHIVED);
 	}
 	if (feed === "subscribed") {
@@ -119,19 +125,6 @@ async function feedFilter(
 			.limit(5000)
 			.lean();
 		filter._id = { $in: subs.map((s) => s.threadId) };
-	}
-	if (feed === "search") {
-		const term = (q ?? "").trim();
-		if (term.length < SEARCH_MIN_LENGTH) {
-			throw new ForumError(
-				400,
-				"SEARCH_TOO_SHORT",
-				`Type ${SEARCH_MIN_LENGTH} or more characters to search.`
-			);
-		}
-		// Phrase match on the forum_thread_search text index (legacy LIKE
-		// '%term%' became an unanchored regex that scanned every thread).
-		filter.$text = phraseSearch(term.slice(0, 100));
 	}
 	return filter;
 }
@@ -157,9 +150,29 @@ export async function listThreads(query: FeedQuery): Promise<ThreadFeedPage> {
 		FEED_MAX_LIMIT
 	);
 	const category = query.category ? await findCategory(query.category) : null;
+	const categoryLite = category
+		? {
+				color: category.color ?? "",
+				id: String(category._id),
+				name: category.name,
+			}
+		: null;
+	if (query.feed === "search") {
+		// Threads and replies, with filters and an order (search.ts, #1234).
+		const found = await searchForum({
+			category,
+			cursor: query.cursor,
+			from: query.from,
+			limit,
+			q: query.q,
+			sort: query.sort,
+			to: query.to,
+		});
+		return { ...found, category: categoryLite };
+	}
 	const field = SORT_FIELD[query.feed];
 	const filter = withCursor(
-		await feedFilter(query.feed, category, query.q, query.viewer),
+		await feedFilter(query.feed, category, query.viewer),
 		cursorFilter(query.cursor, field, -1)
 	);
 	const docs = await ForumThreadModel.find(filter)
@@ -171,13 +184,7 @@ export async function listThreads(query: FeedQuery): Promise<ThreadFeedPage> {
 		v: sortValue(d, field),
 	}));
 	return {
-		category: category
-			? {
-					color: category.color ?? "",
-					id: String(category._id),
-					name: category.name,
-				}
-			: null,
+		category: categoryLite,
 		items: await toListItems(page.items),
 		nextCursor: page.nextCursor,
 	};

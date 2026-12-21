@@ -54,12 +54,29 @@ export interface ThreadListItem {
 	lastActivityAt: string;
 	legacyId: number | null;
 	locked: boolean;
+	/**
+	 * Search only (#1234): the reply that matched when the thread's own title
+	 * and text did not. The card links to it in its thread.
+	 */
+	match?: ForumSearchMatch | null;
 	pinned: boolean;
 	reactions: number;
 	tags: CategoryLite[];
 	title: string;
 	views: number;
 }
+
+/** A reply found by forum search, with the text around the words searched. */
+export interface ForumSearchMatch {
+	author: ForumAuthor;
+	commentId: string;
+	createdAt: string;
+	excerpt: string;
+}
+
+/** Forum search order (`sort=`): best match, newest post, most replies. */
+export const FORUM_SEARCH_SORTS = ["relevance", "newest", "replies"] as const;
+export type ForumSearchSort = (typeof FORUM_SEARCH_SORTS)[number];
 
 export const THREAD_FEEDS = [
 	"new",
@@ -77,7 +94,11 @@ export const FEED_PAGE_SIZE = 15;
 /** Legacy search: substring match (LIKE '%term%') with at least 5 characters. */
 export const SEARCH_MIN_LENGTH = 5;
 
-/** `GET /threads?feed=&category=&q=&cursor=&limit=` (cursor pagination). */
+/**
+ * `GET /threads?feed=&category=&q=&cursor=&limit=` (cursor pagination). The
+ * search feed also takes `sort=` (ForumSearchSort) and `from=` / `to=` (ISO
+ * dates, `to` exclusive) and finds replies too.
+ */
 export interface ThreadFeedPage extends CursorPage<ThreadListItem> {
 	category: CategoryLite | null;
 }

@@ -6,7 +6,7 @@
 // `Idempotency-Key` (required where a daily reward is paid or a vote is cast).
 //
 // Legacy → API:
-//   load_threads.php            GET    /threads?feed=&category=&q=&cursor=&limit=
+//   load_threads.php            GET    /threads?feed=&category=&q=&cursor=&limit=  (search: + sort=&from=&to=)
 //   load_new_threads.php        GET    /threads/new?after=&feed=&category=   (live feed polling)
 //   get_latest_threadid.php     GET    /threads/latest
 //   load_pinned_threads.php     GET    /threads/pinned
@@ -24,7 +24,6 @@
 //   forum.php categories        GET    /categories, GET /categories/:id (+ admin CRUD)
 //   load_markdown.php           GET    /emotes, GET /mentions?q=, POST /preview
 //   rss_forum.php               GET    /rss
-import { THREAD_FEEDS } from "@hype/contracts/forum";
 import { POLL_DURATIONS, POLL_MAX_OPTIONS, POLL_MIN_OPTIONS } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -57,7 +56,6 @@ import {
 import { getThreadDetail } from "../services/forum/detail";
 import { emotePicker } from "../services/forum/emotes";
 import {
-	feedCursorSchema,
 	latestThreadId,
 	latestThreads,
 	listThreads,
@@ -81,6 +79,7 @@ import {
 	toggleSubscription,
 } from "../services/forum/threads";
 import { forumCategoryRoutes } from "./forum/categories";
+import { categoryParam, feedQuerySchema } from "./forum/feed-query";
 import { forumInsightRoutes } from "./forum/insights";
 import { idParam, PUBLIC_ID_RE, text } from "./forum/shared";
 import { forumStaffRoutes } from "./forum/staff";
@@ -88,11 +87,6 @@ import { forumStaffRoutes } from "./forum/staff";
 /* --------------------------------- helpers -------------------------------- */
 
 const TRAILING_SLASH = /\/$/;
-
-const categoryParam = z
-	.union([z.literal("all"), z.string().regex(PUBLIC_ID_RE, "Invalid category")])
-	.optional()
-	.transform((v) => (v === "all" ? undefined : v));
 
 function viewerOf(c: AppContext): Viewer | null {
 	const user = c.get("user");
@@ -156,12 +150,6 @@ const onceIfKeyed = () => idempotent({ required: false });
 const commentSchema = z.object({
 	content: text(10_000),
 	replyTo: z.string().regex(PUBLIC_ID_RE).nullish(),
-});
-
-const feedQuerySchema = feedCursorSchema.extend({
-	category: categoryParam,
-	feed: z.enum(THREAD_FEEDS).default("new"),
-	q: z.string().max(200).optional(),
 });
 
 /* --------------------------------- routes --------------------------------- */

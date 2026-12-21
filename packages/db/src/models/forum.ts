@@ -280,6 +280,11 @@ forumCommentSchema.index({ parentId: 1, createdAt: 1 });
 forumCommentSchema.index({ authorId: 1, deleted: 1 });
 // Staff console reply list: newest first per state, across all threads.
 forumCommentSchema.index({ deleted: 1, createdAt: -1, _id: -1 });
+// Forum search finds replies too (#1234): phrase `$text`, like the threads'.
+forumCommentSchema.index(
+	{ message: "text" },
+	{ default_language: "none", name: "forum_comment_search" }
+);
 
 export const ForumCommentModel = defineModel(
 	"ForumComment",
