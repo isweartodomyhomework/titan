@@ -3,7 +3,9 @@
  * XP boost, a badge and an R mark on their level tag. Lifetime XP never
  * resets. The rules below are the only copy: the server, the site and the docs
  * page read them from here. Import free, so a client component can use it.
+ * The perks past the boost (#756) are ./rebirth-perks.
  */
+import type { RebirthPerks } from "./rebirth-perks";
 
 export interface RebirthRule {
 	/** Career XP multiplier once this rebirth is done. */
@@ -106,6 +108,8 @@ export interface RebirthStatus {
 		/** XP since the last rebirth the next one needs, and what it uses. */
 		xp: number;
 	};
+	/** What the rebirths so far give besides the boost (#756). */
+	perks: RebirthPerks;
 	/** Null while the player cannot rebirth. */
 	plan: RebirthPlan | null;
 	/** XP since the last rebirth. */

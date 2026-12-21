@@ -23,6 +23,7 @@ import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
 import { RebirthConfirm } from "./rebirth-confirm";
 import { RebirthBadges, RebirthHistory, RebirthRules } from "./rebirth-parts";
+import { RebirthPerksPanel } from "./rebirth-perks";
 
 const QUERY_KEY = ["me", "rebirth"] as const;
 
@@ -168,6 +169,7 @@ export function RebirthView({ initial }: { initial: RebirthStatus }) {
 					<NextRebirth onOpen={() => setOpen(true)} status={status} />
 				</section>
 				<RebirthRules next={status.next.number} />
+				<RebirthPerksPanel count={status.count} />
 			</div>
 			<div className="space-y-4">
 				<RebirthBadges badges={status.badges} />

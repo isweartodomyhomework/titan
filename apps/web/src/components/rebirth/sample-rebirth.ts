@@ -6,6 +6,7 @@ import {
 	type RebirthRecord,
 	type RebirthStatus,
 } from "@hype/contracts/rebirth";
+import { rebirthPerks } from "@hype/contracts/rebirth-perks";
 
 const AT = "2026-12-01T12:00:00.000Z";
 
@@ -36,6 +37,7 @@ export const SAMPLE_REBIRTH_READY: RebirthStatus = {
 	lifetimeLevel: 1200,
 	lifetimeXp: 23_525_000,
 	next: { boost: 1.5, level: 150, number: 1, xp: 2_525_000 },
+	perks: rebirthPerks(0),
 	plan: {
 		boost: 3,
 		chests: 4,
@@ -56,6 +58,7 @@ export const SAMPLE_REBIRTH_DONE: RebirthStatus = {
 	lifetimeLevel: 1200,
 	lifetimeXp: 23_525_000,
 	next: { boost: 3, level: 450, number: 5, xp: 8_525_000 },
+	perks: rebirthPerks(4),
 	plan: null,
 	xp: 4_425_000,
 };

@@ -20,6 +20,7 @@ import {
 	rebirthBoost,
 	rebirthMark,
 } from "@hype/contracts/rebirth";
+import { rebirthPerks } from "@hype/contracts/rebirth-perks";
 import {
 	mongoose,
 	ProfileModel,
@@ -77,16 +78,25 @@ export async function rebirthStatus(userId: string): Promise<RebirthStatus> {
 		lifetimeLevel: calculateLevel(profile?.score ?? 0),
 		lifetimeXp: profile?.score ?? 0,
 		next: nextRebirth(count),
+		perks: rebirthPerks(count),
 		plan: planRebirth(count, xp),
 		xp,
 	};
 }
 
+/** The credit bonus in the chat line, from R5 (#756): "1.2x" for +20%. */
+const creditsText = (count: number): string => {
+	const pct = rebirthPerks(count).creditPct;
+	return pct > 0
+		? ` and {titanblue}${(100 + pct) / 100}x{titanwhite} credits`
+		: "";
+};
+
 /** One chat line on every game server, queued in the confirm's transaction. */
 const announce = (ctx: EventCtx, record: RebirthRecord) =>
 	queueInGameBroadcast(
 		{
-			chat: `{titanpink}${rconSafe(ctx.profile?.name ?? "").slice(0, 64) || "Someone"} {titanwhite}has just been reborn as {titangreen2}${rebirthMark(record.to)}{titanwhite} and now earns {titanblue}${record.boost}x{titanwhite} career XP!`,
+			chat: `{titanpink}${rconSafe(ctx.profile?.name ?? "").slice(0, 64) || "Someone"} {titanwhite}has just been reborn as {titangreen2}${rebirthMark(record.to)}{titanwhite} and now earns {titanblue}${record.boost}x{titanwhite} career XP${creditsText(record.to)}!`,
 		},
 		ctx.session
 	);

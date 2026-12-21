@@ -1,4 +1,5 @@
 import { REBIRTH_BADGES, rebirthBoost } from "@hype/contracts/rebirth";
+import { rebirthPerks } from "@hype/contracts/rebirth-perks";
 import {
 	Card,
 	CardAction,
@@ -15,7 +16,7 @@ import { LevelNum } from "@/components/core/num";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 
 /**
- * Profile column: rebirths, the boost they give, the lifetime level and every
+ * Profile column: rebirths, the boost and perks (#756) they give, the lifetime level and every
  * badge earned (in 3D, #450). The owner also sees it before the first rebirth, as the way
  * to the rebirth page.
  */
@@ -37,6 +38,11 @@ export function RebirthProfileCard({
 		return null;
 	}
 	const request = { family: "rebirth" as const, name, rebirths, steamId };
+	const perks = rebirthPerks(rebirths);
+	const perksText =
+		perks.creditPct > 0
+			? `+${perks.creditPct}% credits · ${perks.chestLuckPct}% chest luck`
+			: null;
 	return (
 		<Card size="sm">
 			<CardHeader>
@@ -65,6 +71,9 @@ export function RebirthProfileCard({
 								<span className="block font-semibold">
 									{rebirthBoost(rebirths)}x career XP
 								</span>
+								{perksText ? (
+									<span className="block text-xs">{perksText}</span>
+								) : null}
 								<span className="block text-muted-foreground text-xs">
 									Lifetime level <LevelNum value={lifetimeLevel} />
 								</span>

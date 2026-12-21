@@ -3,6 +3,7 @@
 // carry `ref: GameEvent`, hot values and notices are emitted, and the flow is
 // counted against the server's budgets. No domain writes `Profile.score`,
 // balances or inventory directly.
+import { rebirthCents } from "@hype/contracts/rebirth-perks";
 import {
 	GamePlayerStateModel,
 	mongoose,
@@ -103,10 +104,15 @@ export function registerXpBoostProvider(fn: XpBoostProvider): void {
 	boostProviders.push(fn);
 }
 
-export type LevelUpHook = (
-	ctx: EventCtx,
-	input: { from: number; steamId: string; to: number; userId: ObjectId }
-) => Promise<void>;
+export interface LevelUpInput {
+	from: number;
+	rebirths?: number; // for the level-up rebirth perks (#756)
+	steamId: string;
+	to: number;
+	userId: ObjectId;
+}
+
+export type LevelUpHook = (ctx: EventCtx, input: LevelUpInput) => Promise<void>;
 
 const levelUpHooks: LevelUpHook[] = [];
 
@@ -277,6 +283,7 @@ async function grantXp(
 			// biome-ignore lint/performance/noAwaitInLoops: hooks run in order in the transaction
 			await hook(ctx, {
 				from,
+				rebirths: user.rebirths,
 				steamId: user.steamId,
 				to: level,
 				userId: user.userId,
@@ -435,7 +442,7 @@ export async function grantRewards(
 	for (const reward of rewards) {
 		switch (reward.kind) {
 			case "credits":
-				add("credits", reward.cents);
+				add("credits", rebirthCents(reward.cents, user.rebirths, opts.reason));
 				break;
 			case "gems":
 				if (profile.gameSettings?.autoConvert) {
