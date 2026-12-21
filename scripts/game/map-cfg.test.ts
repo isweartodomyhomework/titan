@@ -41,6 +41,7 @@ const DODGEBALL = "tfdb_box_night_a3";
 const X1000_PLUGIN = "disabled/tf2x1000";
 const FF2_PLUGIN = "disabled/freakfortress/freak_fortress_2";
 const DB_PLUGIN = "disabled/dodgeball/tf2_dodgeball";
+const SF2_PLUGIN = "disabled/slender/sf2";
 
 interface Server {
 	cvars: Map<string, string>;
@@ -226,6 +227,30 @@ describe("hub map-cfg: x1000, Freak Fortress and Dodgeball (issue #40)", () => {
 		expect(s.cvars.get("sv_airaccelerate")).toBe("150");
 		expect(s.cvars.get("tf_grapplinghook_enable")).toBe("1");
 		expect(s.cvars.get("tf_bot_quota")).toBe("10");
+	});
+
+	test("Slender Fortress (#43): every voted slender_ map loads SF2 with a boss pack that exists, the next mode unloads it", () => {
+		const packs = readFileSync(
+			join(ROOT, "game/tf/addons/sourcemod/configs/sf2/profiles_packs.cfg"),
+			"utf8"
+		);
+		const slender = cycleMaps().filter((map) => map.startsWith("slender_"));
+		expect(slender.length).toBeGreaterThan(20);
+		for (const map of slender) {
+			const s = play(X1000, map);
+			expect(s.plugins.has(SF2_PLUGIN)).toBe(true);
+			expect(s.plugins.has(X1000_PLUGIN)).toBe(false);
+			const pack = s.cvars.get("sf2_boss_profile_pack");
+			if (pack) {
+				expect(packs).toContain(`"${pack}"`);
+			}
+			expect(play(map, X1000).plugins.has(SF2_PLUGIN)).toBe(false);
+		}
+		expect(
+			play("slender_newfnaf3_b2_demonhamster").cvars.get(
+				"sf2_boss_profile_pack"
+			)
+		).toBe("fnaf");
 	});
 
 	test("x1000 / x10 mode cvars are on only with their plugin (they outlive it)", () => {
