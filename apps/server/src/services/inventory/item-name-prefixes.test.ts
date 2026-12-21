@@ -22,9 +22,7 @@ const read = async (id: unknown) =>
 
 describe("item name prefixes (#846)", () => {
 	test("only a leading old type name before a colon changes", () => {
-		expect(withNewTypePrefix("Battle Call: Trager")).toBe(
-			"Battle Cry: Trager"
-		);
+		expect(withNewTypePrefix("Battle Call: Trager")).toBe("Battle Cry: Trager");
 		expect(withNewTypePrefix("Medic Cry: Classic")).toBe("Medic Call: Classic");
 		expect(withNewTypePrefix("Dispenser Theme: Buu Theme")).toBe(
 			"Dispenser Music: Buu Theme"
