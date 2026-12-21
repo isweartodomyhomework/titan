@@ -67371,6 +67371,154 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/medals/players/{steamId}": {
+			"get": {
+				"operationId": "get_api_medals_players_steamId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"flair": {
+											"type": "object",
+											"properties": {
+												"badgeYear": {
+													"anyOf": [
+														{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														{"type":"null"}
+													]
+												},
+												"owned": {"type":"array","items":{"type":"string"}}
+											},
+											"required": ["badgeYear","owned"],
+											"additionalProperties": false
+										},
+										"progress": {
+											"type": "object",
+											"properties": {
+												"advent": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"doors": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"required": ["doors","year"],
+														"additionalProperties": false
+													}
+												},
+												"challengeSets": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"commits": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"contractRanks": {
+													"type": "array",
+													"items": {"type":"string","enum":["s","ss","sss","grand","year10","year100"]}
+												},
+												"donatedCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"memberSince": {"type":["string","null"]},
+												"santa": {
+													"type": "object",
+													"properties": {
+														"gave": {
+															"anyOf": [
+																{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																{"type":"null"}
+															]
+														},
+														"joined": {
+															"anyOf": [
+																{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																{"type":"null"}
+															]
+														},
+														"opened": {
+															"anyOf": [
+																{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																{"type":"null"}
+															]
+														}
+													},
+													"required": ["gave","joined","opened"],
+													"additionalProperties": false
+												}
+											},
+											"required": ["advent","challengeSets","commits","contractRanks","donatedCents","memberSince","santa"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["flair","progress"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["medals"],
+				"summary": "A player's medals for their profile: progress toward the family medals (the donor total as its tier only, the join date as its day) and the legacy medal they hold. A private profile answers only its owner and staff.",
+				"parameters": [
+					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}
+				]
+			}
+		},
 		"/api/medals/progress": {
 			"get": {
 				"operationId": "get_api_medals_progress",
