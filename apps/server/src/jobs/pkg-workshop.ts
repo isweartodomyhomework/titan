@@ -48,6 +48,13 @@ const workshopShopListing = defineJob({
 		if (counts?.listed) {
 			ctx.log("listed accepted workshop items in the shop", { ...counts });
 		}
+		if (counts?.failed.length) {
+			await ctx.alert(
+				"listing-failed",
+				"Accepted workshop items could not be listed in the shop: make them in the Item Editor.",
+				{ submissionIds: counts.failed }
+			);
+		}
 		return counts ?? { skipped: "no root or admin account" };
 	},
 	runOnStart: true,

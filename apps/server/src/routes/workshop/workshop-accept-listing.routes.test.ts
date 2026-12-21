@@ -225,6 +225,7 @@ describe("the backfill of items accepted before the fix", () => {
 			accepted: 5,
 			alreadyListed: 1,
 			cannotList: 1,
+			failed: [],
 			listed: 0,
 			sameName: 1,
 			toList: 2,

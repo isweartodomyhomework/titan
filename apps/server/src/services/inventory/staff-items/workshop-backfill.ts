@@ -28,6 +28,8 @@ export interface WorkshopBackfillCounts {
 	alreadyListed: number;
 	/** Not sellable as it is (not a shop category, no function). */
 	cannotList: number;
+	/** Submissions whose listing this run tried and could not save (apply only). */
+	failed: string[];
 	/** Listed by this run (apply only). */
 	listed: number;
 	/** A store item of the same name exists, not linked: left to staff. */
@@ -76,12 +78,15 @@ export async function backfillWorkshopListings({
 		accepted: docs.length,
 		alreadyListed: docs.length - open.length,
 		cannotList: open.length - listings.length,
+		failed: [],
 		listed: 0,
 		sameName: listings.length - toList.length,
 		toList: toList.length,
 	};
 	if (apply && actor) {
-		counts.listed = await listInTurn({ ...actor, isRoot: true }, toList);
+		const run = await listInTurn({ ...actor, isRoot: true }, toList);
+		counts.failed = run.failed;
+		counts.listed = run.listed;
 	}
 	return counts;
 }
@@ -120,20 +125,28 @@ export async function listAcceptedWorkshopItems() {
 	return actor ? await backfillWorkshopListings({ actor, apply: true }) : null;
 }
 
-/** One item, one transaction, one after the other. */
+/**
+ * One item, one transaction, one after the other. An item that cannot be
+ * saved is counted and skipped: it does not keep the others out of the shop.
+ */
 async function listInTurn(
 	actor: ItemActor,
 	listings: { id: string; values: StaffItemValues }[]
-): Promise<number> {
+): Promise<{ failed: string[]; listed: number }> {
+	const failed: string[] = [];
 	let listed = 0;
 	for (const { id, values } of listings) {
-		// biome-ignore lint/performance/noAwaitInLoops: one small transaction per item, in order
-		await createStaffItem(
-			actor,
-			{ ...values, reason: WORKSHOP_LISTING_REASON },
-			{ submissionId: id }
-		);
-		listed += 1;
+		try {
+			// biome-ignore lint/performance/noAwaitInLoops: one small transaction per item, in order
+			await createStaffItem(
+				actor,
+				{ ...values, reason: WORKSHOP_LISTING_REASON },
+				{ submissionId: id }
+			);
+			listed += 1;
+		} catch {
+			failed.push(id);
+		}
 	}
-	return listed;
+	return { failed, listed };
 }
