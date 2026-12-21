@@ -22,7 +22,8 @@ describe("serverModes", () => {
 
 	test("a tag naming a mode is that mode; other tags name none", () => {
 		expect(names(["Jailbreak", "new"])).toEqual(["Jailbreak"]);
-		expect(names(["x1000", "constructor"])).toEqual([]);
+		expect(names(["x1000"])).toEqual(["x1000"]);
+		expect(names(["new", "constructor"])).toEqual([]);
 		expect(names([])).toEqual([]);
 	});
 });
@@ -68,6 +69,18 @@ describe("gameFit", () => {
 		expect(gameFit(aot, "win_wave", [])).toBe("anywhere");
 		expect(gameFit(plain, "capture_flag", [])).toBe("anywhere");
 	});
+
+	test("a task on MvM maps alone is an MvM task", () => {
+		const ghost = {
+			caseSensitive: false,
+			match: "contains" as const,
+			pattern: "mvm_ghost_town",
+		};
+		const ghostTown = { maps: { any: [ghost] }, v: 1 as const };
+		expect(gameFit(ghostTown, "collect_soul", MVM)).toBe("here");
+		const onJailbreak = serverModes(["Jailbreak"]);
+		expect(gameFit(ghostTown, "kill", onJailbreak)).toBe("elsewhere");
+	});
 });
 
 describe("isNarrow", () => {
@@ -92,5 +105,6 @@ describe("isNarrow", () => {
 		expect(isNarrow({ maps: { any: [ctf] }, v: 1 })).toBe(true);
 		expect(isNarrow({ killTypes: { any: [3] }, v: 1 })).toBe(true);
 		expect(isNarrow({ maps: { any: [] }, self: {}, v: 1 })).toBe(false);
+		expect(isNarrow({ self: { state: "alive" }, v: 1 })).toBe(false);
 	});
 });

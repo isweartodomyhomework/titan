@@ -18,19 +18,19 @@ import { filterOf, type LawSource } from "./law";
  * play MvM maps, Attack on Teufort on cp_/pl_/koth_/ctf_ maps and Machine
  * Attacks (each map's config sets `sm_servertype`).
  */
-const TAG_MODES: Readonly<Record<string, readonly string[]>> = {
-	mvm: ["MvM", "Attack on Teufort", "Machine Attacks"],
-};
+const TAG_MODES = new Map<string, readonly string[]>([
+	["mvm", ["MvM", "Attack on Teufort", "Machine Attacks"]],
+]);
 
 const NOT_ALNUM = /[^a-z0-9]/g;
 const squash = (text: string) => text.toLowerCase().replace(NOT_ALNUM, "");
 
-/** The modes a server with these tags can run; empty when the tags name none. */
+/** The modes a server of these tags can run; empty when they name none. */
 export function serverModes(tags: readonly string[]): GameMode[] {
 	const out = new Set<GameMode>();
 	for (const tag of tags) {
 		const key = squash(tag);
-		const named = Object.hasOwn(TAG_MODES, key) ? TAG_MODES[key] : [];
+		const named = TAG_MODES.get(key) ?? [];
 		for (const mode of GAME_MODES) {
 			if (
 				named.includes(mode.name) ||
@@ -60,8 +60,22 @@ export function gamemodeRuleMatches(rule: string, name: string): boolean {
 	return contains ? have.includes(want) : have === want;
 }
 
+const MVM_MAP = /^mvm_/i;
+
 /**
- * - `here`: the filter names a mode this server runs;
+ * Map rules that name only MvM maps (`mvm_ghost_town`) tie a task without a
+ * mode rule to the MvM mode: those maps run on MvM servers alone.
+ */
+const mapModeRules = (filter: LawFilter): string[] => {
+	const maps = filter.maps?.any ?? [];
+	if (maps.length === 0 || !maps.every((m) => MVM_MAP.test(m.pattern))) {
+		return [];
+	}
+	return ["MvM"];
+};
+
+/**
+ * - `here`: the filter names a mode this server runs (or only its MvM maps);
  * - `anywhere`: no mode rule (or the server's modes are not known);
  * - `elsewhere`: neither the filter's modes nor the law code fit any mode
  *   this server runs, so it can never count here.
@@ -76,7 +90,8 @@ export function gameFit(
 	if (modes.length === 0) {
 		return "anywhere";
 	}
-	const any = filter.gamemodes?.any ?? [];
+	const named = filter.gamemodes?.any ?? [];
+	const any = named.length > 0 ? named : mapModeRules(filter);
 	const none = filter.gamemodes?.none ?? [];
 	const fits = modes.some(
 		(mode) =>
@@ -111,18 +126,17 @@ const hasAny = (value: unknown): boolean => {
 /**
  * Does the task ask for a class, weapon, map, kill type or the like of the
  * player? Such a task can count in fewer rounds than a plain one, so it gives
- * way first when there is no room for both.
+ * way first when there is no room for both. "Alive" and the team are not
+ * counted: nearly every legacy rule has them.
  */
 export function isNarrow(filter: LawFilter): boolean {
-	const self = filter.self;
+	const { self } = filter;
 	return [
 		self?.classes,
 		self?.conditions,
-		self?.state,
-		self?.teams,
 		self?.weaponClasses,
 		self?.weapons,
-		filter.maps,
+		filter.maps?.any,
 		filter.killTypes,
 		filter.damageTypes,
 		filter.counts,
