@@ -38,6 +38,8 @@ export const ACCOUNT_MENU_HREFS: {
 			"/commands",
 			DOCS_URL,
 			"/support",
+			// Creator sponsorship is support for creators (#1334).
+			"/sponsorship",
 			"/tickets",
 			"/support/report",
 		],
@@ -45,8 +47,9 @@ export const ACCOUNT_MENU_HREFS: {
 		title: "Help and support",
 	},
 	{
-		// We are Titan, Sponsored servers and Creator sponsorship are pages
-		// of the Community tab, the HUD builder a tab of Studio (#742, 18 Dec).
+		// We are Titan and Sponsored servers are pages of the Community tab
+		// (Creator sponsorship is in Help and support, #1334), the HUD
+		// builder a tab of Studio (#742, 18 Dec).
 		// Universe is the old guide on universe.titan.tf (#479). Discord and
 		// the Steam group came from the menu's foot (#1054).
 		hrefs: [

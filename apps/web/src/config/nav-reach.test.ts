@@ -58,6 +58,16 @@ describe("site navigation", () => {
 		const trade = inventory?.children?.find((c) => c.href === "/trading");
 		expect(trade?.title).toBe("Trade");
 		expect(trade?.pages?.map((page) => page.href)).toEqual(["/trading/new"]);
+		// Cart, New trade and LAW modules are in the command palette only (#1334).
+		const paletteOnly = primaryNav
+			.flatMap((item) => deep(item.children))
+			.filter((child) => child.paletteOnly)
+			.map((child) => child.href);
+		expect(paletteOnly).toEqual([
+			"/contracts/campaign/law-modules",
+			"/trading/new",
+			"/cart",
+		]);
 		expect(primaryNav.find((item) => item.href === "/guilds")?.newBadge).toBe(
 			"guilds"
 		);
@@ -89,15 +99,18 @@ describe("site navigation", () => {
 	test("Stats, Maps, Events and Titan's own pages sit under Community, Studio in the account menu", () => {
 		const community = MAIN_TABS.find((tab) => tab.href === "/forum");
 		expect(
-			(community?.children ?? []).slice(0, 6).map((c) => [c.title, c.href])
+			(community?.children ?? []).slice(0, 5).map((c) => [c.title, c.href])
 		).toEqual([
 			["Stats", "/leaderboards"],
 			["Maps", "/maps"],
 			["Events", "/events"],
 			["We are Titan", "/weare"],
 			["Sponsored servers", "/servers/sponsored"],
-			["Creator sponsorship", "/sponsorship"],
 		]);
+		// Creator sponsorship is in the account menu's Help and support (#1334).
+		expect(MAIN_TAB_HREFS.has("/sponsorship")).toBe(false);
+		const help = ACCOUNT_MENU_HREFS.find((menu) => menu.id === "help");
+		expect(help?.hrefs).toContain("/sponsorship");
 		const stats = community?.children?.[0];
 		expect(stats?.pages?.map((page) => page.href)).toContain("/worldmap");
 		expect(ACCOUNT_MENU_ROWS.has(STUDIO_HREF)).toBe(true);

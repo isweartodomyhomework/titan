@@ -262,7 +262,8 @@ export const navGroups: NavGroup[] = [
 		items: [
 			{
 				children: [
-					{ auth: true, href: "/cart", title: "Cart" },
+					// The Shop's cart button opens it; out of the rail (#1334).
+					{ auth: true, href: "/cart", paletteOnly: true, title: "Cart" },
 					{
 						href: "/supply",
 						keywords: ["limited", "crates", "delivery"],
@@ -342,7 +343,16 @@ export const navGroups: NavGroup[] = [
 						auth: true,
 						href: "/trading",
 						keywords: ["trading", "offers"],
-						pages: [{ auth: true, href: "/trading/new", title: "New trade" }],
+						// A new offer starts from a profile or an item; the empty
+						// offer page is out of the rail (#1334).
+						pages: [
+							{
+								auth: true,
+								href: "/trading/new",
+								paletteOnly: true,
+								title: "New trade",
+							},
+						],
 						title: "Trade",
 					},
 					{
@@ -437,8 +447,10 @@ export const navGroups: NavGroup[] = [
 						title: "Contract market",
 					},
 					{
+						// Campaign contracts' header links it; out of the rail (#1334).
 						href: "/contracts/campaign/law-modules",
 						keywords: ["law"],
+						paletteOnly: true,
 						title: "LAW modules",
 					},
 				],

@@ -13,6 +13,9 @@ html[data-season="christmas"] {
 	/* The Santa hat on avatars (santa-hat.tsx). */
 	--season-hat: rgb(220 38 38);
 	--season-hat-trim: rgb(255 255 255);
+	/* The wreath round the festive nav rows (site/festive-nav.tsx, #1334). */
+	--season-wreath: rgb(21 94 50);
+	--season-wreath-hi: rgb(34 139 74);
 	/* The string of lights is the TF2 Festivizer design (tf2-lights.css). */
 }
 
@@ -22,6 +25,8 @@ html.dark[data-season="christmas"] {
 	--season-snow-shade: rgb(0 0 0 / 0.35);
 	--season-icicle: rgb(186 230 253 / 0.8);
 	--season-hat-trim: rgb(244 244 245);
+	--season-wreath: rgb(22 101 52);
+	--season-wreath-hi: rgb(52 168 83);
 }
 
 [data-quiet] [data-season-decor] {

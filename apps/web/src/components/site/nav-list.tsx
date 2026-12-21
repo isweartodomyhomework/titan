@@ -35,6 +35,7 @@ import { openCustomise } from "@/hooks/use-nav-layout";
 import { usePrimaryNav } from "@/hooks/use-primary-nav";
 
 import { CommandMenu } from "./command-menu";
+import { FestiveNav } from "./festive-nav";
 import { IntentLink } from "./intent-link";
 import { Children, useGroup } from "./nav-children";
 import { DrillButton, type DrillLevel, DrillStep } from "./nav-drill";
@@ -146,8 +147,10 @@ function Row({
 			</li>
 		);
 	}
-	const children = pruneTree(item.children ?? [], (child) =>
-		isNavVisible(child, viewer, flags)
+	// Palette-only pages (#1334) stay out of the rail and the drawer.
+	const children = pruneTree(
+		item.children ?? [],
+		(child) => !child.paletteOnly && isNavVisible(child, viewer, flags)
 	);
 	const inSection = isInSection(item, pathname, viewer, flags);
 	const exact = pathname === item.href;
@@ -320,6 +323,8 @@ export function NavList({
 	return (
 		<nav aria-label="Main" className="flex flex-col">
 			<ul className="space-y-0.5">
+				{/* Secret Santa and the Advent calendar lead in season (#1334). */}
+				<FestiveNav mode={mode} onNavigate={onNavigate} pathname={pathname} />
 				{home}
 				{search}
 				{MAIN_TABS.map((tab, index) => (
