@@ -49,6 +49,7 @@ public void OnPluginStart()
 	Tests_Run("MvM unchanged by the neutral legend", Test_MvmUnchanged);
 	Tests_Run("Legends_DetailParts and keys (#1118)", Test_DetailParts);
 	Tests_Run("Legends_StoryMap and Legends_StoryAllows (#1155)", Test_StoryMap);
+	Tests_Run("Legends_DamageSummary and Legends_LifeEnd (#1155)", Test_DamageSummary);
 	Tests_End();
 }
 
@@ -406,4 +407,24 @@ void Test_StoryMap()
 	AssertFalse("story map: no wave, cadence or egg legend", Legends_StoryAllows(true, false));
 	AssertTrue("story map: sm_spawnlegend still works", Legends_StoryAllows(true, true));
 	AssertTrue("other maps as before", Legends_StoryAllows(false, false));
+}
+
+void Test_DamageSummary()
+{
+	int damage[6] = { 999, 0, 1200, 0, 450, 3000 };
+	int hitters, top;
+	AssertEq("total, index 0 not a player", Legends_DamageSummary(damage, sizeof(damage), hitters, top), 4650);
+	AssertEq("three players scored", hitters, 3);
+	AssertEq("the most one player scored", top, 3000);
+	int none[4];
+	AssertEq("nobody scored", Legends_DamageSummary(none, sizeof(none), hitters, top), 0);
+	AssertEq("no hitters", hitters, 0);
+	AssertEq("no top", top, 0);
+	char end[16];
+	Legends_LifeEnd(false, false, end, sizeof(end));
+	AssertStrEq("dead: killed", end, "killed");
+	Legends_LifeEnd(false, true, end, sizeof(end));
+	AssertStrEq("alive: removed", end, "removed");
+	Legends_LifeEnd(true, true, end, sizeof(end));
+	AssertStrEq("bot leaving", end, "disconnected");
 }

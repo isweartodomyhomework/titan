@@ -46,7 +46,7 @@
 // keeps its own), titan-law (law progress).
 //
 // Modules (titan-legends/*.sp): pure, pure-scale, globals, poll, spawn,
-// spawn-items, fight, larper, powers, signature, signature-skills, weapon-pure,
+// spawn-items, fight, fight-log, larper, powers, signature, signature-skills, weapon-pure,
 // weapon-hold, weapon-drop, robot-loot, target-pure, target, scale,
 // neutral-place, neutral-bots, neutral, neutral-fight, admin, egg-pure, egg,
 // stats, spawn-options, bossbar, killfeed.
@@ -87,6 +87,7 @@
 #include "titan-legends/spawn.sp"
 #include "titan-legends/spawn-items.sp"
 #include "titan-legends/fight.sp"
+#include "titan-legends/fight-log.sp"
 #include "titan-legends/larper.sp"
 #include "titan-legends/powers.sp"
 #include "titan-legends/signature.sp"

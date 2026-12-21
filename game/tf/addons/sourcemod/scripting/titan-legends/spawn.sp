@@ -209,6 +209,7 @@ bool Spawn_Promote(int client, const Legend legend, int origin)
 
 	SDKHook(client, SDKHook_OnTakeDamageAlive, Fight_OnTakeDamage);
 	SDKHook(client, SDKHook_OnTakeDamageAlivePost, Fight_OnTakeDamagePost);
+	FightLog_Start(slot, client); // its damage line when it leaves (#1155)
 
 	char color[8], health[16];
 	Legends_TeamColor(legend, color, sizeof(color));
@@ -340,6 +341,7 @@ void Spawn_Clear(int slot, bool leaving = false)
 	{
 		return;
 	}
+	FightLog_End(slot, client, leaving); // one game log line of the damage players scored (#1155)
 	if (g_iBossOrigin[slot] == LEGENDS_ORIGIN_POOL)
 	{
 		g_fBossGoneAt = GetEngineTime(); // a one-wave mission's next legend counts from here (#910)

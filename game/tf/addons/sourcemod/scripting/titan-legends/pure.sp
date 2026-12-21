@@ -443,3 +443,31 @@ bool Legends_StoryAllows(bool storyMap, bool byAdmin)
 {
 	return !storyMap || byAdmin;
 }
+
+/**
+ * One legend life's damage (#1155): `damage[i]` is player i's scored damage
+ * (index 0 unused, as g_iBossDamage). Returns the total; hitters: how many
+ * players scored, top: the most one player scored.
+ */
+int Legends_DamageSummary(const int[] damage, int size, int &hitters, int &top)
+{
+	int total = 0;
+	hitters = 0;
+	top = 0;
+	for (int i = 1; i < size; i++)
+	{
+		if (damage[i] > 0)
+		{
+			total += damage[i];
+			hitters++;
+			top = damage[i] > top ? damage[i] : top;
+		}
+	}
+	return total;
+}
+
+/** How a legend's life ended, for its damage log line (#1155). */
+void Legends_LifeEnd(bool leaving, bool alive, char[] out, int maxlen)
+{
+	strcopy(out, maxlen, leaving ? "disconnected" : (alive ? "removed" : "killed"));
+}
