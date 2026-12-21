@@ -8,6 +8,7 @@ import {
 	ChallengeCategoryModel,
 	ChallengeModel,
 	ChallengeSetModel,
+	ChallengeSetRewardModel,
 	LawModuleModel,
 	StoreItemModel,
 } from "@hype/db";
@@ -263,7 +264,7 @@ export async function ensureSeasonPack(
 						authorId: null,
 						categoryId: category,
 						description: pack.description,
-						enabled: true,
+						enabled: pack.enabled ?? true,
 						expiresAt: pack.expiresAt,
 						name: pack.name,
 						plusMonths: pack.plusMonths,
@@ -282,6 +283,7 @@ export async function ensureSeasonPack(
 				pack.challenges.map((c) => ({
 					authorId: null,
 					description: c.description,
+					...(c.filter ? { filter: c.filter } : {}),
 					lawModuleId: moduleIds.get(c.module),
 					name: c.name,
 					points: c.points,
@@ -291,6 +293,12 @@ export async function ensureSeasonPack(
 				})),
 				{ session }
 			);
+			if (rewardIds.items.length > 0) {
+				await ChallengeSetRewardModel.insertMany(
+					rewardIds.items.map((r) => ({ ...r, setId: set._id })),
+					{ session }
+				);
+			}
 			return String(set._id);
 		});
 		return { created: true, key: pack.key, setId };
