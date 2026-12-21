@@ -40748,6 +40748,7 @@
 														]
 													},
 													"state": {"type":"string","enum":["visible","removedByAuthor","removedByStaff"]},
+													"archivedAt": {"type":["string","null"]},
 													"author": {
 														"type": "object",
 														"properties": {
@@ -40785,6 +40786,7 @@
 													"removedAt",
 													"removedBy",
 													"state",
+													"archivedAt",
 													"author",
 													"categories",
 													"commentCount",
@@ -40808,11 +40810,12 @@
 											"type": "object",
 											"properties": {
 												"all": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"archived": {"type":"integer","minimum":0,"maximum":9007199254740991},
 												"locked": {"type":"integer","minimum":0,"maximum":9007199254740991},
 												"pinned": {"type":"integer","minimum":0,"maximum":9007199254740991},
 												"removed": {"type":"integer","minimum":0,"maximum":9007199254740991}
 											},
-											"required": ["all","locked","pinned","removed"],
+											"required": ["all","archived","locked","pinned","removed"],
 											"additionalProperties": false
 										},
 										"filterAuthor": {
@@ -40886,7 +40889,7 @@
 						"in": "query",
 						"name": "state",
 						"required": false,
-						"schema": {"default":"all","type":"string","enum":["all","pinned","locked","removed"]}
+						"schema": {"default":"all","type":"string","enum":["all","pinned","locked","archived","removed"]}
 					}
 				],
 				"security": [{"session":[]}],
@@ -40923,6 +40926,7 @@
 											]
 										},
 										"state": {"type":"string","enum":["visible","removedByAuthor","removedByStaff"]},
+										"archivedAt": {"type":["string","null"]},
 										"author": {
 											"type": "object",
 											"properties": {
@@ -40964,6 +40968,7 @@
 										"removedAt",
 										"removedBy",
 										"state",
+										"archivedAt",
 										"author",
 										"categories",
 										"commentCount",
@@ -41061,6 +41066,7 @@
 											]
 										},
 										"state": {"type":"string","enum":["visible","removedByAuthor","removedByStaff"]},
+										"archivedAt": {"type":["string","null"]},
 										"author": {
 											"type": "object",
 											"properties": {
@@ -41098,6 +41104,7 @@
 										"removedAt",
 										"removedBy",
 										"state",
+										"archivedAt",
 										"author",
 										"categories",
 										"commentCount",
@@ -41191,6 +41198,7 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"archived": {"type":"boolean"},
 									"locked": {"type":"boolean"},
 									"pinned": {"type":"boolean"},
 									"tagIds": {"maxItems":10,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
@@ -41234,6 +41242,7 @@
 											]
 										},
 										"state": {"type":"string","enum":["visible","removedByAuthor","removedByStaff"]},
+										"archivedAt": {"type":["string","null"]},
 										"author": {
 											"type": "object",
 											"properties": {
@@ -41271,6 +41280,7 @@
 										"removedAt",
 										"removedBy",
 										"state",
+										"archivedAt",
 										"author",
 										"categories",
 										"commentCount",
@@ -41423,6 +41433,7 @@
 											]
 										},
 										"state": {"type":"string","enum":["visible","removedByAuthor","removedByStaff"]},
+										"archivedAt": {"type":["string","null"]},
 										"author": {
 											"type": "object",
 											"properties": {
@@ -41460,6 +41471,7 @@
 										"removedAt",
 										"removedBy",
 										"state",
+										"archivedAt",
 										"author",
 										"categories",
 										"commentCount",
@@ -41631,7 +41643,7 @@
 						"schema": {
 							"default": "new",
 							"type": "string",
-							"enum": ["new","recent","trending","top","subscribed","search"]
+							"enum": ["new","recent","trending","top","subscribed","search","archive"]
 						}
 					},
 					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":200}}
@@ -77058,7 +77070,12 @@
 															"noupgrades",
 															"giant",
 															"money",
-															"buster"
+															"buster",
+															"defuse",
+															"tank",
+															"sniper",
+															"supply",
+															"laststand"
 														]
 													},
 													"server": {"type":"string"},
