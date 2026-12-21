@@ -51,7 +51,6 @@ const CONVERTED = [
 	"components/social/feed.tsx",
 	"components/tradebot/admin/orders-tab.tsx",
 	"components/tradebot/admin/trade-cases-tab.tsx",
-	"components/tradebot/admin/trade-cases-tab.tsx",
 	"components/tradebot/key-payment/use-key-order.ts",
 	"hooks/use-me.ts",
 ];
