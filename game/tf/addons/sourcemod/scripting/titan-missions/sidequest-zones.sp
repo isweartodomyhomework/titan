@@ -3,7 +3,7 @@
 // "defend the spot", "capture and hold" and "reach extraction" is a beam ring
 // on the ground, redrawn every tick, as in Renown's sidequest_zone.inc. The
 // extraction point and the hold line are in sidequest-extract.sp and
-// sidequest-line.sp.
+// sidequest-line.sp. The races (hot zone, crate drop, #941) use the same ring.
 
 #define SQ_BEAM "materials/sprites/laserbeam.vmt"
 #define SQ_HALO "materials/sprites/halo01.vmt"
@@ -123,34 +123,76 @@ void SideQuestZone_Count(int &owners, int &enemies)
 	}
 }
 
-/** The owner team's colour, or white. */
-static void SideQuestZone_Color(bool white, int color[4])
+/**
+ * Race (#941): alive players of each team in the zone, `red` and `blu` (our
+ * own bots do not count). Humans in it become contributors of their team.
+ */
+void SideQuestZone_CountTeams(int &red, int &blu)
+{
+	red = 0;
+	blu = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsClientInGame(client) || g_bSqBot[client] || !IsPlayerAlive(client))
+		{
+			continue;
+		}
+		int team = GetClientTeam(client);
+		if ((team != view_as<int>(TFTeam_Red) && team != view_as<int>(TFTeam_Blue)) || !SideQuestZone_Holds(client))
+		{
+			continue;
+		}
+		if (team == view_as<int>(TFTeam_Red))
+		{
+			red++;
+		}
+		else
+		{
+			blu++;
+		}
+		g_bSqContributor[client] = true; // the end pays humans only
+	}
+}
+
+/** `team`'s colour (0: gold, nobody holds the race zone), or white. */
+static void SideQuestZone_Color(int team, bool white, int color[4])
 {
 	color[0] = 255;
 	color[1] = 255;
 	color[2] = 255;
 	color[3] = 255;
-	if (!white && g_iSqTeam == view_as<int>(TFTeam_Red))
+	if (!white && team == view_as<int>(TFTeam_Red))
 	{
 		color[1] = 64;
 		color[2] = 64;
 	}
-	else if (!white)
+	else if (!white && team == view_as<int>(TFTeam_Blue))
 	{
 		color[0] = 80;
 		color[1] = 160;
+	}
+	else if (!white)
+	{
+		color[1] = 215;
+		color[2] = 0;
 	}
 }
 
 /** The ring in the owner team's colour, white while contested. */
 void SideQuestZone_Ring(bool contested)
 {
+	SideQuestZone_RingFor(g_iSqTeam, contested);
+}
+
+/** The ring in `team`'s colour (0: gold), white while contested. */
+void SideQuestZone_RingFor(int team, bool contested)
+{
 	if (!SideQuestHud_MarkersOn())
 	{
 		return;
 	}
 	int color[4];
-	SideQuestZone_Color(contested, color);
+	SideQuestZone_Color(team, contested, color);
 	float ground[3];
 	ground[0] = g_flSqZone[0];
 	ground[1] = g_flSqZone[1];

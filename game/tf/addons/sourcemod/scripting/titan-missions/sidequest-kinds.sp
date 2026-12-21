@@ -1,4 +1,4 @@
-// titan-missions: the side quest kinds (#865, #1084, #1085, #1086 to #1090), from Renown's
+// titan-missions: the side quest kinds (#865, #1084, #1085, #1086 to #1090, #1181, #1184, #941), from Renown's
 // sidequest_*.inc: which kinds can start now and the setup of each.
 //   escort   walk the Civilian to the marker on the enemy side
 //   protect  keep the friendly Engineers alive until the clock runs out
@@ -12,6 +12,18 @@
 //   giant    MvM: kill the marked giant robot before it reaches the hatch
 //   money    MvM: pick up every credit pack the robots drop before it expires
 //   buster   MvM: kill the Sentry Buster before it detonates
+//   medic    revive the downed Medic and keep it alive (sidequest-medic.sp, #1184)
+//   nest     MvM: destroy the robot Engineer's hidden teleporter nest (sidequest-nest.sp, #1181)
+//   hotzone  RED and BLU race: hold the hot zone longest (sidequest-hotzone.sp)
+//   crate    RED and BLU race: first to hold the crate alone 20 s (sidequest-crate.sp)
+//   wanted   RED and BLU race: kill the WANTED top fragger, or keep yours alive (sidequest-wanted.sp)
+//   king     RED and BLU race: kill the other team's King first (sidequest-king.sp)
+//   wager    RED and BLU race: more kills of Merasmus' called type (sidequest-wager.sp)
+//   pumpkin  RED and BLU race: more kills by pumpkin bombs (sidequest-pumpkin.sp)
+//   goldrush RED and BLU race: grab more Australium bars (sidequest-goldrush.sp)
+//   ducks    RED and BLU race: catch more bonus ducks (sidequest-ducks.sp)
+//   heist    RED and BLU race: bring the briefcase to the own spawn exit (sidequest-heist.sp)
+//   cart     RED and BLU race: push the cart to the own goal (sidequest-cart.sp)
 // Batch 2 of Renown's side objectives (renowntf/renown#281), one file each:
 //   defuse     hold the zone until the bomb is defused (sidequest-defuse.sp, #1180)
 //   tank       MvM: destroy the rogue Tank before the cache (sidequest-tank.sp, #1182)
@@ -85,7 +97,15 @@ int SideQuestKinds_Feasible()
 	{
 		bits |= 1 << SQ_KIND_LASTSTAND;
 	}
-	return bits;
+	if (SideQuestMedic_CanStart())
+	{
+		bits |= 1 << SQ_KIND_MEDIC;
+	}
+	if (SideQuestNest_CanStart())
+	{
+		bits |= 1 << SQ_KIND_NEST;
+	}
+	return bits | SideQuestRace_Feasible() | SideQuestKills_Feasible();
 }
 
 /** The enemy team's most played class (robots and bots count), 0 without enemies. */
@@ -327,13 +347,36 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 			g_flSqGoal = 1.0;
 			strcopy(g_sSqGoal, sizeof(g_sSqGoal), "Kill the Sentry Buster before it detonates");
 		}
+		case SQ_KIND_MEDIC:
+		{
+			return SideQuestMedic_Setup(why, maxlen);
+		}
+		case SQ_KIND_NEST:
+		{
+			return SideQuestNest_Setup(why, maxlen);
+		}
+		case SQ_KIND_HOTZONE, SQ_KIND_CRATE, SQ_KIND_GOLDRUSH, SQ_KIND_DUCKS, SQ_KIND_HEIST, SQ_KIND_CART:
+		{
+			return SideQuestRace_Setup(why, maxlen);
+		}
+		case SQ_KIND_WANTED, SQ_KIND_KING, SQ_KIND_WAGER, SQ_KIND_PUMPKIN:
+		{
+			return SideQuestKills_Setup(why, maxlen);
+		}
+		default:
+		{
+			strcopy(why, maxlen, "this kind is not on this server yet");
+			return false;
+		}
 	}
 	return true;
 }
 
-/** Plugin start of the batch 2 kinds (#1180 to #1187): their convars and hooks. */
+/** Plugin start of the medic, nest (#1184, #1181) and batch 2 kinds (#1180 to #1187): their convars and hooks. */
 void SideQuestKinds_Init()
 {
+	SideQuestMedic_Init();
+	SideQuestNest_Init();
 	SideQuestDefuse_Init();
 	SideQuestTank_Init();
 	SideQuestSniper_Init();
@@ -351,9 +394,12 @@ void SideQuestKinds_OnMapStart()
 	SideQuestLastStand_OnMapStart();
 }
 
-/** The quest ended or its setup failed: each batch 2 kind removes what it made (each returns at once when it made nothing). */
+/** The quest ended or its setup failed: the races, medic, nest and each batch 2 kind remove what they made (each returns at once when it made nothing). */
 void SideQuestKinds_End()
 {
+	SideQuestRace_End();
+	SideQuestMedic_End();
+	SideQuestNest_End();
 	SideQuestDefuse_End();
 	SideQuestTank_End();
 	SideQuestSniper_End();

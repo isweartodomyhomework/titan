@@ -136,7 +136,8 @@ bool SideQuestNpc_Standing(int slot)
 static void SideQuestNpc_SetHealth(int bot, int health)
 {
 	char code[128];
-	FormatEx(code, sizeof(code), "self.AddCustomAttribute(\"max health additive bonus\", %d, -1)", health - 125);
+	int base = TF2_GetPlayerClass(bot) == TFClass_Medic ? 150 : 125; // the class's own max health
+	FormatEx(code, sizeof(code), "self.AddCustomAttribute(\"max health additive bonus\", %d, -1)", health - base);
 	SetVariantString(code);
 	AcceptEntityInput(bot, "RunScriptCode");
 	if (HasEntProp(bot, Prop_Data, "m_iMaxHealth"))
@@ -148,9 +149,10 @@ static void SideQuestNpc_SetHealth(int bot, int health)
 
 /**
  * Puts a fake client named `name` on the owner team at `spot` with `health`.
- * `civilian` dresses it as the Civilian. Returns the slot, or -1.
+ * `civilian` dresses it as the Civilian; `cls` is its class (the Medic of
+ * "revive the Medic", #1184). Returns the slot, or -1.
  */
-int SideQuestNpc_Spawn(const char[] name, const float spot[3], int health, bool civilian)
+int SideQuestNpc_Spawn(const char[] name, const float spot[3], int health, bool civilian, TFClassType cls = TFClass_Engineer)
 {
 	if (g_iSqNpcCount >= SQ_MAX_NPCS)
 	{
@@ -165,7 +167,7 @@ int SideQuestNpc_Spawn(const char[] name, const float spot[3], int health, bool 
 	// Bot name plugins rename fake clients as they join: keep the quest's name.
 	SetClientName(bot, name);
 	ChangeClientTeam(bot, g_iSqTeam);
-	TF2_SetPlayerClass(bot, TFClass_Engineer, false, true);
+	TF2_SetPlayerClass(bot, cls, false, true);
 	TF2_RespawnPlayer(bot);
 	if (civilian)
 	{
@@ -264,11 +266,11 @@ bool SideQuestNpc_ObjectiveSpot(float spot[3])
 {
 	switch (g_iSqKind)
 	{
-		case SQ_KIND_ESCORT, SQ_KIND_PROTECT:
+		case SQ_KIND_ESCORT, SQ_KIND_PROTECT, SQ_KIND_MEDIC:
 		{
-			// The first standing NPC, below.
+			// The first standing NPC, below (the Medic only once revived).
 		}
-		case SQ_KIND_DEFEND, SQ_KIND_CAPTURE, SQ_KIND_EXTRACT, SQ_KIND_LINE, SQ_KIND_DEFUSE, SQ_KIND_TANK, SQ_KIND_SUPPLY:
+		case SQ_KIND_DEFEND, SQ_KIND_CAPTURE, SQ_KIND_EXTRACT, SQ_KIND_LINE, SQ_KIND_DEFUSE, SQ_KIND_TANK, SQ_KIND_SUPPLY, SQ_KIND_HOTZONE, SQ_KIND_CRATE:
 		{
 			spot[0] = g_flSqZone[0];
 			spot[1] = g_flSqZone[1];
@@ -293,6 +295,16 @@ bool SideQuestNpc_ObjectiveSpot(float spot[3])
 		}
 	}
 	return false;
+}
+
+/** Back to the slot's raised max health, full (after a revive resets it). */
+void SideQuestNpc_Refill(int slot)
+{
+	int bot = SideQuestNpc_Get(slot);
+	if (bot > 0 && IsClientInGame(bot) && IsPlayerAlive(bot))
+	{
+		SideQuestNpc_SetHealth(bot, g_iSqNpcMost[slot]);
+	}
 }
 
 /** Standing NPCs; `fallen` gets the first slot that is down or gone (-1 when none). */

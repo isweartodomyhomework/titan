@@ -238,6 +238,22 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		{
 			return SideQuestLastStand_Tick(timeUp, status, maxlen, why, whyLen);
 		}
+		case SQ_KIND_MEDIC:
+		{
+			return SideQuestMedic_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_NEST:
+		{
+			return SideQuestNest_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_HOTZONE, SQ_KIND_CRATE, SQ_KIND_GOLDRUSH, SQ_KIND_DUCKS, SQ_KIND_HEIST, SQ_KIND_CART:
+		{
+			return SideQuestRace_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_WANTED, SQ_KIND_KING, SQ_KIND_WAGER, SQ_KIND_PUMPKIN:
+		{
+			return SideQuestKills_Tick(timeUp, status, maxlen, why, whyLen);
+		}
 	}
 	if (timeUp)
 	{
@@ -318,6 +334,22 @@ void SideQuestKinds_Markers()
 		case SQ_KIND_MONEY:
 		{
 			SideQuestMvM_MarkPacks();
+		}
+		case SQ_KIND_MEDIC:
+		{
+			SideQuestMedic_Markers();
+		}
+		case SQ_KIND_NEST:
+		{
+			SideQuestNest_Markers();
+		}
+		case SQ_KIND_HOTZONE, SQ_KIND_CRATE, SQ_KIND_GOLDRUSH, SQ_KIND_DUCKS, SQ_KIND_HEIST, SQ_KIND_CART:
+		{
+			SideQuestRace_Markers();
+		}
+		case SQ_KIND_WANTED, SQ_KIND_KING, SQ_KIND_WAGER, SQ_KIND_PUMPKIN:
+		{
+			SideQuestKills_Markers();
 		}
 		case SQ_KIND_NOUPGRADES:
 		{

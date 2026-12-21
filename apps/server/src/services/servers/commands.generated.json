@@ -633,7 +633,7 @@
 		"alias": "sm_sidequest",
 		"category": "Staff",
 		"command": "sm_forcecontract <escort/protect/…> [red/blue]",
-		"description": "Force-start a team contract on this server now: <escort/protect/defend/destroy/capture/extract/line/crits/noupgrades/giant/money/buster/defuse/tank/sniper/supply/laststand/random/stop> [red/blue]. Staff tests: goto moves you or the named players to the objective. Staff only (admin flag b)."
+		"description": "Force-start a team contract on this server now: <escort/protect/defend/destroy/capture/extract/line/crits/noupgrades/giant/money/buster/medic/nest/hotzone/crate/wanted/king/wager/pumpkin/goldrush/ducks/heist/cart/defuse/tank/sniper/supply/laststand/random/stop> [red/blue]. Staff tests: goto moves you or the named players to the objective. Staff only (admin flag b)."
 	},
 	{
 		"alias": "",
@@ -1288,6 +1288,12 @@
 		"category": "Staff",
 		"command": "sm_legends",
 		"description": "List the legends: pool health and who is awake. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_robotweapon <player> [giant]",
+		"description": "sm_robotweapon <player> [giant]: drop a robot copy of the player's active weapon in front of them (a test). Staff only (admin flag z)."
 	},
 	{
 		"alias": "!dd",
