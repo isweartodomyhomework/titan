@@ -9,7 +9,7 @@
 //   future   wrapped, a little dim
 //   today    wrapped, warm light around it
 //   ready    the same, brighter, and it wiggles
-//   opened   bow and ribbon gone, the lid off and leaning on the box,
+//   opened   bow and ribbon gone, the lid tipped back on the left rim,
 //            the box open with warm light inside
 //   missed   wrapped, faded and cold
 //   snowed   wrapped, with snow piled on the lid
@@ -195,11 +195,11 @@ function Inside({ g, prefix }: { g: Geometry; prefix: string }) {
 	);
 }
 
-/** Where the lid rests once it is off: leaning against the box's left side. */
+/** Where the lid rests once it is off: tipped back over the box's left rim. */
 export function lidRest(box: PresentBox): CSSProperties {
 	return {
-		"--pr-lid-x": `${round1(-box.w * 0.58)}px`,
-		"--pr-lid-y": `${round1(box.h * 0.74)}px`,
+		"--pr-lid-x": `${round1(-box.w * 0.34)}px`,
+		"--pr-lid-y": `${round1(-box.h * 0.08)}px`,
 		"--pr-lift": `${round1(-box.h * 1.1)}px`,
 		"--pr-ox": `${round1(box.x + box.w / 2 + box.d * 0.31)}px`,
 		"--pr-oy": `${round1(box.y)}px`,

@@ -20,7 +20,7 @@ export interface Revealed {
 
 /** The stage the big present stands on, in its own SVG units. */
 const STAGE = { height: 220, width: 300 } as const;
-const BOX = { d: 70, h: 92, w: 128, x: 104, y: 200 } as const;
+const BOX = { d: 60, h: 80, w: 112, x: 112, y: 206 } as const;
 
 /**
  * The day's present, big, unwrapping once: it shakes, the bow pops off, the
@@ -57,7 +57,7 @@ function UnwrapStage({
 				/>
 			</svg>
 			{first ? (
-				<div className="adv-rise absolute top-[2%] left-[63%]">
+				<div className="adv-rise absolute top-0 left-[62%]">
 					<RewardArt className="rounded-2xl shadow-xl" part={first} size="lg" />
 				</div>
 			) : null}

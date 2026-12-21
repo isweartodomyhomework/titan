@@ -12,6 +12,9 @@
 .pr-tag {
 	transform-box: fill-box;
 }
+.pr-lid {
+	transform-origin: 50% 50%;
+}
 .pr-body {
 	transform-origin: var(--pr-ox) var(--pr-oy);
 	transform-box: view-box;
@@ -60,7 +63,7 @@
 	opacity: 0;
 }
 .pr[data-state="opened"] .pr-lid {
-	transform: translate(var(--pr-lid-x), var(--pr-lid-y)) rotate(-26deg);
+	transform: translate(var(--pr-lid-x), var(--pr-lid-y)) rotate(-17deg);
 }
 .pr[data-state="opened"] .pr-inside,
 .pr[data-state="opened"] .pr-out {
@@ -228,7 +231,7 @@
 			rotate(-10deg);
 	}
 	100% {
-		transform: translate(var(--pr-lid-x), var(--pr-lid-y)) rotate(-26deg);
+		transform: translate(var(--pr-lid-x), var(--pr-lid-y)) rotate(-17deg);
 	}
 }
 @keyframes pr-fade-in {
