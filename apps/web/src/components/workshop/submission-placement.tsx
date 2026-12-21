@@ -15,14 +15,22 @@ import {
 } from "./destination-picker";
 import { FormSection } from "./shared";
 
-/** The `placement` a new item is sent with, once the live list has loaded. */
+/**
+ * The `placement` a new item is sent with, once the live list has loaded. A
+ * credits price also becomes the item's suggested price (the form has no
+ * separate field for it), so its card and the staff editor show it.
+ */
 export function placementBody(
 	draft: PlacementDraft,
 	destinations: readonly WorkshopDestination[] | undefined
-): { placement?: WorkshopPlacement } {
-	return destinations
-		? { placement: placementOfDraft(draft, destinations) }
-		: {};
+): { itemPrice?: number; placement?: WorkshopPlacement } {
+	if (!destinations) {
+		return {};
+	}
+	const placement = placementOfDraft(draft, destinations);
+	return placement.currency === "credits"
+		? { itemPrice: placement.price, placement }
+		: { placement };
 }
 
 export function PlacementSection({

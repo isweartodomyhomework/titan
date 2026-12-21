@@ -263,7 +263,7 @@ function ItemSections({
 						description={form.itemDescription}
 						image={form.itemImage}
 						name={form.itemName}
-						price={priceCents(form.itemPrice)}
+						price={placed ? undefined : priceCents(form.itemPrice)}
 						rarity={form.itemRarity}
 					/>
 				</div>

@@ -102,7 +102,7 @@ function ItemCard({ detail }: { detail: WorkshopDetail }) {
 				description={s.itemDescription}
 				image={s.itemImage}
 				name={s.itemName}
-				price={s.itemPrice}
+				price={s.itemPrice > 0 ? s.itemPrice : undefined}
 				rarity={s.itemRarity}
 			/>
 		);
