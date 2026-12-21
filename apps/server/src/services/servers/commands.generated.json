@@ -1185,7 +1185,13 @@
 		"alias": "",
 		"category": "Mann vs. Machine",
 		"command": "!chaos",
-		"description": "Vote to turn Chaos mode on or off (MvM Machine Attacks maps and Nightmare missions)"
+		"description": "Vote to turn Chaos mode on or off (MvM: Machine Attacks maps, Nightmare missions, other maps with titan_mvm_ma_vanilla)"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!fastmode",
+		"description": "Vote MvM Fast mode on or off for this map: 30,000 cash, waves ready up on their own"
 	},
 	{
 		"alias": "!machallenges",
@@ -1252,6 +1258,12 @@
 		"category": "Staff",
 		"command": "sm_spawnstatues",
 		"description": "Spawn the soldier statues where you stand. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_newyear [utc offset] [seconds]",
+		"description": "New Year countdown: sm_newyear [test [utc offset] [seconds] / stop]. Staff only (admin flag z)."
 	},
 	{
 		"alias": "",

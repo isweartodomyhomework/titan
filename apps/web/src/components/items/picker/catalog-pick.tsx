@@ -118,11 +118,7 @@ export function CatalogPickerDialog<T>({
 		<ItemPickerDialog
 			defaultSort="name"
 			description={description}
-			empty={
-				<p className="text-muted-foreground text-sm">
-					{emptyText}
-				</p>
-			}
+			empty={<p className="text-muted-foreground text-sm">{emptyText}</p>}
 			error={results.error}
 			errorTitle="Couldn't search the items"
 			footer={footer}

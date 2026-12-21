@@ -316,8 +316,12 @@ function UpgradeStation({ ctx, panel }: ArtProps) {
 				<Caption box={at(250, 280, 80, 30)} ctx={ctx} face={FACES.label}>
 					Credits
 				</Caption>
-				<Tab box={[335, 285, 75, 17]} colour={TAN_DARK} ctx={ctx}>CANCEL</Tab>
-				<Tab box={[415, 285, 75, 17]} colour={TAN_DARK} ctx={ctx}>DONE</Tab>
+				<Tab box={[335, 285, 75, 17]} colour={TAN_DARK} ctx={ctx}>
+					CANCEL
+				</Tab>
+				<Tab box={[415, 285, 75, 17]} colour={TAN_DARK} ctx={ctx}>
+					DONE
+				</Tab>
 			</span>
 			<span style={at(left, 395, 500, 40)}>
 				<Picture name="tournament-panel-brown" />
