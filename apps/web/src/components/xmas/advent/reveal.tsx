@@ -94,19 +94,19 @@ export function RevealCard({
 		return () => window.removeEventListener("keydown", onKey);
 	}, [onDone]);
 	return (
-		<div className="adv-veil fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
+		<div className="adv-veil fixed inset-0 z-50 flex flex-col justify-end pt-12 md:items-center md:justify-center md:p-6">
 			<div
 				aria-labelledby="advent-reveal-title"
 				aria-modal="true"
-				className="flex min-h-0 w-full flex-1 flex-col justify-end md:max-w-3xl md:flex-none md:flex-row md:overflow-hidden md:rounded-3xl md:shadow-2xl"
+				className="flex min-h-0 w-full flex-1 flex-col justify-end overflow-hidden rounded-t-3xl md:max-w-3xl md:flex-none md:flex-row md:rounded-3xl md:shadow-2xl"
 				role="dialog"
 			>
-				<div className="adv-stage-bg flex min-h-0 flex-1 items-end justify-center px-8 pb-4 md:w-1/2 md:flex-none md:items-center md:p-8">
-					<div className="w-full max-w-72 md:max-w-none">
+				<div className="adv-stage-bg -mb-6 flex min-h-0 flex-1 items-center justify-center px-6 pt-6 pb-10 md:mb-0 md:w-1/2 md:flex-none md:p-8">
+					<div className="w-full max-w-80 md:max-w-none">
 						<UnwrapStage day={revealed.day} first={revealed.paid[0]} />
 					</div>
 				</div>
-				<div className="adv-sheet flex max-h-[50dvh] flex-col rounded-t-3xl bg-popover text-popover-foreground md:max-h-[min(34rem,80dvh)] md:w-1/2 md:rounded-none">
+				<div className="adv-sheet relative flex max-h-[50dvh] flex-col rounded-t-3xl bg-popover text-popover-foreground md:max-h-[min(34rem,80dvh)] md:w-1/2 md:rounded-none">
 					<div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 md:p-7">
 						<div>
 							<p className="font-semibold text-muted-foreground text-sm">
