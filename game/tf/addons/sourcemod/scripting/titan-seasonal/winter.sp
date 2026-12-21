@@ -15,6 +15,10 @@
 // TitanSeasonal_StartSnow makes the flakes fall for every player who keeps
 // `snow` on until the map ends, any time of year (outside Christmas: flakes
 // only, no snow dust or fog).
+//
+// Each player's flakes and snow dust are sent only to that player
+// (titantf/titan#1145): before, every client also drew the snow of every
+// player near it, one full set per player in view.
 
 #define SNOW_MODEL "particle/snow.vmt"
 #define SNOW_FOG_NAME "titan_snow_fog"
@@ -23,6 +27,7 @@
 int g_iSnowFlake[MAXPLAYERS + 1][3];
 int g_iSnowDust[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 bool g_bWeatherSnow; // a Weather Machine made it snow on this map
+static int g_iSnowOwner[TITAN_ENTITY_SLOTS]; // snow entity -> the player it belongs to
 
 static const float g_flFlakeHeight[3] = { 20.0, 85.0, 160.0 };
 static const char g_sFlakeSpread[3][] = { "100", "300", "200" };
@@ -175,6 +180,34 @@ int Winter_Smokestack(const char[] spread, const char[] spreadSpeed, const char[
 	return entity;
 }
 
+/** Snow entity `entity` is sent to `client` only (the player it falls around). */
+static void Winter_OwnSnow(int entity, int client)
+{
+	if (!Titan_EntSlot(entity))
+	{
+		return;
+	}
+	g_iSnowOwner[entity] = client;
+	Winter_NotAlways(entity);
+	SDKHook(entity, SDKHook_SetTransmit, Hook_SnowTransmit);
+}
+
+/** Parented entities can be flagged always-sent, which skips the transmit hook. */
+static void Winter_NotAlways(int entity)
+{
+	int flags = GetEdictFlags(entity);
+	if (flags & FL_EDICT_ALWAYS)
+	{
+		SetEdictFlags(entity, flags ^ FL_EDICT_ALWAYS);
+	}
+}
+
+public Action Hook_SnowTransmit(int entity, int viewer)
+{
+	Winter_NotAlways(entity);
+	return viewer == g_iSnowOwner[entity] ? Plugin_Continue : Plugin_Handled;
+}
+
 /** The snow of `client`: flakes while it snows, snow dust and fog for all of Christmas. */
 void Winter_CreateSnow(int client)
 {
@@ -211,6 +244,7 @@ void Winter_CreateSnow(int client)
 			TeleportEntity(flake, pos, NULL_VECTOR, NULL_VECTOR);
 			SetVariantString("!activator");
 			AcceptEntityInput(flake, "SetParent", client);
+			Winter_OwnSnow(flake, client);
 			AcceptEntityInput(flake, "TurnOn");
 			g_iSnowFlake[client][i] = EntIndexToEntRef(flake);
 		}
@@ -228,6 +262,7 @@ void Winter_CreateSnow(int client)
 			TeleportEntity(dust, origin, NULL_VECTOR, NULL_VECTOR);
 			SetVariantString("!activator");
 			AcceptEntityInput(dust, "SetParent", client);
+			Winter_OwnSnow(dust, client);
 			AcceptEntityInput(dust, "TurnOn");
 			g_iSnowDust[client] = EntIndexToEntRef(dust);
 		}
