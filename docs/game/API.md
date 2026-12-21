@@ -752,7 +752,7 @@ Payload:
             }
           ]
         },
-        "roundNotifications": {
+        "respawnEffectUntilDeath": {
           "anyOf": [
             {
               "type": "boolean"
@@ -762,7 +762,12 @@ Payload:
               "const": 0
             },
             {
-        "respawnEffectUntilDeath": {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "roundNotifications": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1505,6 +1510,9 @@ Hot paths: none
     "reloadConsumable": {
       "type": "boolean"
     },
+    "respawnEffectUntilDeath": {
+      "type": "boolean"
+    },
     "roundNotifications": {
       "type": "boolean"
     },
@@ -1523,9 +1531,6 @@ Hot paths: none
       "type": "boolean"
     },
     "syncNotifications": {
-      "type": "boolean"
-    },
-    "respawnEffectUntilDeath": {
       "type": "boolean"
     },
     "tankNotifications": {
@@ -1602,6 +1607,7 @@ Hot paths: none
     "radioVolume",
     "reanimators",
     "reloadConsumable",
+    "respawnEffectUntilDeath",
     "roundNotifications",
     "shortChatPrefix",
     "snow",
@@ -1624,5 +1630,4 @@ Hot paths: none
 
 ### Server sections
 
-    "respawnEffectUntilDeath",
 _None declared yet._
