@@ -59,3 +59,8 @@
 #define TITAN_EV_ITEMS_UNEQUIP_ALL "items.unequipAll"
 #define TITAN_EV_ITEMS_UNEQUIP_ALL_CLASS "settings"
 #define TITAN_EV_ITEMS_UNEQUIP_ALL_FLAGS TitanEmit_Default
+
+// items.weapon.keep [value], v1
+#define TITAN_EV_ITEMS_WEAPON_KEEP "items.weapon.keep"
+#define TITAN_EV_ITEMS_WEAPON_KEEP_CLASS "value"
+#define TITAN_EV_ITEMS_WEAPON_KEEP_FLAGS TitanEmit_Default
