@@ -16,6 +16,7 @@ import {
 	UserModel,
 } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
+import { serverPlaceCode } from "@hype/game-contract/server-places";
 import { hasPlus } from "../core/badges";
 import { levelTag } from "../core/shown-level";
 import { countryCodeOf } from "./countries";
@@ -224,7 +225,7 @@ function toView(
 		address: node.address,
 		alias: node.alias,
 		connectUrl: `steam://connect/${target}`,
-		countryId: node.countryId,
+		countryId: shownCountryId(node),
 		dailyRaid: ping ? dailyRaidMatches(raid, ping.hostname) : false,
 		featured: node.featured,
 		flagId: node.flagId,
@@ -378,6 +379,15 @@ export interface TopServerItem {
  * players < slots and (players > 0 or connecting > 0); Chill Zone = up to 5
  * servers tagged 'afk'. Join link is steam://connect/<serverip>.
  */
+/**
+ * The country code players see: a legacy US state code ("VA", Vatican City
+ * to every flag lookup) on a US server reads as "US" (#1197). No code stays "".
+ */
+export const shownCountryId = (server: {
+	countryId?: string | null;
+	region?: string | null;
+}): string => (server.countryId?.trim() ? serverPlaceCode(server) : "");
+
 export async function getTopServers(now = Date.now()) {
 	const nodes = await GameServerModel.find(LISTED_SERVERS)
 		.select(NODE_FIELDS)
@@ -397,7 +407,7 @@ export async function getTopServers(now = Date.now()) {
 			address: n.address,
 			connecting: p.connecting,
 			connectUrl: `steam://connect/${n.address}`,
-			countryId: n.countryId,
+			countryId: shownCountryId(n),
 			flagId: n.flagId,
 			hostname: cleanHostname(p.hostname),
 			map: p.map,

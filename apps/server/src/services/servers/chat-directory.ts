@@ -14,7 +14,7 @@ import {
 	registerChatServerDirectory,
 } from "../chat/servers";
 import { serverRegion } from "./format";
-import { getLivePings } from "./live";
+import { getLivePings, shownCountryId } from "./live";
 import { liveSteamIds } from "./live-state/read";
 
 /**
@@ -76,7 +76,7 @@ export const chatServerDirectoryImpl: ChatServerDirectory = {
 			const p = byServer.get(String(n._id));
 			return {
 				connecting: p?.connecting ?? 0,
-				countryId: n.countryId,
+				countryId: shownCountryId(n),
 				flagId: n.flagId,
 				hostname: p?.hostname ?? "",
 				ip: n.address,
