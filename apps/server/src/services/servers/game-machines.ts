@@ -23,6 +23,39 @@ export interface GameMachine {
 	size: string;
 }
 
+/**
+ * The country of each Azure region a game machine may run in: the flag and
+ * place name on the cost card. A server's own `countryId` is a short label
+ * staff pick ("VA" for Virginia reads as Vatican City), so the machine's
+ * region wins. A region missing here falls back to that label: add a line
+ * when Infra moves a machine to a new region.
+ */
+const REGION_COUNTRY: Readonly<Record<string, string>> = {
+	australiaeast: "AU",
+	centralus: "US",
+	eastasia: "HK",
+	eastus: "US",
+	eastus2: "US",
+	francecentral: "FR",
+	germanywestcentral: "DE",
+	japaneast: "JP",
+	koreacentral: "KR",
+	malaysiawest: "MY",
+	northeurope: "IE",
+	southcentralus: "US",
+	southeastasia: "SG",
+	uksouth: "GB",
+	westeurope: "NL",
+	westus: "US",
+	westus2: "US",
+	westus3: "US",
+};
+
+/** "eastus" → "US"; an unknown or empty region → "". */
+export function regionCountry(region: string | null | undefined): string {
+	return REGION_COUNTRY[(region ?? "").trim().toLowerCase()] ?? "";
+}
+
 /** Read from Azure on 21 Dec 2026 (resource group ryu-gameserver-sea). */
 export const GAME_MACHINES: readonly GameMachine[] = [
 	{

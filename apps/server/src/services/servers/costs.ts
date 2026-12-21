@@ -15,6 +15,7 @@ import { loadRates } from "../commerce/fx-rates";
 import { paymentsBetween, sumRaised } from "../commerce/raised";
 import { monthOf, monthRange } from "./cost-sync";
 import { CONNECT_TARGET_RE } from "./format";
+import { regionCountry } from "./game-machines";
 import { liveHostnames } from "./live-names";
 
 const MIN_BAR_PERCENT = 5;
@@ -64,7 +65,23 @@ export function publicServerName(
 
 interface MachineRow {
 	cents?: number | null;
+	/** Azure region of the machine ("eastus"). */
+	location?: string | null;
 	serverIds?: string[] | null;
+}
+
+/** Each game server's country, from the Azure region of its machine. */
+export function countryByServer(machines: MachineRow[]): Map<string, string> {
+	const countries = new Map<string, string>();
+	for (const m of machines) {
+		const country = regionCountry(m.location);
+		for (const id of m.serverIds ?? []) {
+			if (country && !countries.has(id)) {
+				countries.set(id, country);
+			}
+		}
+	}
+	return countries;
 }
 
 /**
@@ -95,7 +112,8 @@ export function splitByServer(machines: MachineRow[]): {
 }
 
 async function serverLines(
-	perServer: Map<string, number>
+	perServer: Map<string, number>,
+	countries: Map<string, string>
 ): Promise<ServerCostLine[]> {
 	if (perServer.size === 0) {
 		return [];
@@ -111,7 +129,8 @@ async function serverLines(
 			const id = String(s._id);
 			return {
 				cents: perServer.get(id) ?? 0,
-				countryId: (s.countryId ?? "").trim().toUpperCase(),
+				countryId:
+					countries.get(id) ?? (s.countryId ?? "").trim().toUpperCase(),
 				id,
 				name: publicServerName(s.alias, hostnames.get(id)),
 			};
@@ -148,7 +167,7 @@ export async function getServerCosts(
 		})),
 		raised: round2(raisedMajor),
 		raisedCents: raised.cents,
-		servers: await serverLines(perServer),
+		servers: await serverLines(perServer, countryByServer(row?.machines ?? [])),
 		sharedCents: (row?.sharedCents ?? 0) + unmatched,
 		updatedAt: row?.fetchedAt ? new Date(row.fetchedAt).toISOString() : null,
 	};

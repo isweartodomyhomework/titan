@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { costProgress, publicServerName, splitByServer } from "./costs";
+import {
+	costProgress,
+	countryByServer,
+	publicServerName,
+	splitByServer,
+} from "./costs";
+import { regionCountry } from "./game-machines";
 
 describe("costProgress (#954)", () => {
 	test("no real monthly cost: nothing to show, no goal", () => {
@@ -38,6 +44,18 @@ describe("per-server breakdown (#954)", () => {
 		]);
 		expect(Object.fromEntries(perServer)).toEqual({ a: 501, b: 800 });
 		expect(unmatched).toBe(250);
+	});
+
+	test("a server's country comes from its machine's Azure region", () => {
+		const countries = countryByServer([
+			{ location: "eastus", serverIds: ["va"] },
+			{ location: "malaysiawest", serverIds: ["my", "va"] },
+			{ location: "somewhere-new", serverIds: ["x"] },
+			{ location: null, serverIds: null },
+		]);
+		expect(Object.fromEntries(countries)).toEqual({ my: "MY", va: "US" });
+		expect(regionCountry(" EastAsia ")).toBe("HK");
+		expect(regionCountry(undefined)).toBe("");
 	});
 
 	test("a public name never shows an address", () => {
