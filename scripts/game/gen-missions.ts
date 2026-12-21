@@ -10,8 +10,11 @@
  * Missions of game/custom/mvm/missions-pulled.txt are left out, as titan-mvm
  * leaves them out (titantf/titan#708).
  *
- * Run it after adding or removing popfiles. `--check` writes nothing and exits
- * 1 when the committed list is out of date.
+ * It also writes ./mission-renames.json from game/custom/mvm/mission-renames.txt
+ * (the old names of renamed missions, titantf/titan#1151).
+ *
+ * Run it after adding, removing or renaming popfiles. `--check` writes nothing
+ * and exits 1 when a committed file is out of date.
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -24,6 +27,12 @@ import {
 	MISSION_TIER_LABELS,
 	MISSION_TIERS,
 } from "../../packages/contracts/src/staff-map-pools";
+import {
+	RENAMES_JSON_PATH,
+	RENAMES_PATH,
+	readRenames,
+	renderRenames,
+} from "./mission-renames";
 
 export const MISSIONS_PATH =
 	"apps/server/src/services/servers/map-pools/missions.json";
@@ -58,6 +67,7 @@ export function tierOf(word: string): MissionTier {
 	switch (text) {
 		case "":
 			return word === "666" ? "666" : "other";
+		case "nor":
 		case "norm":
 		case "normal":
 		case "easy":
@@ -191,13 +201,18 @@ function compare(a: string, b: string): number {
 	return a < b ? -1 : 1;
 }
 
-/** Lower-case map name to its missions, easiest first, read from the repo. */
-export function buildMissions(root = ROOT): Map<string, PoolMission[]> {
-	const read = (path: string) => readFileSync(join(root, path), "utf8");
-	const maps = read(ROTATION_PATH)
+/** The Mann vs. Machine maps of the rotation, as written there. */
+export function readMaps(root = ROOT): string[] {
+	return readFileSync(join(root, ROTATION_PATH), "utf8")
 		.split(NEWLINE)
 		.map((line) => withoutComment(line).trim())
 		.filter((map) => map.toLowerCase().startsWith("mvm_"));
+}
+
+/** Lower-case map name to its missions, easiest first, read from the repo. */
+export function buildMissions(root = ROOT): Map<string, PoolMission[]> {
+	const read = (path: string) => readFileSync(join(root, path), "utf8");
+	const maps = readMaps(root);
 	const pulled = readPulled(read(PULLED_PATH));
 	const out = new Map<string, PoolMission[]>();
 	const add = (name: string, describe: (map: string) => PoolMission) => {
@@ -249,13 +264,23 @@ export function renderMissions(missions: Map<string, PoolMission[]>): string {
 }
 
 if (import.meta.main) {
-	const text = renderMissions(buildMissions());
-	const path = join(ROOT, MISSIONS_PATH);
-	if (!process.argv.includes("--check")) {
-		writeFileSync(path, text);
-		console.log(`Wrote ${MISSIONS_PATH}`);
-	} else if (readFileSync(path, "utf8").replaceAll("\r\n", "\n") !== text) {
-		console.error(`${MISSIONS_PATH} is out of date: bun run game:missions`);
+	const renames = readRenames(readFileSync(join(ROOT, RENAMES_PATH), "utf8"));
+	const outputs = [
+		{ path: MISSIONS_PATH, text: renderMissions(buildMissions()) },
+		{ path: RENAMES_JSON_PATH, text: renderRenames(readMaps(), renames) },
+	];
+	let stale = false;
+	for (const { path, text } of outputs) {
+		const file = join(ROOT, path);
+		if (!process.argv.includes("--check")) {
+			writeFileSync(file, text);
+			console.log(`Wrote ${path}`);
+		} else if (readFileSync(file, "utf8").replaceAll("\r\n", "\n") !== text) {
+			console.error(`${path} is out of date: bun run game:missions`);
+			stale = true;
+		}
+	}
+	if (stale) {
 		process.exit(1);
 	}
 }

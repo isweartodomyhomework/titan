@@ -70,7 +70,7 @@ static int Legends_TierOfWord(const char[] word, int index)
 		core[n++] = word[i];
 	}
 	core[n] = '\0';
-	if (StrEqual(core, "norm", false) || StrEqual(core, "normal", false) || StrEqual(core, "easy", false))
+	if (StrEqual(core, "nor", false) || StrEqual(core, "norm", false) || StrEqual(core, "normal", false) || StrEqual(core, "easy", false))
 	{
 		return LegendMode_Normal;
 	}

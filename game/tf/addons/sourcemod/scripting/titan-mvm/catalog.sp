@@ -118,7 +118,7 @@ int Catalog_TierOf(const char[] word)
 	{
 		return StrEqual(word, "666") ? 4 : TIER_OTHER;
 	}
-	if (StrEqual(text, "norm", false) || StrEqual(text, "normal", false) || StrEqual(text, "easy", false)) return 0;
+	if (StrEqual(text, "nor", false) || StrEqual(text, "norm", false) || StrEqual(text, "normal", false) || StrEqual(text, "easy", false)) return 0;
 	if (StrEqual(text, "int", false) || StrEqual(text, "intermediate", false)) return 1;
 	if (StrEqual(text, "adv", false) || StrEqual(text, "advanced", false)) return 2;
 	if (StrEqual(text, "exp", false) || StrEqual(text, "expert", false)) return 3;

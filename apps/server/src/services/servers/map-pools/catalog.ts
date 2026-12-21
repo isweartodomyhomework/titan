@@ -11,6 +11,7 @@ import {
 import { NewMapModel } from "@hype/db";
 
 import table from "./missions.json";
+import { missionNow } from "./renames";
 
 const isTier = (value: string): value is MissionTier =>
 	(MISSION_TIERS as readonly string[]).includes(value);
@@ -43,11 +44,15 @@ export async function poolCatalog(): Promise<MapPoolCatalog> {
 
 /**
  * The maps as they are stored: switched-off missions that exist, spelled as
- * their popfile, each once. A popfile that has left the repo drops out here.
+ * their popfile, each once. A popfile that has left the repo drops out here;
+ * one saved under its old name (titantf/titan#1151) is the mission under its
+ * name now.
  */
 export const withKnownMissions = (maps: readonly PoolMap[]): PoolMap[] =>
 	maps.map(({ group, map, offMissions }) => {
-		const off = new Set(offMissions.map((name) => name.toLowerCase()));
+		const off = new Set(
+			offMissions.map((name) => missionNow(name).toLowerCase())
+		);
 		const known = POOL_MISSIONS[map.toLowerCase()] ?? [];
 		return {
 			// Pools saved before groups came have none.

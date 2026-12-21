@@ -9,6 +9,7 @@ import type { PoolDoc } from "../map-pools";
 import { ROTATIONS_CACHE } from "../rotations";
 import { templateOfServer, templateRef } from "../templates/lookup";
 import { poolOf } from "../templates/resolve";
+import { missionsNow } from "./renames";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -38,7 +39,8 @@ export async function poolForServer(
 					entries: doc.maps.map((entry) => ({
 						group: entry.group || null,
 						map: entry.map,
-						offMissions: entry.offMissions,
+						// A mission saved under its old name (#1151) is sent as it is now.
+						offMissions: missionsNow(entry.offMissions),
 					})),
 					id: String(doc._id),
 					maps: [...new Set(doc.maps.map((entry) => entry.map))],

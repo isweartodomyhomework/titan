@@ -227,7 +227,7 @@ int Mission_FindName(ArrayList list, const char[] name)
 
 /**
  * The popfile belongs to the known map with the longest name it starts with, in
- * any case: mvm_TrainHouse_Expert.pop is for mvm_trainhouse. It keeps its own
+ * any case: mvm_TrainHouse_Exp_Expert.pop is for mvm_trainhouse. It keeps its own
  * spelling, since file names on Linux are case-sensitive.
  */
 bool Mission_AddPopfile(const char[] popfile)

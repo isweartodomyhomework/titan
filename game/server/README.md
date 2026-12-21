@@ -239,7 +239,7 @@ the old version's files go at the next setup.
 Setup installs the Machine Attacks popfiles into `tf/scripts/population` on every server, and the
 upgrade stations of episodes 7 and 8 (`scripts/ma_pu`) and two soundscapes next to them; titan-mvm
 picks a random mission of the current map from them and the stock ones (file names in any case:
-`mvm_TrainHouse_Expert.pop` is a mission of `mvm_trainhouse`). On `mvm_` maps `/mission` (or
+`mvm_TrainHouse_Exp_Expert.pop` is a mission of `mvm_trainhouse`). On `mvm_` maps `/mission` (or
 `/missions`) opens a menu of the map's missions by difficulty with their wave counts (titantf/titan#683).
 A pick starts a yes/no vote on TF2's vote panel (NativeVotes; a SourceMod vote without it) between
 waves only; it passes with 60% of the votes cast (`titan_mvm_mission_vote_percent`), a failed vote

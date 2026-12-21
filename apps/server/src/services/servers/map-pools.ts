@@ -27,6 +27,7 @@ import { byPlace, STAFF_PLACE_FIELDS, staffPlace } from "./format";
 import { liveHostnames } from "./live-names";
 import { POOL_MISSIONS, withKnownMissions } from "./map-pools/catalog";
 import { describePoolChange } from "./map-pools/changes";
+import { missionsNow } from "./map-pools/renames";
 import { templatesByServer } from "./templates/lookup";
 import { poolOf } from "./templates/resolve";
 
@@ -92,7 +93,7 @@ async function toPool(doc: PoolDoc): Promise<MapPool> {
 		maps: doc.maps.map(({ group, map, offMissions }) => ({
 			group: group ?? "",
 			map,
-			offMissions,
+			offMissions: missionsNow(offMissions),
 		})),
 	};
 }
