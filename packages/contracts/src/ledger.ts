@@ -98,6 +98,10 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "exchange",
 		text: "Credits for your metal order",
 	},
+	"exchange.cancel": {
+		group: "exchange",
+		text: "Gems back from a cancelled withdrawal",
+	},
 	"exchange.refund": { group: "exchange", text: "Exchange order refunded" },
 	"exchange.sell": {
 		group: "exchange",

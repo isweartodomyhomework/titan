@@ -154,7 +154,9 @@ export type OrderStatus =
 	| "pending"
 	| "delivered"
 	| "failed"
-	| "refunded";
+	| "refunded"
+	/** A gem withdrawal the player took back before staff started on it. */
+	| "cancelled";
 
 export type OrderType =
 	| "Buy Gems"
@@ -166,6 +168,8 @@ export type OrderType =
 
 export interface ExchangeOrder {
 	amount: number;
+	/** The player may still cancel it (a gem withdrawal nobody started on). */
+	cancellable?: boolean;
 	date: string;
 	gemsSpent: number;
 	id: string;
