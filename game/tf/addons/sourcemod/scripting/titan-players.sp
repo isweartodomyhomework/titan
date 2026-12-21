@@ -50,6 +50,7 @@
 #include "titan-players/motd.sp"
 #include "titan-players/playtime.sp"
 #include "titan-players/idle.sp"
+#include "titan-players/arena_afk.sp"
 #include "titan-players/name.sp"
 #include "titan-players/look_pure.sp"
 #include "titan-players/look.sp"
@@ -91,6 +92,7 @@ public void OnPluginStart()
 	Motd_Init();
 	Playtime_Init();
 	Idle_Init();
+	ArenaAfk_Init(); // AFK players sit out arena modes (#1210)
 	Name_Init();
 	Look_Init();
 	Notifications_Init();
@@ -164,6 +166,7 @@ public void OnMapStart()
 {
 	PrecacheSound("ui/quest_alert.wav");
 	Playtime_OnMapStart();
+	ArenaAfk_OnMapStart();
 	Notifications_OnMapStart();
 	Plus_OnMapStart();
 	Bhop_OnMapStart();

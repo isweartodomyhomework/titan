@@ -4,7 +4,8 @@
 // on normal game modes, and count `playtime:afk` seconds. `!afk` (#116) sets
 // the same state by hand; moving, shooting or `!afk` again clears it.
 // The AFK emote sprite of the legacy code belonged to the cosmetic effects
-// (Store_CreateEmote, items domain) and is not drawn here.
+// (Store_CreateEmote, items domain) and is not drawn here. In arena modes an AFK
+// player also sits out in spectator (arena_afk.sp, #1210).
 
 #define AFK_PREFIX "AFK | "
 /** Input ignored this long after `!afk` (keys still held while typing it). */
@@ -32,6 +33,7 @@ void Idle_OnClientPutInServer(int client)
 	g_bIdle[client] = false;
 	g_bInSpawn[client] = false;
 	g_bManualAfk[client] = false;
+	ArenaAfk_OnClientReset(client);
 }
 
 void Idle_OnDisconnect(int client)
@@ -39,6 +41,17 @@ void Idle_OnDisconnect(int client)
 	g_bIdle[client] = false;
 	g_bInSpawn[client] = false;
 	g_bManualAfk[client] = false;
+	ArenaAfk_OnClientReset(client);
+}
+
+/** Back from AFK by picking a team in an arena mode (arena_afk.sp). */
+void Idle_Return(int client)
+{
+	if (g_bIdle[client])
+	{
+		Idle_SetBack(client);
+		Titan_PrintToChat(client, "Welcome back! You are no longer AFK.");
+	}
 }
 
 bool Idle_IsIdle(int client)
@@ -156,6 +169,7 @@ static void Idle_SetAway(int client)
 	{
 		SetEntProp(client, Prop_Data, "m_takedamage", 0, 1);
 	}
+	ArenaAfk_OnAway(client); // arena modes: sit out in spectator (#1210)
 }
 
 static void Idle_SetBack(int client)
@@ -172,4 +186,5 @@ static void Idle_SetBack(int client)
 	{
 		SetEntProp(client, Prop_Data, "m_takedamage", 2, 1);
 	}
+	ArenaAfk_OnBack(client);
 }
