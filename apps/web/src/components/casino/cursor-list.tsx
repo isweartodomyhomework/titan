@@ -1,7 +1,6 @@
 "use client";
 
 import type { SearchedPage } from "@hype/contracts/pagination";
-import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -10,8 +9,8 @@ import {
 } from "@hype/ui/components/empty";
 import { type QueryKey, useInfiniteQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { MoreSkeleton } from "@/components/site/load-more";
 
+import { LoadMore } from "@/components/market/use-cursor-list";
 import { QueryView } from "@/components/site/query-state";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { api } from "@/lib/api-client";
@@ -120,19 +119,7 @@ export function CursorList<T>({
 			{(value, isSample) => (
 				<div className="space-y-3">
 					{children(value)}
-					{!isSample && query.isFetchingNextPage ? <MoreSkeleton /> : null}
-					{!(isSample || query.isFetchingNextPage) &&
-					(query.hasNextPage || query.isFetchNextPageError) ? (
-						<Button
-							className="w-full"
-							onClick={() => query.fetchNextPage()}
-							variant="outline"
-						>
-							{query.isFetchNextPageError
-								? "Couldn't load more. Retry"
-								: "Load more"}
-						</Button>
-					) : null}
+					{isSample ? null : <LoadMore query={query} />}
 				</div>
 			)}
 		</QueryView>

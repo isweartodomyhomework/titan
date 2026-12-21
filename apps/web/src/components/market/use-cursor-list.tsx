@@ -1,12 +1,11 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import {
 	type InfiniteData,
 	type QueryKey,
 	useInfiniteQuery,
 } from "@tanstack/react-query";
-import { MoreSkeleton } from "@/components/site/load-more";
+import { InfiniteEnd } from "@/components/site/infinite-list";
 
 import { api } from "@/lib/api-client";
 import type { PolledQuery } from "@/lib/query-policy";
@@ -65,29 +64,43 @@ export function useCursorList<T, R = CursorPage<T>>({
 	return { first, items, loaded, pending, query };
 }
 
-/** "Load more" for a `useCursorList` query (renders nothing on the last page). */
+/**
+ * The end of a `useCursorList` list: endless scroll (#873). The next page
+ * loads as it nears the screen; "Load more" stays for keyboards and screen
+ * readers; nothing shows on a one-page list.
+ */
 export function LoadMore({
 	query,
+	noun = "items",
+	inPanel = false,
 }: {
 	query: {
+		data?: { pages: readonly unknown[] } | undefined;
+		error?: unknown;
+		fetchNextPage: () => unknown;
 		hasNextPage: boolean;
 		isFetchingNextPage: boolean;
-		fetchNextPage: () => unknown;
+		isFetchNextPageError?: boolean;
 	};
+	/** "Load more {noun}". */
+	noun?: string;
+	/** Inside a dialog or drawer: no back-to-top button. */
+	inPanel?: boolean;
 }) {
-	if (!query.hasNextPage) {
-		return null;
-	}
-	if (query.isFetchingNextPage) {
-		return <MoreSkeleton />;
-	}
 	return (
-		<Button
-			className="w-full"
-			onClick={() => query.fetchNextPage()}
-			variant="outline"
-		>
-			Load more
-		</Button>
+		<InfiniteEnd
+			className="mt-0"
+			inPanel={inPanel}
+			noun={noun}
+			query={{
+				data: query.data,
+				error: query.error ?? null,
+				fetchNextPage: query.fetchNextPage,
+				hasNextPage: query.hasNextPage,
+				isFetchingNextPage: query.isFetchingNextPage,
+				isFetchNextPageError: query.isFetchNextPageError ?? false,
+			}}
+			restore={false}
+		/>
 	);
 }

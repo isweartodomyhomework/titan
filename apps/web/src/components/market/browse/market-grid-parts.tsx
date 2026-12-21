@@ -83,48 +83,10 @@ export function EmptyGrid({
 	);
 }
 
-function Pager({
-	page,
-	pages,
-	onPage,
-}: {
-	page: number;
-	pages: number;
-	onPage: (page: number) => void;
-}) {
-	if (pages <= 1) {
-		return null;
-	}
-	return (
-		<nav
-			aria-label="Pages of items"
-			className="flex items-center justify-center gap-3 pt-4"
-		>
-			<Button
-				disabled={page <= 1}
-				onClick={() => onPage(page - 1)}
-				variant="outline"
-			>
-				Previous
-			</Button>
-			<span className="text-muted-foreground text-sm tabular-nums">
-				Page {page} of {pages}
-			</span>
-			<Button
-				disabled={page >= pages}
-				onClick={() => onPage(page + 1)}
-				variant="outline"
-			>
-				Next
-			</Button>
-		</nav>
-	);
-}
-
 /**
  * The grid in every state: skeleton while the first answer is on the way,
  * the reason with "Try again" when it failed, the empty states, a page past
- * the end, otherwise the cards and the pager.
+ * the end, otherwise the cards (the list end comes from the grid).
  */
 export function GridBody({
 	data,
@@ -189,15 +151,12 @@ export function GridBody({
 		);
 	}
 	return (
-		<>
-			<ul className={cn(GRID, stale && "opacity-60")}>
-				{data.items.map((group, index) => (
-					<li key={group.item.id}>
-						<MarketCard group={group} priority={index < FIRST_ROW} />
-					</li>
-				))}
-			</ul>
-			<Pager onPage={onPage} page={data.page} pages={data.pages} />
-		</>
+		<ul className={cn(GRID, stale && "opacity-60")}>
+			{data.items.map((group, index) => (
+				<li key={group.item.id}>
+					<MarketCard group={group} priority={index < FIRST_ROW} />
+				</li>
+			))}
+		</ul>
 	);
 }

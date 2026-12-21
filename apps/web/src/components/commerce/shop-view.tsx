@@ -9,15 +9,21 @@ import {
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import {
+	type InfiniteData,
 	keepPreviousData,
-	type UseQueryResult,
-	useQuery,
+	type UseInfiniteQueryResult,
+	useInfiniteQuery,
 } from "@tanstack/react-query";
 import { SearchIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { PhoneFilters } from "@/components/site/phone-filters";
 import { useFlags } from "@/hooks/use-flags";
@@ -35,7 +41,7 @@ import {
 	shopFiltersQuery,
 	shopItemsQuery,
 } from "./shop-filters";
-import { CartButton, ShopGrid, ShopPager } from "./shop-grid";
+import { CartButton, ShopGrid } from "./shop-grid";
 import { pickSiteShopGroup, searchSiteShop, siteShopItems } from "./site-shop";
 import type { Paged, ShopItem } from "./types";
 
@@ -154,6 +160,56 @@ function shownSiteMatches(
 	return [];
 }
 
+/**
+ * Endless scroll (#873): `page` is where the list starts (1 unless an old
+ * numbered link or the no-script "Load more" asked for a later one); the
+ * pages after it load as the list end nears the screen.
+ */
+function useShopList({
+	category,
+	initialData,
+	onShelf,
+	order,
+	page,
+	search,
+}: {
+	category: string;
+	initialData: Paged<ShopItem> | undefined;
+	onShelf: boolean;
+	order: ShopFilters["order"];
+	page: number;
+	search: string;
+}) {
+	const list = useInfiniteQuery({
+		enabled: !onShelf,
+		getNextPageParam: nextPageParam,
+		initialData: initialData
+			? { pageParams: [page], pages: [initialData] }
+			: undefined,
+		initialPageParam: page,
+		placeholderData: keepPreviousData,
+		queryFn: ({ pageParam }) =>
+			api.get<Paged<ShopItem>>(
+				"/api/commerce/shop/items",
+				shopItemsQuery({ category, order, page: Number(pageParam), search })
+			),
+		queryKey: ["commerce", "shop", "list", category, search, order, page],
+		// `initialData` is optional: the result can still be pending.
+	}) as UseInfiniteQueryResult<InfiniteData<Paged<ShopItem>>>;
+	const pages = list.data?.pages;
+	const data = pages
+		? {
+				items: uniqueItems(pages, (item) => item.id),
+				total: pages[0]?.total ?? 0,
+			}
+		: undefined;
+	return {
+		data,
+		lastPage: pages?.at(-1)?.page ?? page,
+		list,
+	};
+}
+
 /** shop.php + load_shop_items.php + load_categories.php. */
 export function ShopView({
 	initialFilters = DEFAULT_SHOP_FILTERS,
@@ -174,6 +230,7 @@ export function ShopView({
 	initialData?: Paged<ShopItem>;
 }) {
 	const { data: me } = useMe();
+	const pathname = usePathname();
 	const [category, setCategory] = useState(initialFilters.category);
 	// A category the player chose (in the URL or a chip) stays when they
 	// search; otherwise a search looks through every category.
@@ -221,18 +278,14 @@ export function ShopView({
 		page,
 		search: debounced,
 	});
-	const { data, error, isPending, isPlaceholderData, refetch } = useQuery({
-		enabled: !onShelf,
+	const { data, lastPage, list } = useShopList({
+		category,
 		initialData: isInitialView ? initialData : undefined,
-		placeholderData: keepPreviousData,
-		queryFn: () =>
-			api.get<Paged<ShopItem>>(
-				"/api/commerce/shop/items",
-				shopItemsQuery({ category, order, page, search: debounced })
-			),
-		queryKey: ["commerce", "shop", category, debounced, order, page],
-		// `initialData` is optional: the result can still be pending.
-	}) as UseQueryResult<Paged<ShopItem>>;
+		onShelf,
+		order,
+		page,
+		search: debounced,
+	});
 
 	const shownState = favouritesOnly
 		? {
@@ -241,7 +294,12 @@ export function ShopView({
 				loading: favourites.isPending,
 				retry: () => favourites.refetch(),
 			}
-		: { data: data?.items, error, loading: isPending, retry: () => refetch() };
+		: {
+				data: data?.items,
+				error: list.error,
+				loading: list.isPending,
+				retry: () => list.refetch(),
+			};
 
 	const shelfOnly = onShelf && !favouritesOnly;
 	const chipProps = {
@@ -338,7 +396,7 @@ export function ShopView({
 				) : null}
 				{shelfOnly ? null : (
 					<ShopGrid
-						faded={isPlaceholderData && !favouritesOnly}
+						faded={list.isPlaceholderData && !favouritesOnly}
 						favouritesOnly={favouritesOnly}
 						onInspect={setInspect}
 						siteMatches={siteMatches.length > 0}
@@ -346,11 +404,16 @@ export function ShopView({
 					/>
 				)}
 				{favouritesOnly || onShelf || !data ? null : (
-					<ShopPager
-						onPage={setPage}
-						page={page}
-						pages={data.pages}
-						shown={data.page}
+					<InfiniteEnd
+						count={data.items.length}
+						nextHref={`${pathname}?${shopFiltersQuery({
+							category,
+							order,
+							page: lastPage + 1,
+							search: debounced,
+						})}`}
+						query={list}
+						skeletonClassName="h-48 rounded-xl"
 					/>
 				)}
 			</div>

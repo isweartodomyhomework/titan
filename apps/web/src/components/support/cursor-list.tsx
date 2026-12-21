@@ -2,7 +2,6 @@
 
 import type { CursorPage } from "@hype/contracts/pagination";
 import type { InvoiceRow, SubmissionRow } from "@hype/contracts/support";
-import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyContent,
@@ -13,6 +12,7 @@ import {
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
+import { LoadMore } from "@/components/market/use-cursor-list";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
@@ -59,23 +59,7 @@ function CursorList<T>({
 		>
 			<div className="space-y-3">
 				{children(items)}
-				{query.hasNextPage || query.isFetchNextPageError ? (
-					<div className="flex items-center justify-center gap-3">
-						{query.isFetchNextPageError ? (
-							<span className="text-destructive text-sm">
-								Couldn't load more.
-							</span>
-						) : null}
-						<Button
-							disabled={query.isFetchingNextPage}
-							onClick={() => query.fetchNextPage()}
-							size="sm"
-							variant="outline"
-						>
-							{query.isFetchNextPageError ? "Retry" : "Load more"}
-						</Button>
-					</div>
-				) : null}
+				<LoadMore query={query} />
 			</div>
 		</QueryState>
 	);

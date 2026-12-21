@@ -17,12 +17,15 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { PencilIcon, RepeatIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { Num } from "@/components/core/num";
-import { Pager } from "@/components/core/pager";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { QueryState } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
@@ -41,7 +44,7 @@ export function StatusBadge({ event }: { event: EventItem }) {
 	return null;
 }
 
-/** Paged table of events (My Events / Participated / admin review). */
+/** Endless table of events (My Events / Participated / admin review). */
 export function EventTable({
 	endpoint,
 	query,
@@ -57,11 +60,18 @@ export function EventTable({
 	editable?: boolean;
 	empty: { title: string; description: React.ReactNode };
 }) {
-	const [page, setPage] = useState(1);
-	const { data, error, isPending, refetch } = useQuery({
-		queryFn: () => api.get<EventPage>(endpoint, { ...query, limit: 20, page }),
-		queryKey: ["events", "table", endpoint, query, page],
+	// Endless (#873): the next 20 load as the end of the table nears.
+	const list = useInfiniteQuery({
+		getNextPageParam: nextPageParam,
+		initialPageParam: 1,
+		queryFn: ({ pageParam }) =>
+			api.get<EventPage>(endpoint, { ...query, limit: 20, page: pageParam }),
+		queryKey: ["events", "table", endpoint, query, "list"],
 	});
+	const { error, isPending, refetch } = list;
+	const data = list.data
+		? { items: uniqueItems(list.data.pages, (e) => e.id) }
+		: undefined;
 	if (!data) {
 		return (
 			<QueryState
@@ -170,9 +180,12 @@ export function EventTable({
 					</TableBody>
 				</Table>
 			</div>
-			{data.pages > 1 ? (
-				<Pager onPage={setPage} page={data.page} pages={data.pages} />
-			) : null}
+			<InfiniteEnd
+				count={data.items.length}
+				noun="events"
+				query={list}
+				skeletonClassName="h-10 rounded-md"
+			/>
 		</div>
 	);
 }

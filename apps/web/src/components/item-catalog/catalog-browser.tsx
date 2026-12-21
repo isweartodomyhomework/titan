@@ -1,11 +1,22 @@
 "use client";
 
+import type { CatalogPage } from "@hype/contracts/item-catalog-schemas";
 import { cn } from "@hype/ui/lib/utils";
+import {
+	type InfiniteData,
+	type UseInfiniteQueryResult,
+	useInfiniteQuery,
+} from "@tanstack/react-query";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useCallback, useTransition } from "react";
 
-import { Pager } from "@/components/core/pager";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
+import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
 import { CatalogError, CatalogNoResults } from "./catalog-states";
@@ -14,7 +25,9 @@ import { type CatalogNavigate, CatalogToolbar } from "./catalog-toolbar";
 import type { CatalogPageData } from "./load-catalog";
 import {
 	type CatalogListState,
+	catalogApiQuery,
 	catalogListHref,
+	catalogQuery,
 	DEFAULT_LIST_STATE,
 	isFiltered,
 } from "./url-state";
@@ -22,11 +35,38 @@ import {
 /** Tiles in the first rows load their pictures eagerly. */
 const PRIORITY_TILES = 8;
 
+/** Seconds a loaded page of the catalog stays fresh (the API's snapshot). */
+const CATALOG_FRESH_MS = 60_000;
+
+/**
+ * The catalog for one URL state as an endless list (#873): the server sends
+ * the first page, the next ones load as the end of the grid nears the
+ * screen. Back and Forward bring back every loaded page and the spot.
+ */
+function useCatalogList(
+	state: CatalogListState,
+	first?: CatalogPage
+): UseInfiniteQueryResult<InfiniteData<CatalogPage>> {
+	return useInfiniteQuery({
+		getNextPageParam: nextPageParam,
+		initialData: first
+			? { pageParams: [first.page], pages: [first] }
+			: undefined,
+		initialPageParam: state.page,
+		queryFn: ({ pageParam }) =>
+			api.get<CatalogPage>(
+				"/api/items/catalog",
+				catalogApiQuery({ ...state, page: Number(pageParam) })
+			),
+		queryKey: ["items", "catalog", "list", catalogQuery(state)],
+		staleTime: CATALOG_FRESH_MS,
+	});
+}
+
 /**
  * /items: search, sort and filters over a grid of every item definition,
- * paged. Draws only what the server sent for the URL state; every change is
- * a navigation (kept in the URL, so Back and Forward work), during which
- * the old grid stays, dimmed.
+ * endless. Filters and sort are navigations (kept in the URL, so Back and
+ * Forward work), during which the old grid stays, dimmed.
  */
 export function CatalogBrowser({
 	data,
@@ -37,6 +77,7 @@ export function CatalogBrowser({
 }) {
 	const router = useRouter();
 	const [pending, startTransition] = useTransition();
+	const list = useCatalogList(state, data.ok ? data.page : undefined);
 
 	const navigate = useCallback<CatalogNavigate>(
 		(patch, { replace = false } = {}) => {
@@ -45,8 +86,7 @@ export function CatalogBrowser({
 				if (replace) {
 					router.replace(href, { scroll: false });
 				} else {
-					// A new page of results starts at the top of the grid.
-					router.push(href, { scroll: "page" in patch });
+					router.push(href, { scroll: false });
 				}
 			});
 		},
@@ -63,8 +103,12 @@ export function CatalogBrowser({
 		);
 	}
 
-	const { page } = data;
+	// No server page (an error) means no `initialData`, so this can be empty.
+	const pages = list.data?.pages ?? [data.page];
+	const page = pages[0] ?? data.page;
+	const items = uniqueItems(pages, (item) => item.id);
 	const filtered = isFiltered(state);
+	const lastPage = pages.at(-1)?.page ?? page.page;
 	return (
 		<div className="space-y-6">
 			<CatalogToolbar
@@ -94,10 +138,9 @@ export function CatalogBrowser({
 						role="status"
 					>
 						{countLabel(page.total, "item")}
-						{page.pages > 1 ? ` · page ${page.page} of ${page.pages}` : ""}
 					</p>
 				</div>
-				{page.items.length === 0 ? (
+				{items.length === 0 ? (
 					<CatalogNoResults
 						onClear={() =>
 							navigate({ ...DEFAULT_LIST_STATE, sort: state.sort })
@@ -106,7 +149,7 @@ export function CatalogBrowser({
 					/>
 				) : (
 					<ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-6">
-						{page.items.map((item, index) => (
+						{items.map((item, index) => (
 							<li className="flex" key={item.id}>
 								<CatalogTile
 									item={item}
@@ -116,11 +159,12 @@ export function CatalogBrowser({
 						))}
 					</ul>
 				)}
-				{page.pages > 1 ? (
-					<Pager
-						onPage={(next) => navigate({ page: next })}
-						page={page.page}
-						pages={page.pages}
+				{items.length > 0 ? (
+					<InfiniteEnd
+						count={items.length}
+						nextHref={catalogListHref(state, { page: lastPage + 1 })}
+						query={list}
+						skeletonClassName="h-56 rounded-xl"
 					/>
 				) : null}
 			</section>
