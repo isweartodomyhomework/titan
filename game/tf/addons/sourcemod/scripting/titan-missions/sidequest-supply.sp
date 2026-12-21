@@ -176,7 +176,9 @@ static void SideQuestSupply_Take(int client)
 	SideQuestSupply_Outline(client, true);
 	char tag[48];
 	SideQuestHud_Tag(tag, sizeof(tag));
-	Titan_PrintPlainAll("%s: %N has the supplies! Get them to the drop zone.", tag, client);
+	char name[TITAN_CHAT_NAME_BYTES];
+	QL_FormatName(client, name, sizeof(name));
+	Titan_PrintNamed(0, "%s: %s\x01 has the supplies! Get them to the drop zone.", tag, name);
 	PrintCenterText(client, "SUPPLY RUN: every enemy sees you. Get to the drop zone!");
 	LogMessage("Side quest supply: %N took the briefcase", client);
 	SideQuestSupply_Markers();
