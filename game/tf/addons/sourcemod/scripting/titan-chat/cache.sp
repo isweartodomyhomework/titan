@@ -7,6 +7,22 @@
 // `nametagpost` (nametags.sp) and the text items `prefixdivider`, `deadtag`,
 // `spectatortag`, the messages (item-messages.sp) and the chat bubbles
 // (bubbles.sp).
+//
+// Every load is also kept in plugin memory by Steam account (#1311), so a map
+// change (every client disconnects and reconnects) puts the player's icons,
+// tags and dyes back at OnClientPutInServer, before titan-api has loaded the
+// player again: no chat line goes out without tags while a fetch is pending.
+// A real drop forgets the copy. Per map, one log line says when every player
+// had live data: "titan-chat: tags ready for N players in X ms (cached M)".
+
+#define CACHE_KEPT_MAX 256
+#define CACHE_BATCH_TIMEOUT 60.0
+
+static StringMap s_Kept;
+static bool s_bLive[MAXPLAYERS + 1];
+static bool s_bBatchOpen;
+static float s_fBatchStart;
+static int s_iBatchCached;
 
 void Cache_Reset(int client)
 {
@@ -144,9 +160,150 @@ void Cache_Load(int client)
 		c.specTag, sizeof(c.specTag));
 
 	g_Cache[client] = c;
-	Cache_RefreshSettings(client);
+	Cache_RefreshSettings(client); // keeps the copy too (Cache_Keep)
 	ItemMessages_OnCache(client);
 	Bubbles_OnCache(client);
+}
+
+/** The key of the player's kept copy (Steam account ID), false for a bot or an unknown ID. */
+static bool Cache_KeptKey(int client, char[] key, int maxlen)
+{
+	int account = GetSteamAccountID(client, false);
+	if (account == 0)
+	{
+		return false;
+	}
+	IntToString(account, key, maxlen);
+	return true;
+}
+
+/** Keep the player's chat values in memory for the next map. */
+static void Cache_Keep(int client)
+{
+	char key[16];
+	if (!g_Cache[client].loaded || !Cache_KeptKey(client, key, sizeof(key)))
+	{
+		return;
+	}
+	ChatCache c;
+	if (s_Kept == null)
+	{
+		s_Kept = new StringMap();
+	}
+	else if (s_Kept.Size >= CACHE_KEPT_MAX && !s_Kept.GetArray(key, c, sizeof(c)))
+	{
+		s_Kept.Clear();
+	}
+	c = g_Cache[client];
+	s_Kept.SetArray(key, c, sizeof(c));
+}
+
+/** Put the kept copy back while the player has none loaded; true when the player has chat values. */
+bool Cache_Restore(int client)
+{
+	if (g_Cache[client].loaded)
+	{
+		return true;
+	}
+	char key[16];
+	ChatCache c;
+	if (s_Kept == null || !Cache_KeptKey(client, key, sizeof(key)) || !s_Kept.GetArray(key, c, sizeof(c)) || !c.loaded)
+	{
+		return false;
+	}
+	g_Cache[client] = c;
+	return true;
+}
+
+/** A real drop (not a map change): forget the kept copy. */
+void Cache_Forget(int client)
+{
+	char key[16];
+	if (s_Kept != null && Cache_KeptKey(client, key, sizeof(key)))
+	{
+		s_Kept.Remove(key);
+	}
+}
+
+/** OnClientPutInServer: fresh values, or the kept copy of the last map. */
+void Cache_OnPutInServer(int client)
+{
+	Cache_Reset(client);
+	s_bLive[client] = false;
+	if (!IsFakeClient(client) && Cache_Restore(client) && s_bBatchOpen)
+	{
+		s_iBatchCached++;
+	}
+}
+
+void Cache_OnDisconnect(int client)
+{
+	Cache_Reset(client);
+	s_bLive[client] = false;
+}
+
+/** OnMapStart: a new batch of loads (the players coming back from the last map). */
+void Cache_OnMapStart()
+{
+	s_bBatchOpen = true;
+	s_fBatchStart = GetEngineTime();
+	s_iBatchCached = 0;
+	CreateTimer(CACHE_BATCH_TIMEOUT, Timer_CacheBatch, _, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+/** TitanAPI_OnPlayerLoaded with live data. */
+void Cache_OnLive(int client)
+{
+	s_bLive[client] = true;
+	Cache_LogBatch(false);
+}
+
+public Action Timer_CacheBatch(Handle timer)
+{
+	Cache_LogBatch(true);
+	return Plugin_Stop;
+}
+
+/** The batch's log line, once every connected player has live data (or at the timeout). */
+static void Cache_LogBatch(bool timeout)
+{
+	if (!s_bBatchOpen)
+	{
+		return;
+	}
+	int ready, pending;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientConnected(client) && !IsFakeClient(client) && !IsClientSourceTV(client) && !IsClientReplay(client))
+		{
+			if (s_bLive[client])
+			{
+				ready++;
+			}
+			else
+			{
+				pending++;
+			}
+		}
+	}
+	if (pending > 0 && !timeout)
+	{
+		return;
+	}
+	s_bBatchOpen = false;
+	if (ready == 0 && pending == 0)
+	{
+		return;
+	}
+	int ms = RoundToFloor((GetEngineTime() - s_fBatchStart) * 1000.0);
+	if (pending > 0)
+	{
+		LogMessage("titan-chat: tags ready for %d players in %d ms (cached %d), %d still loading", ready, ms, s_iBatchCached, pending);
+	}
+	else
+	{
+		LogMessage("titan-chat: tags ready for %d players in %d ms (cached %d)", ready, ms, s_iBatchCached);
+	}
 }
 
 /**
@@ -157,9 +314,13 @@ void Cache_Load(int client)
  */
 void Cache_RefreshSettings(int client)
 {
-	if (!g_bApi || !g_Cache[client].loaded)
+	if (!g_bApi || !Cache_Restore(client))
 	{
 		return;
+	}
+	if (!TitanAPI_IsPlayerLoaded(client))
+	{
+		return; // the kept copy of the last map: its own settings until titan-api has the player
 	}
 	g_Cache[client].prefix = Cache_ReadPrefix(client);
 	g_Cache[client].shortPrefix = Cache_Setting(client, "shortChatPrefix", false);
@@ -169,6 +330,7 @@ void Cache_RefreshSettings(int client)
 	g_Cache[client].botChat = Cache_Setting(client, "botChat", true);
 	g_Cache[client].bubbles = Cache_Setting(client, "chatBubbles", true);
 	g_Cache[client].voiceChat = Cache_Setting(client, "voiceChat", true);
+	Cache_Keep(client);
 }
 
 /** Every connected human's settings (before a broadcast). */

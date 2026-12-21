@@ -158,6 +158,7 @@ void Chat_OnApiReady()
 
 public void OnMapStart()
 {
+	Cache_OnMapStart();
 	Tips_OnMapStart();
 	Bots_OnMapStart();
 	Global_Listen();
@@ -170,7 +171,7 @@ public void OnClientConnected(int client)
 
 public void OnClientPutInServer(int client)
 {
-	Cache_Reset(client);
+	Cache_OnPutInServer(client);
 	ItemMessages_OnPutInServer(client);
 	Bubbles_OnPutInServer(client);
 	Wedding_OnClientPutInServer(client);
@@ -182,18 +183,26 @@ public void OnClientDisconnect(int client)
 	Say_OnDisconnect(client);
 	Report_OnDisconnect(client);
 	Bubbles_OnDisconnect(client);
-	Cache_Reset(client);
+	Cache_OnDisconnect(client);
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cache_Load(client);
+	if (!fromCache)
+	{
+		Cache_OnLive(client);
+	}
 	ItemMessages_OnLoaded(client);
 	Tips_OnPlayerLoaded(client, fromCache);
 }
 
 public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
 {
+	if (!mapChange)
+	{
+		Cache_Forget(client);
+	}
 	Wedding_OnPlayerUnloading(client);
 	ItemMessages_OnUnloading(client, mapChange);
 }

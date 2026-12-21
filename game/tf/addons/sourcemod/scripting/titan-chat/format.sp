@@ -119,6 +119,7 @@ static void Format_Symbols(int client, char[] out, int maxlen)
 void Format_Name(int client, char[] out, int maxlen)
 {
 	char name[CHAT_MAX_NAME], symbols[128], front[NAME_TAG_MAX], back[NAME_TAG_MAX], icons[2 * ADMIN_BADGE_MAX];
+	Cache_Restore(client); // a map change: the kept icons and tags until titan-api has the player (#1311)
 	Format_NameDye(client, name, sizeof(name));
 	if (g_Cache[client].birthday)
 	{
