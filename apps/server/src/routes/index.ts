@@ -44,6 +44,7 @@ import { meRoutes } from "./me";
 import { medalsRoutes } from "./medals";
 import { mediaUploadRoutes } from "./media-uploads";
 import { pageBackgroundRoutes } from "./page-background";
+import { partnerRoutes } from "./partner";
 import { playRoutes } from "./play";
 import { playerContractsRoutes } from "./player-contracts";
 import { progressionRoutes } from "./progression";
@@ -113,6 +114,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/climb", climbRoutes)
 	.route("/discord", discordRoutes)
 	.route("/github", githubRoutes)
+	.route("/partner/v1", partnerRoutes)
 	// Off until the security review of factions (FACTIONS_API_ENABLED, fails closed).
 	.use("/factions/*", featureGate("FACTIONS_API_ENABLED"))
 	.route("/factions", factionsRoutes)

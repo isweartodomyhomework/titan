@@ -20,6 +20,7 @@
 //   /ban-reviews/*                        mod     staff votes on bans, see ./admin/ban-reviews.ts
 //   /ip-bans/*                            mod     IP bans on the game servers, see ./admin/ip-bans.ts
 //   GET    /admin-xp, /admin-xp/:userId  mod     staff admin XP and levels (#1164), see ./admin/admin-xp.ts
+//   /partner-servers/*                    admin   partner servers and their keys (#1146), see ./admin/partner-servers.ts
 //   POST   /users/:id/revoke-sessions    admin
 //   POST   /users/:id/season-excluded    admin   leave out of season standings and rewards (#753, staff log)
 //   POST   /users/:id/balance            root    wallet adjustment (ledger reason "admin", Idempotency-Key = ledger ref)
@@ -56,6 +57,7 @@ import { feedsRoutes } from "./admin/feeds";
 import { flagsAdminRoutes } from "./admin/flags";
 import { ipBanRoutes } from "./admin/ip-bans";
 import { ledgerAdminRoutes } from "./admin/ledger";
+import { partnerServersAdminRoutes } from "./admin/partner-servers";
 import { queuesRoutes } from "./admin/queues";
 import { adminSearchRoutes } from "./admin/search";
 import { isRoot } from "./admin/shared";
@@ -107,6 +109,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", usersRoutes)
 	.route("/", banReviewRoutes)
 	.route("/", adminXpRoutes)
+	.route("/", partnerServersAdminRoutes)
 	.route("/", ipBanRoutes)
 	.route("/", creatorRoutes)
 	.route("/", staffRoutes)
