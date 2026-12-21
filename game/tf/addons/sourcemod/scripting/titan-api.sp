@@ -2,7 +2,8 @@
 //
 // The ONLY plugin that talks to the backend. It owns:
 // - the local SQLite file (synchronous, main thread): outbox, per-player chains,
-//   counters, sessions, snapshot cache, kv, dead letters (titan-api/store.sp);
+//   counters, sessions, snapshot cache, kv, dead letters (titan-api/store.sp),
+//   checkpointed only at round end, map end or when empty (titan-api/wal.sp);
 // - event creation with deterministic ids '<installId>:<seq>' (titan-api/outbox.sp);
 // - debounced hot counters (titan-api/counters.sp);
 // - player state and forwards (titan-api/players.sp), sessions
@@ -29,6 +30,7 @@
 #include "titan-api/sha256.sp"
 #include "titan-api/config.sp"
 #include "titan-api/store.sp"
+#include "titan-api/wal.sp"
 #include "titan-api/outbox.sp"
 #include "titan-api/counters.sp"
 #include "titan-api/players.sp"
@@ -174,6 +176,7 @@ public void OnMapEnd()
 		}
 	}
 	Sync_TryFlush(true);
+	Wal_Checkpoint();
 }
 
 public void OnClientAuthorized(int client, const char[] auth)
@@ -210,6 +213,8 @@ public void Event_RoundEnd(Event event, const char[] name, bool dontBroadcast)
 {
 	// Flush trigger: round end (teamplay_round_win, mvm_wave_complete, mvm_mission_complete).
 	Counters_FlushAll(false);
+	// The WAL checkpoint (two fsyncs) runs here, not in a game frame (#1145).
+	Wal_Checkpoint();
 }
 
 public Action Timer_Tick(Handle timer)
@@ -220,11 +225,18 @@ public Action Timer_Tick(Handle timer)
 
 public Action Timer_Persist(Handle timer)
 {
+	// One commit for the counter mirror and the clock (was up to three).
+	Store_Begin();
 	if (g_bDirtyCounters)
 	{
 		Counters_Persist();
 	}
 	Clock_Save();
+	if (!Store_Commit())
+	{
+		Clock_Unsaved();
+	}
+	Wal_Tick();
 	return Plugin_Continue;
 }
 

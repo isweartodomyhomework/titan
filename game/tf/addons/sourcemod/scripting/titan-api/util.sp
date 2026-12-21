@@ -90,13 +90,34 @@ void Clock_Load()
 	}
 }
 
-void Clock_Save()
+static bool s_bClockSaved;
+static int s_iSavedOffset;
+static int s_iSavedLast;
+
+/** Writes only the values that changed since the last save that committed (`force`: both). */
+void Clock_Save(bool force = false)
 {
 	char value[32];
-	IntToString(g_iClockOffset, value, sizeof(value));
-	Store_KvSet("clock_offset", value);
-	IntToString(g_iClockLast, value, sizeof(value));
-	Store_KvSet("clock_last", value);
+	bool ok = true;
+	if (force || !s_bClockSaved || g_iClockOffset != s_iSavedOffset)
+	{
+		IntToString(g_iClockOffset, value, sizeof(value));
+		ok = Store_KvSet("clock_offset", value);
+	}
+	if (force || !s_bClockSaved || g_iClockLast != s_iSavedLast)
+	{
+		IntToString(g_iClockLast, value, sizeof(value));
+		ok = Store_KvSet("clock_last", value) && ok;
+	}
+	s_bClockSaved = ok;
+	s_iSavedOffset = g_iClockOffset;
+	s_iSavedLast = g_iClockLast;
+}
+
+/** The transaction that carried the last Clock_Save failed: the next one writes both values. */
+void Clock_Unsaved()
+{
+	s_bClockSaved = false;
 }
 
 bool IsHumanClient(int client)

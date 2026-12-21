@@ -57,6 +57,7 @@ bool Store_Open()
 	SQL_FastQuery(g_DB, "PRAGMA journal_mode=WAL");
 	SQL_FastQuery(g_DB, "PRAGMA synchronous=NORMAL");
 	SQL_FastQuery(g_DB, "PRAGMA busy_timeout=50");
+	Wal_Init();
 	return Store_Migrate();
 }
 
@@ -312,19 +313,20 @@ bool Store_KvGet(const char[] key, char[] value, int maxlen, int maxAgeSeconds =
 	return found;
 }
 
-void Store_KvSet(const char[] key, const char[] value, const char[] etag = "")
+bool Store_KvSet(const char[] key, const char[] value, const char[] etag = "")
 {
 	DBStatement stmt = Store_Prepare("INSERT INTO kv (k, v, etag, fetched_at) VALUES (?, ?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, etag = excluded.etag, fetched_at = excluded.fetched_at");
 	if (stmt == null)
 	{
-		return;
+		return false;
 	}
 	SQL_BindParamString(stmt, 0, key, false);
 	SQL_BindParamString(stmt, 1, value, false);
 	SQL_BindParamString(stmt, 2, etag, false);
 	SQL_BindParamInt(stmt, 3, GetTime());
-	Store_Exec(stmt);
+	bool ok = Store_Exec(stmt);
 	delete stmt;
+	return ok;
 }
 
 bool Store_KvGetEtag(const char[] key, char[] etag, int maxlen)
