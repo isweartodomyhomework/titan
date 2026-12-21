@@ -197,10 +197,9 @@ export const navGroups: NavGroup[] = [
 				keywords: ["maps", "submissions"],
 				title: "Workshop",
 			},
-			// Guilds wait on an API switch: while it is off the row is hidden
-			// (isNavVisible) and /guilds redirects to /leaderboards. Guilds is a rail
-			// section (PRIMARY_NAV_HREFS) while it is on. Factions are guilds
-			// now (/factions redirects here).
+			// Guilds wait on an API switch: off, the row is hidden (isNavVisible)
+			// and /guilds redirects to /leaderboards; on, it is a rail section
+			// (PRIMARY_NAV_HREFS). Factions are guilds now (/factions redirects).
 			{
 				href: "/guilds",
 				icon: CastleIcon,
@@ -231,9 +230,8 @@ export const navGroups: NavGroup[] = [
 				title: "We are Titan",
 			},
 			{
-				// The landing page for signed-in players (titan#452), a row of More
-				// from Titan in the account menu. Signed out, `/` already is the
-				// landing, so the row stays out of their menus and the sitemap.
+				// The landing for signed-in players (titan#452), in More from Titan.
+				// Signed out, `/` is the landing, so the row stays out of the menus.
 				auth: true,
 				href: "/about",
 				icon: InfoIcon,
@@ -325,7 +323,6 @@ export const navGroups: NavGroup[] = [
 				title: "Market",
 			},
 			{
-				// Every item definition, owned or not (#1078).
 				href: "/items",
 				icon: LibraryBigIcon,
 				keywords: ["item catalog", "item database", "all items", "wiki"],
