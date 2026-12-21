@@ -22,6 +22,10 @@ import { buildGraph } from "@/components/social/activity-graph/graph-model";
 import { ProfileHeader } from "@/components/social/profile-header";
 import { ProfileLegends } from "@/components/social/profile-legends";
 import { ProfileSidebar } from "@/components/social/profile-sidebar";
+import {
+	ProfileSponsoredSlot,
+	type SponsoredServers,
+} from "@/components/social/profile-sponsored-slot";
 import { ProfileStats } from "@/components/social/profile-stats";
 import { parseProfileTab } from "@/components/social/profile-tab";
 import { ProfileTabs } from "@/components/social/profile-tabs";
@@ -114,6 +118,17 @@ function featuredStatsOf(steamId: string): Promise<FeaturedStatsView | null> {
 		: Promise.resolve(null);
 }
 
+/** The servers they sponsor now (#1169); null when none (no section). */
+async function sponsoredOf(steamId: string): Promise<SponsoredServers | null> {
+	if (!STEAMID64_RE.test(steamId)) {
+		return null;
+	}
+	const sponsored = await apiGet<SponsoredServers>(
+		`/api/servers/sponsored-by/${steamId}`
+	).catch(() => null);
+	return sponsored && sponsored.servers.length > 0 ? sponsored : null;
+}
+
 /** Legacy profiles.php: public player profile. */
 export default async function UserProfilePage({
 	params,
@@ -134,6 +149,7 @@ export default async function UserProfilePage({
 		card,
 		legends,
 		featured,
+		sponsored,
 	] = await Promise.all([
 		load(steamId),
 		STEAMID64_RE.test(steamId)
@@ -170,6 +186,7 @@ export default async function UserProfilePage({
 			: null,
 		legendStatsOf(steamId),
 		featuredStatsOf(steamId),
+		sponsoredOf(steamId),
 	]);
 	if (!data) {
 		notFound();
@@ -247,6 +264,7 @@ export default async function UserProfilePage({
 			{activity ? (
 				<ActivityGraph activity={activity} author={data.user} />
 			) : null}
+			<ProfileSponsoredSlot initial={sponsored} steamId={steamId} />
 			<div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
 				<aside className="order-2 lg:order-1">
 					<ProfileSidebar profile={data} worn={worn} />

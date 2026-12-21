@@ -6,6 +6,7 @@
 import { mapNameSchema } from "@hype/contracts/maps";
 import { serverRotationsSchema } from "@hype/contracts/server-rotation";
 import { serverCostsSchema, serverStatsSchema } from "@hype/contracts/servers";
+import { steamId64Schema } from "@hype/contracts/tf2-shared/ids";
 import {
 	GameServerModel,
 	MAP_REQUEST_TYPES,
@@ -76,6 +77,19 @@ const regionQuery = z.object({
 /** Freshness of the shared server-browser payload (A2S polls every 15 s, plugin events at once). */
 export const SERVER_LIST_TTL_MS = 2000;
 
+/**
+ * The full list's views, viewer-independent and polled every 5 s by every
+ * open browser tab: one computation per SERVER_LIST_TTL_MS per process
+ * (in-flight dedupe). The serialised body of each region (at most 9) lives on
+ * the same entry, so it expires with the views it was built from.
+ */
+const serverList = () =>
+	cached("servers:views", SERVER_LIST_TTL_MS, async () => ({
+		...(await getServerViews()),
+		bodies: new Map<string, string>(),
+		computedAt: new Date().toISOString(),
+	}));
+
 export const publicRoutes = new Hono<AppEnv>()
 	/** GET /api/servers?region=asia|hk|eu|us|br|uk|au|ru|dev — full browser payload. */
 	.get("/", validate("query", regionQuery), async (c) => {
@@ -84,19 +98,7 @@ export const publicRoutes = new Hono<AppEnv>()
 			slug === "dev" || slug === ""
 				? slug
 				: REGION_SLUGS[slug as keyof typeof REGION_SLUGS];
-		// Viewer-independent and polled every 5 s by every open browser tab:
-		// one computation per SERVER_LIST_TTL_MS per process (in-flight dedupe).
-		// The serialised body of each region (at most 9) lives on the same
-		// entry, so it expires with the views it was built from.
-		const list = await cached(
-			"servers:views",
-			SERVER_LIST_TTL_MS,
-			async () => ({
-				...(await getServerViews()),
-				bodies: new Map<string, string>(),
-				computedAt: new Date().toISOString(),
-			})
-		);
+		const list = await serverList();
 		let body = list.bodies.get(slug);
 		if (body === undefined) {
 			const { raid, statusKnown, views } = list;
@@ -138,6 +140,25 @@ export const publicRoutes = new Hono<AppEnv>()
 		async (c) => {
 			cacheFor(c, 60, { staleWhileRevalidate: 120 });
 			return c.json(await getServerCosts());
+		}
+	)
+	/**
+	 * GET /api/servers/sponsored-by/:steamId: the listed servers a player
+	 * sponsors now, as the server list shows them (their profile, #1169).
+	 */
+	.get(
+		"/sponsored-by/:steamId",
+		describe({
+			summary: "The listed servers a player sponsors now",
+		}),
+		validate("param", z.object({ steamId: steamId64Schema })),
+		async (c) => {
+			const { steamId } = c.req.valid("param");
+			const { views } = await serverList();
+			c.header("Cache-Control", "no-store");
+			return c.json({
+				servers: views.filter((view) => view.sponsor?.steamId === steamId),
+			});
 		}
 	)
 	/** GET /api/servers/random — connect targets for the random auto-join tool. */

@@ -1,5 +1,7 @@
 // Response shapes of /api/servers/* (see apps/server/src/routes/servers/*).
 // Shapes shared with native live in @hype/contracts/servers.
+import type { FlairLoadout } from "@hype/contracts/flair-catalog";
+import type { NameTags } from "@hype/contracts/name-tags";
 import type { ServerPlaylist } from "@hype/contracts/server-rotation";
 import type {
 	DailyRaidInfo,
@@ -47,12 +49,25 @@ export interface ServerState {
 	totalWaves: number;
 }
 
-/** A server's sponsor: the player who pays for it (#672, #956). */
+/**
+ * A server's sponsor: the player who pays for it (#672, #956), with what the
+ * feed's player reference draws (#1169): the API sends the feed's
+ * AuthorSummary. Spelled out here, not imported, because the launcher reads
+ * this file too. `name` is "" when unset (show the SteamID then).
+ */
 export interface ServerSponsor {
 	avatar: string;
-	/** Display name; "" when unset (show the SteamID then). */
+	/** Staff / Titan+ mark. */
+	badge: { kind: "root" | "admin" | "mod" | "plus"; label: string } | null;
+	birthday?: boolean;
+	flair?: FlairLoadout | null;
+	level: number;
 	name: string;
+	nameColor: string;
+	plus: boolean;
+	rebirths?: number;
 	steamId: string;
+	tags?: NameTags | null;
 }
 
 export interface ServerView {

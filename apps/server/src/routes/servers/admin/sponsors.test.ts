@@ -179,8 +179,13 @@ describe("server list sponsor (#956)", () => {
 
 		const now = Date.parse("2027-02-01T00:00:00.000Z");
 		const listed = await listedServerSponsors(ids, now);
+		// The feed's player reference (#1169): colour, level and badge too.
 		expect(listed.get(String(server._id))).toMatchObject({
+			badge: null,
+			id: String(PLAYER_ID),
+			level: expect.any(Number),
 			name: "Requester",
+			nameColor: expect.any(String),
 			steamId: PLAYER_STEAM,
 		});
 		expect(listed.has(String(other._id))).toBe(false);

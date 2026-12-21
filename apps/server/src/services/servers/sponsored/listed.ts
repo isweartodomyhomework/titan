@@ -1,18 +1,22 @@
-// The live sponsor of each listed server, with the owner's name and picture,
-// for the public server list and the server page (titantf/titan#956). The
-// rule matches `findServerSponsor` in ./lookup.ts, in three batched reads.
+// The live sponsor of each listed server, as the same player reference the
+// feed shows (picture, name colour and style, level, title), for the public
+// server list, the server page and the sponsor's profile (titantf/titan#956,
+// #1169). The rule matches `findServerSponsor` in ./lookup.ts, in three
+// batched reads.
 import { SponsoredServerModel, StartupOrderModel } from "@hype/db";
 import type { Types } from "mongoose";
 
-import { loadProfileCards } from "../../core/user-cards";
+import {
+	type AuthorSummary,
+	loadAuthors,
+	unknownAuthor,
+} from "../../social/authors";
 
-/** A server's sponsor as the public server list shows it. */
-export interface ListedSponsor {
-	avatar: string;
-	/** Stored display name; "" when unset. */
-	name: string;
-	steamId: string;
-}
+/**
+ * A server's sponsor as the public server list shows it: the feed's author
+ * card. `name` is "" when the player set none (the list shows the SteamID).
+ */
+export type ListedSponsor = AuthorSummary;
 
 /**
  * Live sponsors of `serverIds`, keyed by GameServer id string. An order row
@@ -61,14 +65,19 @@ export async function listedServerSponsors(
 			? Boolean(row.orderId && activeOrders.has(String(row.orderId)))
 			: !row.paidUntil || row.paidUntil.getTime() > now
 	);
-	const cards = await loadProfileCards(live.map((row) => row.userId));
+	const authors = await loadAuthors(live.map((row) => row.userId));
 	for (const row of live) {
-		const card = cards.get(String(row.userId));
-		out.set(String(row.gameServerId), {
-			avatar: card?.avatar ?? "",
-			name: card?.name ?? "",
-			steamId: row.steamId || card?.steamId || "",
-		});
+		const author = authors.get(String(row.userId));
+		out.set(
+			String(row.gameServerId),
+			author
+				? { ...author, steamId: row.steamId || author.steamId }
+				: {
+						...unknownAuthor(String(row.userId)),
+						name: "",
+						steamId: row.steamId,
+					}
+		);
 	}
 	return out;
 }

@@ -8,7 +8,7 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowRightIcon, BotIcon, LockIcon, StarIcon } from "lucide-react";
+import { ArrowRightIcon, BotIcon, LockIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -30,6 +30,7 @@ import {
 	TimeOnMap,
 	useRotations,
 } from "./server-rotation";
+import { SponsorChip } from "./sponsor-chip";
 import type { LivePlayer } from "./types";
 import type { ListFavorites } from "./use-favorites";
 import { serverHref, serverName } from "./utils";
@@ -149,22 +150,9 @@ function Seats({ row }: { row: Row }) {
 function Badges({ row }: { row: Row }) {
 	const s = row.server.state;
 	const { sponsor } = row.server;
-	const sponsorName = sponsor ? sponsor.name || sponsor.steamId : "";
 	return (
 		<>
-			{sponsor ? (
-				<Hint
-					tip={`${sponsorName} sponsors this server and earns 5X XP on it.`}
-				>
-					<Badge
-						className="max-w-48 shrink-0 gap-1 bg-brand/20 text-foreground"
-						variant="secondary"
-					>
-						<StarIcon aria-hidden className="size-3 shrink-0 fill-current" />
-						<span className="truncate">Sponsored by {sponsorName}</span>
-					</Badge>
-				</Hint>
-			) : null}
+			{sponsor ? <SponsorChip className="max-w-64" sponsor={sponsor} /> : null}
 			{row.server.featured ? (
 				<Badge
 					className="shrink-0 bg-brand/20 text-foreground"
