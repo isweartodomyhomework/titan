@@ -59,6 +59,26 @@ static bool SideQuestBar_Health(int &health, int &most, char[] name, int maxlen)
 			strcopy(name, maxlen, g_iSqKind == SQ_KIND_GIANT ? "The giant" : "The Sentry Buster");
 			return health > 0;
 		}
+		case SQ_KIND_DEFUSE:
+		{
+			return SideQuestDefuse_BarHealth(health, most, name, maxlen);
+		}
+		case SQ_KIND_TANK:
+		{
+			return SideQuestTank_BarHealth(health, most, name, maxlen);
+		}
+		case SQ_KIND_SNIPER:
+		{
+			return SideQuestSniper_BarHealth(health, most, name, maxlen);
+		}
+		case SQ_KIND_SUPPLY:
+		{
+			return SideQuestSupply_BarHealth(health, most, name, maxlen);
+		}
+		case SQ_KIND_LASTSTAND:
+		{
+			return SideQuestLastStand_BarHealth(health, most, name, maxlen);
+		}
 	}
 	return false;
 }

@@ -65,6 +65,9 @@ void Test_KindFromId()
 	AssertEq("crits", SideQuest_KindFromId("crits"), SQ_KIND_CRITS);
 	AssertEq("noupgrades", SideQuest_KindFromId("NoUpgrades"), SQ_KIND_NOUPGRADES);
 	AssertEq("unknown", SideQuest_KindFromId("heist"), SQ_KIND_NONE);
+	AssertEq("empty", SideQuest_KindFromId(""), SQ_KIND_NONE);
+	AssertEq("laststand", SideQuest_KindFromId("LastStand"), SQ_KIND_LASTSTAND);
+	AssertEq("defuse", SideQuest_KindFromId("defuse"), SQ_KIND_DEFUSE);
 }
 
 void Test_ParseKinds()
@@ -76,7 +79,10 @@ void Test_ParseKinds()
 	AssertEq("MvM kinds", SideQuest_ParseKinds("giant,money,buster,noupgrades"),
 		(1 << SQ_KIND_GIANT) | (1 << SQ_KIND_MONEY) | (1 << SQ_KIND_BUSTER) | (1 << SQ_KIND_NOUPGRADES));
 	AssertEq("all twelve", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades,giant,money,buster"),
-		(1 << SQ_KIND_COUNT) - 1);
+		(1 << 12) - 1);
+	AssertEq("batch 2", SideQuest_ParseKinds("defuse,tank,sniper,supply,laststand"),
+		(1 << SQ_KIND_DEFUSE) | (1 << SQ_KIND_TANK) | (1 << SQ_KIND_SNIPER) | (1 << SQ_KIND_SUPPLY) | (1 << SQ_KIND_LASTSTAND));
+	AssertEq("kept ids are empty", SideQuest_ParseKinds(","), 0);
 }
 
 void Test_PickKind()

@@ -194,7 +194,7 @@ public Action Command_SideQuest(int client, int args)
 	GetCmdArg(1, arg, sizeof(arg));
 	if (args < 1)
 	{
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_sidequest <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|random|stop> [red|blue], or sm_sidequest goto (player)");
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_sidequest <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|defuse|tank|sniper|supply|laststand|random|stop> [red|blue], or sm_sidequest goto (player)");
 		if (SideQuest_IsActive())
 		{
 			ReplyToCommand(client, TITAN_TAG_PLAIN ... "Running: %s for team %d, %d s left. Kinds possible now: %d (bits).", g_sSqKindIds[g_iSqKind], g_iSqTeam, SideQuest_Left(), SideQuestKinds_Feasible());
@@ -232,7 +232,7 @@ public Action Command_SideQuest(int client, int args)
 	bool pickRandom = StrEqual(arg, "random", false);
 	if (kind == SQ_KIND_NONE && !pickRandom)
 	{
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Unknown kind \"%s\". Kinds: escort, protect, defend, destroy, capture, extract, line, crits, noupgrades, giant, money, buster, random.", arg);
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Unknown kind \"%s\". Kinds: escort, protect, defend, destroy, capture, extract, line, crits, noupgrades, giant, money, buster, defuse, tank, sniper, supply, laststand, random.", arg);
 		return Plugin_Handled;
 	}
 	int team = SideQuest_NextTeam();

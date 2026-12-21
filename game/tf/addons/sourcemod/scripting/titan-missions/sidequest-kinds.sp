@@ -12,6 +12,12 @@
 //   giant    MvM: kill the marked giant robot before it reaches the hatch
 //   money    MvM: pick up every credit pack the robots drop before it expires
 //   buster   MvM: kill the Sentry Buster before it detonates
+// Batch 2 of Renown's side objectives (renowntf/renown#281), one file each:
+//   defuse     hold the zone until the bomb is defused (sidequest-defuse.sp, #1180)
+//   tank       MvM: destroy the rogue Tank before the cache (sidequest-tank.sp, #1182)
+//   sniper     MvM: kill the elite Sniper on high ground (sidequest-sniper.sp, #1183)
+//   supply     carry the briefcase to the drop zone (sidequest-supply.sp, #1185)
+//   laststand  keep the marked teammate alive (sidequest-laststand.sp, #1187)
 // The giant, money and buster kinds live on in sidequest-mvm.sp (robots,
 // packs, waves). The tick, markers and kill counting of each kind are in
 // sidequest-kinds-tick.sp.
@@ -58,6 +64,26 @@ int SideQuestKinds_Feasible()
 		{
 			bits |= 1 << SQ_KIND_BUSTER;
 		}
+	}
+	if (SideQuestDefuse_CanStart())
+	{
+		bits |= 1 << SQ_KIND_DEFUSE;
+	}
+	if (SideQuestTank_CanStart())
+	{
+		bits |= 1 << SQ_KIND_TANK;
+	}
+	if (SideQuestSniper_CanStart())
+	{
+		bits |= 1 << SQ_KIND_SNIPER;
+	}
+	if (SideQuestSupply_CanStart())
+	{
+		bits |= 1 << SQ_KIND_SUPPLY;
+	}
+	if (SideQuestLastStand_CanStart())
+	{
+		bits |= 1 << SQ_KIND_LASTSTAND;
 	}
 	return bits;
 }
@@ -224,6 +250,26 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 			g_flSqGoal = float(count);
 			FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Destroy %d enemy %s", count, count == 1 ? g_sSqClassNames[g_iSqTargetClass] : g_sSqClassPlurals[g_iSqTargetClass]);
 		}
+		case SQ_KIND_DEFUSE:
+		{
+			return SideQuestDefuse_Setup(why, maxlen);
+		}
+		case SQ_KIND_TANK:
+		{
+			return SideQuestTank_Setup(why, maxlen);
+		}
+		case SQ_KIND_SNIPER:
+		{
+			return SideQuestSniper_Setup(why, maxlen);
+		}
+		case SQ_KIND_SUPPLY:
+		{
+			return SideQuestSupply_Setup(why, maxlen);
+		}
+		case SQ_KIND_LASTSTAND:
+		{
+			return SideQuestLastStand_Setup(why, maxlen);
+		}
 		case SQ_KIND_GIANT:
 		{
 			if (!SideQuestMvM_WaveRunning())
@@ -283,4 +329,34 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 		}
 	}
 	return true;
+}
+
+/** Plugin start of the batch 2 kinds (#1180 to #1187): their convars and hooks. */
+void SideQuestKinds_Init()
+{
+	SideQuestDefuse_Init();
+	SideQuestTank_Init();
+	SideQuestSniper_Init();
+	SideQuestSupply_Init();
+	SideQuestLastStand_Init();
+}
+
+/** Map start of the batch 2 kinds: precache and forget the last map's entities. */
+void SideQuestKinds_OnMapStart()
+{
+	SideQuestDefuse_OnMapStart();
+	SideQuestTank_OnMapStart();
+	SideQuestSniper_OnMapStart();
+	SideQuestSupply_OnMapStart();
+	SideQuestLastStand_OnMapStart();
+}
+
+/** The quest ended or its setup failed: each batch 2 kind removes what it made (each returns at once when it made nothing). */
+void SideQuestKinds_End()
+{
+	SideQuestDefuse_End();
+	SideQuestTank_End();
+	SideQuestSniper_End();
+	SideQuestSupply_End();
+	SideQuestLastStand_End();
 }

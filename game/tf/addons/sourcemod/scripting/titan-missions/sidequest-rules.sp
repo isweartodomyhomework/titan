@@ -17,17 +17,28 @@
 #define SQ_KIND_GIANT 9      // #1086, MvM only
 #define SQ_KIND_MONEY 10     // #1087, MvM only
 #define SQ_KIND_BUSTER 11    // #1088, MvM only
-#define SQ_KIND_COUNT 12
+// 12 to 23 are kept for Engineer 5's kinds (#941 and the PvP block of #1186);
+// their id is empty until then, so nothing parses or draws them.
+#define SQ_KIND_DEFUSE 24    // #1180
+#define SQ_KIND_TANK 25      // #1182, MvM only
+#define SQ_KIND_SNIPER 26    // #1183, MvM only
+#define SQ_KIND_SUPPLY 27    // #1185, never on CTF maps
+#define SQ_KIND_LASTSTAND 28 // #1187
+#define SQ_KIND_COUNT 29
 
 // The crit window's boost (#1089): TF2's crit canteen glow or the Buff Banner's mini-crits.
 #define SQ_CRITS_FULL 1
 #define SQ_CRITS_MINI 2
 
 stock char g_sSqKindIds[SQ_KIND_COUNT][] = { "escort", "protect", "defend", "destroy", "capture", "extract", "line", "crits", "noupgrades",
-	"giant", "money", "buster" };
+	"giant", "money", "buster",
+	"", "", "", "", "", "", "", "", "", "", "", "",
+	"defuse", "tank", "sniper", "supply", "laststand" };
 stock char g_sSqKindTitles[SQ_KIND_COUNT][] = { "ESCORT THE CIVILIAN", "PROTECT THE ENGINEERS", "DEFEND THE SPOT", "DESTROY", "CAPTURE AND HOLD",
 	"REACH EXTRACTION", "HOLD THE LINE", "CRIT WINDOW", "NO UPGRADES ROUND",
-	"GIANT HUNT", "MONEY MAGNET", "STOP THE SENTRY BUSTER" };
+	"GIANT HUNT", "MONEY MAGNET", "STOP THE SENTRY BUSTER",
+	"", "", "", "", "", "", "", "", "", "", "", "",
+	"DEFUSE THE BOMB", "STOP THE ROGUE TANK", "SNIPER NEST", "SUPPLY RUN", "LAST STAND" };
 
 // Classes by TFClassType, for "Destroy 1 Heavy" and "Destroy 6 Heavies".
 stock char g_sSqClassNames[10][] = { "Enemy", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
@@ -37,7 +48,7 @@ stock int SideQuest_KindFromId(const char[] id)
 {
 	for (int kind = 0; kind < SQ_KIND_COUNT; kind++)
 	{
-		if (StrEqual(id, g_sSqKindIds[kind], false))
+		if (g_sSqKindIds[kind][0] != '\0' && StrEqual(id, g_sSqKindIds[kind], false))
 		{
 			return kind;
 		}
@@ -307,10 +318,11 @@ stock bool SideQuest_IsPurchase(int creditsBefore, int creditsAfter)
 	return creditsAfter < creditsBefore;
 }
 
-/** Kinds that need MvM's robots and waves (#1086, #1087, #1088, #1090): elsewhere they are not offered. */
+/** Kinds that need MvM's robots and waves (#1086, #1087, #1088, #1090, #1182, #1183): elsewhere they are not offered. */
 stock bool SideQuest_MvMOnly(int kind)
 {
-	return kind == SQ_KIND_GIANT || kind == SQ_KIND_MONEY || kind == SQ_KIND_BUSTER || kind == SQ_KIND_NOUPGRADES;
+	return kind == SQ_KIND_GIANT || kind == SQ_KIND_MONEY || kind == SQ_KIND_BUSTER || kind == SQ_KIND_NOUPGRADES
+		|| kind == SQ_KIND_TANK || kind == SQ_KIND_SNIPER;
 }
 
 /**

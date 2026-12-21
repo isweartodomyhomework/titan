@@ -1,4 +1,4 @@
-# Side quests (#865, #670, #1084, #1085, #1086, #1087, #1088, #1089, #1090, #1091, #1092, #1094)
+# Side quests (#865, #670, #1084, #1085, #1086, #1087, #1088, #1089, #1090, #1091, #1092, #1094, #1180, #1182, #1183, #1185, #1187)
 
 Short team quests ported from Renown's side quests (`sidequest_*.inc`), run as team contracts by
 the `titan-missions` plugin (`titan-missions/sidequest-*.sp`). One quest runs at a time on a
@@ -22,6 +22,11 @@ events of #670 are the same code (`titan_sidequests_random 1`).
 | `giant` | MvM only: kill the marked giant robot before it reaches the hatch (#1086) | it dies | it gets within 600 units of the bomb hatch, leaves the game, or the clock runs out (120 s) |
 | `money` | MvM only: pick up every credit pack the robots drop (#1087) | the clock (90 s) or the wave ends with no pack lost and at least 3 dropped | a pack expires on the ground, or fewer than 3 dropped |
 | `buster` | MvM only: kill the Sentry Buster before it detonates (#1088) | a defender deals its killing hit | it detonates, leaves the game, or the clock runs out (45 s) |
+| `defuse` | Stand in the bomb's zone to fill the defuse bar (#1180; MvM: only during a wave, the bomb lies by a robot) | the bar is full (15 s alone, 1 s more for every human past four, at most 25 s; 1.5x with two, 2x with three or more) | the clock runs out (60 s) and the bomb goes off (no damage) |
+| `tank` | MvM only: destroy the small rogue Tank before it drives its route to the supply cache (#1182) | its health hits 0 | it reaches the cache, or the clock runs out (90 s) |
+| `sniper` | MvM only: kill the elite robot Sniper held in a nest over the hatch (#1183) | a defender kills it | the clock runs out (60 s), it dies another way, or it leaves the game |
+| `supply` | Carry the briefcase to the drop zone (#1185; never on CTF maps; MvM: only during a wave) | a quest team player carries it into the drop zone | it lies on the ground 20 s after a drop, or the clock runs out (90 s) |
+| `laststand` | Keep the marked teammate alive (#1187) | the clock runs out (60 s), or on MvM the wave is won, with them alive | they die, or no teammate is left to mark |
 
 - Extract (#1084): the point is a free nav spot about 1100 units from the team (of 10 candidates,
   the one whose nearest teammate is closest to that trip), like Renown's extraction. Only living
@@ -65,6 +70,35 @@ events of #670 are the same code (`titan_sidequests_random 1`).
   `titan_sidequests_civilian_model` does not exist on the server: stock TF2 ships no Civilian
   player model, and an Engineer stand-in is not allowed.
 
+- Defuse (#1180): TF2's MvM bomb prop on a free nav spot with the zone ring, a `Bomb: 40%
+  defused` marker and a beep that speeds up in the last 10 s; its fuse (the clock left) is on
+  the boss bar. Any enemy in the zone pauses the bar, an empty zone lets it slip back at half
+  speed. On PvP the enemy team is told in chat to guard it.
+- Rogue Tank (#1182): a small stock Tank model (a prop, not a wave Tank: no bomb, no credits, no
+  Tank stats, the wave goes on) waits 3 s, then drives a 1200+ unit nav route to a marked
+  supply cache, arriving after about 75% of the clock and shoving players out of its way. Its
+  health (4000, 1500 more for every defender past the first, at most 12000) is on the boss bar;
+  only the quest team's damage counts. Players who damage it, or kill a robot within 600 units
+  of it, are contributors.
+- Sniper nest (#1183): a living robot Sniper (not a giant, not the bomb carrier) is moved to a
+  high nav spot with a clear view of the hatch and held there (it still aims and shoots). It
+  gets 1200 HP plus 150 for every defender (at most 3000), an outline, a marker and the boss
+  bar; with no robot Sniper alive the quest waits up to 30 s for the next one. Its own health
+  and movement come back when the quest ends. Defenders who damage it, kill it or assist are
+  contributors.
+- Supply run (#1185): TF2's intel briefcase in the team's colour, outlined, lies on a free nav
+  spot on the quest team's side; the drop zone ring is at least 1200 units away (white while the
+  case is down). A living teammate takes it by walking over it and wears it on their back; the
+  carrier gets TF2's outline and a `Supply carrier` marker every player sees (on MvM the robots
+  are pointed at them every 2 s). Death, leaving or a team change drops it; nobody picking it up
+  within 20 s fails the quest. Boss bar: the carrier's health, the ground timer while dropped,
+  else the clock. Carriers, teammates within 600 units and kills near the case contribute. A map
+  with an `item_teamflag` (CTF, SD, PD) or a `ctf_` name never gets it.
+- Last stand (#1187): one living, active (moved in the last 30 s) teammate outside the spawn
+  room is marked with a glow, a marker and a center message; a new one is picked if they leave
+  or change team. Teammates within 600 units count as contributors, and their health is on the
+  boss bar.
+
 ## Contributors and reward
 
 A player of the quest team contributes by being near the quest (escorting, guarding the
@@ -86,7 +120,7 @@ hour). Bots and the quest's own NPCs never count.
 | `titan_sidequests_blocked` | fun modes | Mode names (a part of the name) and map prefixes (ending in `_`) where side quests never run. |
 | `titan_sidequests_seconds` | `240` | The quest clock (30 to 1800). |
 | `titan_sidequests_xp` | `500` | Base XP a contributor gets for a win (0 to 2000). |
-| `titan_sidequests_<kind>_seconds` | `0` (`extract` 90, `line` 60, `crits` 30, `noupgrades` 1800, `giant` 120, `money` 90, `buster` 45) | A kind's own clock; 0 uses `titan_sidequests_seconds`. One for each kind. |
+| `titan_sidequests_<kind>_seconds` | `0` (`extract` 90, `line` 60, `crits` 30, `noupgrades` 1800, `giant` 120, `money` 90, `buster` 45, `defuse` 60, `tank` 90, `sniper` 60, `supply` 90, `laststand` 60) | A kind's own clock; 0 uses `titan_sidequests_seconds`. One for each kind. |
 | `titan_sidequests_<kind>_xp` | `0` (`noupgrades` 1000) | A kind's own base XP; 0 uses `titan_sidequests_xp`. One for each kind. |
 | `titan_sidequests_line_crossings` | `0` | Enemy crossings that fail hold the line; 0 means 3, and 1 on MvM. |
 | `titan_sidequests_crits_cond` | `0` | The crit window's boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits on PvP. |
@@ -101,7 +135,7 @@ start the no upgrades round.
 
 ## Command
 
-`sm_sidequest <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|random|stop> [red|blue]` (root, `z`).
+`sm_sidequest <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|defuse|tank|sniper|supply|laststand|random|stop> [red|blue]` (root, `z`).
 Starts that kind now for the named team (ignored on one-team modes), or a random kind the map
 can host, or stops the running quest (no reward). Without arguments it prints the usage and the
 running quest. It answers why a kind cannot start ("no free spot on this map", "MvM only: ...",
@@ -109,7 +143,7 @@ running quest. It answers why a kind cannot start ("no free spot on this map", "
 
 `sm_sidequest goto [player]` is a staff test helper: it moves you (or the named living players)
 onto a ring around the running quest's spot (the zone, the Civilian or first Engineer, or the
-marked giant or Sentry Buster). It does nothing for
+marked giant or Sentry Buster, the bomb, the Tank's cache, the supply drop zone). It does nothing for
 `destroy`, `money`, `crits` and `noupgrades`. It is logged, and it is how the live proof runs
 reach a zone fast.
 
@@ -195,6 +229,15 @@ Batch 2 so far: `crits` (#1089, `sidequest-crits.sp`), `noupgrades` (#1090,
 and `sidequest-mvm-credits.sp`); their `case`s in `sidequest-kinds.sp` and
 `sidequest-kinds-tick.sp` call into those files.
 
+Renown side objectives batch 2 (renown#281): `defuse` (#1180), `tank` (#1182), `sniper` (#1183),
+`supply` (#1185) and `laststand` (#1187), ids 24 to 28 (12 to 23 are kept for the medic, nest
+and PvP kinds of #941 and #1186; their ids stay empty until those land). Each lives in its own
+`sidequest-<kind>.sp` with its pure rules in `sidequest-<kind>-rules.sp` and a test in
+`tests/test-titan-missions-sq-<kind>.sp`. Each file has the same entry points
+(`SideQuest<Kind>_Init`, `_OnMapStart`, `_CanStart`, `_Setup`, `_Tick`, `_Markers`, `_OnDeath`,
+`_BarHealth`, `_End`), which `SideQuestKinds_Init`, `_OnMapStart` and `_End` in
+`sidequest-kinds.sp` fan out to.
+
 1. `sidequest-rules.sp`: a new `SQ_KIND_*` (before `SQ_KIND_COUNT`), its id and title.
 2. `sidequest-kinds.sp`: a `case` in `Feasible` and `Setup`; `sidequest-kinds-tick.sp`: one in
    `Tick`, `Markers` (and `OnDeath` if kills count); and literal
@@ -212,3 +255,6 @@ and `sidequest-mvm-credits.sp`); their `case`s in `sidequest-kinds.sp` and
 - `giant`, `money` and `buster` are untested on a live server: the order of the Sentry
   Buster's detonate and kill events, whether a pack goes away in the same tick as its pickup,
   whether TF2 collects packs at a wave's end, and `teamplay_round_win` on a lost wave.
+- `defuse`, `tank`, `sniper`, `supply` and `laststand` (#1180 to #1187) are untested on a live
+  server: the Tank prop's damage (flames, crits) and tracks, holding the nest Sniper and its
+  health bonus, the carried briefcase's attachment and the robots' `DelayedThreatNotice`.

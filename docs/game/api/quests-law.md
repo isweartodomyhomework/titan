@@ -366,7 +366,12 @@ Payload:
         "noupgrades",
         "giant",
         "money",
-        "buster"
+        "buster",
+        "defuse",
+        "tank",
+        "sniper",
+        "supply",
+        "laststand"
       ]
     },
     "outcome": {
@@ -485,7 +490,12 @@ Payload:
         "noupgrades",
         "giant",
         "money",
-        "buster"
+        "buster",
+        "defuse",
+        "tank",
+        "sniper",
+        "supply",
+        "laststand"
       ]
     },
     "runKey": {

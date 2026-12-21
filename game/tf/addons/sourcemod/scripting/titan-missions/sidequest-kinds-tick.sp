@@ -2,6 +2,7 @@
 // tick and the status line of each, the markers over the objective and the
 // kills that count. The kind list and the setup are in sidequest-kinds.sp.
 // A tick returns 1 (won), -1 (failed, `why` says why) or 0 (still running).
+// The batch 2 kinds (#1180 to #1187) answer from their own files.
 
 /** One tick of the running kind. `status` gets the HUD's second line. */
 int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int whyLen)
@@ -217,6 +218,26 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		{
 			return SideQuestNoUpgrades_Tick(timeUp, status, maxlen, why, whyLen);
 		}
+		case SQ_KIND_DEFUSE:
+		{
+			return SideQuestDefuse_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_TANK:
+		{
+			return SideQuestTank_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_SNIPER:
+		{
+			return SideQuestSniper_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_SUPPLY:
+		{
+			return SideQuestSupply_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_LASTSTAND:
+		{
+			return SideQuestLastStand_Tick(timeUp, status, maxlen, why, whyLen);
+		}
 	}
 	if (timeUp)
 	{
@@ -311,11 +332,31 @@ void SideQuestKinds_Markers()
 				marked++;
 			}
 		}
+		case SQ_KIND_DEFUSE:
+		{
+			SideQuestDefuse_Markers();
+		}
+		case SQ_KIND_TANK:
+		{
+			SideQuestTank_Markers();
+		}
+		case SQ_KIND_SNIPER:
+		{
+			SideQuestSniper_Markers();
+		}
+		case SQ_KIND_SUPPLY:
+		{
+			SideQuestSupply_Markers();
+		}
+		case SQ_KIND_LASTSTAND:
+		{
+			SideQuestLastStand_Markers();
+		}
 	}
 }
 
 /** A kill's owner team attacker and assister (humans) become contributors; true when either is one. */
-static bool SideQuestKinds_Credit(int victim, int attacker, int assister)
+bool SideQuestKinds_Credit(int victim, int attacker, int assister)
 {
 	bool counted = false;
 	if (attacker > 0 && attacker <= MaxClients && attacker != victim && IsClientInGame(attacker) && GetClientTeam(attacker) == g_iSqTeam && !g_bSqBot[attacker])
@@ -379,6 +420,26 @@ void SideQuestKinds_OnDeath(int victim, int attacker, int assister, int deathFla
 				}
 				SideQuestKinds_Credit(victim, attacker, assister);
 			}
+		}
+		case SQ_KIND_DEFUSE:
+		{
+			SideQuestDefuse_OnDeath(victim, attacker, assister);
+		}
+		case SQ_KIND_TANK:
+		{
+			SideQuestTank_OnDeath(victim, attacker, assister);
+		}
+		case SQ_KIND_SNIPER:
+		{
+			SideQuestSniper_OnDeath(victim, attacker, assister);
+		}
+		case SQ_KIND_SUPPLY:
+		{
+			SideQuestSupply_OnDeath(victim, attacker, assister);
+		}
+		case SQ_KIND_LASTSTAND:
+		{
+			SideQuestLastStand_OnDeath(victim, attacker, assister);
 		}
 	}
 }

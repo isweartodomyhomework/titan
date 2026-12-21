@@ -10,12 +10,13 @@ void SideQuest_Init()
 	SideQuestNpc_Init();
 	SideQuestHud_Init();
 	LoadTranslations("common.phrases");
-	RegAdminCmd("sm_sidequest", Command_SideQuest, ADMFLAG_ROOT, "Start or stop a side quest now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
+	RegAdminCmd("sm_sidequest", Command_SideQuest, ADMFLAG_ROOT, "Start or stop a side quest now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|defuse|tank|sniper|supply|laststand|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
 	HookEvent("player_death", SideQuest_OnPlayerDeath);
 	HookEvent("teamplay_round_win", SideQuest_OnRoundWin);
 	HookEvent("teamplay_round_stalemate", SideQuest_OnRoundEnd);
 	SideQuestNoUpgrades_Init();
 	SideQuestMvM_Init();
+	SideQuestKinds_Init();
 }
 
 void SideQuest_OnMapStart()
@@ -30,6 +31,7 @@ void SideQuest_OnMapStart()
 	SideQuestBar_OnMapStart();
 	SideQuestEscort_Reset();
 	SideQuestMvM_OnMapStart();
+	SideQuestKinds_OnMapStart();
 	CreateTimer(SQ_DRAW_CHECK, SideQuest_DrawTimer, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
 
@@ -87,6 +89,7 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 		SideQuestNpc_RemoveAll();
 		SideQuestEscort_Reset();
 		SideQuestMvM_Reset();
+		SideQuestKinds_End();
 		g_iSqKind = SQ_KIND_NONE;
 		LogMessage("Side quest %s skipped for team %d: %s", g_sSqKindIds[kind], team, why);
 		return false;
@@ -138,6 +141,7 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 	SideQuestCrits_End();
 	SideQuestNpc_RemoveAll();
 	SideQuestEscort_Reset();
+	SideQuestKinds_End();
 	LogMessage("Side quest %s %s (%d contributors): %s", g_sSqKindIds[g_iSqKind], won ? "won" : "failed", count, why);
 	SideQuestMvM_Reset();
 	g_iSqKind = SQ_KIND_NONE;
@@ -176,7 +180,9 @@ public void SideQuest_OnPlayerDeath(Event event, const char[] name, bool dontBro
 	{
 		SideQuestNpc_OnDeath(GetClientOfUserId(event.GetInt("userid")), event.GetInt("death_flags"));
 	}
-	if (g_iSqKind != SQ_KIND_DESTROY && g_iSqKind != SQ_KIND_GIANT && g_iSqKind != SQ_KIND_BUSTER && g_iSqKind != SQ_KIND_CRITS)
+	if (g_iSqKind != SQ_KIND_DESTROY && g_iSqKind != SQ_KIND_GIANT && g_iSqKind != SQ_KIND_BUSTER && g_iSqKind != SQ_KIND_CRITS
+		&& g_iSqKind != SQ_KIND_DEFUSE && g_iSqKind != SQ_KIND_TANK && g_iSqKind != SQ_KIND_SNIPER && g_iSqKind != SQ_KIND_SUPPLY
+		&& g_iSqKind != SQ_KIND_LASTSTAND)
 	{
 		return;
 	}
@@ -199,6 +205,11 @@ public void SideQuest_OnRoundWin(Event event, const char[] name, bool dontBroadc
 	{
 		bool won = event.GetInt("team") == g_iSqTeam;
 		SideQuest_Finish(won ? 1 : -1, won ? "the wave was won" : "the wave was lost", false);
+		return;
+	}
+	if (g_iSqKind == SQ_KIND_LASTSTAND && Titan_IsMvM() && event.GetInt("team") == g_iSqTeam && SideQuestLastStand_Standing())
+	{
+		SideQuest_Finish(1, "the marked teammate lived through the wave", false); // #1187: MvM wins with the robots cleared
 		return;
 	}
 	char status[96];
