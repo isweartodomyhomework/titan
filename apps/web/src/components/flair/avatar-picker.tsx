@@ -197,18 +197,23 @@ function Preview({
 }) {
 	return (
 		<div className="flex items-end gap-4 md:flex-col md:items-start">
-			{pending ? (
-				<span
-					aria-hidden="true"
-					className="block size-28 animate-pulse rounded-full bg-muted md:size-40"
-				/>
-			) : (
-				<PlayerPicture
-					className="size-28 md:size-40"
-					context="profile"
-					player={{ avatar: picture, name }}
-				/>
-			)}
+			{/* Room for the seasonal hat (#1194): it rises about a quarter of the
+			    picture above it and a fifth to its left, past the sheet's and the
+			    dialog's padding, where it was cut off or covered the description. */}
+			<div className="shrink-0 pt-6 pl-2 md:pt-8">
+				{pending ? (
+					<span
+						aria-hidden="true"
+						className="block size-28 animate-pulse rounded-full bg-muted md:size-40"
+					/>
+				) : (
+					<PlayerPicture
+						className="size-28 md:size-40"
+						context="profile"
+						player={{ avatar: picture, name }}
+					/>
+				)}
+			</div>
 			<div className="flex items-end gap-3 pb-1">
 				<PlayerPicture className="size-10" player={{ avatar: picture, name }} />
 				<PlayerPicture className="size-6" player={{ avatar: picture, name }} />
