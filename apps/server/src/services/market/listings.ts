@@ -253,7 +253,13 @@ export const ownRecentPurchaseEffect = Effect.fnUntraced(function* (
 	}
 	const items = yield* loadItemViewsEffect([listing.itemId], session);
 	const item = items.get(String(listing.itemId));
-	return { item: item ?? null, label: itemLabel(item), price: listing.price };
+	return {
+		item: item ?? null,
+		label: itemLabel(item),
+		// The same answer as the first response, level included (#852).
+		level: keptLevel(listing.snapshot?.level) ?? null,
+		price: listing.price,
+	};
 });
 
 export const ownRecentPurchase = (

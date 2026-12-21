@@ -200,7 +200,7 @@ export type CreateListingResult = z.infer<typeof createListingResultSchema>;
 export const buyListingResultSchema = z.object({
 	item: marketItemSchema.nullable(),
 	label: z.string(),
-	/** The bought copy's level (null: none; absent on a retried buy, #852). */
+	/** The bought copy's level (null: none, #852); a retried buy sends it too. */
 	level: z.number().int().nullable().optional(),
 	price: z.number(),
 });
