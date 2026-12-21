@@ -98,7 +98,7 @@ function ChallengeRows({ rows }: { rows: ChallengeLeaderboardRow[] }) {
 								{r.percent.toFixed(2)}%
 							</span>
 							<br />
-							{r.progress}/{r.points}
+							<Num value={r.progress} />/<Num value={r.points} />
 						</TableCell>
 						<TableCell>
 							<div className="flex justify-center">
