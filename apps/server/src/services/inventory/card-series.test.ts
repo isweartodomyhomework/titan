@@ -296,7 +296,10 @@ describe("trading card series 4: titan ex (#1053)", () => {
 		const book = await collectionBook(owner.userId, "book", true);
 		expect(
 			book.sections.find((s) => s.title === "Series 4: Titan EX")
-		).toMatchObject({ subtitle: "Trading Cards · SFM art by Sarah", total: 29 });
+		).toMatchObject({
+			subtitle: "Trading Cards · SFM art by Sarah",
+			total: 29,
+		});
 	});
 });
 
