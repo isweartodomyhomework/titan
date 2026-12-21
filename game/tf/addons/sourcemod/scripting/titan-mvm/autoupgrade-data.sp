@@ -22,7 +22,7 @@ enum struct AutoStep
 	char attr[AUTO_ATTR_LEN];
 }
 
-const char g_AutoClassNames[][] = { "", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };
+char g_AutoClassNames[][] = { "", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };
 
 // Keep in step with configs/titan-mvm-autoupgrade.txt (the reasons for each plan are there).
 static const char s_AutoDefaultPlans[][] =
