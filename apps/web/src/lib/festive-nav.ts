@@ -1,4 +1,5 @@
 import { defaultSantaSchedule } from "@hype/contracts/secret-santa";
+import type { Route } from "next";
 
 /**
  * The festive rows that lead the site navigation above Home in season
@@ -13,7 +14,7 @@ export const FESTIVE_NAV_IDS = ["secret-santa", "advent"] as const;
 export type FestiveNavId = (typeof FESTIVE_NAV_IDS)[number];
 
 interface FestiveRow {
-	href: string;
+	href: Route;
 	title: string;
 }
 

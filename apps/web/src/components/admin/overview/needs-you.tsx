@@ -124,7 +124,7 @@ function QueueTile({ tile }: { tile: Tile }) {
 						busy ? "text-chart-2" : "text-muted-foreground"
 					)}
 				>
-					<Num value={tile.n} />
+					<Num value={tile.n ?? 0} />
 				</span>
 			)}
 		</Link>

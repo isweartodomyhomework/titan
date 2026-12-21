@@ -1,11 +1,11 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { festiveNavAt } from "./festive-nav";
+import { type FestiveNavId, festiveNavAt } from "./festive-nav";
 
 const at = (iso: string) => Date.parse(iso);
-const BOTH = ["secret-santa", "advent"];
-const SANTA = ["secret-santa"];
+const BOTH: FestiveNavId[] = ["secret-santa", "advent"];
+const SANTA: FestiveNavId[] = ["secret-santa"];
 
 describe("festiveNavAt (#1334)", () => {
 	test("nothing outside the season", () => {
