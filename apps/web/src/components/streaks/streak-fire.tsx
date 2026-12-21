@@ -3,11 +3,10 @@
 import { cn } from "@hype/ui/lib/utils";
 import { FlameIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type ReactNode, useState } from "react";
+import { type ComponentProps, useState } from "react";
 
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
-import { InFire } from "@/components/streaks/avatar-fire";
-import { Flame } from "@/components/streaks/flame";
+import { StreakFire as BoxFire } from "@/components/streaks/streak-fire-box";
 import { streakLabel, streakTier } from "@/components/streaks/streak-tiers";
 import { reportClientError } from "@/lib/client-errors";
 
@@ -39,30 +38,13 @@ function reportFireFailure(error: unknown) {
 const NO_STREAK = "No streak yet";
 
 /**
- * Fire behind an avatar for a streak: one flame in the tier's colour that
- * wraps the top of the avatar and rises above it, taller as the streak grows
- * (drawn by flame-renderer.ts). It sizes itself to the avatar it wraps.
- * Nothing for 0 or 1 day. Styles: streak-fire.css.
+ * The shared StreakFire (packages/site streak-fire-box.tsx), with renderer
+ * failures reported once a page load.
  */
-export function StreakFire({
-	days,
-	children,
-	className,
-}: {
-	days: number;
-	/** No longer used: the fire measures the avatar itself. */
-	size?: number;
-	children: ReactNode;
-	className?: string;
-}) {
-	return (
-		<div className={cn("relative inline-flex shrink-0", className)}>
-			<Flame days={days} onFail={reportFireFailure} />
-			<div className="relative z-10">
-				<InFire value={true}>{children}</InFire>
-			</div>
-		</div>
-	);
+export function StreakFire(
+	props: Omit<ComponentProps<typeof BoxFire>, "onFail">
+) {
+	return <BoxFire {...props} onFail={reportFireFailure} />;
 }
 
 /**

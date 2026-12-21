@@ -24,7 +24,7 @@ import {
 	STAT_INK,
 	toneStyle,
 } from "@/components/stats/stat-icon";
-import { StreakFire } from "@/components/streaks/streak-fire";
+import { StreakFire } from "@/components/streaks/streak-fire-box";
 import { api } from "@/lib/api-client";
 
 /** Under the profile's own key, so a profile refresh refreshes the tiles. */

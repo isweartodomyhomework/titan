@@ -86,6 +86,9 @@ regexes = [
   # Made-up interaction token of the Discord bot tests (base64 of
   # "interaction:fake-token-do-not-log").
   '''"aW50ZXJhY3Rpb246ZmFrZS10b2tlbi1kby1ub3QtbG9n"''',
+  # Made-up MvM session key of the wave payload tests
+  # (packages/game-contract/src/mvm-payload.test.ts).
+  '''sessionKey: "0f1e2d3c4b5a4987"''',
 ]
 
 [[allowlists]]

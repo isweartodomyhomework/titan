@@ -1,7 +1,11 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
-import { StatGlyph, type StatGlyphName } from "./stat-glyphs";
-import { STAT_INK, type StatTone, toneStyle } from "./stat-icon";
+import { StatGlyph, type StatGlyphName } from "@/components/stats/stat-glyphs";
+import {
+	STAT_INK,
+	type StatTone,
+	toneStyle,
+} from "@/components/stats/stat-icon";
 
 /**
  * Dense number tile (label under a big tabular number). `icon` puts the

@@ -13,6 +13,7 @@ import {
 	TabsScroller,
 	TabsTrigger,
 } from "@hype/ui/components/tabs";
+import type { StatGlyphName } from "@/components/stats/stat-glyphs";
 import { useMe } from "@/hooks/use-me";
 import { AreaChart } from "./charts";
 import { fmt, fmt2, formatDateTime } from "./format";
@@ -20,7 +21,6 @@ import { MassDisconnects } from "./mass-disconnects";
 import { hasPlayerCounts } from "./series-data";
 import { EmptyPanel, RangePanels } from "./series-panels";
 import { ServerSessions } from "./server-sessions";
-import type { StatGlyphName } from "./stat-glyphs";
 import { statNum } from "./stat-num";
 import { Section, StatGrid, StatTile } from "./stat-tile";
 
