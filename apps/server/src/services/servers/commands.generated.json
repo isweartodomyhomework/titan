@@ -1172,6 +1172,12 @@
 	{
 		"alias": "",
 		"category": "Mann vs. Machine",
+		"command": "!upgrades",
+		"description": "Buy MvM upgrades from a menu while you stand in an upgrade station (custom upgrade lists, such as Machine Attacks)"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
 		"command": "!chaos",
 		"description": "Vote to turn Chaos mode on or off (MvM Machine Attacks maps and Nightmare missions)"
 	},
