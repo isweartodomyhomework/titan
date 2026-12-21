@@ -47688,6 +47688,15 @@
 														]
 													},
 													"score": {"type":"number"},
+													"season": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
+													"seasonPoints": {"type":"number"},
+													"seasonScore": {"type":"number"},
+													"seasonXp": {"type":"number"},
 													"tag": {"type":"string"}
 												},
 												"required": [
@@ -47702,6 +47711,10 @@
 													"playtimeHours",
 													"position",
 													"score",
+													"season",
+													"seasonPoints",
+													"seasonScore",
+													"seasonXp",
 													"tag"
 												],
 												"additionalProperties": false
@@ -47739,7 +47752,7 @@
 					}
 				},
 				"tags": ["guilds"],
-				"summary": "Guild leaderboard (by total XP)",
+				"summary": "Guild leaderboard (this season, or all time)",
 				"parameters": [
 					{
 						"in": "query",
@@ -47752,6 +47765,12 @@
 						"name": "page",
 						"required": false,
 						"schema": {"default":1,"type":"integer","minimum":1,"maximum":10000}
+					},
+					{
+						"in": "query",
+						"name": "board",
+						"required": false,
+						"schema": {"default":"season","type":"string","enum":["season","all"]}
 					},
 					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":32}}
 				]
@@ -47784,6 +47803,15 @@
 													]
 												},
 												"score": {"type":"number"},
+												"season": {
+													"anyOf": [
+														{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														{"type":"null"}
+													]
+												},
+												"seasonPoints": {"type":"number"},
+												"seasonScore": {"type":"number"},
+												"seasonXp": {"type":"number"},
 												"tag": {"type":"string"}
 											},
 											"required": [
@@ -47798,6 +47826,10 @@
 												"playtimeHours",
 												"position",
 												"score",
+												"season",
+												"seasonPoints",
+												"seasonScore",
+												"seasonXp",
 												"tag"
 											],
 											"additionalProperties": false
@@ -47978,6 +48010,15 @@
 													]
 												},
 												"score": {"type":"number"},
+												"season": {
+													"anyOf": [
+														{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														{"type":"null"}
+													]
+												},
+												"seasonPoints": {"type":"number"},
+												"seasonScore": {"type":"number"},
+												"seasonXp": {"type":"number"},
 												"tag": {"type":"string"},
 												"description": {"type":"string"},
 												"owner": {
@@ -48009,6 +48050,10 @@
 												"playtimeHours",
 												"position",
 												"score",
+												"season",
+												"seasonPoints",
+												"seasonScore",
+												"seasonXp",
 												"tag",
 												"description",
 												"owner"
@@ -51719,6 +51764,15 @@
 													]
 												},
 												"score": {"type":"number"},
+												"season": {
+													"anyOf": [
+														{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														{"type":"null"}
+													]
+												},
+												"seasonPoints": {"type":"number"},
+												"seasonScore": {"type":"number"},
+												"seasonXp": {"type":"number"},
 												"tag": {"type":"string"}
 											},
 											"required": [
@@ -51733,6 +51787,10 @@
 												"playtimeHours",
 												"position",
 												"score",
+												"season",
+												"seasonPoints",
+												"seasonScore",
+												"seasonXp",
 												"tag"
 											],
 											"additionalProperties": false
@@ -51864,6 +51922,15 @@
 													]
 												},
 												"score": {"type":"number"},
+												"season": {
+													"anyOf": [
+														{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														{"type":"null"}
+													]
+												},
+												"seasonPoints": {"type":"number"},
+												"seasonScore": {"type":"number"},
+												"seasonXp": {"type":"number"},
 												"tag": {"type":"string"},
 												"description": {"type":"string"}
 											},
@@ -51879,6 +51946,10 @@
 												"playtimeHours",
 												"position",
 												"score",
+												"season",
+												"seasonPoints",
+												"seasonScore",
+												"seasonXp",
 												"tag",
 												"description"
 											],
@@ -52085,6 +52156,15 @@
 																]
 															},
 															"score": {"type":"number"},
+															"season": {
+																"anyOf": [
+																	{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	{"type":"null"}
+																]
+															},
+															"seasonPoints": {"type":"number"},
+															"seasonScore": {"type":"number"},
+															"seasonXp": {"type":"number"},
 															"tag": {"type":"string"}
 														},
 														"required": [
@@ -52099,6 +52179,10 @@
 															"playtimeHours",
 															"position",
 															"score",
+															"season",
+															"seasonPoints",
+															"seasonScore",
+															"seasonXp",
 															"tag"
 														],
 														"additionalProperties": false
@@ -52134,6 +52218,15 @@
 																	]
 																},
 																"score": {"type":"number"},
+																"season": {
+																	"anyOf": [
+																		{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		{"type":"null"}
+																	]
+																},
+																"seasonPoints": {"type":"number"},
+																"seasonScore": {"type":"number"},
+																"seasonXp": {"type":"number"},
 																"tag": {"type":"string"}
 															},
 															"required": [
@@ -52148,6 +52241,10 @@
 																"playtimeHours",
 																"position",
 																"score",
+																"season",
+																"seasonPoints",
+																"seasonScore",
+																"seasonXp",
 																"tag"
 															],
 															"additionalProperties": false
@@ -52186,6 +52283,15 @@
 																]
 															},
 															"score": {"type":"number"},
+															"season": {
+																"anyOf": [
+																	{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	{"type":"null"}
+																]
+															},
+															"seasonPoints": {"type":"number"},
+															"seasonScore": {"type":"number"},
+															"seasonXp": {"type":"number"},
 															"tag": {"type":"string"}
 														},
 														"required": [
@@ -52200,6 +52306,10 @@
 															"playtimeHours",
 															"position",
 															"score",
+															"season",
+															"seasonPoints",
+															"seasonScore",
+															"seasonXp",
 															"tag"
 														],
 														"additionalProperties": false
