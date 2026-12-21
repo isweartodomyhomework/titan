@@ -17,3 +17,39 @@ for f in "$potato_dst"/scripts/population/*.pop; do
 done
 tf2_install "$potato_src"/scripts/population/*.pop "$potato_dst/scripts/population/"
 say "Memes vs Machines missions: $(find "$potato_dst/scripts/population" -name 'mvm_*.pop' | wc -l) popfiles in tf/custom/potato-memes"
+
+# The rest of the folder's scripts (VScript, Lua and upgrade lists of the missions) go in as they are.
+while IFS= read -r -d '' f; do
+	tf2_install -D "$f" "$potato_dst/${f#"$potato_src"/}"
+done < <(find "$potato_src/scripts" -type f ! -path '*/scripts/population/*' -print0)
+
+# MvM servers: the models, materials and sounds the missions bring (content.txt), the same copies players
+# download from the FastDL. Root fetches them into the vendor cache and checks each file's git blob hash,
+# then tf2 copies them into tf/custom/potato-memes. Maps are left to the map fetcher, `titan` files are the
+# folder's own (above). A failed download is logged and skipped, it never stops setup.
+# configs/map-downloads.txt ("<map>\t<path>" lines) tells map-downloads.smx what to send on which map.
+potato_blob() { { printf 'blob %d\0' "$(stat -c %s "$1")"; cat "$1"; } | sha1sum | cut -c1-40; }
+if [[ $TITAN_GAMEMODES == mvm ]]; then
+	potato_cache=$VENDOR_CACHE/potato-memes potato_n=0 potato_bad=0
+	mkdir -p "$potato_cache"
+	potato_rows=$(grep -v '^#' "$potato_src/content.txt" | awk -F'\t' 'NF == 5 && $4 != "titan" && $5 !~ /^maps\// { print $2 "\t" $5 }' | sort -u)
+	while IFS=$'\t' read -r sha p; do
+		[[ -n $p ]] || continue
+		if ! [[ $sha =~ ^[0-9a-f]{40}$ && $p =~ ^(materials|models|sound|particles)/[A-Za-z0-9_./()-]+$ && $p != *..* ]]; then
+			say "potato-memes: bad content.txt line for $p, skipped"; continue
+		fi
+		potato_n=$((potato_n + 1)); f=$potato_cache/$p
+		if [[ ! -f $f || $(potato_blob "$f") != "$sha" ]]; then
+			mkdir -p "${f%/*}"
+			curl -fsSL --retry 3 -A "Half-Life 2" "https://zeus.titan.tf/tf/$p.bz2" 2>>"$LOG" | bzip2 -dc >"$f.part" 2>>"$LOG" && mv -f "$f.part" "$f"
+			rm -f "$f.part"
+			[[ -f $f && $(potato_blob "$f") == "$sha" ]] || { rm -f "$f"; potato_bad=$((potato_bad + 1)); echo "potato-memes FAILED: $p" >>"$LOG"; }
+		fi
+	done <<<"$potato_rows"
+	chmod -R a+rX "$potato_cache" || true
+	while IFS=$'\t' read -r sha p; do
+		[[ -n $p && -f $potato_cache/$p ]] && tf2_install -D "$potato_cache/$p" "$potato_dst/$p"
+	done <<<"$potato_rows"
+	grep -v '^#' "$potato_src/content.txt" | awk -F'\t' 'NF == 5 { print $1 "\t" $5 }' | tf2_write "$SM/configs/map-downloads.txt" 644
+	say "Memes vs Machines files: $((potato_n - potato_bad)) of $potato_n in tf/custom/potato-memes$([[ $potato_bad == 0 ]] || echo ", $potato_bad download or hash FAILED (see $LOG)")"
+fi

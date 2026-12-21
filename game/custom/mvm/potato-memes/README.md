@@ -12,8 +12,11 @@ issue on titantf/titan.
 ## What is here
 
 Only missions that played every wave to the end on a copy of the live MvM server (the #708 mission
-test, 20 Dec 2026) and need no file the players lack (the #805 asset check): every map is already on
-the servers and every popfile names only stock models, sounds and icons, so nothing new is downloaded.
+test, 20 Dec 2026). The first 13 need no file the players lack: their maps are already on the servers and
+their popfiles name only stock models, sounds and icons. The other 19 (batch 2) bring their own maps,
+icons, models, sounds and upgrade lists: [content.txt](content.txt) lists every such file with its git
+blob hash and source commit, and all of them are on the FastDL (release `content-20261221-potato-memes`).
+Players download a map's files only when they join that map (`game/server/plugins/map-downloads.sp`).
 
 | Mission | Map | Written by |
 |---|---|---|
@@ -30,21 +33,54 @@ the servers and every popfile names only stock models, sounds and icons, so noth
 | Pepper Boys | `mvm_trainyard_rc3d` | HeRp-A-dErP-a-NErp |
 | Bison Barrage | `mvm_waterfront_rc3` | theAgamer11 |
 | Dihydrogen Monoxide | `mvm_waterfront_rc3` | not named in the file |
+| Miss.io.n | `mvm_4_5_3_15_25_a42` | CreatorForce (waves 1-2), Colonel (waves 3-7), Lua by Royal |
+| Freedom Park | `mvm_bigrock` | Tindall Berry |
+| Single Soldier Robot | `mvm_coaltown` | not named in the file |
+| Hexerfixation | `mvm_coastrock_rc3` | Hexalina |
+| Bump in the Night | `mvm_decay_rc1a` | PDA Expert |
+| Terminal Stupidity | `mvm_faztown` | not named in the file (map by Sntr) |
+| Bogos Binted | `mvm_kelly_rc1b` | Tindall Berry |
+| Hunting Season | `mvm_maplehill_rc1` | not named in the file, scripts by Nopey |
+| Sensational Syrup | `mvm_maplehill_rc1` | Seelpit |
+| Petrolleum Pandemonium | `mvm_oilrig_rc5d` | trollge |
+| Return to Monke | `mvm_quetzal_rc5` | Tindall Berry |
+| Roguelikemod | `mvm_rottenburg` | not named in the file |
+| Ujealous | `mvm_rustvalley_rc4` | the fat |
+| Trash | `mvm_sequoia_rc4` | not named in the file |
+| Probably Not a Problem | `mvm_silentsky_rc4` | PDA Expert |
+| Collateral Damage | `mvm_skangus_rc9` | not named in the file |
+| Donacdum | `mvm_teien_rc6` | Tindall Berry |
+| Something on the Air | `mvm_transmission` | not named in the file |
+| Deluge Dirge | `mvm_ventus_b6` | UltimentM |
 
 Notes:
 
 - `robot_giant_potato.pop` and `robot_potm_potato.pop` are the pack's `robot_giant.pop` and
   `robot_potm.pop`, renamed so they never replace TF2's stock `robot_giant.pop` or the older
   `robot_potm.pop` of `population-community/`. The missions' `#base` lines follow the new names. That
-  is the only change; the files are otherwise as released (line endings LF).
+  is the only change; the files are otherwise as released (line endings LF). Batch 2 renames the same
+  way `birdy_blimp`, `decay_ducks`, `robot_moonlight_nai`, `robot_radiobot_lower`, `robot_radiobot_upper`
+  and `robot_transmission` (each now `<name>_potato.pop`).
+- Batch 2 changes: Miss.io.n's `#base squidgame.pop` and Trash's `CustomUpgradesFile "mvm_upgrades_trash2.txt"`
+  are commented out, as the pack has neither file (Trash keeps the stock upgrades). Roguelikemod is the
+  pack's `mvm_rottenburg_advanced2_roguelikemod.pop`, renamed to `mvm_<map>_<difficulty>_<mission>.pop`
+  (titantf/titan#1151). The scripts in `scripts/` (VScript, Lua, upgrade lists) are as released.
+  Trash and Donacdum have the same names as older copies in `population-community/`; these win.
 - Extended Deadline and Mayfield Heights show two missing-texture robot icons on purpose (a joke of
   the missions).
 - Power Palooza spawns map props through the sigsegv extension (`PointTemplates`), which the MvM
   servers load.
+- A few batch 2 missions name icons, models or sounds the pack itself lacks (the #805 check found 35 in
+  Something on the Air, 16 in Hunting Season, fewer in the others). Those show as missing textures or play
+  no sound, as they would anywhere else.
 
 `game/server/setup.sh` installs this folder as `tf/custom/potato-memes`. The game reads `tf/custom`
 folders in name order before `tf/scripts/population`, so these copies win over the older ones in
 `tf/custom/titan-mvm-archive` and `population-community/`.
 
-Missions of the pack that failed the test, or need new files on FastDL, are listed with the reason on
-titantf/titan#962.
+`game/server/setup-potato-memes.sh` also fetches the files of content.txt from the FastDL into that folder
+(each checked against its blob hash) and writes the per-map list `map-downloads.smx` reads.
+
+Missions of the pack that failed the test are listed with the reason on titantf/titan#962. The two
+Oxidize missions passed but wait for a fix of `maps/mvm_oxidize_rr18.bsp.bz2` on the FastDL (it holds a
+Git LFS pointer, not the map).

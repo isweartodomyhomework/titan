@@ -29,6 +29,8 @@ const CHANNEL_LIMIT = /^net_chan_limit_msec "1000"$/mu;
 const COMMAND_LIMIT = /^sv_maxusrcmdprocessticks "24"$/mu;
 const AOT_MAP = /^(cp|ctf|koth|2koth|pl)_[a-z0-9_]+$/;
 const POP_EXT = /\.pop$/u;
+// mvm_<map>_<difficulty>_<mission> (#1151): the map a popfile is for.
+const MISSION_PART = /_(?:nor|int|adv|exp)_[a-z0-9_-]+$/u;
 // titan-episodes: the settings a map may set itself (#643).
 const SETTINGS_LIST = /g_sSettings\[\]\[\] = \{(?<names>[^}]*)\}/u;
 const QUOTED = /"(?<name>\w+)"/gu;
@@ -85,13 +87,12 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 	});
 
 	test("every Machine Attacks map has its popfile, every popfile a map or pulled", () => {
+		const maps = popfiles.map((pop) => pop.replace(MISSION_PART, ""));
 		for (const map of machineAttacks) {
-			expect(popfiles).toContain(map);
+			expect(maps).toContain(map);
 			expect(pulled.has(map.toLowerCase())).toBe(false);
 		}
-		expect(popfiles.toSorted()).toEqual(
-			[...machineAttacks, ...shelved].toSorted()
-		);
+		expect(maps.toSorted()).toEqual([...machineAttacks, ...shelved].toSorted());
 	});
 
 	test("the popfiles need only stock bases (no custom upgrades file)", () => {
@@ -133,8 +134,12 @@ describe("community MvM maps", () => {
 		for (const map of community) {
 			expect(missions.some((name) => name.includes(map))).toBe(true);
 		}
+		// A Memes vs Machines mission can be for a stock map (#962).
 		for (const name of missions) {
-			expect(community.some((map) => name.includes(map))).toBe(true);
+			expect(
+				community.some((map) => name.includes(map)) ||
+					STOCK_MVM.some((map) => name.startsWith(`${map}_`))
+			).toBe(true);
 		}
 	});
 

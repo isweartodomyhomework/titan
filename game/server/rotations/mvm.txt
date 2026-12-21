@@ -270,3 +270,13 @@ mvm_scallops_rc11a
 mvm_snowpine_rc4_fix1
 mvm_ventus_rc3
 mvm_watermine_rc17
+// The maps of Potato's Memes vs Machines missions (game/custom/mvm/potato-memes, titantf/titan#962), from
+// FastDL (content-20261221-potato-memes). Each mission played every wave in the 20 Dec mission test.
+mvm_4_5_3_15_25_a42
+mvm_coastrock_rc3
+mvm_decay_rc1a
+mvm_faztown
+mvm_oilrig_rc5d
+mvm_rustvalley_rc4
+mvm_transmission
+mvm_ventus_b6
