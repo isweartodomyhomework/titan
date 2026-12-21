@@ -24,6 +24,7 @@ import {
 	WebGLRenderTarget,
 } from "three";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { dropFlyaways } from "./engine-clip";
 import { aimSweep, measureSweep, type Sweep } from "./engine-fit";
 import { aimHead, VIEW_FOV } from "./engine-head";
 import { isMesh, type Owned, prepare } from "./engine-materials";
@@ -234,6 +235,8 @@ function startClip(
 	if (!clip) {
 		return still;
 	}
+	// Before the mixer binds it: a bone thrown far away shrinks the figure.
+	dropFlyaways(clip, player.scene);
 	const mixer = new AnimationMixer(player.scene);
 	mixer.clipAction(clip).play();
 	if (options.hold !== undefined) {
