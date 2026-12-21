@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { GlobeIcon, HeadphonesIcon, ServerIcon } from "lucide-react";
 import type { Route } from "next";
@@ -12,44 +11,13 @@ import { serverHref, serverName } from "@/components/servers/utils";
 import { api } from "@/lib/api-client";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 
+import { DateTile } from "./date-tile";
 import { EventActions } from "./event-card";
 import type { EventDetail, EventItem } from "./types";
-import { dateTile, whenLines } from "./utils";
+import { whenLines } from "./utils";
 
 const DISCORD_RE = /^https?:\/\/(?:[\w-]+\.)?discord(?:app)?\.(?:gg|com)\//i;
 const WWW_RE = /^www\./;
-
-/** A calendar page: the month on a red strip, the day large under it. */
-export function DateTile({
-	at,
-	className,
-}: {
-	at: string;
-	className?: string;
-}) {
-	const { day, month } = dateTile(at);
-	return (
-		<span
-			className={cn(
-				"flex size-12 shrink-0 flex-col overflow-hidden rounded-xl bg-muted text-center",
-				className
-			)}
-		>
-			<span
-				className="bg-red-600 py-0.5 font-semibold text-[10px] text-white uppercase leading-tight tracking-wider"
-				suppressHydrationWarning
-			>
-				{month}
-			</span>
-			<span
-				className="flex flex-1 items-center justify-center font-display font-extrabold text-xl tabular-nums leading-none"
-				suppressHydrationWarning
-			>
-				{day}
-			</span>
-		</span>
-	);
-}
 
 function Row({
 	tile,
