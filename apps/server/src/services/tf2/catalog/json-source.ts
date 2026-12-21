@@ -2,10 +2,10 @@
 // trade-goods.json, effects.json and the rest of the folder tools/tf-assets
 // writes). Shared by every TF2 service that needs the game's item data.
 //
-// In development and tests the files are read from a local folder. In
-// production the folder is not in the server container: nginx serves it on
-// the web origin, so the files are fetched from one fixed base URL taken from
-// the server's own configuration (never from a request). Each file is parsed
+// The files are read from a local folder (production mounts the asset folder
+// read-only, since trade-goods.json is not public, #1337), or else fetched
+// from one fixed base URL taken from the server's own configuration (never
+// from a request). Each file is parsed
 // once and kept for a while; when a later read fails, the last good copy is
 // served, so a short outage of the web origin does not take the board down.
 
