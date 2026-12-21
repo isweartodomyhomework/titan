@@ -105,6 +105,7 @@ public void OnPluginStart()
 			Cache_Reset(client);
 		}
 	}
+	Cache_BeginBatch(true);
 }
 
 public void OnAllPluginsLoaded()
@@ -151,6 +152,10 @@ void Chat_OnApiReady()
 		if (IsClientInGame(client) && !IsFakeClient(client) && TitanAPI_IsPlayerLoaded(client))
 		{
 			Cache_Load(client);
+			if (!TitanAPI_IsPlayerFromCache(client))
+			{
+				Cache_OnLive(client);
+			}
 		}
 	}
 	Global_Listen();
@@ -158,7 +163,7 @@ void Chat_OnApiReady()
 
 public void OnMapStart()
 {
-	Cache_OnMapStart();
+	Cache_BeginBatch(false);
 	Tips_OnMapStart();
 	Bots_OnMapStart();
 	Global_Listen();
@@ -166,15 +171,16 @@ public void OnMapStart()
 
 public void OnClientConnected(int client)
 {
+	Cache_OnConnected(client);
 	Tips_OnClientConnected(client);
 }
 
 public void OnClientPutInServer(int client)
 {
-	Cache_OnPutInServer(client);
 	ItemMessages_OnPutInServer(client);
 	Bubbles_OnPutInServer(client);
 	Wedding_OnClientPutInServer(client);
+	Cache_OnPutInServer(client); // last: its load fills the item messages and bubbles reset above
 }
 
 public void OnClientDisconnect(int client)

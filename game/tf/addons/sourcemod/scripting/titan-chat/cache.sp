@@ -8,21 +8,34 @@
 // `spectatortag`, the messages (item-messages.sp) and the chat bubbles
 // (bubbles.sp).
 //
-// Every load is also kept in plugin memory by Steam account (#1311), so a map
-// change (every client disconnects and reconnects) puts the player's icons,
-// tags and dyes back at OnClientPutInServer, before titan-api has loaded the
-// player again: no chat line goes out without tags while a fetch is pending.
-// A real drop forgets the copy. Per map, one log line says when every player
-// had live data: "titan-chat: tags ready for N players in X ms (cached M)".
+// Every load is also kept in plugin memory by Steam account (#1311). When a
+// player comes back in game (a map change disconnects and reconnects every
+// client), the tags are there at once: titan-api's copy when it already has
+// the player (its saved copy on disk, read at OnClientAuthorized), else the
+// kept copy. No chat line goes out without tags while a fetch is pending. A
+// real drop forgets the kept copy. One log line per map (Cache_LogBatch):
+// "titan-chat: tags ready for N players in X ms (cached M); ...".
 
 #define CACHE_KEPT_MAX 256
 #define CACHE_BATCH_TIMEOUT 60.0
 
+/** When a player connected, came in game, had tags and had live data (GetEngineTime, 0 = not yet). */
+enum struct CachePlayer
+{
+	float connectAt;
+	float inGameAt;
+	bool tags;
+	float tagsAt;
+	bool tagsAtJoin;
+	bool live;
+	float liveAt;
+}
+
 static StringMap s_Kept;
-static bool s_bLive[MAXPLAYERS + 1];
+static CachePlayer s_Player[MAXPLAYERS + 1];
 static bool s_bBatchOpen;
 static float s_fBatchStart;
-static int s_iBatchCached;
+static int s_iBatch;
 
 void Cache_Reset(int client)
 {
@@ -161,6 +174,7 @@ void Cache_Load(int client)
 
 	g_Cache[client] = c;
 	Cache_RefreshSettings(client); // keeps the copy too (Cache_Keep)
+	Cache_MarkTags(client);
 	ItemMessages_OnCache(client);
 	Bubbles_OnCache(client);
 }
@@ -212,6 +226,7 @@ bool Cache_Restore(int client)
 		return false;
 	}
 	g_Cache[client] = c;
+	Cache_MarkTags(client);
 	return true;
 }
 
@@ -225,65 +240,144 @@ void Cache_Forget(int client)
 	}
 }
 
-/** OnClientPutInServer: fresh values, or the kept copy of the last map. */
+/** Tags are there for `client` now (a load, or the kept copy put back). */
+static void Cache_MarkTags(int client)
+{
+	if (!s_Player[client].tags)
+	{
+		s_Player[client].tags = true;
+		s_Player[client].tagsAt = GetEngineTime();
+	}
+}
+
+/**
+ * The player's tags at once: the kept copy of the last map, else titan-api's
+ * copy when it already has the player (its saved SQLite copy is read at
+ * OnClientAuthorized, before the player is in game, and survives a reload of
+ * either plugin). Called at the end of OnClientPutInServer; the forward that
+ * titan-api parks until the next frame loads them again.
+ */
 void Cache_OnPutInServer(int client)
 {
 	Cache_Reset(client);
-	s_bLive[client] = false;
-	if (!IsFakeClient(client) && Cache_Restore(client) && s_bBatchOpen)
+	CachePlayer fresh;
+	fresh.connectAt = s_Player[client].connectAt;
+	fresh.inGameAt = GetEngineTime();
+	s_Player[client] = fresh;
+	if (IsFakeClient(client))
 	{
-		s_iBatchCached++;
+		return;
 	}
+	if (g_bApi && TitanAPI_IsPlayerLoaded(client))
+	{
+		Cache_Load(client);
+	}
+	else
+	{
+		Cache_Restore(client);
+	}
+	s_Player[client].tagsAtJoin = s_Player[client].tags;
+}
+
+void Cache_OnConnected(int client)
+{
+	CachePlayer fresh;
+	fresh.connectAt = GetEngineTime();
+	s_Player[client] = fresh;
 }
 
 void Cache_OnDisconnect(int client)
 {
 	Cache_Reset(client);
-	s_bLive[client] = false;
+	CachePlayer fresh;
+	s_Player[client] = fresh;
 }
 
-/** OnMapStart: a new batch of loads (the players coming back from the last map). */
-void Cache_OnMapStart()
+/**
+ * OnPluginStart (a reload: the players in game count from now) and OnMapStart
+ * (the players coming back from the last map): a new batch, logged once.
+ */
+void Cache_BeginBatch(bool reload)
 {
+	s_iBatch++;
 	s_bBatchOpen = true;
 	s_fBatchStart = GetEngineTime();
-	s_iBatchCached = 0;
-	CreateTimer(CACHE_BATCH_TIMEOUT, Timer_CacheBatch, _, TIMER_FLAG_NO_MAPCHANGE);
+	if (reload)
+	{
+		for (int client = 1; client <= MaxClients; client++)
+		{
+			if (IsClientInGame(client))
+			{
+				s_Player[client].connectAt = s_fBatchStart;
+				s_Player[client].inGameAt = s_fBatchStart;
+			}
+		}
+	}
+	CreateTimer(CACHE_BATCH_TIMEOUT, Timer_CacheBatch, s_iBatch, TIMER_FLAG_NO_MAPCHANGE);
 }
 
-/** TitanAPI_OnPlayerLoaded with live data. */
+/** A load with live data (TitanAPI_OnPlayerLoaded, or titan-api already live at a reload). */
 void Cache_OnLive(int client)
 {
-	s_bLive[client] = true;
+	if (!s_Player[client].live)
+	{
+		s_Player[client].live = true;
+		s_Player[client].liveAt = GetEngineTime();
+	}
 	Cache_LogBatch(false);
 }
 
-public Action Timer_CacheBatch(Handle timer)
+public Action Timer_CacheBatch(Handle timer, any batch)
 {
-	Cache_LogBatch(true);
+	if (batch == s_iBatch)
+	{
+		Cache_LogBatch(true);
+	}
 	return Plugin_Stop;
 }
 
-/** The batch's log line, once every connected player has live data (or at the timeout). */
+static int Cache_Ms(float seconds)
+{
+	return seconds > 0.0 ? RoundToFloor(seconds * 1000.0) : 0;
+}
+
+/**
+ * The batch's log line, once every connected human has tags and live data, or
+ * at the timeout (also with nobody on):
+ * "titan-chat: tags ready for N players in X ms (cached M); live data after
+ * Y ms, slowest map load Z ms[, P still loading]". X is the longest a player
+ * was in game without tags, M the players who had them the moment they were in
+ * game (kept copy or titan-api's saved copy), Y the time from the map start (or
+ * reload) to the last live load, Z the longest connect-to-in-game time.
+ */
 static void Cache_LogBatch(bool timeout)
 {
 	if (!s_bBatchOpen)
 	{
 		return;
 	}
-	int ready, pending;
+	int ready, cached, pending;
+	float wait, live, mapLoad;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (IsClientConnected(client) && !IsFakeClient(client) && !IsClientSourceTV(client) && !IsClientReplay(client))
+		if (!IsClientConnected(client) || IsFakeClient(client) || IsClientSourceTV(client) || IsClientReplay(client))
 		{
-			if (s_bLive[client])
-			{
-				ready++;
-			}
-			else
-			{
-				pending++;
-			}
+			continue;
+		}
+		CachePlayer p;
+		p = s_Player[client];
+		if (!p.tags || !p.live || p.inGameAt <= 0.0)
+		{
+			pending++;
+			continue;
+		}
+		ready++;
+		cached += p.tagsAtJoin ? 1 : 0;
+		wait = p.tagsAt - p.inGameAt > wait ? p.tagsAt - p.inGameAt : wait;
+		live = p.liveAt - s_fBatchStart > live ? p.liveAt - s_fBatchStart : live;
+		if (p.connectAt > 0.0 && p.inGameAt - p.connectAt > mapLoad)
+		{
+			mapLoad = p.inGameAt - p.connectAt;
 		}
 	}
 	if (pending > 0 && !timeout)
@@ -291,19 +385,14 @@ static void Cache_LogBatch(bool timeout)
 		return;
 	}
 	s_bBatchOpen = false;
-	if (ready == 0 && pending == 0)
-	{
-		return;
-	}
-	int ms = RoundToFloor((GetEngineTime() - s_fBatchStart) * 1000.0);
+	char still[32];
+	still[0] = '\0';
 	if (pending > 0)
 	{
-		LogMessage("titan-chat: tags ready for %d players in %d ms (cached %d), %d still loading", ready, ms, s_iBatchCached, pending);
+		FormatEx(still, sizeof(still), ", %d still loading", pending);
 	}
-	else
-	{
-		LogMessage("titan-chat: tags ready for %d players in %d ms (cached %d)", ready, ms, s_iBatchCached);
-	}
+	LogMessage("titan-chat: tags ready for %d players in %d ms (cached %d); live data after %d ms, slowest map load %d ms%s",
+		ready, Cache_Ms(wait), cached, Cache_Ms(live), Cache_Ms(mapLoad), still);
 }
 
 /**
