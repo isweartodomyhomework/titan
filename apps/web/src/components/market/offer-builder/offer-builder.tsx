@@ -1,6 +1,7 @@
 "use client";
 
 import { TRADE_MESSAGE_MAX } from "@hype/contracts/market-limits";
+import { Checkbox } from "@hype/ui/components/checkbox";
 import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
 import { ArrowLeftRightIcon } from "lucide-react";
@@ -15,6 +16,7 @@ import type { MarketUser } from "../types";
 import { useMarketAction } from "../use-market-action";
 import { OfferCurrencyInputs } from "./offer-currency-inputs";
 import {
+	canGift,
 	lockedAmounts,
 	offerBlocker,
 	type Side,
@@ -43,6 +45,7 @@ export function OfferBuilder({
 	const { data: me } = useMe();
 	const [tab, setTab] = useState<Side>("mine");
 	const [message, setMessage] = useState("");
+	const [asGift, setAsGift] = useState(false);
 	const { add, draft, remove, setAmount } = useOfferDraft(post?.items);
 	const {
 		byId,
@@ -53,7 +56,7 @@ export function OfferBuilder({
 	const attempt = useAttemptKey();
 	const send = useMarketAction(
 		() => {
-			const body = sendOfferBody(draft, message, partnerRef, secret);
+			const body = sendOfferBody(draft, message, partnerRef, secret, asGift);
 			return sendOfferRequest(body, attempt.keyFor(body), post);
 		},
 		{
@@ -105,6 +108,15 @@ export function OfferBuilder({
 						rows={2}
 						value={message}
 					/>
+					{canGift(draft) ? (
+						<Label className="flex items-center gap-2 pt-1 font-normal text-sm">
+							<Checkbox
+								checked={asGift}
+								onCheckedChange={(checked) => setAsGift(checked === true)}
+							/>
+							Send as a gift: each item is marked "Gifted by" you
+						</Label>
+					) : null}
 				</div>
 				<SendOfferButton
 					blocker={offerBlocker(draft)}

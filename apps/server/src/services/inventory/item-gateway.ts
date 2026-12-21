@@ -261,6 +261,8 @@ export async function spendFromStack(
 export interface HandOverHow {
 	/** `traded` (trade offer, item-for-item listing) or `sold` (buy order). */
 	event: "traded" | "sold";
+	/** A gift trade (#1351): the copy carries the gift from now on. */
+	origin?: StoredItemOrigin;
 	/** Credits (cents) of a sale. */
 	price?: number;
 	ref: ItemRef;
@@ -297,6 +299,7 @@ export async function handOver(
 			$set: {
 				favourite: false,
 				loadoutSlot: null,
+				...(how.origin ? { origin: how.origin } : {}),
 				steamId: to.steamId ?? undefined,
 				userId: to.userId,
 			},
