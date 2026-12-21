@@ -300,9 +300,9 @@ export const navGroups: NavGroup[] = [
 			{
 				children: [
 					{
-						href: "/market/posts",
-						keywords: ["trade posts", "wanted", "have"],
-						title: "Trade posts",
+						href: "/market?tab=tf2",
+						keywords: ["trade posts", "trading", "tf2 items", "wanted", "have"],
+						title: "The Outpost",
 					},
 					{
 						auth: true,
@@ -444,13 +444,7 @@ export const navGroups: NavGroup[] = [
 					},
 					{
 						href: "/contracts/bounties",
-						keywords: [
-							"jobs",
-							"job market",
-							"bounties",
-							"side contracts",
-							"board",
-						],
+						keywords: ["jobs", "bounties", "side contracts", "board"],
 						title: "Contract market",
 					},
 					{

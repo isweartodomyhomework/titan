@@ -42,7 +42,7 @@ const EMPTY_TEXT: Record<Filter, string> = {
 };
 
 /** The caller's own posts in every state, newest first, with a quick bump on the open ones. */
-export function MyPosts({ initial }: { initial: TradePostPage }) {
+export function MyPosts({ initial }: { initial?: TradePostPage }) {
 	const [filter, setFilter] = useState<Filter>("all");
 	const { items, query } = useCursorList<TradePost>({
 		initial: filter === "all" ? initial : undefined,

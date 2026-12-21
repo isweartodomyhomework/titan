@@ -32,7 +32,6 @@ export interface PickerItem {
 
 export type PickerSort =
 	| "given"
-	| "popular"
 	| "newest"
 	| "oldest"
 	| "value-desc"
@@ -45,7 +44,6 @@ export const SORT_LABELS: Record<PickerSort, string> = {
 	name: "Name (A to Z)",
 	newest: "Newest first",
 	oldest: "Oldest first",
-	popular: "Popular",
 	rarity: "Rarest first",
 	"value-asc": "Lowest value",
 	"value-desc": "Highest value",
@@ -66,86 +64,23 @@ export interface PickerQuery {
 	type: string;
 }
 
-/** The default sort is Popular: keys and metal first (#1366). */
 export const EMPTY_QUERY: PickerQuery = {
 	cls: "",
 	pickedOnly: false,
 	quality: "",
 	search: "",
-	sort: "popular",
+	sort: "newest",
 	tradableOnly: false,
 	type: "",
 };
 
 const SPACES = /\s+/;
 
-/**
- * TF2's own qualities, least to most rare, for a Steam backpack (#1366): the
- * site's rarities (Common to Titanium) do not name them. Staff qualities
- * (Self-Made, Community, Valve) are the rarest.
- */
-const TF2_QUALITIES = [
-	"Normal",
-	"Unique",
-	"Decorated Weapon",
-	"Vintage",
-	"Genuine",
-	"Strange",
-	"Haunted",
-	"Collector's",
-	"Unusual",
-	"Self-Made",
-	"Community",
-	"Valve",
-] as const;
-
-const RARITY = new Map<string, number>([
-	...TF2_QUALITIES.map((q, i): [string, number] => [q.toLowerCase(), i]),
-	...ITEM_QUALITIES.map((q, i): [string, number] => [q.toLowerCase(), i]),
-]);
-
-/**
- * One name per quality, whatever its case: the site's rarity name, else the
- * quality as given (a TF2 quality from a Steam backpack).
- */
-export const qualityKey = (quality: string): string =>
-	normalizeQuality(quality) ?? quality.trim();
+const RARITY = new Map<string, number>(ITEM_QUALITIES.map((q, i) => [q, i]));
 
 /** Rank of a quality, rarest highest (unknown qualities rank lowest). */
 export const rarityRank = (quality: string): number =>
-	RARITY.get(qualityKey(quality).toLowerCase()) ?? -1;
-
-const sameQuality = (a: string, b: string): boolean =>
-	qualityKey(a).toLowerCase() === qualityKey(b).toLowerCase();
-
-/**
- * The most traded items, most traded first: the Popular sort puts them on
- * top (#1366). Names are plain and lower-case.
- */
-const STAPLES = [
-	"mann co. supply crate key",
-	"refined metal",
-	"reclaimed metal",
-	"scrap metal",
-	"tour of duty ticket",
-	"squad surplus voucher",
-	"name tag",
-	"description tag",
-];
-const STAPLE_RANK = new Map(STAPLES.map((name, i) => [name, i]));
-/** Types that trade like money, after the named staples. */
-const STAPLE_TYPES = new Set(["key", "metal", "currency", "gift card"]);
-
-/** Where an item stands in the Popular sort, lowest first. */
-export function popularRank(item: PickerItem): number {
-	const named = STAPLE_RANK.get(plainText(item.name).trim().toLowerCase());
-	if (named !== undefined) {
-		return named;
-	}
-	return STAPLE_TYPES.has((item.type ?? "").toLowerCase())
-		? STAPLES.length
-		: STAPLES.length + 1;
-}
+	RARITY.get(normalizeQuality(quality) ?? "") ?? -1;
 
 /** Lower-case words of a name with colour codes removed. */
 const searchable = (item: PickerItem): string =>
@@ -177,15 +112,9 @@ const SORT_KEY: Record<PickerSort, ((item: PickerItem) => number) | null> = {
 	name: null,
 	newest: (item) => -time(item),
 	oldest: time,
-	popular: popularRank,
 	rarity: (item) => -rarityRank(item.quality),
 	"value-asc": (item) => item.valueCents ?? 0,
 	"value-desc": (item) => -(item.valueCents ?? 0),
-};
-
-/** Popular: past the staples, the most valuable first, then by name. */
-const THEN_KEY: Partial<Record<PickerSort, (item: PickerItem) => number>> = {
-	popular: (item) => -(item.valueCents ?? 0),
 };
 
 /**
@@ -203,13 +132,13 @@ export function pickerResults<T extends PickerItem>(
 			(!query.pickedOnly || picked.has(item.id)) &&
 			(!query.tradableOnly || item.tradable !== false) &&
 			(!query.type || item.type === query.type) &&
-			(!query.quality || sameQuality(item.quality, query.quality)) &&
+			(!query.quality ||
+				normalizeQuality(item.quality) === normalizeQuality(query.quality)) &&
 			(!query.cls || (item.classes ?? []).includes(query.cls)) &&
 			matchesSearch(item, query.search)
 	);
 	const keyOf = SORT_KEY[query.sort];
-	const thenOf = THEN_KEY[query.sort];
-	const byName = query.sort === "name" || query.sort === "popular";
+	const byName = query.sort === "name";
 	return out
 		.map((item, index) => ({
 			blocked: item.blocked ? 1 : 0,
@@ -217,13 +146,11 @@ export function pickerResults<T extends PickerItem>(
 			item,
 			key: keyOf ? keyOf(item) : 0,
 			name: byName ? plainText(item.name) : "",
-			then: thenOf ? thenOf(item) : 0,
 		}))
 		.sort(
 			(a, b) =>
 				a.blocked - b.blocked ||
 				a.key - b.key ||
-				a.then - b.then ||
 				(byName ? NAMES.compare(a.name, b.name) : 0) ||
 				a.index - b.index
 		)
@@ -255,11 +182,9 @@ export function pickerFacets(items: readonly PickerItem[]): {
 		classes: facet(items.flatMap((i) => i.classes ?? [])).sort((a, b) =>
 			a.value.localeCompare(b.value)
 		),
-		qualities: facet(items.map((i) => qualityKey(i.quality))).sort(
-			(a, b) =>
-				rarityRank(b.value) - rarityRank(a.value) ||
-				a.value.localeCompare(b.value)
-		),
+		qualities: facet(
+			items.map((i) => normalizeQuality(i.quality) ?? i.quality)
+		).sort((a, b) => rarityRank(b.value) - rarityRank(a.value)),
 		types: facet(items.map((i) => i.type ?? "")).sort((a, b) =>
 			a.value.localeCompare(b.value)
 		),
@@ -283,7 +208,6 @@ export function pickerSorts(
 	const hasValue = items.some((i) => (i.valueCents ?? 0) > 0);
 	return [
 		...(given ? (["given"] as const) : []),
-		"popular",
 		...(hasTime ? (["newest", "oldest"] as const) : []),
 		...(hasValue ? (["value-desc", "value-asc"] as const) : []),
 		"rarity",

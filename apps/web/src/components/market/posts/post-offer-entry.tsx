@@ -13,6 +13,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
 
 import { OfferBuilder } from "../offer-builder/offer-builder";
+import { BOARD_HREF } from "./board-query";
 import type { TradePostOfferContext, TradePostOfferState } from "./types";
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
@@ -87,8 +88,8 @@ export async function PostOfferEntry({ postId }: { postId: string }) {
 	if (!context) {
 		return (
 			<Blocked
-				action="All trade posts"
-				href="/market/posts"
+				action="The Outpost"
+				href={BOARD_HREF as Route}
 				text="It may have been removed. Look for another post on the board."
 				title="This trade post does not exist"
 			/>

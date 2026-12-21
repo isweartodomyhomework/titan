@@ -61,9 +61,9 @@ const PULSE_EVERY_MS = 30_000;
 
 /**
  * The market page: the tape of recent sales, the header with search and live
- * facts, the sections (Listings, Mystery boxes, Trade posts, The Outpost for
- * TF2 items, My market), and on Listings the shelves and the grid. Tab,
- * filters, sort and page live in the page link (`useMarketView`).
+ * facts, the sections (Listings, Mystery boxes, The Outpost for trades of
+ * titan and TF2 items, My market), and on Listings the shelves and the
+ * grid. Tab, filters, sort and page live in the page link (`useMarketView`).
  *
  * Nothing here moves credits or items: the grid and the shelves only read,
  * and every buy, sell and trade goes through the market's and the Supply
@@ -192,7 +192,7 @@ export function MarketBrowser({
 						<MysteryboxGrid initial={initialBoxes} />
 					</div>
 				) : null}
-				<OutpostTab onLeave={() => setTab("listings")} open={tab === "tf2"} />
+				<OutpostTab open={tab === "tf2"} />
 				{tab === "mine" ? (
 					<div>
 						<PhoneBar action={sellAction} />

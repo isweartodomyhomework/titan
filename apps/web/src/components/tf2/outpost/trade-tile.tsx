@@ -9,6 +9,7 @@ import { useIsSample } from "@/components/site/skullet";
 
 import { paintCss } from "../paints";
 import { TF2_UNIQUE } from "./qualities";
+import { KindMark } from "./trade-kind";
 
 export function TradeTile({
 	className,
@@ -53,6 +54,7 @@ export function TradeTile({
 					style={{ backgroundColor: paintCss(paint) }}
 				/>
 			)}
+			<KindMark kind="tf2" />
 		</span>
 	);
 }

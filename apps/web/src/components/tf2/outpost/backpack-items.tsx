@@ -66,6 +66,7 @@ export function BackpackItems({
 	};
 	return (
 		<ItemPickerDialog
+			defaultSort="name"
 			description="Tap the items you have for this trade. Only tradable copies can go in."
 			empty={
 				<p className="text-muted-foreground text-sm">

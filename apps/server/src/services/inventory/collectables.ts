@@ -16,7 +16,6 @@ import {
 	isCraftedQuality,
 	STAFF_QUALITIES,
 } from "@hype/contracts/items";
-import { RED_PACKET_FUNCTION } from "@hype/contracts/lunar-new-year";
 import { SHELF_EXPANDER_FUNCTION } from "@hype/contracts/market-limits";
 import { escapeRegex } from "@hype/db/lib/text";
 import {
@@ -65,8 +64,7 @@ export const collectableClauses = (prefix = ""): Record<string, unknown>[] => [
  * Functions a use path accepts: in-game consumables (`store.consume`), chests
  * and fragments, and the website/game `use` handlers (shelf expanders,
  * refunds, the mystery bundle, the Quest Alter, the Golden Key, gift cards,
- * EXP packs and cheat codes, and the website's red packet). Pinned to
- * `kindOfUse` by collectables.test.ts.
+ * EXP packs and cheat codes). Pinned to `kindOfUse` by collectables.test.ts.
  */
 const USE_FUNCTIONS: readonly string[] = [
 	"Chest",
@@ -77,7 +75,6 @@ const USE_FUNCTIONS: readonly string[] = [
 	"Item_Mystery",
 	"Item_QuestAlter",
 	"Item_Refund",
-	RED_PACKET_FUNCTION,
 ];
 
 /** Item functions of usable items (exact names, gift/EXP families, cheat codes). */

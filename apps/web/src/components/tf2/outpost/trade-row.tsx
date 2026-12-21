@@ -25,6 +25,7 @@ import { toast } from "@/lib/toast";
 import { tradeHref } from "./outpost-address";
 import { ReportDialog } from "./report-dialog";
 import { TradeItem, TradeSide, WantTile } from "./trade-items";
+import { KindBadge } from "./trade-kind";
 import { TradeOwnerActions } from "./trade-owner-actions";
 import { TradeThread } from "./trade-thread";
 import { TraderChip } from "./trader-chip";
@@ -81,6 +82,7 @@ export function TradeRow({
 			className="overflow-hidden rounded-xl bg-card"
 		>
 			<header className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-tint px-3 py-2 sm:px-4">
+				<KindBadge kind="tf2" />
 				<TraderChip trader={listing.owner} />
 				<RelativeTime
 					className="text-muted-foreground text-xs"

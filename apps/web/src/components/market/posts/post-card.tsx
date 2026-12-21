@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 
 import { UserChip } from "@/components/core/user-chip";
 import { RelativeTime } from "@/components/site/relative-time";
+import { KindBadge } from "@/components/tf2/outpost/trade-kind";
 import { countLabel } from "@/lib/format";
 
 import { HasContents, PostSide, WantsContents } from "./post-sides";
@@ -134,6 +135,7 @@ export function PostCard({
 				</p>
 			) : null}
 			<footer className="flex flex-wrap items-center gap-x-3 gap-y-2 text-muted-foreground text-xs">
+				<KindBadge kind="titan" />
 				<UserChip className="text-foreground" user={post.user} />
 				{preview ? (
 					<span>Bumped just now</span>

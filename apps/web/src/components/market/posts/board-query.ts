@@ -68,6 +68,14 @@ export function boardParams(f: BoardFilters): Record<string, string> {
 	return params;
 }
 
+/**
+ * Where the board is: trade posts moved into the Outpost, the one trading
+ * page (#1356), shown here with titan items only. /market/posts redirects.
+ */
+export const BOARD_HREF = "/market?tab=tf2&kind=titan";
+/** The signed-in player's own trade posts, in the Outpost. */
+export const MY_POSTS_HREF = "/market?tab=tf2&kind=titan&show=mine";
+
 /** The filters as a page address, with the names the chips show. */
 export function boardUrl(f: BoardFilters): string {
 	const query = new URLSearchParams(boardParams(f));
@@ -78,7 +86,7 @@ export function boardUrl(f: BoardFilters): string {
 		}
 	}
 	const text = query.toString();
-	return text ? `/market/posts?${text}` : "/market/posts";
+	return text ? `${BOARD_HREF}&${text}` : BOARD_HREF;
 }
 
 type Search = Record<string, string | string[] | undefined>;

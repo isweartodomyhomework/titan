@@ -6,7 +6,6 @@
 import { sweepBanReviews } from "../services/admin/ban-review-sweep";
 import { sweepEventHostXp } from "../services/admin-xp/sweep-events";
 import { sweepServerIssueXp } from "../services/admin-xp/sweep-server-issues";
-import { syncDiscordBans } from "../services/discord-bans/sync";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -54,29 +53,8 @@ export const adminXpServerIssueSweep = defineJob({
 	schedule: "47 * * * *", // hourly
 });
 
-/**
- * Bans kept the same on titan.tf and the community Discord (#1361,
- * services/discord-bans/sync.ts): at most 20 Discord bans or unbans a run,
- * the rest next run. Off without DISCORD_BOT_TOKEN and
- * DISCORD_COMMUNITY_GUILD_ID (or DISCORD_GUILD_ID).
- */
-export const discordBanSync = defineJob({
-	name: "admin-discord-ban-sync",
-	async run(ctx) {
-		const result = await syncDiscordBans({ maxDiscordWrites: 20, write: true });
-		const changed = Object.values(result.done).some((n) => n > 0);
-		if (changed || result.failed > 0 || result.deferred > 0) {
-			ctx.log("synced Discord bans", { ...result });
-		}
-		return result;
-	},
-	schedule: "*/2 * * * *",
-	timeoutMs: 5 * 60_000,
-});
-
 export const adminJobs: Job[] = [
 	banReviewSweep,
 	adminXpEventSweep,
 	adminXpServerIssueSweep,
-	discordBanSync,
 ];

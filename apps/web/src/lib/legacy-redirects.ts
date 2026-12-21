@@ -60,11 +60,12 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/lfg", "/servers/parties"],
 	["/lfg/new", "/servers/parties/new"],
 	// Duplicates merged (13 Dec 2026): factions are guilds, and "your votes"
-	// and "your trade posts" are tabs of their boards.
+	// and "your trade posts" are tabs of their boards (trade posts live in the
+	// Outpost since #1356).
 	["/factions", "/guilds"],
 	["/docs/community/factions", "/docs/community/guilds"],
 	["/votes/my", "/votes?scope=mine"],
-	["/market/posts/mine", "/market/posts?scope=mine"],
+	["/market/posts/mine", "/market?tab=tf2&kind=titan&show=mine"],
 	// The HUD builder is a tab of Studio (18 Dec 2026, #742). Only the page
 	// itself: /hud/tf2/* are the builder's pictures (public/hud). Next keeps
 	// the query string.

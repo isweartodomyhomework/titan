@@ -1,17 +1,20 @@
 "use client";
 
-// The Outpost: TF2 items for TF2 items, keys and metal, on the Marketplace.
-// Open trades in one list the way TF2 Outpost showed them, a search that
-// looks at either side of a trade, bookmarks, your own trades, and the slot
-// page that posts one. The board keeps the posts; every trade itself
-// happens in Steam.
+// The Outpost: the Marketplace's one trading page (#1356). TF2 items for TF2
+// items, keys and metal, and the titan trade posts that had a board of their
+// own: both kinds in one list (or one kind, picked above the list), each
+// listing badged with its kind. Open trades in one list the way TF2 Outpost
+// showed them, a search that looks at either side of a trade, bookmarks,
+// your own trades, and the page that posts one. A TF2 trade itself happens
+// in Steam; a titan one through a titan.tf trade offer.
 
-import { LISTING_SIDES, type ListingSide } from "@hype/contracts/tf2-trading";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { ArrowLeftIcon, PlusIcon, SearchIcon } from "lucide-react";
+import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { MyPosts } from "@/components/market/posts/my-posts";
 import { QueryError } from "@/components/site/query-state";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
@@ -23,26 +26,25 @@ import {
 	type GoTo,
 	MAX_ITEM_SEARCH,
 	type OutpostAddress,
+	type OutpostKind,
 	type OutpostShow,
 	useOutpostAddress,
 } from "./outpost-address";
+import { KindChoice, PICK, SideChoice } from "./outpost-choices";
 import { SAMPLE_TRADE } from "./outpost-sample";
+import {
+	BothTrades,
+	NEW_POST_HREF,
+	PostChooser,
+	TitanBoard,
+} from "./outpost-titan";
 import { PostTrade } from "./post-trade";
+import { KIND_NAMES, KindBadge, type TradeKind } from "./trade-kind";
 import { TradeList } from "./trade-list";
 import { TradeRow } from "./trade-row";
 import { type Bookmarks, useBookmarks } from "./use-bookmarks";
 import { useMyTrades, useOpenTrades, useTrade } from "./use-trades";
 
-const SIDE_NAMES: Readonly<Record<ListingSide, string>> = {
-	any: "Any",
-	have: "Has",
-	want: "Wants",
-};
-/** Any first, then the two sides, as Outpost's search had them. */
-const SIDES = [...LISTING_SIDES].sort(
-	(a, b) => Number(b === "any") - Number(a === "any")
-);
-const PICK = "h-9 px-3.5 font-medium text-sm";
 const POST_HREF = "/market?tab=tf2&show=post";
 const TYPING_PAUSE_MS = 300;
 
@@ -67,12 +69,15 @@ function OpenTrades({
 	address,
 	bookmarks,
 	goTo,
+	kind,
 	meId,
 	post,
 }: {
 	address: OutpostAddress;
 	bookmarks: Bookmarks;
 	goTo: GoTo;
+	/** TF2 items alone, or both kinds in one list. */
+	kind: "both" | "tf2";
 	meId: string | null;
 	/** The Post a trade action, for a board with no trade on it. */
 	post: ReactNode;
@@ -97,8 +102,25 @@ function OpenTrades({
 			TYPING_PAUSE_MS
 		);
 	};
-	const query = useOpenTrades({ q: address.item, side: address.side });
 	const searching = address.item !== "";
+	const clear = (
+		<Button
+			onClick={() => {
+				window.clearTimeout(pause.current);
+				setTyped("");
+				goTo({ item: "", side: "any" }, "replace");
+			}}
+			size="sm"
+			variant="secondary"
+		>
+			Clear search
+		</Button>
+	);
+	const empty = searching ? (
+		<Nothing action={clear}>No trades for that</Nothing>
+	) : (
+		<Nothing action={post}>No open trades</Nothing>
+	);
 	return (
 		<div className="space-y-4">
 			<div className="flex flex-wrap items-center gap-2">
@@ -117,48 +139,77 @@ function OpenTrades({
 						value={typed}
 					/>
 				</div>
-				{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for form fields */}
-				<div aria-label="Search in" className="flex gap-1.5" role="group">
-					{SIDES.map((side) => (
-						<Choice
-							className={PICK}
-							key={side}
-							on={address.side === side}
-							onClick={() => goTo({ side }, "replace")}
-						>
-							{SIDE_NAMES[side]}
-						</Choice>
-					))}
-				</div>
+				{kind === "tf2" ? <SideChoice goTo={goTo} side={address.side} /> : null}
 			</div>
-			<TradeList
-				bookmarks={bookmarks}
-				empty={
-					searching ? (
-						<Nothing
-							action={
-								<Button
-									onClick={() => {
-										window.clearTimeout(pause.current);
-										setTyped("");
-										goTo({ item: "", side: "any" }, "replace");
-									}}
-									size="sm"
-									variant="secondary"
-								>
-									Clear search
-								</Button>
-							}
-						>
-							No trades for that
-						</Nothing>
-					) : (
-						<Nothing action={post}>No open trades</Nothing>
-					)
-				}
-				meId={meId}
-				query={query}
-			/>
+			{kind === "tf2" ? (
+				<Tf2Trades
+					bookmarks={bookmarks}
+					empty={empty}
+					meId={meId}
+					search={address}
+				/>
+			) : (
+				<BothTrades
+					bookmarks={bookmarks}
+					empty={empty}
+					meId={meId}
+					q={address.item}
+				/>
+			)}
+		</div>
+	);
+}
+
+function Tf2Trades({
+	bookmarks,
+	empty,
+	meId,
+	search,
+}: {
+	bookmarks: Bookmarks;
+	empty: ReactNode;
+	meId: string | null;
+	search: OutpostAddress;
+}) {
+	const query = useOpenTrades({ q: search.item, side: search.side });
+	return (
+		<TradeList bookmarks={bookmarks} empty={empty} meId={meId} query={query} />
+	);
+}
+
+/** Your trades of one kind, or both kinds one under the other. */
+function MyLists({
+	bookmarks,
+	kind,
+	meId,
+	post,
+}: {
+	bookmarks: Bookmarks;
+	kind: OutpostKind;
+	meId: string;
+	post: ReactNode;
+}) {
+	const lists: Record<TradeKind, ReactNode> = {
+		tf2: <MyTrades bookmarks={bookmarks} meId={meId} post={post} />,
+		titan: <MyPosts />,
+	};
+	if (kind !== "both") {
+		return lists[kind];
+	}
+	return (
+		<div className="space-y-8">
+			{(["titan", "tf2"] as const).map((one) => (
+				<section
+					aria-label={`Your trades for ${KIND_NAMES[one]}`}
+					className="space-y-3"
+					key={one}
+				>
+					<h3>
+						<KindBadge kind={one} />
+					</h3>
+					{lists[one]}
+				</section>
+			))}
 		</div>
 	);
 }
@@ -253,43 +304,45 @@ function OneTrade({
 	);
 }
 
-export function Outpost() {
+/**
+ * `tf2` says whether the server has TF2 trading switched on: while it is off
+ * the Outpost still holds the titan trade posts, on their own.
+ */
+export function Outpost({ tf2 }: { tf2: boolean }) {
 	const { data: me } = useMe();
 	const meId = me?.user.id ?? null;
 	const [address, goTo] = useOutpostAddress();
 	const bookmarks = useBookmarks();
+	const kind: OutpostKind = tf2 ? address.kind : "titan";
 	// Posting and the trader's own list need an account; signed out they
-	// fall back to the open trades.
+	// fall back to the open trades. TF2 bookmarks need TF2 trading.
+	const signedOut =
+		meId === null && (address.show === "post" || address.show === "mine");
 	const show: OutpostShow =
-		meId === null && (address.show === "post" || address.show === "mine")
-			? "open"
-			: address.show;
+		signedOut || (!tf2 && address.show === "bookmarks") ? "open" : address.show;
+	// The board's `item` filter and the search share a key: a kind change
+	// to or from titan items starts the search over.
+	const onKind = (next: OutpostKind) =>
+		goTo({
+			kind: next,
+			trade: "",
+			...(next === "titan" || kind === "titan"
+				? { item: "", side: "any" as const }
+				: {}),
+		});
 
-	const post =
-		meId === null ? (
-			<Button
-				nativeButton={false}
-				render={<a href={steamSignInUrl(POST_HREF)} />}
-			>
-				Sign in to post a trade
-			</Button>
-		) : (
-			<Button onClick={() => goTo({ show: "post", trade: "" })}>
-				<PlusIcon aria-hidden data-icon="inline-start" />
-				Post a trade
-			</Button>
-		);
-
+	const post = <PostButton goTo={goTo} kind={kind} signedIn={meId !== null} />;
 	const lists: readonly { id: OutpostShow; name: string; on: boolean }[] = [
 		{ id: "open", name: "Open trades", on: true },
 		{
 			id: "bookmarks",
 			name: `Bookmarks ${bookmarks.count}`,
 			// A list with nothing in it gets no entry.
-			on: bookmarks.count > 0 || show === "bookmarks",
+			on: tf2 && (bookmarks.count > 0 || show === "bookmarks"),
 		},
 		{ id: "mine", name: "My trades", on: meId !== null },
 	];
+	const listed = !address.trade && (show === "open" || show === "mine");
 
 	return (
 		<section aria-label="The Outpost" className="space-y-4">
@@ -315,35 +368,126 @@ export function Outpost() {
 					<span className="ml-auto">{post}</span>
 				)}
 			</div>
-			{address.trade ? (
-				<OneTrade
-					bookmarks={bookmarks}
-					goTo={goTo}
-					id={address.trade}
-					meId={meId}
-				/>
-			) : null}
-			{!address.trade && show === "open" ? (
-				<OpenTrades
-					address={address}
-					bookmarks={bookmarks}
-					goTo={goTo}
-					meId={meId}
-					post={post}
-				/>
-			) : null}
-			{!address.trade && show === "bookmarks" ? (
-				<BookmarksList bookmarks={bookmarks} meId={meId} />
-			) : null}
-			{!address.trade && show === "mine" && meId !== null ? (
-				<MyTrades bookmarks={bookmarks} meId={meId} post={post} />
-			) : null}
-			{!address.trade && show === "post" && meId !== null ? (
-				<PostTrade
-					onCancel={() => goTo({ show: "open" })}
-					onPosted={(id) => goTo({ show: "mine", trade: id })}
-				/>
-			) : null}
+			{tf2 ? null : (
+				<p className="text-muted-foreground text-sm">
+					TF2 trading is switched off on titan.tf right now. Trades for titan
+					items work as usual.
+				</p>
+			)}
+			{listed && tf2 ? <KindChoice kind={kind} onKind={onKind} /> : null}
+			<OutpostView
+				address={address}
+				bookmarks={bookmarks}
+				goTo={goTo}
+				kind={kind}
+				meId={meId}
+				post={post}
+				show={show}
+				tf2={tf2}
+			/>
 		</section>
+	);
+}
+
+/** Post a trade: titan posts have their own form, TF2 trades post here. */
+function PostButton({
+	goTo,
+	kind,
+	signedIn,
+}: {
+	goTo: GoTo;
+	kind: OutpostKind;
+	signedIn: boolean;
+}) {
+	if (!signedIn) {
+		return (
+			<Button
+				nativeButton={false}
+				render={<a href={steamSignInUrl(POST_HREF)} />}
+			>
+				Sign in to post a trade
+			</Button>
+		);
+	}
+	if (kind === "titan") {
+		return (
+			<Button nativeButton={false} render={<Link href={NEW_POST_HREF} />}>
+				<PlusIcon aria-hidden data-icon="inline-start" />
+				Post a trade
+			</Button>
+		);
+	}
+	return (
+		<Button onClick={() => goTo({ show: "post", trade: "" })}>
+			<PlusIcon aria-hidden data-icon="inline-start" />
+			Post a trade
+		</Button>
+	);
+}
+
+/** The body of the Outpost for the list, trade or form its link names. */
+function OutpostView({
+	address,
+	bookmarks,
+	goTo,
+	kind,
+	meId,
+	post,
+	show,
+	tf2,
+}: {
+	address: OutpostAddress;
+	bookmarks: Bookmarks;
+	goTo: GoTo;
+	kind: OutpostKind;
+	meId: string | null;
+	post: ReactNode;
+	show: OutpostShow;
+	tf2: boolean;
+}) {
+	if (address.trade) {
+		return (
+			<OneTrade
+				bookmarks={bookmarks}
+				goTo={goTo}
+				id={address.trade}
+				meId={meId}
+			/>
+		);
+	}
+	if (show === "bookmarks") {
+		return <BookmarksList bookmarks={bookmarks} meId={meId} />;
+	}
+	if (show === "open") {
+		return kind === "titan" ? (
+			<TitanBoard signedIn={meId !== null} />
+		) : (
+			<OpenTrades
+				address={address}
+				bookmarks={bookmarks}
+				goTo={goTo}
+				kind={kind}
+				meId={meId}
+				post={post}
+			/>
+		);
+	}
+	if (meId === null) {
+		return null;
+	}
+	if (show === "mine") {
+		return (
+			<MyLists bookmarks={bookmarks} kind={kind} meId={meId} post={post} />
+		);
+	}
+	return kind === "tf2" ? (
+		<PostTrade
+			onCancel={() => goTo({ show: "open" })}
+			onPosted={(id) => goTo({ show: "mine", trade: id })}
+		/>
+	) : (
+		<PostChooser
+			onTf2={tf2 ? () => goTo({ kind: "tf2", show: "post" }) : null}
+		/>
 	);
 }

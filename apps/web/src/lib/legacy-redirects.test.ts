@@ -40,7 +40,7 @@ const SHADOWS: Record<string, string> = {
 		"Random server is a card on the Play page; servers/[slug] would 404 on it",
 	"/votes/my": "Yours is a tab of /votes; votes/[id] would 404 on it",
 	"/market/posts/mine":
-		"Yours is a tab of /market/posts; market/posts/[id] would 404 on it",
+		"Yours is a list of the Outpost; market/posts/[id] would 404 on it",
 	"/docs/community/factions": "the page was removed; docs/[...slug] 404s on it",
 };
 

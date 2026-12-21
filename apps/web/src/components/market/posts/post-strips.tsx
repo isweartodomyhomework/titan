@@ -8,6 +8,7 @@ import Link from "next/link";
 import { api } from "@/lib/api-client";
 
 import { MiniItem } from "../item-tile";
+import { BOARD_HREF } from "./board-query";
 import {
 	POSTS_KEY,
 	postHref,
@@ -111,7 +112,7 @@ function Strip({
 }
 
 const boardLink = (params: Record<string, string>) =>
-	`/market/posts?${new URLSearchParams(params)}` as Route;
+	`${BOARD_HREF}&${new URLSearchParams(params)}` as Route;
 
 /** Marketplace item page: open trade posts that have or want this item. Renders nothing when there are none. */
 export function ItemTradePosts({

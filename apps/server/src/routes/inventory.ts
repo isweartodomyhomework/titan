@@ -17,7 +17,6 @@ import { foundRoutes } from "./inventory/found";
 import { itemTextRoutes } from "./inventory/item-text";
 import { itemRoutes } from "./inventory/items";
 import { loadoutRoutes } from "./inventory/loadout";
-import { redPacketRoutes } from "./inventory/red-packet";
 import { staffItemRoutes } from "./inventory/staff-items";
 
 export const inventoryRoutes = new Hono<AppEnv>()
@@ -25,7 +24,6 @@ export const inventoryRoutes = new Hono<AppEnv>()
 	.route("/", itemTextRoutes)
 	.route("/", chestContentsRoutes)
 	.route("/", chatBubbleRoutes)
-	.route("/", redPacketRoutes)
 	.route("/", collectionRoutes)
 	.route("/", foundRoutes)
 	.route("/", loadoutRoutes)

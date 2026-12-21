@@ -31,7 +31,6 @@ export const MARKET_PATHS = {
 
 /** Where the buy orders page of the market package is. */
 export const ORDERS_HREF = "/market/orders";
-export const POSTS_HREF = "/market/posts";
 
 type Query = Record<string, string | number | undefined>;
 

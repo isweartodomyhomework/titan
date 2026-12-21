@@ -108,14 +108,9 @@ describe("item picker", () => {
 		]);
 		expect(facets.qualities.find((f) => f.value === "Rare")?.count).toBe(2);
 		expect(facets.classes).toEqual([{ count: 1, value: "Scout" }]);
-		expect(pickerSorts([item("x")])).toEqual(["popular", "rarity", "name"]);
+		expect(pickerSorts([item("x")])).toEqual(["rarity", "name"]);
 		expect(pickerSorts(ITEMS)).toContain("value-desc");
-		expect(pickerSorts([item("x")], true)).toEqual([
-			"given",
-			"popular",
-			"rarity",
-			"name",
-		]);
+		expect(pickerSorts([item("x")], true)).toEqual(["given", "rarity", "name"]);
 	});
 
 	test("the suggested order keeps the feature's order", () => {
@@ -129,49 +124,6 @@ describe("item picker", () => {
 
 	test("search finds a type by the name players see", () => {
 		expect(run({ search: "battle cry" })).toEqual(["b"]);
-	});
-
-	test("Popular puts keys and metal first, then the most valuable (#1366)", () => {
-		const bag = [
-			item("hat", { name: "Team Captain", valueCents: 4000 }),
-			item("scrap", { name: "Scrap Metal" }),
-			item("cheap", { name: "Bonk Boy", valueCents: 100 }),
-			item("key", { name: "Mann Co. Supply Crate Key" }),
-			item("ref", { name: "Refined Metal" }),
-			item("bar", { name: "Gold Bar", type: "Metal" }),
-		];
-		expect(EMPTY_QUERY.sort).toBe("popular");
-		expect(ids(pickerResults(bag, EMPTY_QUERY, new Set()))).toEqual([
-			"key",
-			"ref",
-			"scrap",
-			"bar",
-			"hat",
-			"cheap",
-		]);
-	});
-
-	test("TF2 backpack qualities filter and rank (#1366)", () => {
-		const bag = [
-			item("u", { quality: "Unique" }),
-			item("s", { quality: "Strange" }),
-			item("x", { quality: "Unusual" }),
-			item("c", { quality: "Collector's" }),
-		];
-		const only = (quality: string) =>
-			ids(pickerResults(bag, { ...EMPTY_QUERY, quality }, new Set()));
-		expect(only("Strange")).toEqual(["s"]);
-		expect(only("unusual")).toEqual(["x"]);
-		expect(only("Collector's")).toEqual(["c"]);
-		expect(pickerFacets(bag).qualities.map((f) => f.value)).toEqual([
-			"Unusual",
-			"Collector's",
-			"Strange",
-			"Unique",
-		]);
-		expect(
-			ids(pickerResults(bag, { ...EMPTY_QUERY, sort: "rarity" }, new Set()))
-		).toEqual(["x", "c", "s", "u"]);
 	});
 
 	test("a big inventory stays whole", () => {

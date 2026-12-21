@@ -4,6 +4,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { useQuery } from "@tanstack/react-query";
+import type { Route } from "next";
 import Link from "next/link";
 
 import { UserChip as PlayerChip } from "@/components/core/user-chip";
@@ -14,6 +15,7 @@ import { api } from "@/lib/api-client";
 import { countLabel, formatDate } from "@/lib/format";
 import { UserChip } from "../item-tile";
 import type { TradeStatus } from "../types";
+import { BOARD_HREF } from "./board-query";
 import {
 	OfferAction,
 	OwnerActions,
@@ -179,7 +181,7 @@ export function PostDetail({
 	const open = post.status === "open";
 	return (
 		<PageContainer className="space-y-4">
-			<BackLink href="/market/posts">All trade posts</BackLink>
+			<BackLink href={BOARD_HREF as Route}>The Outpost</BackLink>
 			<PageHeader
 				badge={open ? <OpenChip /> : <PostState post={post} />}
 				className="pb-0"
