@@ -1,12 +1,14 @@
 // One present on one small WebGL canvas: the renderer, a soft room light,
 // the camera, the present (./present-mesh.ts) and what rises out of it
-// (./reward-mesh.ts). It draws only while something moves, on screen and in
-// a visible tab, at a capped pixel ratio, and frees the GPU on dispose.
+// (./reward-mesh.ts), with the box lit inside in the reward's colour. It
+// draws only while something moves, on screen and in a visible tab, at a
+// capped pixel ratio, and frees the GPU on dispose.
 // Loaded on demand by ./gift-3d.tsx, together with three.js.
 
 import type { StageKit } from "@hype/tf-stage";
 
 import { BOX, buildPresent, type PresentMesh } from "./present-mesh";
+import { rewardGlow } from "./reward-colour";
 import { type GiftReward, rewardKey } from "./reward-kind";
 import { buildReward, type RewardMesh } from "./reward-mesh";
 import {
@@ -215,6 +217,10 @@ export function createGiftScene(options: GiftSceneOptions): GiftScene {
 			}
 			rewardWanted = key;
 			dropReward();
+			// The light inside takes the reward's colour as soon as it is known,
+			// before its model or card is built.
+			present.setGlow(rewardGlow(next));
+			dirty = true;
 			wake();
 			if (!next) {
 				return;

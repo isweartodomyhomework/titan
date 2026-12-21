@@ -1,20 +1,20 @@
 // The present itself, built from plain shapes: a hollow box in its paper, a
-// lid, a ribbon crossing both, a bow of two loops and two tails, a warm light
-// inside and a soft shadow. `apply` puts it in a pose from ./timeline.ts.
+// lid, a ribbon crossing both, a bow of two loops and two tails, a light
+// inside in the reward's colour (./reward-colour.ts) and a soft shadow.
+// `apply` puts it in a pose from ./timeline.ts.
 // Units: the box is 1.2 wide, 0.8 high and 1 deep, standing on y = 0.
 
 import type { StageKit } from "@hype/tf-stage";
 import type * as Three from "three";
 
 import { paperTexture, shadowTexture } from "./paper-texture";
+import { TOKEN_GLOW } from "./reward-colour";
 import type { GiftPose } from "./timeline";
 import type { GiftWrap } from "./wraps";
 
 export const BOX = { d: 1, h: 0.8, w: 1.2 } as const;
 const LID = { h: 0.2, over: 0.06 } as const;
 const BAND = 0.16;
-/** The light that comes up inside the open box. */
-const GLOW = "#ffd58a";
 /** Where the lid lands: leaning on the box's left side. */
 const LID_REST = {
 	tilt: 1.32,
@@ -27,6 +27,8 @@ export interface PresentMesh {
 	apply: (pose: GiftPose) => void;
 	dispose: () => void;
 	group: Three.Group;
+	/** The colour of the light inside the open box ("#rrggbb"). */
+	setGlow: (colour: string) => void;
 }
 
 /** The two loops, the knot and the tails, sitting on the lid's top. */
@@ -99,7 +101,7 @@ export function buildPresent(
 	const inside = keep(
 		new THREE.MeshStandardMaterial({
 			color: "#efe1c2",
-			emissive: GLOW,
+			emissive: TOKEN_GLOW,
 			emissiveIntensity: 0,
 			roughness: 0.9,
 			side: THREE.BackSide,
@@ -176,7 +178,7 @@ export function buildPresent(
 		rig.add(bow);
 	}
 
-	const light = new THREE.PointLight(GLOW, 0, 3, 1.6);
+	const light = new THREE.PointLight(TOKEN_GLOW, 0, 3, 1.6);
 	light.position.set(0, BOX.h * 0.7, 0);
 	rig.add(light);
 
@@ -247,5 +249,9 @@ export function buildPresent(
 			}
 		},
 		group,
+		setGlow: (colour: string) => {
+			inside.emissive.set(colour);
+			light.color.set(colour);
+		},
 	};
 }
