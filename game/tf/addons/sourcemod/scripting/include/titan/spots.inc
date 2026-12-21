@@ -70,6 +70,7 @@ enum
 	TitanSpotReject_Spacing,
 	TitanSpotReject_Side,
 	TitanSpotReject_Cover,
+	TitanSpotReject_Unreachable, // a fallback spot players cannot walk to (#1309)
 	TitanSpotReject_Count,
 }
 
@@ -83,9 +84,13 @@ enum struct TitanSpotOptions
 	TitanSpotCover cover;
 	int maxTries;         // candidates tried per source
 	bool remember;        // keep the spots so the next call stays apart from them
+	float hullRadius;     // the hull that must fit on the spot: a player's by default,
+	float hullHeight;     // bigger for bosses (#1309)
 
 	void Init()
 	{
+		this.hullRadius = 24.0;
+		this.hullHeight = 82.0;
 		this.count = 1;
 		this.minSpacing = 512.0;
 		this.playerClear = 192.0;
@@ -101,6 +106,8 @@ enum struct TitanSpotOptions
 stock int g_iTitanSpotsScript = INVALID_ENT_REFERENCE;
 stock int g_iTitanSpotsNavAreas = -1;   // nav areas on the map, -1 when the script did not answer
 stock int g_iTitanSpotsNavUsable = -1;  // after the area filter
+stock int g_iTitanSpotsWalk = -1;       // the walk from the spawns (#1309): 0 running, 1 used, 2 not trusted, -1 no answer
+stock int g_iTitanSpotsFenced;          // usable nav areas the walk left out (behind fences, player clips)
 stock int g_iTitanSpotsRejects[TitanSpotReject_Count];
 stock float g_flTitanSpotsRecent[TITAN_SPOTS_RECENT][3];
 stock int g_iTitanSpotsRecentCount;
@@ -119,13 +126,28 @@ stock bool g_bTitanSpotsSpawn[2];
 // reachability at all. In MvM only RED (the players) counts, so areas only the
 // robots reach (robot spawn ledges, drop-downs, behind robot-only doors) are
 // skipped too, unless the nav has no RED reachability.
+// Once the walk from the spawns is done (titan/spots/reach, #1309) only the
+// areas it reached are used: nav areas behind fences and player clips are out.
+// Areas the mapper marked AVOID (128) or NO_HOSTAGES (2048) are out too. When
+// the walk reached under a fifth of the usable floor (seeds or traces gone
+// wrong on an odd map) it is not trusted and the old filter stays, logged.
 stock const char TITAN_SPOTS_SCRIPT[] =
 	"tsBad <- 1 | 2 | 4 | 8 | 64 | 2048 | 4096 | 33554432\n"
 ... "tsCache <- null\n"
+... "function TitanSpots_Cache() {\n"
+... "	local f = TitanSpots_ReachState()\n"
+... "	if (tsCache == null || (tsCache.walk == 0 && f != null && f.done))\n"
+... "		tsCache = TitanSpots_Build()\n"
+... "	return tsCache\n"
+... "}\n"
 ... "function TitanSpots_Build() {\n"
 ... "	local all = {}\n"
 ... "	NavMesh.GetAllAreas(all)\n"
+... "	local f = TitanSpots_ReachState(), walk = 0\n"
+... "	if (f != null && f.done)\n"
+... "		walk = f.ok && f.trusted != false ? 1 : 2\n"
 ... "	local list = [], cw = [], total = 0.0, red = false, reach = false\n"
+... "	local wlist = [], wcw = [], wtotal = 0.0\n"
 ... "	foreach (k, a in all) {\n"
 ... "		if (a.IsReachableByTeam(2)) {\n"
 ... "			red = true\n"
@@ -138,7 +160,7 @@ stock const char TITAN_SPOTS_SCRIPT[] =
 ... "	local redOnly = red && IsMannVsMachineMode()\n"
 ... "	foreach (k, a in all) {\n"
 ... "		local x = a.GetSizeX(), y = a.GetSizeY()\n"
-... "		if (x < 40 || y < 40 || a.HasAttributeTF(tsBad) || a.IsDamaging() || a.IsUnderwater())\n"
+... "		if (x < 40 || y < 40 || a.HasAttributeTF(tsBad) || a.HasAttributes(128 | 2048) || a.IsDamaging() || a.IsUnderwater())\n"
 ... "			continue\n"
 ... "		if (redOnly && !a.IsReachableByTeam(2))\n"
 ... "			continue\n"
@@ -147,13 +169,27 @@ stock const char TITAN_SPOTS_SCRIPT[] =
 ... "		total += x * y\n"
 ... "		list.append(a)\n"
 ... "		cw.append(total)\n"
+... "		if (walk == 1 && (a.GetID() in f.seen)) {\n"
+... "			wtotal += x * y\n"
+... "			wlist.append(a)\n"
+... "			wcw.append(wtotal)\n"
+... "		}\n"
 ... "	}\n"
-... "	return { list = list, cw = cw, total = total, all = all.len(), reach = reach }\n"
+... "	if (walk == 1 && f.trusted == null)\n"
+... "		f.trusted = wtotal >= total * 0.2\n"
+... "	if (walk == 1 && !f.trusted)\n"
+... "		walk = 2\n"
+... "	local cut = 0\n"
+... "	if (walk == 1) {\n"
+... "		cut = list.len() - wlist.len()\n"
+... "		list = wlist\n"
+... "		cw = wcw\n"
+... "		total = wtotal\n"
+... "	}\n"
+... "	return { list = list, cw = cw, total = total, all = all.len(), reach = reach, walk = walk, cut = cut }\n"
 ... "}\n"
 ... "function TitanSpots_Pick(n) {\n"
-... "	if (tsCache == null)\n"
-... "		tsCache = TitanSpots_Build()\n"
-... "	local c = tsCache, s = \"\", got = 0\n"
+... "	local c = TitanSpots_Cache(), s = \"\", got = 0\n"
 ... "	for (local t = 0; got < n && t < n * 4 && c.total > 0; t++) {\n"
 ... "		local r = RandomFloat(0, c.total), lo = 0, hi = c.cw.len() - 1\n"
 ... "		while (lo < hi) {\n"
@@ -168,25 +204,29 @@ stock const char TITAN_SPOTS_SCRIPT[] =
 ... "		s += format(\";%.0f %.0f %.0f\", p.x, p.y, p.z)\n"
 ... "		got++\n"
 ... "	}\n"
-... "	self.KeyValueFromString(\"targetname\", format(\"ts %d %d\", c.all, c.list.len()) + s)\n"
+... "	self.KeyValueFromString(\"targetname\", format(\"ts %d %d %d %d\", c.all, c.list.len(), c.walk, c.cut) + s)\n"
 ... "}\n"
 ... "function TitanSpots_At(x, y, z) {\n"
-... "	if (tsCache == null)\n"
-... "		tsCache = TitanSpots_Build()\n"
+... "	local c = TitanSpots_Cache(), f = TitanSpots_ReachState()\n"
 ... "	local p = Vector(x, y, z), r = \"ok\"\n"
 ... "	local a = NavMesh.GetNavArea(p, 96.0)\n"
 ... "	if (a == null)\n"
 ... "		a = NavMesh.GetNearestNavArea(p, 128.0, false, true)\n"
-... "	if (tsCache.all == 0)\n"
+... "	if (c.all == 0)\n"
 ... "		r = \"nonav\"\n"
 ... "	else if (a == null)\n"
 ... "		r = \"off\"\n"
 ... "	else if (a.HasAttributeTF(2 | 4))\n"
 ... "		r = \"room\"\n"
-... "	else if (tsCache.reach && !a.IsReachableByTeam(2) && !a.IsReachableByTeam(3))\n"
+... "	else if (c.reach && !a.IsReachableByTeam(2) && !a.IsReachableByTeam(3))\n"
 ... "		r = \"unreachable\"\n"
+... "	else if (c.walk == 1 && f != null && !(a.GetID() in f.seen))\n"
+... "		r = \"fenced\"\n"
 ... "	self.KeyValueFromString(\"targetname\", \"tsa \" + r)\n"
 ... "}\n";
+
+#include <titan/spots/check>
+#include <titan/spots/reach>
 
 /** The plugin's script entity, created on first use each map; -1 when it cannot be made. */
 stock int TitanSpots_Script()
@@ -208,6 +248,8 @@ stock int TitanSpots_Script()
 	DispatchKeyValue(ent, "targetname", "titan_spots");
 	DispatchSpawn(ent);
 	SetVariantString(TITAN_SPOTS_SCRIPT);
+	AcceptEntityInput(ent, "RunScriptCode");
+	SetVariantString(TITAN_SPOTS_REACH_SCRIPT);
 	AcceptEntityInput(ent, "RunScriptCode");
 	g_iTitanSpotsScript = EntIndexToEntRef(ent);
 	return ent;
@@ -241,15 +283,18 @@ stock int TitanSpots_NavCandidates(float out[][3], int max)
 	GetEntPropString(ent, Prop_Data, "m_iName", reply, sizeof(reply));
 	char parts[TITAN_SPOTS_NAV_BATCH + 1][40];
 	int count = ExplodeString(reply, ";", parts, sizeof(parts), sizeof(parts[]));
-	char head[3][12];
-	if (count < 1 || ExplodeString(parts[0], " ", head, sizeof(head), sizeof(head[])) != 3 || !StrEqual(head[0], "ts"))
+	char head[5][12];
+	if (count < 1 || ExplodeString(parts[0], " ", head, sizeof(head), sizeof(head[])) != 5 || !StrEqual(head[0], "ts"))
 	{
 		g_iTitanSpotsNavAreas = -1;
 		g_iTitanSpotsNavUsable = -1;
+		g_iTitanSpotsWalk = -1;
 		return 0;
 	}
 	g_iTitanSpotsNavAreas = StringToInt(head[1]);
 	g_iTitanSpotsNavUsable = StringToInt(head[2]);
+	g_iTitanSpotsWalk = StringToInt(head[3]);
+	g_iTitanSpotsFenced = StringToInt(head[4]);
 	int n = 0;
 	char xyz[3][14];
 	for (int i = 1; i < count && n < max; i++)
@@ -265,8 +310,6 @@ stock int TitanSpots_NavCandidates(float out[][3], int max)
 	}
 	return n;
 }
-
-#include <titan/spots/check>
 
 /**
  * Up to opt.count checked spots in `spots` (floor points), each with where it
@@ -305,7 +348,7 @@ stock int TitanSpots_Find(float spots[][3], TitanSpotSource[] sources, const Tit
 			break;
 		}
 		GetClientAbsOrigin(client, from);
-		if (TitanSpots_Walk(from, pos) &&TitanSpots_Check(pos, opt, spots, found, spot))
+		if (TitanSpots_Walk(from, pos) && TitanSpots_Check(pos, opt, spots, found, spot) && TitanSpots_Reachable(spot))
 		{
 			spots[found] = spot;
 			sources[found++] = TitanSpotSource_Player;
@@ -317,7 +360,7 @@ stock int TitanSpots_Find(float spots[][3], TitanSpotSource[] sources, const Tit
 		{
 			break;
 		}
-		if (TitanSpots_Walk(from, pos) && TitanSpots_Check(pos, opt, spots, found, spot))
+		if (TitanSpots_Walk(from, pos) && TitanSpots_Check(pos, opt, spots, found, spot) && TitanSpots_Reachable(spot))
 		{
 			spots[found] = spot;
 			sources[found++] = TitanSpotSource_Item;
@@ -346,75 +389,6 @@ stock void TitanSpots_ClearRejects()
 	}
 }
 
-/**
- * The nav area at `pos` (titantf/titan#1265): not a spawn room, and a team can
- * walk to it from its spawn. True when the map has no nav mesh or VScript is
- * off; else false with the reason for the player.
- */
-stock bool TitanSpots_NavOk(const float pos[3], char[] reason, int maxlen)
-{
-	int ent = TitanSpots_Script();
-	if (ent == -1)
-	{
-		return true;
-	}
-	char cmd[96], reply[32];
-	DispatchKeyValue(ent, "targetname", "");
-	FormatEx(cmd, sizeof(cmd), "TitanSpots_At(%.0f, %.0f, %.0f)", pos[0], pos[1], pos[2]);
-	SetVariantString(cmd);
-	AcceptEntityInput(ent, "RunScriptCode"); // runs now, in this frame
-	GetEntPropString(ent, Prop_Data, "m_iName", reply, sizeof(reply));
-	if (StrEqual(reply, "tsa room"))
-	{
-		strcopy(reason, maxlen, "that is inside a spawn room");
-		return false;
-	}
-	if (StrEqual(reply, "tsa unreachable") || StrEqual(reply, "tsa off"))
-	{
-		strcopy(reason, maxlen, "players cannot walk to that place");
-		return false;
-	}
-	return true;
-}
-
-/**
- * One point the finder did not pick itself (an egg's or an admin's aim point,
- * a legend's teleport target) gets the finder's place checks (#1265): out of
- * every spawn room (func_respawnroom) and damaging trigger_hurt, and on a map
- * with a nav mesh on a nav area that is no spawn room and that a team can walk
- * to. False with the reason for the player; with `log` each refusal is logged
- * with `who` (a search that tries many points logs its summary instead).
- */
-stock bool TitanSpots_PointOk(const float pos[3], const char[] who, char[] reason, int maxlen, bool log = true)
-{
-	TitanSpots_ReadMap();
-	bool ok = true;
-	if (TitanSpots_InTrigger(pos, TITAN_SPOTS_ROOMS, 32.0))
-	{
-		strcopy(reason, maxlen, "that is inside a spawn room");
-		g_iTitanSpotsRejects[TitanSpotReject_SpawnRoom]++;
-		ok = false;
-	}
-	else if (TitanSpots_InTrigger(pos, TITAN_SPOTS_HURTS, 0.0))
-	{
-		strcopy(reason, maxlen, "that place hurts players");
-		g_iTitanSpotsRejects[TitanSpotReject_Hurt]++;
-		ok = false;
-	}
-	else if (!TitanSpots_NavOk(pos, reason, maxlen))
-	{
-		g_iTitanSpotsRejects[TitanSpotReject_SpawnRoom]++;
-		ok = false;
-	}
-	if (!ok && log)
-	{
-		char map[64];
-		GetCurrentMap(map, sizeof(map));
-		LogMessage("spots %s map=%s refused %.0f %.0f %.0f: %s (#1265)", who, map, pos[0], pos[1], pos[2], reason);
-	}
-	return ok;
-}
-
 /** Map start: forget the last map's spots (the script entity is recreated on its own). */
 stock void TitanSpots_OnMapStart()
 {
@@ -423,6 +397,9 @@ stock void TitanSpots_OnMapStart()
 	g_iTitanSpotsScript = INVALID_ENT_REFERENCE;
 	g_iTitanSpotsNavAreas = -1;
 	g_iTitanSpotsNavUsable = -1;
+	g_iTitanSpotsWalk = -1;
+	g_iTitanSpotsFenced = 0;
+	TitanSpots_ReachOnMapStart();
 }
 
 stock void TitanSpots_SourceName(TitanSpotSource source, char[] name, int size)
@@ -434,7 +411,7 @@ stock void TitanSpots_SourceName(TitanSpotSource source, char[] name, int size)
 /** One log line: map, nav areas, sources used and why candidates were turned down. */
 stock void TitanSpots_Summary(const char[] who, int found, int want, const TitanSpotSource[] sources, char[] out, int size)
 {
-	static const char reasons[][] = { "ground", "hull", "water", "spawnroom", "hurt", "objective", "player", "spacing", "side", "cover" };
+	static const char reasons[][] = { "ground", "hull", "water", "spawnroom", "hurt", "objective", "player", "spacing", "side", "cover", "unreachable" };
 	char map[64], src[16];
 	GetCurrentMap(map, sizeof(map));
 	int bySource[4];
@@ -442,8 +419,8 @@ stock void TitanSpots_Summary(const char[] who, int found, int want, const Titan
 	{
 		bySource[view_as<int>(sources[i])]++;
 	}
-	FormatEx(out, size, "spots %s map=%s found=%d/%d nav=%d player=%d item=%d navAreas=%d usable=%d rejects:", who, map, found, want,
-		bySource[1], bySource[2], bySource[3], g_iTitanSpotsNavAreas, g_iTitanSpotsNavUsable);
+	FormatEx(out, size, "spots %s map=%s found=%d/%d nav=%d player=%d item=%d navAreas=%d usable=%d walk=%d fenced=%d rejects:", who, map, found, want,
+		bySource[1], bySource[2], bySource[3], g_iTitanSpotsNavAreas, g_iTitanSpotsNavUsable, g_iTitanSpotsWalk, g_iTitanSpotsFenced);
 	for (int r = 0; r < sizeof(reasons); r++)
 	{
 		if (g_iTitanSpotsRejects[r] > 0)

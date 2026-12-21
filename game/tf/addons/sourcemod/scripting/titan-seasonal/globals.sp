@@ -142,13 +142,22 @@ int Seasonal_HumanCount()
  * #948): a nav mesh spot first, then near a player, then near a pack, each
  * checked for ground, room, spawn rooms, hurt triggers, objectives, players,
  * spacing and fairness. Fills slots 0..found-1 and returns found; the other
- * slots keep their last point.
+ * slots keep their last point. A bigger hull (bosses, #1309) needs that much
+ * room on the spot; 0 keeps a player's.
  */
-int Seasonal_SaveSpots(float slots[][3], int count)
+int Seasonal_SaveSpots(float slots[][3], int count, float hullRadius = 0.0, float hullHeight = 0.0)
 {
 	TitanSpotOptions opt;
 	opt.Init();
 	opt.count = count;
+	if (hullRadius > 0.0)
+	{
+		opt.hullRadius = hullRadius;
+	}
+	if (hullHeight > 0.0)
+	{
+		opt.hullHeight = hullHeight;
+	}
 	float spots[TITAN_SPOTS_MAX][3];
 	TitanSpotSource sources[TITAN_SPOTS_MAX];
 	int found = TitanSpots_Find(spots, sources, opt);

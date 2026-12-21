@@ -14,6 +14,8 @@
 #define MERASMUS_HEALTH_PER_PLAYER 2500
 #define MAX_BOSS_DAMAGE 150.0
 #define MINPLAYERS_BOSS 5
+#define BOSS_HULL_RADIUS 48.0  // room a boss needs on its spot (#1309): wider and taller than a player
+#define BOSS_HULL_HEIGHT 160.0
 
 // headless_hatman stays disabled (server crash in CBaseAnimating::GetAttachment, legacy note).
 static const char g_sBosses[][] = { "eyeball_boss", "merasmus" };
@@ -38,7 +40,7 @@ void Boss_OnMapStart()
 
 public Action Timer_SaveBossPositions(Handle timer)
 {
-	Seasonal_SaveSpots(g_flBossPos, sizeof(g_flBossPos));
+	Seasonal_SaveSpots(g_flBossPos, sizeof(g_flBossPos), BOSS_HULL_RADIUS, BOSS_HULL_HEIGHT);
 	return Plugin_Continue;
 }
 
@@ -75,8 +77,26 @@ bool Boss_ConVarOn(const char[] name)
 	return cv != null && cv.IntValue == 1;
 }
 
-void Boss_Spawn(const float pos[3], const char[] type)
+/**
+ * A timed boss spawns only on a saved spot that still passes the place checks
+ * (#1309: out of spawn rooms and hurt triggers, on the walk from the spawns);
+ * else it waits for the next round. `sm_spawnboss` spawns where the admin stands.
+ */
+void Boss_Spawn(const float pos[3], const char[] type, bool check = true)
 {
+	if (check)
+	{
+		char reason[64];
+		if (pos[0] == 0.0 && pos[1] == 0.0 && pos[2] == 0.0)
+		{
+			LogMessage("boss %s skipped: no checked spot yet (#1309)", type);
+			return;
+		}
+		if (!TitanSpots_PointOk(pos, "boss", reason, sizeof(reason)))
+		{
+			return; // PointOk logged the refusal
+		}
+	}
 	int entity = CreateEntityByName(type);
 	if (entity <= MaxClients)
 	{
@@ -84,6 +104,9 @@ void Boss_Spawn(const float pos[3], const char[] type)
 	}
 	TeleportEntity(entity, pos, NULL_VECTOR, NULL_VECTOR);
 	DispatchSpawn(entity);
+	char map[64];
+	GetCurrentMap(map, sizeof(map));
+	LogMessage("boss %s spawned map=%s at %.0f %.0f %.0f checked=%d walk=%d (#1309)", type, map, pos[0], pos[1], pos[2], check, g_iTitanSpotsWalk);
 	bool monoculus = StrEqual(type, "eyeball_boss");
 	int players = Boss_PlayerCount();
 	int health = monoculus ? MONOCULUS_BASEHEALTH + players * MONOCULUS_HEALTH_PER_PLAYER
@@ -157,8 +180,9 @@ public Action Command_SpawnBoss(int client, int args)
 {
 	if (client > 0)
 	{
-		GetClientAbsOrigin(client, g_flBossPos[0]);
-		Boss_Spawn(g_flBossPos[0], g_sBosses[GetRandomInt(0, sizeof(g_sBosses) - 1)]);
+		float pos[3];
+		GetClientAbsOrigin(client, pos);
+		Boss_Spawn(pos, g_sBosses[GetRandomInt(0, sizeof(g_sBosses) - 1)], false);
 	}
 	return Plugin_Handled;
 }
