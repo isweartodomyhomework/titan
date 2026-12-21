@@ -91,6 +91,16 @@ void Progression_Amount(int client, const char[] key, int amount)
 	TitanAPI_AddCounter(client, counter, amount);
 }
 
+/**
+ * A hit or kill between two players of one team that is no teamkill: one is a
+ * neutral legend, whose team flips with the fight (titan-legends, #1178).
+ */
+bool Progression_NeutralFight(int victim, int attacker)
+{
+	return victim != attacker && GetFeatureStatus(FeatureType_Native, "TitanLegends_IsNeutral") == FeatureStatus_Available
+		&& (TitanLegends_IsNeutral(victim) || TitanLegends_IsNeutral(attacker));
+}
+
 public Action Event_ProgressionDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int victim = GetClientOfUserId(event.GetInt("userid"));
@@ -101,7 +111,8 @@ public Action Event_ProgressionDeath(Event event, const char[] name, bool dontBr
 		return Plugin_Continue;
 	}
 	if (Gamemode_IsFarm() || g_bInSpawn[victim]
-		|| GetClientTeam(victim) == GetClientTeam(attacker) || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+		|| (GetClientTeam(victim) == GetClientTeam(attacker) && !Progression_NeutralFight(victim, attacker))
+		|| (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
 	{
 		return Plugin_Continue;
 	}
