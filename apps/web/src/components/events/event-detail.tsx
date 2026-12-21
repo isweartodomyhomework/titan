@@ -203,7 +203,7 @@ function Extras({ detail }: { detail: EventDetail }) {
  */
 export function EventDetailView({ detail }: { detail: EventDetail }) {
 	const { data: me } = useMe();
-	// The linked pack always shows; its /challenges link only while that flag is on.
+	// The linked campaign always shows; its Campaign tab link only while that flag is on.
 	const { challenges: challengesOn } = useFlags();
 	const { event, challenge, recap, server } = detail;
 	const ended = new Date(event.endsAt).getTime() < Date.now();

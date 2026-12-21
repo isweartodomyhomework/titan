@@ -25,13 +25,13 @@ export function EventPack({
 	linkOn,
 }: {
 	pack: EventChallenge;
-	/** The /challenges page is on (its feature flag). */
+	/** The campaign tab is on (its feature flag). */
 	linkOn: boolean;
 }) {
 	return (
 		<section aria-labelledby="event-pack" className="space-y-3">
 			<h2 className={SIDE_TITLE} id="event-pack">
-				Challenge pack
+				Campaign
 			</h2>
 			<div className="overflow-hidden rounded-2xl bg-card">
 				<div className="flex items-start gap-3 p-4">
@@ -86,11 +86,11 @@ export function EventPack({
 							className={buttonVariants({ className: "w-full", size: "sm" })}
 							href={
 								pack.code
-									? `/challenges?code=${encodeURIComponent(pack.code)}`
-									: "/challenges"
+									? `/contracts/campaign?code=${encodeURIComponent(pack.code)}`
+									: "/contracts/campaign"
 							}
 						>
-							{pack.code ? "Redeem event code" : "See challenges"}
+							{pack.code ? "Redeem event code" : "See the campaign"}
 						</a>
 					) : (
 						<p className="text-muted-foreground text-xs">
