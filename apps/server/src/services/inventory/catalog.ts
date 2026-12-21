@@ -277,7 +277,16 @@ export const CARD_SERIES: CardSeries[] = [
 	{ id: 1, set: { ranges: [[3201, 3209]] }, title: "Series 1: The Nine" },
 	{ id: 2, set: { ranges: [[3801, 3808]] }, title: "Series 2: Titan Maps" },
 	{ id: 3, set: { ranges: [[3821, 3827]] }, title: "Series 3: The Legends" },
-	{ id: 4, set: { ranges: [[3881, 3885]] }, title: "Series 4: Titan EX" },
+	{
+		id: 4,
+		set: {
+			ranges: [
+				[3881, 3900],
+				[3955, 3963],
+			],
+		},
+		title: "Series 4: Titan EX",
+	},
 	{
 		id: 5,
 		set: { ranges: [[3841, 3855]] },
