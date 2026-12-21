@@ -1,5 +1,5 @@
-import { cn } from "@hype/ui/lib/utils";
 import type { ForumSearchMatch } from "@hype/contracts/forum";
+import { cn } from "@hype/ui/lib/utils";
 import {
 	ArchiveIcon,
 	BookmarkIcon,

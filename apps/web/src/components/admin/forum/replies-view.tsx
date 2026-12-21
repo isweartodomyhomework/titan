@@ -130,6 +130,12 @@ function ThreadFilterChip({
 	);
 }
 
+// The kit's Pager and the bulk bar make the plural by adding "s":
+// "replie" + "s" reads right until they take a plural of their own.
+function replyNoun(count: number | undefined): string {
+	return count === 1 ? "reply" : "replie";
+}
+
 /** Replies of all players: find, read, remove with a reason, restore. */
 export function RepliesView({ viewerId }: { viewerId: string }) {
 	const [filters, setFilters] = useUrlFilters(FORUM_FILTERS);
@@ -200,11 +206,8 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 		},
 	];
 	const items = data?.items ?? [];
-	// The kit's Pager makes the plural by adding "s": "replie" + "s" reads
-	// right until the Pager takes a plural of its own.
-	const pagerNoun = data?.total === 1 ? "reply" : "replie";
-	// Same trick for the bulk bar, which also adds "s".
-	const bulkNoun = selection.count === 1 ? "reply" : "replie";
+	const pagerNoun = replyNoun(data?.total);
+	const bulkNoun = replyNoun(selection.count);
 	const words = reasonWords("reply", pending?.action ?? "remove");
 	const empty = emptyWords({
 		searching: Boolean(filters.q),
@@ -273,55 +276,55 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 				/>
 			) : null}
 			{data && items.length > 0 ? (
-				<SelectAllMatching
-					max={FORUM_BULK_MAX}
-					noun="replie"
-					pageSize={PAGE_SIZE}
-					selection={selection}
-				/>
-			) : null}
-			{data && items.length > 0 ? (
-				<Panel
-					className="transition-opacity data-[stale=true]:opacity-60"
-					data-stale={isFetching}
-					flush
-				>
-					<Table aria-label="Replies">
-						<TableHeader>
-							<TableRow>
-								<TableHead className="w-10 pl-3">
-									<SelectPageCheckbox selection={selection} />
-								</TableHead>
-								<TableHead className="hidden pl-3 md:table-cell">
-									Author
-								</TableHead>
-								<TableHead className="pl-3 md:pl-2">Reply</TableHead>
-								<TableHead className="hidden md:table-cell">Written</TableHead>
-								<TableHead>
-									<span className="sr-only md:not-sr-only">State</span>
-								</TableHead>
-								<TableHead className="w-10 pr-3">
-									<span className="sr-only">Actions</span>
-								</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{items.map((row) => (
-								<ReplyRow
-									busy={actions.busy}
-									key={row.id}
-									onAction={(action) => ask(row, action)}
-									onOpen={() => {
-										setDetail(row);
-										setSheetOpen(true);
-									}}
-									row={row}
-									selection={selection}
-								/>
-							))}
-						</TableBody>
-					</Table>
-				</Panel>
+				<>
+					<SelectAllMatching
+						max={FORUM_BULK_MAX}
+						noun="replie"
+						pageSize={PAGE_SIZE}
+						selection={selection}
+					/>
+					<Panel
+						className="transition-opacity data-[stale=true]:opacity-60"
+						data-stale={isFetching}
+						flush
+					>
+						<Table aria-label="Replies">
+							<TableHeader>
+								<TableRow>
+									<TableHead className="w-10 pl-3">
+										<SelectPageCheckbox selection={selection} />
+									</TableHead>
+									<TableHead className="hidden pl-3 md:table-cell">
+										Author
+									</TableHead>
+									<TableHead className="pl-3 md:pl-2">Reply</TableHead>
+									<TableHead className="hidden md:table-cell">Written</TableHead>
+									<TableHead>
+										<span className="sr-only md:not-sr-only">State</span>
+									</TableHead>
+									<TableHead className="w-10 pr-3">
+										<span className="sr-only">Actions</span>
+									</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{items.map((row) => (
+									<ReplyRow
+										busy={actions.busy}
+										key={row.id}
+										onAction={(action) => ask(row, action)}
+										onOpen={() => {
+											setDetail(row);
+											setSheetOpen(true);
+										}}
+										row={row}
+										selection={selection}
+									/>
+								))}
+							</TableBody>
+						</Table>
+					</Panel>
+				</>
 			) : null}
 			<BulkActionBar
 				actions={replyBulkActions(state)}
