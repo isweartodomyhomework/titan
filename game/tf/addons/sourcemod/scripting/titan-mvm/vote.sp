@@ -167,7 +167,7 @@ void Vote_Start(int client, MissionEntry entry)
 	}
 	if (delay > 0)
 	{
-		Titan_PrintToChat(client, "Wait %d seconds before the next vote.", delay);
+		Titan_PrintToChat(client, "Wait %d %s before the next vote.", delay, delay == 1 ? "second" : "seconds");
 		return;
 	}
 
