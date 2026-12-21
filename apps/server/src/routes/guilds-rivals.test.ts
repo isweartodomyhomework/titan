@@ -125,15 +125,15 @@ const rivalOf = async (who: Crew, startMs: number) =>
 	}).lean();
 
 describe("pairing", () => {
-	test("waits for last week to be final, pairs close guilds that scored, once", async () => {
+	test("waits for last week to be final, then pairs every guild, once", async () => {
 		const last = THIS_MONDAY - 60 * WEEK_MS;
 		const now = last + WEEK_MS + HOUR;
 		const [a, b, c, d] = await Promise.all([crew(), crew(), crew(), crew()]);
 		await scoreRow(a, last, 1000, { of: 3, placed: false });
 		await scoreRow(b, last, 900, { of: 3, place: 2 });
-		// Too far below the others to be anyone's rival.
+		// Far below the others: paired anyway, with the nearest guild.
 		await scoreRow(c, last, 300, { of: 3, place: 3 });
-		// Nobody scored: no rival.
+		// Nobody scored (#1207: such guilds used to get no rival).
 		await scoreRow(d, last, 0, { of: 3 });
 
 		expect(await matchGuildRivals(now)).toBe(0);
@@ -141,7 +141,7 @@ describe("pairing", () => {
 			{ guildId: a.guild.id, weekStart: new Date(last) },
 			{ $set: { of: 3, place: 1, placedAt: new Date(now) } }
 		);
-		expect(await matchGuildRivals(now)).toBe(1);
+		expect(await matchGuildRivals(now)).toBe(4);
 		expect(await matchGuildRivals(now)).toBe(0);
 
 		const start = last + WEEK_MS;
@@ -157,11 +157,16 @@ describe("pairing", () => {
 		expect(String(ra?.rivalId)).toBe(b.guild.id);
 		expect(ra?.rival.tag).toBe(b.guild.tag);
 		expect(String(rb?.rivalId)).toBe(a.guild.id);
-		expect(rc).toBeNull();
-		expect(rd).toBeNull();
+		expect(String(rc?.rivalId)).toBe(d.guild.id);
+		expect(rd).toMatchObject({
+			ourActive: 0,
+			ourAverage: 0,
+			theirAverage: 300,
+		});
 	});
 
 	test("never pairs last week's rivals again, and leaves out disbanded guilds", async () => {
+		await GuildModel.deleteMany({});
 		const last = THIS_MONDAY - 70 * WEEK_MS;
 		const [e, f, g, gone] = await Promise.all([crew(), crew(), crew(), crew()]);
 		// E and F were rivals last week.
@@ -176,13 +181,39 @@ describe("pairing", () => {
 		await GuildModel.deleteOne({ _id: gone.guild.id });
 
 		const ran = await runGuildRivals(last + WEEK_MS + HOUR);
-		expect(ran).toEqual({ matched: 1, settled: 2 });
+		// Three guilds: one pair and the odd one facing G one way.
+		expect(ran).toEqual({ matched: 3, settled: 2 });
 		const start = last + WEEK_MS;
 		const rows = await GuildRivalModel.find({ weekStart: new Date(start) });
 		const paired = rows.map((r) => String(r.guildId));
-		expect(paired).toHaveLength(2);
-		expect(paired).toContain(g.guild.id);
-		expect(paired).not.toContain(gone.guild.id);
+		expect(paired.sort()).toEqual([e.guild.id, f.guild.id, g.guild.id].sort());
+		expect(rows.map((r) => String(r.rivalId))).not.toContain(gone.guild.id);
+		// E and F never face each other again: both face G.
+		const others = rows.filter((r) => String(r.guildId) !== g.guild.id);
+		expect(others.map((r) => String(r.rivalId))).toEqual([
+			g.guild.id,
+			g.guild.id,
+		]);
+	});
+
+	test("a stuck week waits at most six hours; a guild made mid-week gets a rival", async () => {
+		await GuildModel.deleteMany({});
+		const last = THIS_MONDAY - 85 * WEEK_MS;
+		const start = last + WEEK_MS;
+		const [h, i] = await Promise.all([crew(), crew()]);
+		// Last week never placed (a stuck close): nothing at 05:00 ...
+		await scoreRow(h, last, 50, { placed: false });
+		expect(await matchGuildRivals(start + 5 * HOUR)).toBe(0);
+		// ... and every guild is paired from 06:00.
+		expect(await matchGuildRivals(start + 6 * HOUR)).toBe(2);
+		expect(String((await rivalOf(h, start))?.rivalId)).toBe(i.guild.id);
+
+		const late = await crew();
+		expect(await matchGuildRivals(start + 3 * DAY)).toBe(1);
+		const row = await rivalOf(late, start);
+		expect([h.guild.id, i.guild.id]).toContain(String(row?.rivalId));
+		// The one-way side: H and I keep each other.
+		expect(String((await rivalOf(i, start))?.rivalId)).toBe(h.guild.id);
 	});
 });
 

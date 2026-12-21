@@ -3,7 +3,9 @@
 // judge and runs these; the web only draws with them. No imports (zod-free,
 // see zod-free.test.ts): client components read this file without pulling a
 // schema library into their bundle. Name, tag and rank rules stay in
-// ./guilds-limits.
+// ./guilds-limits. Rival pairing is in ./guilds-rivals-rules (re-exported).
+
+export * from "./guilds-rivals-rules";
 
 /* ------------------------------ 3. capacity ------------------------------- */
 
@@ -164,8 +166,6 @@ export const NEW_MEMBER_WAIT_MS = 24 * 3_600_000;
  * that the "standard" choice is taken, so no guild is left with two.
  */
 export const PICK_WINDOW_MS = 3 * 24 * 3_600_000;
-/** Rivals: the two 4-week averages may differ by at most this share. */
-export const RIVAL_SCORE_BAND = 0.25;
 
 export const minimumFor = (goal: number): number =>
 	Math.max(1, Math.ceil(goal * MINIMUM_SHARE));
@@ -361,64 +361,6 @@ export const shelfSlots = (level: number): number =>
 		BASE_SHELF_SLOTS
 	);
 
-export interface RivalCandidate {
-	/** Members who earned a point last week. */
-	active: number;
-	/** Average weekly score of the last 4 weeks. */
-	average: number;
-	id: string;
-	lastRivalId?: string | null;
-}
-
-const share = (a: number, b: number): number =>
-	Math.abs(a - b) / Math.max(a, b, 1);
-
-/** How far apart two guilds are: score first, active members second. */
-export const rivalDistance = (a: RivalCandidate, b: RivalCandidate): number =>
-	share(a.average, b.average) + share(a.active, b.active) / 2;
-
-/**
- * Pairs guilds for the week. Strongest first, each takes the closest
- * unpaired guild within the score band that was not its rival last week.
- * Guilds nobody played in last week get no rival. Whoever is left has a
- * week without one.
- */
-export function pairRivals(candidates: readonly RivalCandidate[]): {
-	alone: string[];
-	pairs: [string, string][];
-} {
-	const pool = candidates
-		.filter((c) => c.active > 0)
-		.sort((a, b) => b.average - a.average || a.id.localeCompare(b.id));
-	const alone = candidates.filter((c) => c.active <= 0).map((c) => c.id);
-	const pairs: [string, string][] = [];
-	const taken = new Set<string>();
-	for (const a of pool) {
-		if (taken.has(a.id)) {
-			continue;
-		}
-		taken.add(a.id);
-		let best: RivalCandidate | null = null;
-		for (const b of pool) {
-			const fits =
-				!taken.has(b.id) &&
-				b.id !== a.lastRivalId &&
-				a.id !== b.lastRivalId &&
-				share(a.average, b.average) <= RIVAL_SCORE_BAND;
-			if (fits && (!best || rivalDistance(a, b) < rivalDistance(a, best))) {
-				best = b;
-			}
-		}
-		if (best) {
-			taken.add(best.id);
-			pairs.push([a.id, best.id]);
-		} else {
-			alone.push(a.id);
-		}
-	}
-	return { alone, pairs };
-}
-
 /** Places moved since yesterday: positive is up, 0 is the same or new. */
 export const placesMoved = (position: number, yesterday: number | null) =>
 	yesterday === null ? 0 : yesterday - position;
@@ -436,6 +378,21 @@ export const headToHead = (ours: number, theirs: number): number =>
 export const RACE_PODIUM_PLACES = PODIUM_XP.length;
 
 /* ----------------------------- 10. leaderboards ---------------------------- */
+
+/**
+ * The season ranking (#1207): what one point of a guild's weekly score (its
+ * contracts) is worth next to its members' season XP.
+ */
+export const SEASON_POINT_XP = 1000;
+
+/**
+ * A guild's season score, the ranking order: its members' XP of this season
+ * plus its own weekly scores of this season at SEASON_POINT_XP each. Resets
+ * with the season.
+ */
+export const seasonScoreOf = (seasonXp: number, seasonPoints: number): number =>
+	Math.max(0, Math.floor(seasonXp)) +
+	Math.max(0, Math.floor(seasonPoints)) * SEASON_POINT_XP;
 
 /** Periods of the guild boards (by guild points). */
 export const GUILD_BOARD_PERIODS = ["week", "month", "all"] as const;

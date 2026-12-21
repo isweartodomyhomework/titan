@@ -104,8 +104,8 @@ export function RivalCard({
 					</span>
 					<p className="text-muted-foreground text-sm">
 						{picked
-							? "No rival this week. Rivals are picked each Monday from guilds that scored the week before and are close in strength."
-							: "Your rival arrives on Monday, picked from guilds of your strength."}
+							? "No rival this week: no other guild has members yet. Every guild gets a rival each Monday."
+							: "Your rival is being picked from the guilds closest to yours in strength. It shows here soon, by Monday 06:00 UTC at the latest."}
 					</p>
 				</div>
 			</Panel>
@@ -161,7 +161,7 @@ export function RivalCard({
 			</div>
 			<div className="mt-4 space-y-2.5 border-t pt-4">
 				<p className="text-center text-muted-foreground text-xs">
-					Why this rival: you are close on both
+					What this rival was matched on
 				</p>
 				<MatchRow
 					label="Average score, last 4 weeks"

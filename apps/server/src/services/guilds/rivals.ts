@@ -1,12 +1,8 @@
 // Guild rivals and trophies. Looks only: nothing here pays guild XP,
 // credits or items (RIVAL_WIN_XP and PODIUM_XP are not paid).
-// - Pairing (`matchGuildRivals`): once last week is final for every guild
-//   (`weekFinal`), the guilds that scored in it are paired for this week with
-//   guilds-rules `pairRivals`. Active members are last week's members who
-//   scored; the average is the mean of the guild's stored scores of the
-//   RIVAL_AVERAGE_WEEKS weeks before (weeks without a row are left out);
-//   last week's rival is not picked again. Each pair is two guild_rivals
-//   rows, written with $setOnInsert. Disbanded guilds are left out.
+// - Pairing (`matchGuildRivals`, rival-pairing.ts): every guild with members
+//   gets a rival each Monday once last week is final (or 6 hours in at the
+//   latest); an odd guild faces the closest paired guild one way.
 // - Settling (`settleGuildRivals`): once a rival week is final, each row gets
 //   both scores (0 without a score row) and `won` (a draw wins nothing).
 // - The HQ card reads this week's row and both guilds' running scores; last
@@ -20,11 +16,7 @@ import type {
 	GuildRivalTrophies,
 	GuildTrophy,
 } from "@hype/contracts/guild-rivals";
-import {
-	pairRivals,
-	type RivalCandidate,
-	weekScore,
-} from "@hype/contracts/guilds-rules";
+import { weekScore } from "@hype/contracts/guilds-rules";
 import { WEEK_MS, weekNumber, weekStart } from "@hype/contracts/guilds-week";
 import {
 	GuildContractWeekModel,
@@ -34,22 +26,25 @@ import {
 } from "@hype/db";
 
 import { iso, pointsOf, type WeekLean, weekRow } from "./contract-bars";
-import { loadGuildByTag, type ObjectId, oid, requireMember } from "./guards";
+import { loadGuildByTag, type ObjectId, requireMember } from "./guards";
+import {
+	type Look,
+	matchGuildRivals,
+	pairingOpen,
+	weekFinal,
+} from "./rival-pairing";
 import { memberPointsOf } from "./week-scores";
 
-/** Weeks of stored scores a pairing averages. */
-export const RIVAL_AVERAGE_WEEKS = 4;
+export {
+	matchGuildRivals,
+	RIVAL_AVERAGE_WEEKS,
+	weekFinal,
+} from "./rival-pairing";
+
 /** Unsettled rows read per job run. */
 const SETTLE_BATCH = 2000;
 /** Trophies of each kind read for one guild. */
 const TROPHIES_MAX = 60;
-
-interface Look {
-	color: string;
-	emblem: string;
-	name: string;
-	tag: string;
-}
 
 interface RivalLean {
 	_id: ObjectId;
@@ -79,25 +74,6 @@ const flagOf = (id: ObjectId, look: Look): GuildFlagDto => ({
 	tag: look.tag,
 });
 
-/**
- * Is the week of `startMs` over and final for every guild: no guild's
- * contract week of it still open, and every score row of it placed?
- */
-export async function weekFinal(
-	startMs: number,
-	nowMs: number
-): Promise<boolean> {
-	if (startMs + WEEK_MS > nowMs) {
-		return false;
-	}
-	const at = new Date(startMs);
-	const [open, unplaced] = await Promise.all([
-		GuildContractWeekModel.exists({ closedAt: null, weekStart: at }),
-		GuildWeekScoreModel.exists({ placedAt: null, weekStart: at }),
-	]);
-	return !(open || unplaced);
-}
-
 /** Stored scores of one week, by guild id (guilds without a row are absent). */
 async function scoresOf(
 	startMs: number,
@@ -108,122 +84,6 @@ async function scoresOf(
 		{ guildId: 1, score: 1 }
 	).lean<{ guildId: ObjectId; score: number }[]>();
 	return new Map(rows.map((r) => [String(r.guildId), r.score]));
-}
-
-type Candidate = RivalCandidate & { look: Look };
-
-/** Guilds that scored in the week before `startMs`, with their averages. */
-async function candidatesFor(startMs: number): Promise<Candidate[]> {
-	const last = startMs - WEEK_MS;
-	const rows = await GuildWeekScoreModel.find(
-		{
-			weekStart: {
-				$gte: new Date(startMs - RIVAL_AVERAGE_WEEKS * WEEK_MS),
-				$lt: new Date(startMs),
-			},
-		},
-		{ guildId: 1, "members.points": 1, score: 1, weekStart: 1 }
-	).lean<
-		{
-			guildId: ObjectId;
-			members?: unknown[];
-			score: number;
-			weekStart: Date;
-		}[]
-	>();
-	const byGuild = new Map<string, { active: number; scores: number[] }>();
-	for (const row of rows) {
-		const id = String(row.guildId);
-		const entry = byGuild.get(id) ?? { active: 0, scores: [] };
-		entry.scores.push(row.score);
-		if (row.weekStart.getTime() === last) {
-			entry.active = row.members?.length ?? 0;
-		}
-		byGuild.set(id, entry);
-	}
-	const ids = [...byGuild]
-		.filter(([, entry]) => entry.active > 0)
-		.map(([id]) => oid(id));
-	if (ids.length < 2) {
-		return [];
-	}
-	const [guilds, before] = await Promise.all([
-		GuildModel.find({ _id: { $in: ids } }, LOOK).lean<GuildLook[]>(),
-		GuildRivalModel.find(
-			{ guildId: { $in: ids }, weekStart: new Date(last) },
-			{ guildId: 1, rivalId: 1 }
-		).lean<{ guildId: ObjectId; rivalId: ObjectId }[]>(),
-	]);
-	const lastRival = new Map(
-		before.map((r) => [String(r.guildId), String(r.rivalId)])
-	);
-	return guilds.flatMap((guild) => {
-		const id = String(guild._id);
-		const entry = byGuild.get(id);
-		if (!entry) {
-			return [];
-		}
-		const sum = entry.scores.reduce((a, b) => a + b, 0);
-		return [
-			{
-				active: entry.active,
-				average: Math.round(sum / entry.scores.length),
-				id,
-				lastRivalId: lastRival.get(id) ?? null,
-				look: {
-					color: guild.color,
-					emblem: guild.emblem,
-					name: guild.name,
-					tag: guild.tag,
-				},
-			},
-		];
-	});
-}
-
-/**
- * Pair this week's rivals once last week is final. Returns the pairs made;
- * 0 when last week is not final yet or this week is already paired.
- */
-export async function matchGuildRivals(nowMs = Date.now()): Promise<number> {
-	const start = weekStart(nowMs);
-	const at = new Date(start);
-	if (
-		!(await weekFinal(start - WEEK_MS, nowMs)) ||
-		(await GuildRivalModel.exists({ weekStart: at }))
-	) {
-		return 0;
-	}
-	const candidates = await candidatesFor(start);
-	const { pairs } = pairRivals(candidates);
-	const byId = new Map(candidates.map((c) => [c.id, c]));
-	const side = (us: Candidate, them: Candidate) => ({
-		updateOne: {
-			filter: { guildId: oid(us.id), weekStart: at },
-			update: {
-				$setOnInsert: {
-					guildId: oid(us.id),
-					ourActive: us.active,
-					ourAverage: us.average,
-					rival: them.look,
-					rivalId: oid(them.id),
-					theirActive: them.active,
-					theirAverage: them.average,
-					weekStart: at,
-				},
-			},
-			upsert: true,
-		},
-	});
-	const writes = pairs.flatMap(([a, b]) => {
-		const one = byId.get(a);
-		const two = byId.get(b);
-		return one && two ? [side(one, two), side(two, one)] : [];
-	});
-	if (writes.length > 0) {
-		await GuildRivalModel.bulkWrite(writes);
-	}
-	return writes.length / 2;
 }
 
 /** Settle the rows of one rival week once it is final; returns rows written. */
@@ -446,8 +306,14 @@ export async function guildRivalTrophies(
 		startsAt: iso(start),
 	};
 	if (!row) {
+		// Every guild gets a rival once pairing opens (the job runs every 10
+		// minutes); "picked, and none for you" only when no other guild exists.
+		const [open, other] = await Promise.all([
+			pairingOpen(start, nowMs),
+			GuildModel.exists({ _id: { $ne: guild._id }, memberCount: { $gte: 1 } }),
+		]);
 		return {
-			matched: await weekFinal(start - WEEK_MS, nowMs),
+			matched: open && !other,
 			rival: null,
 			trophies,
 			week,

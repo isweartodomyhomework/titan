@@ -14,7 +14,6 @@ import {
 	NEW_MEMBER_WAIT_MS,
 	nextMedal,
 	nextUnlock,
-	pairRivals,
 	percentOf,
 	placesMoved,
 	qualifies,
@@ -175,76 +174,6 @@ describe("levels", () => {
 		expect(shelfSlots(4)).toBe(7);
 		expect(shelfSlots(9)).toBe(8);
 		expect(shelfSlots(20)).toBe(10);
-	});
-});
-
-describe("rival matching", () => {
-	const f = (
-		id: string,
-		average: number,
-		active: number,
-		lastRivalId?: string
-	) => ({
-		active,
-		average,
-		id,
-		lastRivalId,
-	});
-
-	test("pairs the closest guilds and never one guild twice", () => {
-		const { alone, pairs } = pairRivals([
-			f("a", 60_000, 20),
-			f("b", 58_000, 19),
-			f("c", 30_000, 9),
-			f("d", 29_000, 10),
-		]);
-		expect(pairs).toEqual([
-			["a", "b"],
-			["c", "d"],
-		]);
-		expect(alone).toEqual([]);
-	});
-
-	test("prefers a guild with a similar number of active members", () => {
-		const { pairs } = pairRivals([
-			f("a", 50_000, 15),
-			f("big", 49_000, 45),
-			f("same", 48_500, 15),
-			f("d", 47_000, 44),
-		]);
-		expect(pairs).toContainEqual(["a", "same"]);
-		expect(pairs).toContainEqual(["big", "d"]);
-	});
-
-	test("not the same rival two weeks in a row", () => {
-		const { pairs } = pairRivals([
-			f("a", 50_000, 15, "b"),
-			f("b", 49_900, 15, "a"),
-			f("c", 46_000, 15),
-			f("d", 45_000, 15),
-		]);
-		expect(pairs).toContainEqual(["a", "c"]);
-		expect(pairs).toContainEqual(["b", "d"]);
-	});
-
-	test("no rival far outside the score band, none for idle guilds", () => {
-		const { alone, pairs } = pairRivals([
-			f("strong", 80_000, 30),
-			f("weak", 20_000, 12),
-			f("idle", 40_000, 0),
-		]);
-		expect(pairs).toEqual([]);
-		expect(alone.sort()).toEqual(["idle", "strong", "weak"]);
-	});
-
-	test("an odd guild is left without a rival", () => {
-		const { alone, pairs } = pairRivals([
-			f("a", 10_000, 8),
-			f("b", 9800, 8),
-			f("c", 9700, 8),
-		]);
-		expect(pairs).toHaveLength(1);
-		expect(alone).toHaveLength(1);
 	});
 });
 
