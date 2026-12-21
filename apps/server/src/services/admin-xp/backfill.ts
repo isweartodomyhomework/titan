@@ -297,6 +297,25 @@ async function defaultCollectors(): Promise<readonly BackfillCollector[]> {
 }
 
 /**
+ * A source row without a usable date (old imports, legacy rows) can't be
+ * placed in time for the caps, so it is left out and counted in a note.
+ */
+function dropUndated(read: BackfillStep[], notes: string[]): BackfillStep[] {
+	const undated = new Map<string, number>();
+	const dated = read.filter((step) => {
+		const ok = step.at instanceof Date && !Number.isNaN(step.at.getTime());
+		if (!ok) {
+			undated.set(step.source, (undated.get(step.source) ?? 0) + 1);
+		}
+		return ok;
+	});
+	for (const [source, n] of undated) {
+		notes.push(`${n} ${source} rows without a date skipped`);
+	}
+	return dated;
+}
+
+/**
  * Read every source, then (with `write`) run the steps oldest first through
  * the ledger. Never notifies; one summary line per run.
  */
@@ -319,19 +338,7 @@ export async function runAdminXpBackfill(
 		// biome-ignore lint/performance/noAwaitInLoops: one source at a time keeps the database load flat
 		read.push(...(await collect(ctx)));
 	}
-	// A source row without a usable date (old imports, legacy rows) can't be
-	// placed in time for the caps, so it is left out and counted in a note.
-	const undated = new Map<string, number>();
-	const dated = read.filter((step) => {
-		const ok = step.at instanceof Date && !Number.isNaN(step.at.getTime());
-		if (!ok) {
-			undated.set(step.source, (undated.get(step.source) ?? 0) + 1);
-		}
-		return ok;
-	});
-	for (const [source, n] of undated) {
-		notes.push(`${n} ${source} rows without a date skipped`);
-	}
+	const dated = dropUndated(read, notes);
 	const steps = orderSteps(
 		dated.filter((step) => !ctx.since || step.at >= ctx.since)
 	);
