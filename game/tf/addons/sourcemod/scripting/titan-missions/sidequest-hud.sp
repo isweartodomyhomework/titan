@@ -294,13 +294,18 @@ static void SideQuestHud_Annotate(int id, int follow, const float pos[3], const 
 			bits |= 1 << (client & 31);
 		}
 	}
+	// The client reads %...% in annotation text as a key bind and prints
+	// "< NOT BOUND >" for anything else, so "45%" is spelt out (#1283).
+	char shown[192];
+	strcopy(shown, sizeof(shown), text);
+	ReplaceString(shown, sizeof(shown), "%", " percent");
 	event.SetFloat("worldPosX", pos[0]);
 	event.SetFloat("worldPosY", pos[1]);
 	event.SetFloat("worldPosZ", pos[2] + 72.0);
 	event.SetInt("id", id);
 	event.SetInt("follow_entindex", follow);
 	event.SetFloat("lifetime", 2.6);
-	event.SetString("text", text);
+	event.SetString("text", shown);
 	event.SetInt("visibilityBitfield", bits);
 	event.SetBool("show_distance", true);
 	event.SetBool("show_effect", false);

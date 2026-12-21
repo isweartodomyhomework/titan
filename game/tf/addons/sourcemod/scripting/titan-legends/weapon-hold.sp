@@ -84,7 +84,7 @@ bool WeaponHold_Take(int client, int defindex, int classType, int power, const c
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name), "\x05");
 	Titan_PrintNamed(0, "%s\x01 picked up the weapon of \x07%s%s\x01!", name, color, title);
-	PrintHintText(client, "Legend weapon: +50%% damage, faster fire and reload, bigger clip.\nYours until you die, change class or the round ends.");
+	PrintHintText(client, "Legend weapon: +50 percent damage, faster fire and reload, bigger clip.\nYours until you die, change class or the round ends.");
 	return true;
 }
 

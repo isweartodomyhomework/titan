@@ -61,6 +61,7 @@
 #include "titan-supply/oddity.sp"
 #include "titan-supply/runes.sp"
 #include "titan-supply/looting.sp"
+#include "titan-supply/loot-prompt.sp"
 #include "titan-supply/commands.sp"
 #include "titan-supply/spots.sp"
 #include "titan-supply/panel.sp"
