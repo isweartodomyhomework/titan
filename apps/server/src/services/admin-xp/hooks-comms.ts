@@ -21,10 +21,11 @@ import type { GameXpCtx } from "./hooks-bans";
 import { grantAdminXpSafely, takeBackAdminXpSafely } from "./ledger";
 
 type Id = string | mongoose.Types.ObjectId;
-type CommSource = "gag" | "kick" | "mute" | "warn";
-type Undone = "gag" | "mute";
+export type CommSource = "gag" | "kick" | "mute" | "warn";
+export type Undone = "gag" | "mute";
 
-const GRANTS: Partial<Record<AdminLogAction, readonly CommSource[]>> = {
+/** The XP sources each `admin.log` action pays (the backfill reads these too). */
+export const GRANTS: Partial<Record<AdminLogAction, readonly CommSource[]>> = {
 	gag: ["gag"],
 	kick: ["kick"],
 	mute: ["mute"],
@@ -32,13 +33,13 @@ const GRANTS: Partial<Record<AdminLogAction, readonly CommSource[]>> = {
 	warn: ["warn"],
 };
 
-const UNDOES: Partial<Record<AdminLogAction, readonly Undone[]>> = {
+export const UNDOES: Partial<Record<AdminLogAction, readonly Undone[]>> = {
 	ungag: ["gag"],
 	unmute: ["mute"],
 	unsilence: ["mute", "gag"],
 };
 
-const VERBS: Record<CommSource, string> = {
+export const VERBS: Record<CommSource, string> = {
 	gag: "gagged",
 	kick: "kicked",
 	mute: "muted",
@@ -80,20 +81,21 @@ export function commUndoTakesBack(
 }
 
 /** The ledger's target keys of a player: their SteamID64 and user id. */
-async function targetKeys(steamId: string): Promise<string[]> {
+export async function targetKeys(steamId: string): Promise<string[]> {
 	const user = await UserModel.findOne({ steamId }, { _id: 1 }).lean();
 	return user ? [steamId, String(user._id)] : [steamId];
 }
 
-async function takeBackLatest(
+/** The latest paid, not taken back `source` grant on the player within the hour before `at`. */
+export async function latestCommGrant(
 	source: Undone,
-	input: CommXpInput,
+	at: Date,
 	keys: string[]
-): Promise<void> {
-	const grant = await AdminXpEventModel.findOne({
+) {
+	return await AdminXpEventModel.findOne({
 		createdAt: {
-			$gte: new Date(input.at.getTime() - ADMIN_XP_COMM_OVERTURN_MS),
-			$lte: input.at,
+			$gte: new Date(at.getTime() - ADMIN_XP_COMM_OVERTURN_MS),
+			$lte: at,
 		},
 		kind: "grant",
 		revokedAt: null,
@@ -103,6 +105,14 @@ async function takeBackLatest(
 	})
 		.sort({ createdAt: -1 })
 		.lean();
+}
+
+async function takeBackLatest(
+	source: Undone,
+	input: CommXpInput,
+	keys: string[]
+): Promise<void> {
+	const grant = await latestCommGrant(source, input.at, keys);
 	const reason = grant
 		? commUndoTakesBack(grant, input.actorId, input.at)
 		: null;

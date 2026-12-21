@@ -153,7 +153,7 @@ export interface RemovalXpInput {
 	staffId: Id;
 }
 
-const removalId = (kind: RemovalKind, id: Id) => `${kind}:${String(id)}`;
+export const removalId = (kind: RemovalKind, id: Id) => `${kind}:${String(id)}`;
 
 /** A staff removal of someone's content pays once per item. */
 export async function adminXpForRemoval(input: RemovalXpInput): Promise<void> {

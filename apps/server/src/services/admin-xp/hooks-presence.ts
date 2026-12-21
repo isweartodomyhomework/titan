@@ -35,9 +35,11 @@ export const SERVER_TIME_MAX_BLOCKS = Math.floor(
 export const serverTimeBlocks = (seconds: number): number =>
 	Math.min(SERVER_TIME_MAX_BLOCKS, Math.floor(seconds / BLOCK_SECONDS));
 
-const dayKey = (at: Date) => utcDayStart(at).toISOString().slice(0, 10);
+/** "YYYY-MM-DD" of `at`'s UTC day. */
+export const dayKey = (at: Date) => utcDayStart(at).toISOString().slice(0, 10);
 
-const blockId = (userId: string, at: Date, n: number) =>
+/** The ledger id of a staff member's n-th server time block on a day. */
+export const blockId = (userId: string, at: Date, n: number) =>
 	`${userId}:${dayKey(at)}:${n}`;
 
 /** Counted active seconds of `steamId` on `at`'s UTC day, every server. */

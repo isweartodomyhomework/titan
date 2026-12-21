@@ -52,7 +52,7 @@ export interface IssueState {
 	fixed: boolean;
 }
 
-interface CandidateRow {
+export interface CandidateRow {
 	category: string;
 	github: { issue: number };
 	number: number;
@@ -61,7 +61,7 @@ interface CandidateRow {
 }
 
 /** One issue's state from GitHub; null when it could not be read. */
-async function issueState(
+export async function issueState(
 	deps: ServerIssueDeps,
 	issue: number
 ): Promise<IssueState | null> {
@@ -98,8 +98,10 @@ async function issueState(
 	};
 }
 
-/** Staff-owned, first-filed game server bug tickets with an issue. */
-async function candidates(now: Date): Promise<CandidateRow[]> {
+/** Staff-owned, first-filed game server bug tickets with an issue (filed since `since`; null: all). */
+export async function serverIssueCandidates(
+	since: Date | null
+): Promise<CandidateRow[]> {
 	const staff = await UserModel.find(
 		{ role: staffRoleQuery() },
 		{ _id: 1 }
@@ -110,9 +112,7 @@ async function candidates(now: Date): Promise<CandidateRow[]> {
 	const rows = await SupportTicketModel.find(
 		{
 			"github.duplicateOf": { $exists: false },
-			"github.filedAt": {
-				$gte: new Date(now.getTime() - SERVER_ISSUE_DAYS * DAY_MS),
-			},
+			"github.filedAt": since ? { $gte: since } : { $exists: true },
 			"github.issue": { $exists: true },
 			userId: { $in: staff.map((s) => s._id) },
 		},
@@ -178,7 +178,10 @@ export async function sweepServerIssueXp(
 	if (!(deps.token ?? ENV.GITHUB_ISSUES_TOKEN)) {
 		return { ...result, off: true };
 	}
-	const rows = await candidates(deps.now ?? new Date());
+	const now = deps.now ?? new Date();
+	const rows = await serverIssueCandidates(
+		new Date(now.getTime() - SERVER_ISSUE_DAYS * DAY_MS)
+	);
 	const keyOf = (t: CandidateRow) =>
 		adminXpKey("server_issue", String(t.github.issue), "grant");
 	const grants = new Map(

@@ -47,7 +47,7 @@ interface ServerRow {
 }
 
 /** The registry server per event address: "host:port" or a unique bare host. */
-async function serverByAddress(): Promise<Map<string, ServerRow>> {
+export async function serverByAddress(): Promise<Map<string, ServerRow>> {
 	const servers = await GameServerModel.find({}, { address: 1, alias: 1 }).lean<
 		ServerRow[]
 	>();

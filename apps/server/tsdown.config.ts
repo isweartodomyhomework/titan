@@ -18,8 +18,10 @@ export default defineConfig({
 	// sync-indexes ships in the image as the one-shot deploy step (Dockerfile);
 	// retention-count is the read-only count pass of the retention sweep;
 	// email-test-send mails every template to a staff inbox; gallery-import
-	// loads the picture walls from R2 (deploy step, once).
+	// loads the picture walls from R2 (deploy step, once); backfill-admin-xp
+	// rebuilds staff admin XP from past work (#1202, rerunnable).
 	entry: {
+		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
 		"email-test-send": "./src/scripts/email-test-send.ts",
 		"gallery-import": "./src/scripts/gallery-import.ts",
 		index: "./src/index.ts",

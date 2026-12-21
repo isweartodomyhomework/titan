@@ -4,6 +4,7 @@
   "type": "module",
   "main": "src/index.ts",
   "scripts": {
+    "admin-xp:backfill": "bun src/scripts/backfill-admin-xp.ts",
     "build": "tsdown",
     "challenges:credit-play-time": "bun src/scripts/credit-season-play-time.ts",
     "check-types": "tsc --noEmit",
