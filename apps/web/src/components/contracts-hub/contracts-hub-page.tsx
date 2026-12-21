@@ -86,15 +86,16 @@ export function ContractsHubPage({
 	const signedIn = Boolean(hub.viewer);
 
 	// A bare tab (or a bare /contracts) opened the saved view: show the tab
-	// and the view in the address bar.
+	// and the view in the address bar. Only on this tab's own address: while a
+	// click to another tab loads, this page is still mounted, and replacing
+	// the new address sent every tab link back here (#1336).
 	useEffect(() => {
+		const { pathname, search } = window.location;
 		const href = viewHref(initialView, tab);
-		const here = `${window.location.pathname}${window.location.search}`;
-		if (
-			here !== href &&
-			(window.location.search === "" ||
-				window.location.pathname !== TAB_HREF[tab])
-		) {
+		const bare =
+			pathname === "/contracts" ||
+			(pathname === TAB_HREF[tab] && search === "");
+		if (bare && `${pathname}${search}` !== href) {
 			router.replace(href as Route, { scroll: false });
 		}
 	}, [initialView, router, tab]);
