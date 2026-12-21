@@ -298,7 +298,9 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 										Author
 									</TableHead>
 									<TableHead className="pl-3 md:pl-2">Reply</TableHead>
-									<TableHead className="hidden md:table-cell">Written</TableHead>
+									<TableHead className="hidden md:table-cell">
+										Written
+									</TableHead>
 									<TableHead>
 										<span className="sr-only md:not-sr-only">State</span>
 									</TableHead>
