@@ -1,7 +1,7 @@
 // titan-consumables: the per-item rules behind the slot gate (Slots_CheckUsable
 // in slots.sp): items whose delivering plugin is missing, the game modes each
 // item is meant for, and the own checks of the #930 and #935 batch items and
-// the MvM items (#1074, #295).
+// the MvM items (#1074, #295), and the Giftapult (#276).
 
 /** The MvM Cash Pack and Tour Ticket: their own check replaces the round gate (MvM setup counts). */
 bool Slots_IsMvMItem(const char[] fn)
@@ -98,6 +98,10 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		return LegendEgg_CheckUsable(client, fn); // #1075: titan-legends' rules
 	}
+	if (StrEqual(fn, GIFTAPULT_FUNCTION))
+	{
+		return Giftapult_CheckUsable(client); // #276: someone else must be here to catch it
+	}
 	// Item_DudNuke: the shared nuke cooldown is checked above. Item_PartyPack and
 	// Item_ContractBooster are refused by the server (Results_ShowFailure).
 	return true;
@@ -135,9 +139,10 @@ bool Slots_ModeAllows(const char[] fn)
 	if (StrEqual(fn, "Item_MapBallot") || StrEqual(fn, "Item_HorsemannEgg") || StrEqual(fn, "Item_PartyPopper")
 		|| StrEqual(fn, "Item_Deflator") || StrEqual(fn, "Item_DudNuke") || StrEqual(fn, "Item_WeatherMachine")
 		|| StrEqual(fn, "Item_PartyPack") || StrEqual(fn, "Item_ContractBooster") || StrEqual(fn, "Item_MedalShower")
-		|| StrEqual(fn, "Item_Pinata") || StrEqual(fn, "Item_ChatMegaphone") || StrEqual(fn, "Item_HotPotato"))
+		|| StrEqual(fn, "Item_Pinata") || StrEqual(fn, "Item_ChatMegaphone") || StrEqual(fn, "Item_HotPotato")
+		|| StrEqual(fn, GIFTAPULT_FUNCTION))
 	{
-		// shared-cheat rules (#930, #935): not in MvM, Attack on Teufort or Dodgeball
+		// shared-cheat rules (#930, #935, #276): not in MvM, Attack on Teufort or Dodgeball
 		return Gamemode_SharedCheatRules();
 	}
 	if (StrEqual(fn, "Item_SSfSS") || StrEqual(fn, "Item_PocketRTD"))

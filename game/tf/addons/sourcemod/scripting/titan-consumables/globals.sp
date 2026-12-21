@@ -15,6 +15,7 @@
 // The MvM items (#1074, #295), named here because the slot gate uses them first.
 #define CASHPACK_FUNCTION "Item_MvMCashPack"
 #define TOURTICKET_FUNCTION "Item_MvMTourTicket"
+#define GIFTAPULT_FUNCTION "Item_Giftapult" // #276, giftapult.sp
 
 bool g_bApi;
 bool g_bHud;
@@ -77,6 +78,7 @@ void Globals_OnMapStart()
 	Bridge_Precache();
 	Horsemann_Precache();
 	Party_Precache();
+	Giftapult_Precache();
 	Dud_Precache();
 	Medal_Precache();
 	Pinata_Precache();

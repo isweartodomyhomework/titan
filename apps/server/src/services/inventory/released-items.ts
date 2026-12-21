@@ -283,6 +283,22 @@ export const MVM_TOUR_TICKET: ReleasedItemDef = {
 	type: "Consumable",
 };
 
+/** Giftapult (#276, #1351), after the MvM items' ids; priced with the Medal Shower. */
+export const GIFTAPULT_ID = 4009;
+
+/** Giftapult: fires one chest at a random other player (store/giftapult.ts). */
+export const GIFTAPULT: ReleasedItemDef = {
+	description:
+		"Fires a gift at a random other player on your server: they get a chest from the Stack of Chests roll, marked as your gift. Never you and never a bot. Refused and not spent when nobody else here can receive it. Not usable in MvM, Attack on Teufort, Dodgeball or other special modes.",
+	function: "Item_Giftapult",
+	image: "art/items/giftapult.webp",
+	legacyId: GIFTAPULT_ID,
+	name: "Giftapult",
+	price: 3999,
+	quality: "Rare",
+	type: "Consumable",
+};
+
 /**
  * Legend Eggs (#1075), legacy ids 4010-4016 for Legend I-VII. The legends'
  * names live in the roster (admin data), so the items carry the slot only.
@@ -329,6 +345,7 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	MVM_CASH_PACK,
 	MVM_TOUR_TICKET,
 	...LEGEND_EGG_ITEMS,
+	GIFTAPULT,
 ];
 
 /** Items whose function the game already handles. */

@@ -21,7 +21,7 @@ bool Results_IsKnownFunction(const char[] fn)
 		"Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, TOURTICKET_FUNCTION, "Item_Nuke", "Item_PandorasCamp", "Item_PartyPack",
 		"Item_PartyPopper", "Item_Pinata", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", "Item_Reanimate",
 		"Item_Saxxy", "Item_SkeletonHordeEgg", "Item_Slender_SpecialRound", "Item_SpaceWarp", "Item_SSfSS",
-		"Item_StackOfChests", "Item_TheDesigner", "Item_ThanosSnap", "Item_WeatherMachine"
+		"Item_StackOfChests", "Item_TheDesigner", "Item_ThanosSnap", "Item_WeatherMachine", GIFTAPULT_FUNCTION
 	};
 	for (int i = 0; i < sizeof(known); i++)
 	{
@@ -153,7 +153,7 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 bool Results_IsServerSide(const char[] fn)
 {
 	return StrEqual(fn, "Item_StackOfChests") || StrEqual(fn, "Item_BasketOfEggs") || StrEqual(fn, "Item_QuestAlter")
-		|| StrEqual(fn, "Item_GoldenKey") || StrEqual(fn, TOURTICKET_FUNCTION) || Results_IsApiOnly(fn);
+		|| StrEqual(fn, "Item_GoldenKey") || StrEqual(fn, TOURTICKET_FUNCTION) || StrEqual(fn, GIFTAPULT_FUNCTION) || Results_IsApiOnly(fn);
 }
 
 /** Consumes that wait for the server's result: server-side ones, and the Cash Pack (refundable). */
@@ -319,7 +319,10 @@ void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventS
 		FakeClientCommandEx(client, "sm_quests");
 	}
 	JSONArray grants = view_as<JSONArray>(result.Get("grants"));
-	Results_ShowGrants(client, pending.func, grants);
+	if (!Giftapult_Announce(client, pending.func, grants))
+	{
+		Results_ShowGrants(client, pending.func, grants);
+	}
 	delete grants;
 	Slots_Load(client);
 }
@@ -331,7 +334,7 @@ void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventS
 static bool Results_IsRuleCode(const char[] code)
 {
 	return StrEqual(code, "GOLDEN_KEY_ARMED") || StrEqual(code, "PARTY_PACK_ACTIVE")
-		|| StrEqual(code, "CONTRACT_NONE") || StrEqual(code, "CONTRACT_PLAYER_JOB") || StrEqual(code, "CONTRACT_BOOST_ACTIVE") || StrEqual(code, "NOT_MVM");
+		|| StrEqual(code, "CONTRACT_NONE") || StrEqual(code, "CONTRACT_PLAYER_JOB") || StrEqual(code, "CONTRACT_BOOST_ACTIVE") || StrEqual(code, "NOT_MVM") || StrEqual(code, "NO_GIFT_RECIPIENT");
 }
 
 static void Results_ShowFailure(int client, TitanEventStatus status, const char[] code, const char[] name, const char[] fn)
@@ -382,7 +385,7 @@ static void Results_ShowFailure(int client, TitanEventStatus status, const char[
 	{
 		TourTicket_ShowLate(client);
 	}
-	else
+	else if (!Giftapult_ShowFailure(client, code))
 	{
 		Titan_PrintPlain(client, "\x07FF4040The titan.tf service refused this item. The item was not consumed. (%s)", code[0] != '\0' ? code : "no reason given");
 	}

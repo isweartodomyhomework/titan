@@ -34,7 +34,16 @@ export const SERVER_SIDE_CONSUMABLES = [
 	"Item_PartyPack",
 	"Item_ContractBooster",
 	"Item_MvMTourTicket",
+	"Item_Giftapult",
 ] as const;
+
+/**
+ * Giftapult (#276): fires one gift at a random other player on the server
+ * (an open session with a titan.tf account: never the user, never a bot).
+ * The gift is one chest rolled on STACK_OF_CHESTS_TABLE, granted by the API
+ * as the user's gift. Refused and not spent when nobody else can receive it.
+ */
+export const GIFTAPULT_FUNCTION = "Item_Giftapult";
 
 /**
  * MvM Tour Ticket (#295) bonus, the one place it is defined: the reward
@@ -62,6 +71,7 @@ export const CONSUMABLE_FUNCTIONS = [
 	"Item_EntryTicket",
 	"Item_EscapeTicket",
 	"Item_EternalMidnight",
+	"Item_Giftapult",
 	"Item_GlowingDust",
 	"Item_GoldenKey",
 	"Item_HorsemannEgg",

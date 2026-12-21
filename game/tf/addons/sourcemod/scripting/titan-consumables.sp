@@ -36,6 +36,8 @@
 // MvM items (#1074, #295): cashpack (MvM Cash Pack, credits once per wave after
 // the server confirms) and tourticket (MvM Tour Ticket, armed for the mission
 // and consumed for its bonus on mvm_mission_complete).
+// giftapult (#276): server-side; the API gives a random other player a chest as
+// the user's gift, the plugin drops the present on them and announces it.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -91,6 +93,7 @@
 #include "titan-consumables/cashpack.sp"
 #include "titan-consumables/tourticket.sp"
 #include "titan-consumables/legendegg.sp"
+#include "titan-consumables/giftapult.sp"
 #include "titan-consumables/results.sp"
 #include "titan-consumables/events.sp"
 #include "titan-consumables/panel.sp"
@@ -277,6 +280,9 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 {
 	if (client > 0 && StrEqual(kind, "store.gift"))
 	{
-		Results_OnGift(client, data);
+		if (!Giftapult_OnGift(client, data))
+		{
+			Results_OnGift(client, data);
+		}
 	}
 }

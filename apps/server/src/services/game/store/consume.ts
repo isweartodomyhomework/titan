@@ -8,7 +8,8 @@
 // grants through the reward kernel (Stack of Chests, Basket of Eggs), the
 // quest replace reset (Quest Alter), the waiting Golden Key (#1050), the
 // server's Party Pack XP boost (#1065), the Contract Booster (#1066) and the
-// MvM Tour Ticket's mission-complete bonus (#295). MvM-only items are refused
+// MvM Tour Ticket's mission-complete bonus (#295) and the Giftapult's gift to
+// a random other player (#276, ./giftapult). MvM-only items are refused
 // off MvM (#1074, ./mvm-items). Every in-game effect is applied by
 // titan-consumables from the `applied` result; when it cannot be delivered the
 // plugin emits `store.consume.undelivered` and the unit is refunded once.
@@ -21,6 +22,7 @@ import {
 import {
 	CONSUMABLE_FUNCTIONS,
 	CONSUMABLE_SLOT_IDS,
+	GIFTAPULT_FUNCTION,
 	type GrantedItem,
 	parseEventId,
 	SERVER_SIDE_CONSUMABLES,
@@ -51,6 +53,7 @@ import { GameRejection } from "../core/errors";
 import type { EventCtx, PlausibilityCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { PARTY_PACK_FUNCTION, startPartyPack } from "../economy";
+import { aimGiftapult, fireGiftapult, type GiftapultShot } from "./giftapult";
 import { grantToServer } from "./grants";
 import { countOwned, loadItem, ownerOf, toItemRef } from "./items";
 import {
@@ -104,6 +107,9 @@ export async function applyConsume(
 	if (fn === CONTRACT_BOOSTER_FUNCTION) {
 		await armContractBooster(ctx, owner.userId);
 	}
+	// Giftapult (#276): NO_GIFT_RECIPIENT / REWARD_MISSING before the unit is spent.
+	const giftapult =
+		fn === GIFTAPULT_FUNCTION ? await aimGiftapult(ctx, owner) : null;
 	// Through the item gateway: the used unit gets its history entry.
 	const removed = await endCopy(
 		{ itemId: item._id, userId: owner.userId },
@@ -159,15 +165,8 @@ export async function applyConsume(
 	}
 	ctx.touch(owner.steamId, "inventory");
 
-	let grants: GrantedItem[] = [];
-	if (fn === "Item_StackOfChests" || fn === "Item_BasketOfEggs") {
-		grants = await grantToServer(ctx, owner, fn, profile?.name ?? "");
-	}
-	if (fn === MVM_TOUR_TICKET_FUNCTION) {
-		grants = await grantTourTicketBonus(ctx, owner);
-	}
 	return {
-		grants,
+		grants: await consumeGrants(ctx, owner, fn, profile?.name ?? "", giftapult),
 		item: toItemRef(item),
 		questAltered: fn === "Item_QuestAlter",
 		remaining,
@@ -175,6 +174,26 @@ export async function applyConsume(
 		slot: payload.slot,
 		unequipped,
 	};
+}
+
+/** The items a used consumable grants through the API (none for most). */
+async function consumeGrants(
+	ctx: EventCtx,
+	owner: { steamId: string; userId: ObjectId },
+	fn: string,
+	name: string,
+	giftapult: GiftapultShot | null
+): Promise<GrantedItem[]> {
+	if (fn === "Item_StackOfChests" || fn === "Item_BasketOfEggs") {
+		return await grantToServer(ctx, owner, fn, name);
+	}
+	if (fn === MVM_TOUR_TICKET_FUNCTION) {
+		return await grantTourTicketBonus(ctx, owner);
+	}
+	if (giftapult) {
+		return await fireGiftapult(ctx, owner, name, giftapult);
+	}
+	return [];
 }
 
 /* ------------------------------- undelivered ------------------------------- */

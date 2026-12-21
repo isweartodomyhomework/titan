@@ -22,6 +22,8 @@ import {
 	ENCORE_TICKET,
 	ENCORE_TICKET_ID,
 	ensureReleasedItems,
+	GIFTAPULT,
+	GIFTAPULT_ID,
 	GOLDEN_KEY_ID,
 	HORSEMANN_EGG,
 	HORSEMANN_EGG_ID,
@@ -82,6 +84,7 @@ describe("released items (#928, #930, #935, #1074, #295, #1075)", () => {
 			"Item_LegendEgg5",
 			"Item_LegendEgg6",
 			"Item_LegendEgg7",
+			"Item_Giftapult",
 		]);
 		expect(
 			RELEASED_ITEMS.slice(5).map((i) => [i.legacyId, i.quality, i.price])
@@ -104,10 +107,11 @@ describe("released items (#928, #930, #935, #1074, #295, #1075)", () => {
 			[4014, "Exotic", 666_600],
 			[4015, "Exotic", 666_600],
 			[4016, "Exotic", 666_600],
+			[GIFTAPULT_ID, "Rare", 3999],
 		]);
 		expect(RELEASED_ITEMS.slice(5).map((i) => i.legacyId)).toEqual([
 			3995, 3996, 3997, 3998, 3999, 4000, 4001, 4002, 4003, 4004, 4005, 4010,
-			4011, 4012, 4013, 4014, 4015, 4016,
+			4011, 4012, 4013, 4014, 4015, 4016, 4009,
 		]);
 	});
 
@@ -130,6 +134,7 @@ describe("released items (#928, #930, #935, #1074, #295, #1075)", () => {
 			MVM_CASH_PACK_ID,
 			MVM_TOUR_TICKET_ID,
 			...LEGEND_EGG_ITEMS.map((i) => i.legacyId),
+			GIFTAPULT_ID,
 		]);
 	});
 
@@ -179,7 +184,7 @@ describe("released items (#928, #930, #935, #1074, #295, #1075)", () => {
 
 	test("the Legend Eggs (#1075) hatch legends I-VII in game, priced with the Horsemann Egg", () => {
 		const serverSide: readonly string[] = SERVER_SIDE_CONSUMABLES;
-		expect(RELEASED_ITEMS.slice(16)).toEqual(LEGEND_EGG_ITEMS);
+		expect(RELEASED_ITEMS.slice(16, 23)).toEqual(LEGEND_EGG_ITEMS);
 		expect(LEGEND_EGG_ITEMS.map((i) => i.name)).toEqual([
 			"Legend Egg I",
 			"Legend Egg II",
@@ -198,6 +203,17 @@ describe("released items (#928, #930, #935, #1074, #295, #1075)", () => {
 			expect(egg.description).toContain("refused and not spent");
 			expect(serverSide).not.toContain(egg.function);
 		}
+	});
+
+	test("the Giftapult (#276) is a server-side gift, priced with the Medal Shower", () => {
+		const serverSide: readonly string[] = SERVER_SIDE_CONSUMABLES;
+		expect(serverSide).toContain(GIFTAPULT.function);
+		expect(RELEASED_ITEMS.at(-1)).toBe(GIFTAPULT);
+		expect(GIFTAPULT.image).toBe("art/items/giftapult.webp");
+		expect(GIFTAPULT.description).toContain("Refused and not spent");
+		expect(RELEASED_ITEMS.filter((i) => i.legacyId === GIFTAPULT_ID)).toEqual([
+			GIFTAPULT,
+		]);
 	});
 
 	test("an item waits until the game contract knows its function", async () => {
