@@ -162,6 +162,11 @@ void Slot(int chain, const char[] value, char[] slot, int maxlen)
 bool ApplyEdit(KeyValues edits, StringMap heads, ArrayList next, StringMap done)
 {
 	char id[32], name[KEY_LEN * 2], classname[KEY_LEN], key[KEY_LEN], old[VALUE_LEN], delay[32], value[VALUE_LEN];
+	// KeyValues reads a value that looks like a decimal number as a float and gives it back as
+	// "1.500000", so "old" "1.5" (a fadein or holdtime) is compared as a number (#715). Asked before
+	// GetString: reading a float as a string turns the key into that string for good.
+	bool numeric = edits.GetDataType("old") == KvData_Float;
+	float oldNumber = numeric ? edits.GetFloat("old") : 0.0;
 	edits.GetString("id", id, sizeof(id));
 	edits.GetString("name", name, sizeof(name));
 	edits.GetString("class", classname, sizeof(classname));
@@ -169,10 +174,6 @@ bool ApplyEdit(KeyValues edits, StringMap heads, ArrayList next, StringMap done)
 	edits.GetString("old", old, sizeof(old));
 	edits.GetString("delay", delay, sizeof(delay));
 	edits.GetString("new", value, sizeof(value));
-	// KeyValues reads a value that looks like a decimal number as a float and gives it back as
-	// "1.500000", so "old" "1.5" (a fadein or holdtime) is compared as a number (#715).
-	bool numeric = edits.GetDataType("old") == KvData_Float;
-	float oldNumber = numeric ? edits.GetFloat("old") : 0.0;
 	int chain = id[0] != '\0' ? CHAIN_ID : CHAIN_NAME;
 	if (classname[0] == '\0' || key[0] == '\0' || (chain == CHAIN_NAME && name[0] == '\0') || (delay[0] == '\0' && value[0] == '\0'))
 	{
