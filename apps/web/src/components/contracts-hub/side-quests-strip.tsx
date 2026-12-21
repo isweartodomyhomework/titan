@@ -1,8 +1,20 @@
 import {
+	type RunningSideQuest,
 	type RunningSideQuests,
 	SIDE_QUEST_NAMES,
 } from "@hype/contracts/sidequests";
 import { cn } from "@hype/ui/lib/utils";
+
+/** "for RED", or "RED vs BLU race" for a race (#941). */
+function teamLabel(team: RunningSideQuest["team"]): string {
+	return team === "both" ? "RED vs BLU race" : `for ${team.toUpperCase()}`;
+}
+
+const TEAM_CLASS = {
+	blue: "text-sky-500",
+	both: "text-amber-500",
+	red: "text-red-500",
+} as const;
 
 /** "4 min left", "under a minute left" from the API's clock. */
 function timeLeft(endsAt: string, now: string): string {
@@ -42,13 +54,8 @@ export function SideQuestsStrip({
 						className="flex flex-wrap items-center gap-x-3 gap-y-1"
 						key={`${q.connect}-${q.startedAt}`}
 					>
-						<span
-							className={cn(
-								"font-medium",
-								q.team === "red" ? "text-red-500" : "text-sky-500"
-							)}
-						>
-							{SIDE_QUEST_NAMES[q.kind]} for {q.team.toUpperCase()}
+						<span className={cn("font-medium", TEAM_CLASS[q.team])}>
+							{SIDE_QUEST_NAMES[q.kind]} {teamLabel(q.team)}
 						</span>
 						{q.goal ? (
 							<span className="text-muted-foreground">{q.goal}</span>

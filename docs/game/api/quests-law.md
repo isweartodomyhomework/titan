@@ -367,6 +367,18 @@ Payload:
         "giant",
         "money",
         "buster",
+        "medic",
+        "nest",
+        "hotzone",
+        "crate",
+        "wanted",
+        "king",
+        "wager",
+        "pumpkin",
+        "goldrush",
+        "ducks",
+        "heist",
+        "cart",
         "defuse",
         "tank",
         "sniper",
@@ -394,7 +406,8 @@ Payload:
       "type": "string",
       "enum": [
         "red",
-        "blue"
+        "blue",
+        "both"
       ]
     },
     "xp": {
@@ -491,6 +504,18 @@ Payload:
         "giant",
         "money",
         "buster",
+        "medic",
+        "nest",
+        "hotzone",
+        "crate",
+        "wanted",
+        "king",
+        "wager",
+        "pumpkin",
+        "goldrush",
+        "ducks",
+        "heist",
+        "cart",
         "defuse",
         "tank",
         "sniper",
@@ -511,7 +536,8 @@ Payload:
       "type": "string",
       "enum": [
         "red",
-        "blue"
+        "blue",
+        "both"
       ]
     }
   },
