@@ -1,0 +1,288 @@
+// The chunked sitemap, pure parts: the files the index lists, how a file
+// name reads back, the canonical path of each listed collection's pages, the
+// section pages and their dates, and the XML. The routes are
+// app/sitemap.xml/route.ts (the index) and app/sitemap/[name]/route.ts (one
+// file); the data comes from lib/seo-sitemap-data.ts.
+import {
+	type SeoSitemapChunk,
+	SITEMAP_COLLECTIONS,
+	SITEMAP_PAGE_MAX,
+	type SitemapCollection,
+} from "@hype/contracts/seo-sitemap";
+
+import { isDisallowed } from "./seo-robots";
+
+/** Files built on the web side: nav sections, docs, the updates hub. */
+export const STATIC_SITEMAPS = ["sections", "docs", "updates"] as const;
+export type StaticSitemap = (typeof STATIC_SITEMAPS)[number];
+
+/** One URL of a sitemap file. */
+export interface SitemapUrl {
+	lastModified: string;
+	/** Absolute URL. */
+	loc: string;
+}
+
+/** One file of the sitemap index. */
+export interface SitemapFile {
+	lastModified: string;
+	/** File name without `.xml` ("sections", "profiles-3"). */
+	name: string;
+}
+
+export type SitemapTarget =
+	| { kind: "static"; name: StaticSitemap }
+	| { kind: "collection"; page: number; type: SitemapCollection };
+
+interface CollectionPages {
+	/** Canonical path of one page from the listing's id. */
+	path: (id: string) => string;
+	/** The section page that must be in the sitemap for these to be. */
+	section: string;
+}
+
+const segment = (id: string) => encodeURIComponent(id);
+
+/** The canonical path of every listed collection's pages. */
+export const COLLECTION_PAGES: Readonly<
+	Record<SitemapCollection, CollectionPages>
+> = {
+	battlepasses: {
+		path: (id) => `/battlepass/${segment(id)}`,
+		section: "/battlepass",
+	},
+	calendar: { path: (id) => `/calendar/${id}`, section: "/calendar" },
+	events: { path: (id) => `/events/${id}`, section: "/events" },
+	"forum-categories": {
+		path: (id) => `/forum/category/${id}`,
+		section: "/forum",
+	},
+	"forum-threads": { path: (id) => `/forum/thread/${id}`, section: "/forum" },
+	guilds: { path: (id) => `/guilds/${segment(id)}`, section: "/guilds" },
+	"help-articles": { path: (id) => `/help/article/${id}`, section: "/help" },
+	"help-topics": { path: (id) => `/help/topics/${id}`, section: "/help" },
+	items: { path: (id) => `/market/${id}`, section: "/market" },
+	maps: { path: (id) => `/maps/${segment(id)}`, section: "/maps" },
+	profiles: { path: (id) => `/u/${id}`, section: "/profiles" },
+	servers: { path: (id) => `/servers/${id}`, section: "/servers" },
+	votes: { path: (id) => `/votes/${id}`, section: "/votes" },
+	workshop: { path: (id) => `/workshop/${id}`, section: "/workshop" },
+	"workshop-collections": {
+		path: (id) => `/workshop/collections/${id}`,
+		section: "/workshop/collections",
+	},
+	"workshop-contracts": {
+		path: (id) => `/workshop/contracts/${id}`,
+		section: "/workshop/contracts",
+	},
+};
+
+/** Public pages the nav does not link, listed when their parent section is. */
+export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
+	"/arcade/breakthesafe": ["/arcade/breakthesafe/fair"],
+	"/arcade/coinflips": ["/arcade/coinflips/fair"],
+	"/arcade/jackpot": ["/arcade/jackpot/fair"],
+	"/arcade/lottery": ["/arcade/lottery/fair"],
+	"/leaderboards": ["/leaderboards/bounties"],
+};
+
+/**
+ * Nav pages that carry a noindex tag (search, chat, a player's own lists):
+ * crawlers may fetch them, but the sitemap must not ask for them to be indexed.
+ */
+export const NOINDEX_SECTIONS: ReadonlySet<string> = new Set([
+	"/arcade/chests",
+	"/chat",
+	"/chemistry",
+	"/collection",
+	"/dailies",
+	"/events/my",
+	"/events/participated",
+	"/gems/tickets",
+	"/inventory",
+	"/loadout",
+	"/market/orders",
+	"/promotions",
+	"/referrals",
+	"/search",
+	"/support/report",
+	"/trading",
+	"/workshop/contracts/mine",
+	"/workshop/favourites",
+]);
+
+/** Sections whose page shows a collection: they change when it does. */
+const SECTION_COLLECTIONS: Readonly<
+	Record<string, readonly SitemapCollection[]>
+> = {
+	"/battlepass": ["battlepasses"],
+	"/calendar": ["calendar"],
+	"/events": ["events"],
+	"/forum": ["forum-threads"],
+	"/guilds": ["guilds"],
+	"/help": ["help-articles"],
+	"/maps": ["maps"],
+	"/market": ["items"],
+	"/profiles": ["profiles"],
+	"/servers": ["servers"],
+	"/votes": ["votes"],
+	"/workshop": ["workshop"],
+	"/workshop/collections": ["workshop-collections"],
+	"/workshop/contracts": ["workshop-contracts"],
+};
+
+/** A collection page's file name ("profiles-3"). */
+export const collectionFileName = (type: SitemapCollection, page: number) =>
+	`${type}-${page}`;
+
+const COLLECTION_FILE = /^([a-z-]+?)-([1-9]\d*)$/;
+
+/** What `/sitemap/<file>` holds, or null when no such file can exist. */
+export function parseSitemapFile(file: string): SitemapTarget | null {
+	if (!file.endsWith(".xml")) {
+		return null;
+	}
+	const name = file.slice(0, -".xml".length);
+	if ((STATIC_SITEMAPS as readonly string[]).includes(name)) {
+		return { kind: "static", name: name as StaticSitemap };
+	}
+	const match = COLLECTION_FILE.exec(name);
+	const type = match?.[1] as SitemapCollection | undefined;
+	const page = Number(match?.[2]);
+	if (
+		!(type && SITEMAP_COLLECTIONS.includes(type)) ||
+		page > SITEMAP_PAGE_MAX
+	) {
+		return null;
+	}
+	return { kind: "collection", page, type };
+}
+
+/**
+ * Section pages for the sitemap: the nav's (config/sitemap-paths.ts) without
+ * filtered views (`?`), noindex pages or anything robots.txt disallows, plus
+ * the extras of the sections that are in.
+ */
+export function sectionPaths(navPaths: readonly string[]): string[] {
+	const paths = new Set<string>();
+	for (const path of navPaths) {
+		if (
+			path.includes("?") ||
+			NOINDEX_SECTIONS.has(path) ||
+			isDisallowed(path)
+		) {
+			continue;
+		}
+		paths.add(path);
+		for (const extra of SECTION_EXTRAS[path] ?? []) {
+			paths.add(extra);
+		}
+	}
+	return [...paths];
+}
+
+/** True when a collection's section is in the sitemap (not held off). */
+export const collectionListed = (
+	type: SitemapCollection,
+	sections: ReadonlySet<string>
+): boolean => sections.has(COLLECTION_PAGES[type].section);
+
+const newest = (dates: readonly string[]): string | null =>
+	dates.reduce<string | null>(
+		(best, at) =>
+			best === null || Date.parse(at) > Date.parse(best) ? at : best,
+		null
+	);
+
+/**
+ * Each section with its last change: the newest entry of the collection it
+ * shows, the home page the newest of all, the updates hub its newest entry,
+ * and every other page the build that made it.
+ */
+export function datedSections(
+	paths: readonly string[],
+	chunks: readonly SeoSitemapChunk[],
+	updatesNewest: string | null,
+	builtAt: string
+): { lastModified: string; path: string }[] {
+	const byType = (types: readonly SitemapCollection[]) =>
+		newest(
+			chunks.filter((c) => types.includes(c.type)).map((c) => c.lastModified)
+		);
+	const everything = newest([
+		builtAt,
+		...chunks.map((c) => c.lastModified),
+		...(updatesNewest ? [updatesNewest] : []),
+	]);
+	return paths.map((path) => {
+		let at: string | null = null;
+		if (path === "/") {
+			at = everything;
+		} else if (path === "/updates") {
+			at = updatesNewest;
+		} else if (SECTION_COLLECTIONS[path]) {
+			at = byType(SECTION_COLLECTIONS[path]);
+		}
+		return { lastModified: at ?? builtAt, path };
+	});
+}
+
+/** Newest date of a file's URLs (its line in the index). */
+export const newestOf = (urls: readonly SitemapUrl[]): string | null =>
+	newest(urls.map((u) => u.lastModified));
+
+const XML_ESCAPES: Readonly<Record<string, string>> = {
+	'"': "&quot;",
+	"&": "&amp;",
+	"'": "&apos;",
+	"<": "&lt;",
+	">": "&gt;",
+};
+const XML_SPECIAL = /["&'<>]/g;
+
+const escapeXml = (text: string) =>
+	text.replace(XML_SPECIAL, (ch) => XML_ESCAPES[ch] ?? ch);
+
+const XML_HEAD = '<?xml version="1.0" encoding="UTF-8"?>';
+const SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9";
+
+/** A `<urlset>` file. */
+export function renderUrlset(urls: readonly SitemapUrl[]): string {
+	const body = urls
+		.map(
+			(u) =>
+				`<url><loc>${escapeXml(u.loc)}</loc><lastmod>${escapeXml(u.lastModified)}</lastmod></url>`
+		)
+		.join("\n");
+	return `${XML_HEAD}\n<urlset xmlns="${SITEMAP_NS}">\n${body}\n</urlset>\n`;
+}
+
+/** The `<sitemapindex>` of the files, each at `<base>/sitemap/<name>.xml`. */
+export function renderIndex(
+	base: string,
+	files: readonly SitemapFile[]
+): string {
+	const body = files
+		.map(
+			(f) =>
+				`<sitemap><loc>${escapeXml(sitemapFileUrl(base, f.name))}</loc><lastmod>${escapeXml(f.lastModified)}</lastmod></sitemap>`
+		)
+		.join("\n");
+	return `${XML_HEAD}\n<sitemapindex xmlns="${SITEMAP_NS}">\n${body}\n</sitemapindex>\n`;
+}
+
+/** Address of one sitemap file. */
+export const sitemapFileUrl = (base: string, name: string) =>
+	`${base}/sitemap/${name}.xml`;
+
+const LOC = /<loc>([^<]+)<\/loc>/g;
+const XML_UNESCAPES: Readonly<Record<string, string>> = Object.fromEntries(
+	Object.entries(XML_ESCAPES).map(([ch, entity]) => [entity, ch])
+);
+const XML_ENTITY = /&(?:quot|amp|apos|lt|gt);/g;
+
+/** Every `<loc>` of a sitemap or sitemap index, unescaped. */
+export const readLocs = (xml: string): string[] =>
+	[...xml.matchAll(LOC)].map((m) =>
+		(m[1] ?? "").replace(XML_ENTITY, (e) => XML_UNESCAPES[e] ?? e)
+	);

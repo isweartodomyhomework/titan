@@ -10,8 +10,9 @@ import {
 import { internalItems, navGroups } from "./nav";
 
 /**
- * Public section pages from the nav, for the sitemap (detail pages are
- * discovered via links), less any section the API holds off.
+ * Public section pages from the nav, for the sitemap's sections file (detail
+ * pages come from the API's listings, lib/seo-sitemap-data.ts), less any
+ * section the API holds off.
  */
 export function sitemapPaths(
 	switches: FeatureSwitches,

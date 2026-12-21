@@ -1,0 +1,43 @@
+// What crawlers are asked to leave alone (app/robots.ts), and the matcher the
+// sitemap uses so it never lists a page robots.txt disallows. Pages that only
+// carry a noindex tag (search, a player's inventory, the checkout's return
+// page) stay crawlable on purpose: a crawler must fetch a page to read its
+// noindex, and a blocked URL can still be listed from links to it.
+
+/**
+ * Disallowed path patterns, in robots.txt syntax: a prefix of the path and
+ * query, where `*` stands for any run of characters.
+ */
+export const ROBOTS_DISALLOW: readonly string[] = [
+	// Staff, the API (auth callbacks included) and the account's own pages.
+	"/admin",
+	"/api/",
+	"/settings",
+	"/tickets",
+	"/billing",
+	"/orders",
+	"/cart",
+	"/notifications",
+	"/login",
+	// The internal renderer (pictures for cards and the game).
+	"/render/",
+	// Design previews.
+	"/*-preview",
+	// A list re-sorted or read from a cursor shows the same pages as the list
+	// itself. `page=` stays open: each page holds other entries.
+	"/*?sort=",
+	"/*&sort=",
+	"/*?cursor=",
+	"/*&cursor=",
+];
+
+const SPECIAL = /[.+?^${}()|[\]\\]/g;
+
+const toRegExp = (pattern: string): RegExp =>
+	new RegExp(`^${pattern.replace(SPECIAL, "\\$&").replaceAll("*", ".*")}`);
+
+const RULES = ROBOTS_DISALLOW.map(toRegExp);
+
+/** True when robots.txt asks crawlers not to fetch `path` (path and query). */
+export const isDisallowed = (path: string): boolean =>
+	RULES.some((rule) => rule.test(path));
