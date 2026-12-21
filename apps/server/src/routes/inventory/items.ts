@@ -1,9 +1,6 @@
 // Inventory grid, inspect, item actions, chests, trading cards and the public
 // catalog lookup (load_inventory_items.php, sell_item.php, use_chest.php, …).
-import {
-	CRAFT_BATCH_MAX,
-	type InventoryPage,
-} from "@hype/contracts/inventory";
+import { CRAFT_BATCH_MAX, type InventoryPage } from "@hype/contracts/inventory";
 import {
 	chestReelSchema,
 	craftBatchResultSchema,

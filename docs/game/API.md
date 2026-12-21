@@ -784,11 +784,6 @@ Payload:
             }
           ]
         },
-              "type": "number",
-              "const": 1
-            }
-          ]
-        },
         "shortChatPrefix": {
           "anyOf": [
             {
@@ -1148,7 +1143,7 @@ _None declared yet._
 
 #### Section `profile` (public)
 
-Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday, the title they hold right now, the admin XP badge of a staff member and their own time zone.
+Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday, the title they wear (shown over the head), the admin XP badge of a staff member, the staff and contributor icons before their name in chat and their own time zone.
 
 Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.rebirth.*`
 
@@ -1179,6 +1174,59 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
     },
     "birthday": {
       "type": "boolean"
+    },
+    "chatIcons": {
+      "type": "object",
+      "properties": {
+        "contributor": {
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "color": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "glyph": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2
+              }
+            },
+            "required": [
+              "color",
+              "glyph"
+            ]
+          }
+        },
+        "staff": {
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "color": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "glyph": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2
+              }
+            },
+            "required": [
+              "color",
+              "glyph"
+            ]
+          }
+        }
+      },
+      "required": [
+        "contributor",
+        "staff"
+      ]
     },
     "country": {
       "type": "string"
@@ -1343,6 +1391,7 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
   "required": [
     "adminBadge",
     "birthday",
+    "chatIcons",
     "country",
     "description",
     "joinedAt",

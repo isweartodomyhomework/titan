@@ -32,9 +32,9 @@ describe("contracts tabs", () => {
 	});
 
 	test("a tab keeps only its own kinds, and saves them written out", () => {
-		expect(scopeView(viewOf({ kind: ["quest", "side"] }), "bounties").kind).toEqual([
-			"side",
-		]);
+		expect(
+			scopeView(viewOf({ kind: ["quest", "side"] }), "bounties").kind
+		).toEqual(["side"]);
 		expect(scopeView(viewOf({ kind: ["quest"] }), "daily").kind).toEqual([]);
 		expect(savedView(viewOf({}), "bounties").kind).toEqual([
 			"job",

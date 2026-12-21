@@ -103,9 +103,7 @@ describe("old contract addresses (#62)", () => {
 		expect(legacyContractsHref({ sort: "ending" })).toBe(
 			"/contracts/daily?sort=ending"
 		);
-		expect(legacyContractsHref({ kind: "job,quest" })).toBe(
-			"/contracts/daily"
-		);
+		expect(legacyContractsHref({ kind: "job,quest" })).toBe("/contracts/daily");
 		expect(legacyContractsHref({ kind: "job,side" })).toBe(
 			"/contracts/bounties?kind=job%2Cside"
 		);

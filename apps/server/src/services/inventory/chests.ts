@@ -168,7 +168,11 @@ export type CardSeriesDef = (typeof CARD_SERIES)[number];
 export function cardSeries(seriesId: number): CardSeriesDef {
 	const series = CARD_SERIES.find((s) => s.id === seriesId);
 	if (!series) {
-		throw new InventoryError(404, "SERIES_NOT_FOUND", "This set does not exist.");
+		throw new InventoryError(
+			404,
+			"SERIES_NOT_FOUND",
+			"This set does not exist."
+		);
 	}
 	return series;
 }
@@ -184,7 +188,11 @@ export async function seriesCards(
 		.sort({ legacyId: 1 })
 		.lean<StoreItemDoc[]>();
 	if (cards.length === 0) {
-		throw new InventoryError(404, "SERIES_NOT_FOUND", "This set does not exist.");
+		throw new InventoryError(
+			404,
+			"SERIES_NOT_FOUND",
+			"This set does not exist."
+		);
 	}
 	return cards;
 }

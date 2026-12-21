@@ -12,12 +12,7 @@ import { apiGet, apiGetPublic } from "@/lib/api";
 import type { PageSearchParams } from "@/lib/search-query";
 
 import { ContractsHubPage } from "./contracts-hub-page";
-import {
-	type ContractsTab,
-	savedView,
-	scopeView,
-	tabOfView,
-} from "./hub-tabs";
+import { type ContractsTab, savedView, scopeView, tabOfView } from "./hub-tabs";
 import {
 	DEFAULT_VIEW,
 	hasViewParams,
@@ -62,9 +57,7 @@ export async function HubTab({
 				? viewToQuery(savedView(urlView, asked))
 				: "use=saved"
 		),
-		asked === "daily" || asked === "campaign"
-			? null
-			: runningSideObjectives(),
+		asked === "daily" || asked === "campaign" ? null : runningSideObjectives(),
 	]);
 	const saved = fromUrl ? null : (hub.view?.filter ?? null);
 	let tab: ContractsTab;

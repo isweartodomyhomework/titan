@@ -150,7 +150,11 @@ function Board(props: BoardProps & { visible: HubContract[] }) {
 	return (
 		<section aria-labelledby={heading ? "zone-board" : undefined}>
 			{heading ? (
-				<ZoneHeading id="zone-board" note={heading.note} title={heading.title} />
+				<ZoneHeading
+					id="zone-board"
+					note={heading.note}
+					title={heading.title}
+				/>
 			) : null}
 			<div className="space-y-4">
 				<Cards

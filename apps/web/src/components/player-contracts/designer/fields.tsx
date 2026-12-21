@@ -113,8 +113,8 @@ export function DesignerFields({
 				))}
 				{options.modules.length === 0 ? (
 					<p className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">
-						No objectives are open for player bounties right now, so a
-						contract cannot be posted. Try again later.
+						No objectives are open for player bounties right now, so a contract
+						cannot be posted. Try again later.
 					</p>
 				) : null}
 				{hasModules && addCode ? (

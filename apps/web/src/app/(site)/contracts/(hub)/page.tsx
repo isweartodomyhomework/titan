@@ -4,8 +4,7 @@
 // and /contracts/bounties. Old `/contracts?kind=...` links are sent to their
 // tab by next.config.ts; the few it cannot match (a mix of kinds, only a
 // sort) are sent on here.
-import type { Metadata } from "next";
-import type { Route } from "next";
+import type { Metadata, Route } from "next";
 import { permanentRedirect } from "next/navigation";
 
 import { HubTab } from "@/components/contracts-hub/hub-route";

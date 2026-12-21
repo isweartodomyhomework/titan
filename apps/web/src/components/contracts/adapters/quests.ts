@@ -18,7 +18,10 @@ function base(q: QuestSummary) {
 		id: unifiedId("quest", q.id),
 		objective: q.description || "Daily contract",
 		source: "quest" as const,
-		title: q.points > 0 ? `${formatCount(q.points)} point daily contract` : "Daily contract",
+		title:
+			q.points > 0
+				? `${formatCount(q.points)} point daily contract`
+				: "Daily contract",
 		unit: "points",
 	};
 }

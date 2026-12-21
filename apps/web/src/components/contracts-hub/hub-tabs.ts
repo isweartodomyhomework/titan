@@ -83,7 +83,9 @@ export function scopeView(view: HubView, tab: ContractsTab): HubView {
  */
 export function savedView(view: HubView, tab: ContractsTab): HubView {
 	const scoped = scopeView(view, tab);
-	return scoped.kind.length > 0 ? scoped : { ...scoped, kind: [...TAB_KINDS[tab]] };
+	return scoped.kind.length > 0
+		? scoped
+		: { ...scoped, kind: [...TAB_KINDS[tab]] };
 }
 
 /** The tab's page URL for a view; the default view is the bare tab. */
@@ -113,8 +115,12 @@ export function scopeHub(hub: ContractsHub, tab: ContractsTab): ContractsHub {
 export function legacyContractsHref(params: QueryInput): string | null {
 	const pool =
 		params instanceof URLSearchParams ? params.get("view") : params.view;
-	if (pool === "pool") return DAILY_POOL_HREF;
-	if (!hasViewParams(params)) return null;
+	if (pool === "pool") {
+		return DAILY_POOL_HREF;
+	}
+	if (!hasViewParams(params)) {
+		return null;
+	}
 	const view = viewFromQuery(params);
 	return tabViewHref(tabOfView(view), view);
 }

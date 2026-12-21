@@ -12,14 +12,14 @@ import {
 import { InventoryItemModel, mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import { batchCount, batchTake, eachInOrder, tally } from "../core/batch-action";
-import { toItemDefView } from "./catalog";
 import {
-	cardSeries,
-	consumeSet,
-	openSupplyCrate,
-	seriesCards,
-} from "./chests";
+	batchCount,
+	batchTake,
+	eachInOrder,
+	tally,
+} from "../core/batch-action";
+import { toItemDefView } from "./catalog";
+import { cardSeries, consumeSet, openSupplyCrate, seriesCards } from "./chests";
 import { InventoryError } from "./errors";
 import type { ClientSession, Owner, StoreItemDoc } from "./items";
 import { pruneLoadout } from "./loadout";
@@ -48,17 +48,17 @@ async function cardCounts(
 		typeof owner.userId === "string"
 			? new mongoose.Types.ObjectId(owner.userId)
 			: owner.userId;
-	const rows = await InventoryItemModel.aggregate<{ _id: unknown; n: number }>(
-		[
-			{ $match: { itemId: { $in: cards.map((c) => c._id) }, userId } },
-			{ $group: { _id: "$itemId", n: { $sum: 1 } } },
-		]
-	).session(session);
+	const rows = await InventoryItemModel.aggregate<{ _id: unknown; n: number }>([
+		{ $match: { itemId: { $in: cards.map((c) => c._id) }, userId } },
+		{ $group: { _id: "$itemId", n: { $sum: 1 } } },
+	]).session(session);
 	return new Map(rows.map((r) => [String(r._id), r.n]));
 }
 
 /** The supply crates' rewards added up by item, the rarest roll slot first. */
-export function addUpRewards(crates: readonly CraftReward[][]): CraftBatchItem[] {
+export function addUpRewards(
+	crates: readonly CraftReward[][]
+): CraftBatchItem[] {
 	const rows = crates
 		.flat()
 		.toSorted((a, b) => b.slot - a.slot)

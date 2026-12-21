@@ -12,9 +12,9 @@ import {
 	openCount,
 	readyIds,
 } from "./hub-model";
+import type { ContractsTab } from "./hub-tabs";
 import { questSlots } from "./hub-words";
 import { kindLabel } from "./kind-meta";
-import type { ContractsTab } from "./hub-tabs";
 import type { ContractsHub, HubActions } from "./types";
 
 function Cell({
