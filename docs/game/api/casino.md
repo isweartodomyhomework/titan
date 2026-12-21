@@ -9,7 +9,7 @@ Owned by this domain. Contract source:
 
 ### `casino.bounty.claim`
 
-The killer collects every open bounty on the victim (legacy Client_ClaimBounty, rows 154–155; feign deaths are filtered by the plugin). Both players must be present on this server; the payout counts as a player-to-player transfer. NO_BOUNTY when nothing is open, CANNOT_TARGET_SELF for a suicide.
+The killer collects every open bounty on the victim (legacy Client_ClaimBounty, rows 154–155; feign deaths are filtered by the plugin) and, when the plugin sends the victim's class and team, takes the victim's head as a trophy: that class's head in the cosmetics of the victim's last `players.look` for it, stored on the claimed bounties (`head`). Both players must be present on this server; the payout counts as a player-to-player transfer. NO_BOUNTY when nothing is open, CANNOT_TARGET_SELF for a suicide.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -21,8 +21,29 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "victimClass": {
+      "type": "string",
+      "enum": [
+        "scout",
+        "soldier",
+        "pyro",
+        "demoman",
+        "heavy",
+        "engineer",
+        "medic",
+        "sniper",
+        "spy"
+      ]
+    },
     "victimSteamId": {
       "type": "string"
+    },
+    "victimTeam": {
+      "type": "string",
+      "enum": [
+        "red",
+        "blu"
+      ]
     }
   },
   "required": [
@@ -52,6 +73,14 @@ Result:
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "head": {
+      "type": "boolean"
+    },
+    "heads": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "victimSteamId": {
       "type": "string"
     }
@@ -60,6 +89,8 @@ Result:
     "balanceCents",
     "bounties",
     "claimedCents",
+    "head",
+    "heads",
     "victimSteamId"
   ]
 }

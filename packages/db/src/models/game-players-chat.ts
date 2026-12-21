@@ -65,7 +65,8 @@ export type GamePlayerSocial = InferSchemaType<typeof gamePlayerSocialSchema>;
 /* -------------------------------------------------------------------------- */
 /* GamePlayerLook                                                              */
 /* -------------------------------------------------------------------------- */
-const lookItemSchema = new Schema(
+/** One worn item of a look (also the items of a bounty head, game-casino.ts). */
+export const lookItemSchema = new Schema(
 	{
 		def: { required: true, type: Number },
 		effect: Number,

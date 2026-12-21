@@ -26,6 +26,7 @@ import { z } from "zod";
 
 import { ObjectIdString, SteamId64 } from "../common";
 import { defineEvent, defineSection } from "../registry";
+import { BountyClaimPayload, BountyClaimResult } from "./casino-bounty";
 
 /** Domain key. */
 export const casinoDomain = "casino" as const;
@@ -559,21 +560,11 @@ export const casinoBountyPlace = defineEvent({
 	type: "casino.bounty.place",
 });
 
-export const BountyClaimPayload = z.object({ victimSteamId: SteamId64 });
-export type BountyClaimPayload = z.infer<typeof BountyClaimPayload>;
-
-export const BountyClaimResult = z.object({
-	balanceCents: Balance,
-	bounties: z.number().int(),
-	claimedCents: z.number().int(),
-	victimSteamId: SteamId64,
-});
-export type BountyClaimResult = z.infer<typeof BountyClaimResult>;
-
+// The claim payload and result (with the victim's head, #52): casino-bounty.ts.
 export const casinoBountyClaim = defineEvent({
 	class: "casino",
 	description:
-		"The killer collects every open bounty on the victim (legacy Client_ClaimBounty, rows 154–155; feign deaths are filtered by the plugin). Both players must be present on this server; the payout counts as a player-to-player transfer. NO_BOUNTY when nothing is open, CANNOT_TARGET_SELF for a suicide.",
+		"The killer collects every open bounty on the victim (legacy Client_ClaimBounty, rows 154–155; feign deaths are filtered by the plugin) and, when the plugin sends the victim's class and team, takes the victim's head as a trophy: that class's head in the cosmetics of the victim's last `players.look` for it, stored on the claimed bounties (`head`). Both players must be present on this server; the payout counts as a player-to-player transfer. NO_BOUNTY when nothing is open, CANNOT_TARGET_SELF for a suicide.",
 	domain: "casino",
 	emitters: ["titan-bounty"],
 	immediate: true,

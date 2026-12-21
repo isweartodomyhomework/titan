@@ -13,6 +13,7 @@ import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
+import { lookItemSchema } from "./game-players-chat";
 
 const { ObjectId } = Schema.Types;
 
@@ -196,6 +197,20 @@ export type GameTowerRun = InferSchemaType<typeof gameTowerRunSchema>;
 /* -------------------------------------------------------------------------- */
 export const GAME_BOUNTY_STATUSES = ["open", "claimed"] as const;
 
+/**
+ * The victim's head the hunter took with a claim (#52): the class they died
+ * as, their team and the cosmetics of their last look as that class, frozen
+ * at the kill. Every bounty paid by the same kill holds the same head.
+ */
+const bountyHeadSchema = new Schema(
+	{
+		class: { required: true, type: String },
+		items: { default: [], type: [lookItemSchema] },
+		team: { enum: ["red", "blu"], required: true, type: String },
+	},
+	{ _id: false }
+);
+
 const gameBountySchema = new Schema(
 	{
 		...legacyField, // id
@@ -204,6 +219,7 @@ const gameBountySchema = new Schema(
 		claimedBySteamId: { type: String }, // claimed (Steam3 → 64)
 		claimedByUserId: { ref: "User", type: ObjectId },
 		claimEventId: { type: String },
+		head: { type: bountyHeadSchema },
 		placedAt: { required: true, type: Date }, // date
 		placeEventId: { type: String },
 		placerSteamId: { required: true, type: String }, // steamid
@@ -220,6 +236,11 @@ gameBountySchema.index({ targetSteamId: 1, status: 1 });
 gameBountySchema.index({ status: 1, targetSteamId: 1, amountCents: -1 });
 gameBountySchema.index({ placerUserId: 1, placedAt: -1 });
 gameBountySchema.index({ claimEventId: 1 }, { sparse: true });
+// A hunter's heads (profile trophy shelf, the in-game head count).
+gameBountySchema.index(
+	{ claimedBySteamId: 1, claimedAt: -1 },
+	{ partialFilterExpression: { head: { $exists: true } } }
+);
 
 export const GameBountyModel = defineModel("GameBounty", gameBountySchema);
 export type GameBounty = InferSchemaType<typeof gameBountySchema>;

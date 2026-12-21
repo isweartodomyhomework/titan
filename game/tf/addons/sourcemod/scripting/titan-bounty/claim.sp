@@ -1,11 +1,16 @@
 // titan-bounty: claiming (legacy Client_ClaimBounty from titan/event.sp
 // player_death). A human killing a human with an open bounty emits
 // `casino.bounty.claim`; Dead Ringer feign deaths (death_flags & 32) and
-// suicides never claim. The server pays every open bounty on the victim once.
+// suicides never claim. The server pays every open bounty on the victim once
+// and the killer takes the victim's head as a trophy (#52): the payload says
+// which class and team the victim died as, the server freezes their look.
 
 #define DEATH_FLAG_FEIGN 32
 
 static int s_ClaimVictim[MAXPLAYERS + 1];   // killer → userid of the victim being claimed
+
+/** `players.look` class names, by TFClassType. */
+static const char s_ClassNames[][] = { "", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };
 
 void Claim_Init()
 {
@@ -39,6 +44,13 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 	}
 	JSONObject payload = new JSONObject();
 	payload.SetString("victimSteamId", victimSteamId);
+	int cls = view_as<int>(TF2_GetPlayerClass(victim));
+	int team = GetClientTeam(victim);
+	if (cls > 0 && cls < sizeof(s_ClassNames) && (team == view_as<int>(TFTeam_Red) || team == view_as<int>(TFTeam_Blue)))
+	{
+		payload.SetString("victimClass", s_ClassNames[cls]);
+		payload.SetString("victimTeam", team == view_as<int>(TFTeam_Red) ? "red" : "blu");
+	}
 	g_ClaimPending[victim] = TitanAPI_Emit(killer, TITAN_EV_CASINO_BOUNTY_CLAIM, payload, TITAN_EV_CASINO_BOUNTY_CLAIM_FLAGS);
 	delete payload;
 	if (g_ClaimPending[victim])
@@ -72,6 +84,8 @@ void Claim_OnResult(int killer, TitanEventStatus status, JSONObject result)
 	result.GetString("victimSteamId", victimSteamId, sizeof(victimSteamId));
 	int victim = Casino_ClientOf(victimSteamId);
 	int claimed = result.GetInt("claimedCents");
+	bool head = result.HasKey("head") && result.GetBool("head");
+	int heads = result.HasKey("heads") ? result.GetInt("heads") : 0;
 	Casino_Money(claimed, money, sizeof(money));
 	if (victim > 0)
 	{
@@ -83,7 +97,16 @@ void Claim_OnResult(int killer, TitanEventStatus status, JSONObject result)
 		char kName[TITAN_CHAT_NAME_BYTES], vName[TITAN_CHAT_NAME_BYTES];
 		Casino_Name(killer, kName, sizeof(kName));
 		Casino_Name(victim, vName, sizeof(vName));
-		Casino_ChatAll("%s%s has CLAIMED the $%s bounty on %s%s.", kName, CASINO_THISTLE, money, vName, CASINO_THISTLE);
+		if (head)
+		{
+			Casino_ChatAll("%s%s has CLAIMED the $%s bounty on %s%s and taken their head.", kName, CASINO_THISTLE, money, vName, CASINO_THISTLE);
+			Casino_Chat(killer, "Trophy: %s%s's head. Heads taken: %d.", vName, CASINO_WHITE, heads);
+		}
+		else
+		{
+			Casino_ChatAll("%s%s has CLAIMED the $%s bounty on %s%s.", kName, CASINO_THISTLE, money, vName, CASINO_THISTLE);
+		}
+		LogMessage("bounty head: %L claimed $%s on %L (head %d, heads %d)", killer, money, victim, head, heads);
 	}
 	else if (killer > 0)
 	{

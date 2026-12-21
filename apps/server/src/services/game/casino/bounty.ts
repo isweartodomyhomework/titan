@@ -1,8 +1,9 @@
 // Bounties (legacy titan/bounty/function.sp, rows 150–155): a player escrows
 // credits on a target present on the same server; the target's killer
-// collects every open bounty on them. Both moves are player-to-player value
-// and count against the server's p2p budget.
-import { GameBountyModel } from "@hype/db";
+// collects every open bounty on them and takes their head as a trophy (#52).
+// Both moves are player-to-player value and count against the server's p2p
+// budget.
+import { GameBountyModel, GamePlayerLookModel } from "@hype/db";
 import type {
 	BountiesTopPage,
 	BountyClaimPayload,
@@ -94,6 +95,50 @@ export async function applyBountyPlace(
 	};
 }
 
+/** The victim's stored look for the class they died as. */
+interface LookAtKill {
+	items?: unknown[];
+	team?: "red" | "blu";
+}
+
+/**
+ * The victim's head for a claim: the class they died as, in the cosmetics of
+ * their last look as that class (none stored: the bare class head). Null when
+ * the plugin did not send the class (an older plugin).
+ */
+async function headOf(
+	ctx: EventCtx,
+	p: BountyClaimPayload
+): Promise<{ class: string; items: unknown[]; team: "red" | "blu" } | null> {
+	if (!p.victimClass) {
+		return null;
+	}
+	const key = `looks.${p.victimClass}`;
+	const doc = await GamePlayerLookModel.findOne(
+		{ steamId: p.victimSteamId },
+		{ [key]: 1 },
+		{ session: ctx.session }
+	).lean<{ looks?: Record<string, LookAtKill> }>();
+	const look = doc?.looks?.[p.victimClass];
+	return {
+		class: p.victimClass,
+		items: look?.items ?? [],
+		team: p.victimTeam ?? look?.team ?? "red",
+	};
+}
+
+/** Heads a hunter has taken (one per claiming kill). */
+async function headCount(
+	ctx: EventCtx,
+	hunterSteamId: string
+): Promise<number> {
+	const ids = await GameBountyModel.distinct("claimEventId", {
+		claimedBySteamId: hunterSteamId,
+		head: { $exists: true },
+	}).session(ctx.session);
+	return ids.length;
+}
+
 export async function applyBountyClaim(
 	ctx: EventCtx,
 	p: BountyClaimPayload
@@ -110,6 +155,7 @@ export async function applyBountyClaim(
 	if (open.length === 0) {
 		return ctx.reject("NO_BOUNTY", "There is no open bounty on this player");
 	}
+	const head = await headOf(ctx, p);
 	const res = await GameBountyModel.updateMany(
 		{ _id: { $in: open.map((b) => b._id) }, status: "open" },
 		{
@@ -119,6 +165,7 @@ export async function applyBountyClaim(
 				claimedByUserId: me.userId,
 				claimEventId: ctx.eventId,
 				status: "claimed",
+				...(head ? { head } : {}),
 			},
 		},
 		{ session: ctx.session }
@@ -135,11 +182,17 @@ export async function applyBountyClaim(
 	ctx.budget("p2pTransfersCents", claimedCents);
 	ctx.hot(p.victimSteamId, "bounty.openCents", 0);
 	ctx.touch(p.victimSteamId, "bounty");
-	ctx.audit({ claimedCents, victimSteamId: p.victimSteamId });
+	ctx.audit({
+		claimedCents,
+		head: head?.class ?? null,
+		victimSteamId: p.victimSteamId,
+	});
 	return {
 		balanceCents,
 		bounties: open.length,
 		claimedCents,
+		head: head !== null,
+		heads: await headCount(ctx, me.steamId),
 		victimSteamId: p.victimSteamId,
 	};
 }
