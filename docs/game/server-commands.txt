@@ -15,6 +15,7 @@
 !today|!td|Open the today menu|Profile, settings and stats
 !help|!h, !helpmenu|Open the help menu|Profile, settings and stats
 !exchange|!ex, !exc, !free, !freehat, !freehats, !freeitem, !freeitems, !freeunu, !freeunusual, !freeunusuals, !ge, !gem, !gems, !gemsexchange, !givemeall|Gems and exchange information|Profile, settings and stats
+!account||See whether your account data (level, items, progress) loaded, and retry it|Profile, settings and stats
 !cb [1-8]|!bubble, !bubbles, !chatbubble|Open the chat bubble menu, or say a quick slot at once: sm_cb [1-8]|Chat
 !chatprefix|!prefix|Cycle your chat prefix ("short" toggles short numbers)|Chat
 !hidechat||Hide other players' chat messages|Chat

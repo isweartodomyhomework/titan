@@ -127,6 +127,12 @@
 	},
 	{
 		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!account",
+		"description": "See whether your account data (level, items, progress) loaded, and retry it"
+	},
+	{
+		"alias": "",
 		"category": "Staff",
 		"command": "sm_adminlevel",
 		"description": "sm_adminlevel - admin XP rank and level of the staff in game. Staff only (admin flag b)."
