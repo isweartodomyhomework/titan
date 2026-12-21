@@ -26,6 +26,7 @@ export interface ChatLiveRow {
 	message?: string;
 	serverName?: string;
 	steamId: string;
+	styled?: string;
 	web?: boolean;
 }
 

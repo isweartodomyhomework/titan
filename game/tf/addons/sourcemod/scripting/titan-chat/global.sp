@@ -5,7 +5,9 @@
 // GET /chat/messages stays open at the API, which answers it the moment a line
 // for this server is saved; the answer is printed and the next call starts in
 // the same frame. Nothing here runs on a polling timer. Players with
-// `globalChat` off see neither.
+// `globalChat` off see neither. A line looks exactly like local chat (the
+// sender's server draws it with Say_FormatStyled) after a grey "(server)"
+// tag (titantf/titan#813).
 
 // Longest cursor the API returns is 49 characters (`CHAT_RELAY_CURSOR_MAX`).
 #define GLOBAL_CURSOR_LEN 64
@@ -59,21 +61,15 @@ public Action Command_SendGlobalChat(int client, int args)
 		Chat_Reply(client, "No message was supplied.");
 		return Plugin_Handled;
 	}
-	Say_Log(client, message, true, false);
 	Cache_RefreshAllSettings();
+	// The line as this server's chat draws it; every server prints it after the grey server tag.
+	char styled[CHAT_MAX_FORMATTED];
+	Say_FormatStyled(client, message, false, false, false, styled, sizeof(styled));
+	Say_Log(client, message, true, false, styled);
 
 	char server[128];
 	Global_ServerLabel(server, sizeof(server));
-	char name[CHAT_MAX_NAME + 8];
-	Format_Name(client, name, sizeof(name));
-	StrCat(name, sizeof(name), C_WHITE);
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (Chat_IsHuman(i) && g_Cache[i].globalChat)
-		{
-			Titan_PrintNamed(i, "\x01%sIRC | %s - %s : %s", C_GREY, server, name, message);
-		}
-	}
+	Global_Deliver(client, server, styled);
 	return Plugin_Handled;
 }
 
@@ -163,10 +159,38 @@ static bool Global_Seen(const char[] id)
 	return false;
 }
 
-/** "IRC | Server - Name : text" ("(Web) " first for a website line). Every remote field is sanitised and printed as %s. */
+/**
+ * Print a cross-server line to the players who read the global chat: a grey
+ * "(server) " tag, then the line exactly as the sender's own server draws it
+ * (Say_FormatStyled: prefix, name paint, title, divider, chat paint). The same
+ * filters as local chat: players with `globalChat` off and players with
+ * `hideChat` on (other players' lines) do not receive it. `author` is the
+ * sender when they are on this server, else 0.
+ */
+static void Global_Deliver(int author, const char[] server, const char[] styled)
+{
+	char line[CHAT_MAX_FORMATTED + 80];
+	Format(line, sizeof(line), "\x01%s(%s) \x01%s", C_GREY, server, styled);
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (!Chat_IsHuman(i) || !g_Cache[i].globalChat || (i != author && g_Cache[i].hideChat))
+		{
+			continue;
+		}
+		Chat_SendRaw(i, author, line);
+	}
+	PrintToServer("[global] (%s) %s", server, styled);
+}
+
+/**
+ * One line from elsewhere. A game line carries `styled`, drawn by the sender's
+ * server; a website line (or one from a server without it) gets the plain
+ * local look, white name and " : ". Every remote field is sanitised: `styled`
+ * keeps only colour codes (Chat_CleanStyled), the rest only text.
+ */
 static void Global_Print(JSONObject line)
 {
-	char id[GLOBAL_ID_LEN], name[MAX_NAME_LENGTH], server[64], message[CHAT_MAX_FORMATTED];
+	char id[GLOBAL_ID_LEN], name[MAX_NAME_LENGTH], server[64], message[CHAT_MAX_FORMATTED], styled[CHAT_MAX_FORMATTED];
 	line.GetString("id", id, sizeof(id));
 	if (Global_Seen(id))
 	{
@@ -175,22 +199,26 @@ static void Global_Print(JSONObject line)
 	line.GetString("name", name, sizeof(name));
 	line.GetString("serverName", server, sizeof(server));
 	line.GetString("message", message, sizeof(message));
-	bool web = line.GetBool("web");
+	if (line.GetBool("web"))
+	{
+		strcopy(server, sizeof(server), "Web");
+	}
+	if (!line.GetString("styled", styled, sizeof(styled)))
+	{
+		styled[0] = '\0';
+	}
 	TitanAPI_SanitizeRemoteText(name, sizeof(name));
 	TitanAPI_SanitizeRemoteText(server, sizeof(server));
 	TitanAPI_SanitizeRemoteText(message, sizeof(message));
+	Chat_CleanStyled(styled);
 	if (message[0] == '\0')
 	{
 		return;
 	}
-	// A website line of this server's own channel already has "Web" as its server label.
-	bool tagged = web && !StrEqual(server, "Web");
-	Cache_RefreshAllSettings();
-	for (int i = 1; i <= MaxClients; i++)
+	if (styled[0] == '\0')
 	{
-		if (Chat_IsHuman(i) && g_Cache[i].globalChat)
-		{
-			Titan_PrintNamed(i, "\x01%sIRC | %s%s - %s%s %s: %s", C_GREY, tagged ? "(Web) " : "", server, C_BLUE, name, C_WHITE, message);
-		}
+		Format(styled, sizeof(styled), "%s%s : %s", C_WHITE, name, message);
 	}
+	Cache_RefreshAllSettings();
+	Global_Deliver(0, server, styled);
 }

@@ -9,11 +9,18 @@
 // - `GET /chat/messages` is the server's listen call: global lines of OTHER
 //   servers and website lines posted into THIS server's channel (legacy
 //   filter `(global && ip != me) || (web && ip == me)`), with `{color}`
-//   markup and control bytes stripped (§9.6). It is answered from the live
-//   chat hub (services/chat/live) the moment a line commits; nothing polls
-//   the database while it waits.
+//   markup and control bytes stripped (§9.6). A global game line also
+//   carries `styled`, the line as its server's chat drew it (colour codes
+//   only), so other servers print it like local chat (titantf/titan#813).
+//   It is answered from the live chat hub (services/chat/live) the moment a
+//   line commits; nothing polls the database while it waits.
 import { ChatMessageModel, mongoose } from "@hype/db";
-import { CHAT_RELAY_CURSOR_RE, chatMessage } from "@hype/game-contract";
+import {
+	CHAT_RELAY_CURSOR_RE,
+	CHAT_STYLED_MAX,
+	chatMessage,
+	cleanStyledText,
+} from "@hype/game-contract";
 
 import { isDraining } from "../../../lib/drain";
 import { cleanServerName, globalServerLabel } from "../../chat/format";
@@ -41,6 +48,7 @@ export function registerChat(): void {
 					message: payload.message,
 					serverName: ctx.server.name,
 					steamId: ctx.steamId as string,
+					styled: payload.global && payload.styled ? payload.styled : undefined,
 					userId: ctx.userId ?? undefined,
 					web: false,
 				},
@@ -64,6 +72,8 @@ export interface GameChatLine {
 	name: string;
 	serverName: string;
 	steamId: string;
+	/** The line as the sender's server drew it ("" for website lines; titantf/titan#813). */
+	styled: string;
 	web: boolean;
 }
 
@@ -100,6 +110,10 @@ async function toLines(rows: Row[]): Promise<GameChatLine[]> {
 			64
 		),
 		steamId: r.steamId,
+		styled:
+			r.global && !r.web
+				? cleanStyledText(r.styled ?? "", CHAT_STYLED_MAX)
+				: "",
 		web: Boolean(r.web),
 	}));
 }

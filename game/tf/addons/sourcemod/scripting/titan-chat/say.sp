@@ -237,8 +237,12 @@ public Action Timer_ChatFlush(Handle timer)
 	return Plugin_Stop;
 }
 
-/** Emit `chat.message` (immediately for global lines, at the next tick for the others). */
-void Say_Log(int client, const char[] message, bool global, bool teamOnly)
+/**
+ * Emit `chat.message` (immediately for global lines, at the next tick for the
+ * others). A global line carries `styled` (Say_FormatStyled), which the other
+ * servers print as it is after the grey server tag (titantf/titan#813).
+ */
+void Say_Log(int client, const char[] message, bool global, bool teamOnly, const char[] styled = "")
 {
 	if (!g_bApi)
 	{
@@ -252,6 +256,10 @@ void Say_Log(int client, const char[] message, bool global, bool teamOnly)
 	payload.SetBool("teamOnly", teamOnly);
 	payload.SetInt("team", GetClientTeam(client));
 	payload.SetString("map", map);
+	if (styled[0] != '\0')
+	{
+		payload.SetString("styled", styled);
+	}
 	TitanAPI_Emit(client, TITAN_EV_CHAT_MESSAGE, payload, global ? TitanEmit_Immediate : TITAN_EV_CHAT_MESSAGE_FLAGS);
 	delete payload;
 	if (!global)
@@ -294,14 +302,23 @@ static void Say_Divider(int client, char[] out, int maxlen)
 	}
 }
 
-/** Format and deliver one chat line of `client` (also used by chat bubbles, bubbles.sp). */
-void Say_Broadcast(int client, const char[] original, bool teamOnly, bool spoiler)
+/**
+ * The styled part of a chat line of `client`: rank prefix, styled name (paints,
+ * title, tags), divider and the message in its chat paint. The local chat and
+ * the cross-server relay (global.sp, titantf/titan#813) both draw a line with
+ * this, so a relayed line looks exactly like a local one. `mentions` tells the
+ * @mentioned players on this server (local lines only).
+ */
+void Say_FormatStyled(int client, const char[] original, bool teamOnly, bool spoiler, bool mentions, char[] out, int maxlen)
 {
 	char message[CHAT_MAX_FORMATTED];
 	strcopy(message, sizeof(message), original);
 	Chat_StripColorBytes(message);
 	Lenny_ApplyEasterEggs(message, sizeof(message));
-	Mentions_Apply(client, message, sizeof(message), teamOnly);
+	if (mentions)
+	{
+		Mentions_Apply(client, message, sizeof(message), teamOnly);
+	}
 	Chat_ApplyColorEscapes(message, sizeof(message));
 	if (spoiler)
 	{
@@ -317,13 +334,21 @@ void Say_Broadcast(int client, const char[] original, bool teamOnly, bool spoile
 		Format(message, sizeof(message), "%s%s", C_WHITE, message);
 	}
 
-	char name[CHAT_MAX_FORMATTED], line[CHAT_MAX_FORMATTED], state[96], divider[48];
+	char name[CHAT_MAX_FORMATTED], divider[48];
 	Format_ChatName(client, name, sizeof(name));
+	Say_Divider(client, divider, sizeof(divider));
+	Format(out, maxlen, "%s%s%s", name, divider, message);
+}
+
+/** Format and deliver one chat line of `client` (also used by chat bubbles, bubbles.sp). */
+void Say_Broadcast(int client, const char[] original, bool teamOnly, bool spoiler)
+{
+	char styled[CHAT_MAX_FORMATTED], line[CHAT_MAX_FORMATTED], state[96];
+	Say_FormatStyled(client, original, teamOnly, spoiler, true, styled, sizeof(styled));
 	int team = GetClientTeam(client);
 	bool dead = !IsPlayerAlive(client) && team > 1;
 	Say_StateTag(client, dead, team <= 1, state, sizeof(state));
-	Say_Divider(client, divider, sizeof(divider));
-	Format(line, sizeof(line), "\x01%s%s%s%s%s", state, teamOnly ? "(TEAM) " : "", name, divider, message);
+	Format(line, sizeof(line), "\x01%s%s%s", state, teamOnly ? "(TEAM) " : "", styled);
 
 	// Everyone gets the same line: no admin level for staff viewers either (#1308).
 	for (int target = 1; target <= MaxClients; target++)

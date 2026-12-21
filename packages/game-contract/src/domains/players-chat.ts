@@ -13,6 +13,7 @@ import {
 	ObjectIdString,
 	optionalText,
 	SteamId64,
+	styledText,
 } from "../common";
 import { defineCounterPrefix, defineEvent, defineSection } from "../registry";
 
@@ -23,6 +24,8 @@ export const playersChatDomain = "players-chat" as const;
 
 /** Longest chat line kept (TF2 `say` is capped at 127 bytes; UTF-8 can be 4×). */
 export const CHAT_MESSAGE_MAX = 255;
+/** Longest styled global line (the plugin's 512-byte formatted line). */
+export const CHAT_STYLED_MAX = 512;
 /** Longest report text (legacy `sm_reportmsg`, 256 chars). */
 export const REPORT_MESSAGE_MAX = 512;
 /** Report categories of the in-game `!report` menu (legacy `g_sReportReasons`). */
@@ -200,6 +203,13 @@ export const ChatMessagePayload = z.object({
 	global: z.boolean().default(false),
 	map: optionalText(128),
 	message: cleanString(CHAT_MESSAGE_MAX).pipe(z.string().min(1)),
+	/**
+	 * Global lines: the line as the sending server's chat draws it (rank
+	 * prefix, name paint, title, divider, chat paint; SayText2 colour codes
+	 * only). Other servers print it after a grey "(server)" tag, so a relayed
+	 * line looks exactly like local chat (titantf/titan#813).
+	 */
+	styled: styledText(CHAT_STYLED_MAX),
 	/** 0 unassigned, 1 spectator, 2 RED, 3 BLU. `say_team` lines carry the team. */
 	team: z.number().int().min(0).max(3).default(0),
 	teamOnly: z.boolean().default(false),
