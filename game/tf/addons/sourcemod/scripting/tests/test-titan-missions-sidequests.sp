@@ -87,6 +87,7 @@ void Test_KindFromId()
 	AssertEq("empty", SideQuest_KindFromId(""), SQ_KIND_NONE);
 	AssertEq("laststand", SideQuest_KindFromId("LastStand"), SQ_KIND_LASTSTAND);
 	AssertEq("defuse", SideQuest_KindFromId("defuse"), SQ_KIND_DEFUSE);
+	AssertEq("fort", SideQuest_KindFromId("fort"), SQ_KIND_FORT);
 }
 
 void Test_ParseKinds()
@@ -97,7 +98,7 @@ void Test_ParseKinds()
 	AssertEq("first nine", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades"), (1 << 9) - 1);
 	AssertEq("MvM kinds", SideQuest_ParseKinds("giant,money,buster,noupgrades"),
 		(1 << SQ_KIND_GIANT) | (1 << SQ_KIND_MONEY) | (1 << SQ_KIND_BUSTER) | (1 << SQ_KIND_NOUPGRADES));
-	AssertEq("all", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades,giant,money,buster,medic,nest,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,tank,sniper,supply,laststand"),
+	AssertEq("all", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades,giant,money,buster,medic,nest,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,tank,sniper,supply,laststand,fort"),
 		(1 << SQ_KIND_COUNT) - 1);
 	AssertEq("all twelve", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades,giant,money,buster"),
 		(1 << 12) - 1);

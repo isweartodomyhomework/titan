@@ -89,6 +89,10 @@ static bool SideQuestBar_Health(int &health, int &most, char[] name, int maxlen)
 		{
 			return SideQuestLastStand_BarHealth(health, most, name, maxlen);
 		}
+		case SQ_KIND_FORT:
+		{
+			return SideQuestFort_BarHealth(health, most, name, maxlen);
+		}
 		case SQ_KIND_MEDIC:
 		{
 			return SideQuestMedic_BarHealth(health, most, name, maxlen);

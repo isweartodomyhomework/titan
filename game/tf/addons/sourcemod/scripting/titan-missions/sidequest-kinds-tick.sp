@@ -234,6 +234,10 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		{
 			return SideQuestLastStand_Tick(timeUp, status, maxlen, why, whyLen);
 		}
+		case SQ_KIND_FORT:
+		{
+			return SideQuestFort_Tick(timeUp, status, maxlen, why, whyLen);
+		}
 		case SQ_KIND_MEDIC:
 		{
 			return SideQuestMedic_Tick(timeUp, status, maxlen, why, whyLen);
@@ -384,6 +388,10 @@ void SideQuestKinds_Markers()
 		{
 			SideQuestLastStand_Markers();
 		}
+		case SQ_KIND_FORT:
+		{
+			SideQuestFort_Markers();
+		}
 	}
 }
 
@@ -472,6 +480,10 @@ void SideQuestKinds_OnDeath(int victim, int attacker, int assister, int deathFla
 		case SQ_KIND_LASTSTAND:
 		{
 			SideQuestLastStand_OnDeath(victim, attacker, assister);
+		}
+		case SQ_KIND_FORT:
+		{
+			SideQuestFort_OnDeath(victim, attacker, assister);
 		}
 	}
 }

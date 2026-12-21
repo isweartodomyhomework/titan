@@ -14,6 +14,7 @@
 //   line       first team with enough players across the line (sidequest-line.sp)
 //   laststand  each team one marked player: the first to die loses
 //   medic, defuse, supply  in their own files (each team its Medic, one bomb, one case)
+//   fort       sidequest-fort.sp: each team its own fort; the first to fall loses
 // Survival races (defend, protect, last stand) go to the team with more left
 // when the clock runs out; a tie fails. The rules are in sidequest-rules-duel.sp.
 
@@ -239,6 +240,10 @@ bool SideQuestDuel_Setup(char[] why, int maxlen)
 		case SQ_KIND_SUPPLY:
 		{
 			return SideQuestSupply_Setup(why, maxlen);
+		}
+		case SQ_KIND_FORT:
+		{
+			return SideQuestFort_Setup(why, maxlen);
 		}
 		default:
 		{

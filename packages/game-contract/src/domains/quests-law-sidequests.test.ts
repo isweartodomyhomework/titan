@@ -48,5 +48,6 @@ describe("side quest races (#941, #1186)", () => {
 		expect(SIDEQUEST_KINDS.indexOf("cart")).toBe(23);
 		expect(SIDEQUEST_KINDS.indexOf("defuse")).toBe(24);
 		expect(SIDEQUEST_KINDS.indexOf("laststand")).toBe(28);
+		expect(SIDEQUEST_KINDS.indexOf("fort")).toBe(29);
 	});
 });

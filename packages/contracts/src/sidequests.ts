@@ -34,6 +34,7 @@ export const SIDE_QUEST_KINDS = [
 	"sniper",
 	"supply",
 	"laststand",
+	"fort",
 ] as const;
 
 export const runningSideQuestSchema = z.object({
@@ -72,6 +73,7 @@ export const SIDE_QUEST_NAMES: Record<SideQuestKindName, string> = {
 	ducks: "Duck hunt",
 	escort: "Civilian escort",
 	extract: "Reach extraction",
+	fort: "Defend the fort",
 	giant: "Giant hunt",
 	goldrush: "Gold rush",
 	heist: "Intel heist",

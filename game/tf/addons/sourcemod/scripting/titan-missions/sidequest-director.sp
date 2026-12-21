@@ -6,7 +6,9 @@
 // while a law team mission (run.sp) runs or in the blocked game modes. Between MvM waves
 // only the no upgrades round may start (#1090). On MvM a new Sentry Buster or
 // giant robot can start the matching quest at once (#1086, #1088), with the
-// same checks as a draw.
+// same checks as a draw. Defend the Fort starts at the start of setup (a
+// round's, or between MvM waves, #1290) with the checks of a draw but no draw
+// interval or last-kind rule, so it can come every round.
 // The start, the end and the round hooks are in sidequest-lifecycle.sp.
 
 #define SQ_DRAW_CHECK 10.0
@@ -120,6 +122,31 @@ void SideQuest_ReactGiant(int client)
 		LogMessage("Team contract giant skipped: %s", why);
 	}
 	g_iSqPick = 0;
+}
+
+/**
+ * Setup began (sidequest-fort.sp, #1290): Defend the Fort, when it is on
+ * titan_sidequests_kinds, nothing runs and the chance hits. A race on PvP,
+ * co-op for RED on MvM (SideQuest_Begin picks the mode).
+ */
+void SideQuest_ReactSetup()
+{
+	if (!g_cvSqEnabled.BoolValue || !g_cvSqRandom.BoolValue || SideQuest_IsActive() || Mission_IsActive() || !SideQuestFort_CanStart())
+	{
+		return;
+	}
+	char kinds[256];
+	g_cvSqKinds.GetString(kinds, sizeof(kinds));
+	if ((SideQuest_ParseKinds(kinds) & (1 << SQ_KIND_FORT)) == 0 || SideQuest_CountPlaying() < g_cvSqMinPlayers.IntValue || SideQuest_MapBlocked()
+		|| !SideQuest_ChanceHits(g_cvSqChance.IntValue, GetRandomInt(0, 99)))
+	{
+		return;
+	}
+	char why[96];
+	if (!SideQuest_Begin(SQ_KIND_FORT, SideQuest_NextTeam(), why, sizeof(why)))
+	{
+		LogMessage("Team contract fort skipped: %s", why);
+	}
 }
 
 /** A random kind of `allowed` (one bit a kind) for `team`, tried until one can start. */

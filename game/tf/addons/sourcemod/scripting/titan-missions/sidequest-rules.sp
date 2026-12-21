@@ -35,8 +35,9 @@
 #define SQ_KIND_SNIPER 26    // #1183, MvM only
 #define SQ_KIND_SUPPLY 27    // #1185, never on CTF maps
 #define SQ_KIND_LASTSTAND 28 // #1187
+#define SQ_KIND_FORT 29      // #1290: the fort, started at setup (replaces the #1142 MvM run)
 // One bit a kind in an int (feasible and allowed masks), so at most 31 kinds.
-#define SQ_KIND_COUNT 29
+#define SQ_KIND_COUNT 30
 
 // The crit window's boost (#1089): TF2's crit canteen glow or the Buff Banner's mini-crits.
 #define SQ_CRITS_FULL 1
@@ -44,13 +45,15 @@
 
 stock char g_sSqKindIds[SQ_KIND_COUNT][] = { "escort", "protect", "defend", "destroy", "capture", "extract", "line", "crits", "noupgrades",
 	"giant", "money", "buster", "medic", "nest", "hotzone", "crate", "wanted", "king", "wager", "pumpkin",
-	"goldrush", "ducks", "heist", "cart", "defuse", "tank", "sniper", "supply", "laststand" };
+	"goldrush", "ducks", "heist", "cart", "defuse", "tank", "sniper", "supply", "laststand",
+	"fort" };
 stock char g_sSqKindTitles[SQ_KIND_COUNT][] = { "ESCORT THE CIVILIAN", "PROTECT THE ENGINEERS", "DEFEND THE SPOT", "DESTROY", "CAPTURE AND HOLD",
 	"REACH EXTRACTION", "HOLD THE LINE", "CRIT WINDOW", "NO UPGRADES ROUND",
 	"GIANT HUNT", "MONEY MAGNET", "STOP THE SENTRY BUSTER", "REVIVE THE MEDIC", "DESTROY THE NEST",
 	"HOLD THE HOT ZONE", "CRATE DROP", "WANTED", "KING'S GUARD", "MERASMUS' WAGER", "PUMPKIN HARVEST",
 	"GOLD RUSH", "DUCK HUNT", "INTEL HEIST", "CART RACE",
-	"DEFUSE THE BOMB", "STOP THE ROGUE TANK", "SNIPER NEST", "SUPPLY RUN", "LAST STAND" };
+	"DEFUSE THE BOMB", "STOP THE ROGUE TANK", "SNIPER NEST", "SUPPLY RUN", "LAST STAND",
+	"DEFEND THE FORT" };
 
 // Classes by TFClassType, for "Destroy 1 Heavy" and "Destroy 6 Heavies".
 stock char g_sSqClassNames[10][] = { "Enemy", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };

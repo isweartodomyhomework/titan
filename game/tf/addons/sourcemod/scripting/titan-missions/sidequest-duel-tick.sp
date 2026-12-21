@@ -20,6 +20,10 @@ int SideQuestDuel_Tick(bool timeUp, char[] status, int maxlen, char[] why, int w
 		{
 			return SideQuestSupply_Tick(timeUp, status, maxlen, why, whyLen);
 		}
+		case SQ_KIND_FORT:
+		{
+			return SideQuestFort_Tick(timeUp, status, maxlen, why, whyLen);
+		}
 		case SQ_KIND_CAPTURE:
 		{
 			// Each team's own control point percent (#1277): the other team alone reverts it.
@@ -214,6 +218,10 @@ void SideQuestDuel_Markers()
 		{
 			SideQuestSupply_Markers();
 		}
+		case SQ_KIND_FORT:
+		{
+			SideQuestFort_Markers();
+		}
 		case SQ_KIND_CAPTURE, SQ_KIND_EXTRACT, SQ_KIND_LINE:
 		{
 			// No "%" in an annotation: the client reads "%...%" as a key bind (#1283).
@@ -339,6 +347,10 @@ void SideQuestDuel_OnDeath(Event event)
 				SideQuestDefuse_OnDeath(victim, attacker, assister);
 			}
 			g_iSqTeam = owner;
+		}
+		case SQ_KIND_FORT:
+		{
+			SideQuestFort_OnDeath(victim, attacker, assister); // a kill near a fort helps that fort's team
 		}
 	}
 }

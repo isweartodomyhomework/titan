@@ -30,6 +30,7 @@
 //   sniper     MvM: kill the elite Sniper on high ground (sidequest-sniper.sp, #1183)
 //   supply     carry the briefcase to the drop zone (sidequest-supply.sp, #1185)
 //   laststand  keep the marked teammate alive (sidequest-laststand.sp, #1187)
+//   fort       from setup: keep the fort standing (sidequest-fort.sp, #1290)
 // The giant, money and buster kinds live on in sidequest-mvm.sp (robots,
 // packs, waves). The tick, markers and kill counting of each kind are in
 // sidequest-kinds-tick.sp.
@@ -96,6 +97,10 @@ int SideQuestKinds_Feasible()
 	if (SideQuestLastStand_CanStart())
 	{
 		bits |= 1 << SQ_KIND_LASTSTAND;
+	}
+	if (SideQuestFort_CanStart())
+	{
+		bits |= 1 << SQ_KIND_FORT;
 	}
 	if (SideQuestMedic_CanStart())
 	{
@@ -301,6 +306,10 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 		{
 			return SideQuestLastStand_Setup(why, maxlen);
 		}
+		case SQ_KIND_FORT:
+		{
+			return SideQuestFort_Setup(why, maxlen);
+		}
 		case SQ_KIND_GIANT:
 		{
 			if (!SideQuestMvM_WaveRunning())
@@ -393,6 +402,7 @@ void SideQuestKinds_Init()
 	SideQuestSniper_Init();
 	SideQuestSupply_Init();
 	SideQuestLastStand_Init();
+	SideQuestFort_Init();
 }
 
 /** Map start of the batch 2 kinds: precache and forget the last map's entities. */
@@ -403,6 +413,7 @@ void SideQuestKinds_OnMapStart()
 	SideQuestSniper_OnMapStart();
 	SideQuestSupply_OnMapStart();
 	SideQuestLastStand_OnMapStart();
+	SideQuestFort_OnMapStart();
 }
 
 /** The quest ended or its setup failed: the zone's look, the races, medic, nest and each batch 2 kind remove what they made (each returns at once when it made nothing). */
@@ -418,4 +429,5 @@ void SideQuestKinds_End()
 	SideQuestSniper_End();
 	SideQuestSupply_End();
 	SideQuestLastStand_End();
+	SideQuestFort_End();
 }

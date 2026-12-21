@@ -16,8 +16,8 @@ void SideQuest_Init()
 	LoadTranslations("common.phrases");
 	// #1251: one staff command; sm_sidequest is only its old name (same help, so
 	// the docs list it as an alias, not a second command).
-	RegAdminCmd("sm_forcecontract", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
-	RegAdminCmd("sm_sidequest", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
+	RegAdminCmd("sm_forcecontract", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
+	RegAdminCmd("sm_sidequest", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
 	HookEvent("player_death", SideQuest_OnPlayerDeath);
 	HookEvent("teamplay_round_win", SideQuest_OnRoundWin);
 	HookEvent("teamplay_round_stalemate", SideQuest_OnRoundEnd);
@@ -234,7 +234,7 @@ public void SideQuest_OnPlayerDeath(Event event, const char[] name, bool dontBro
 	}
 	if (g_iSqKind != SQ_KIND_DESTROY && g_iSqKind != SQ_KIND_GIANT && g_iSqKind != SQ_KIND_BUSTER && g_iSqKind != SQ_KIND_CRITS
 		&& g_iSqKind != SQ_KIND_DEFUSE && g_iSqKind != SQ_KIND_TANK && g_iSqKind != SQ_KIND_SNIPER && g_iSqKind != SQ_KIND_SUPPLY
-		&& g_iSqKind != SQ_KIND_LASTSTAND)
+		&& g_iSqKind != SQ_KIND_LASTSTAND && g_iSqKind != SQ_KIND_FORT)
 	{
 		return;
 	}
@@ -262,6 +262,20 @@ public void SideQuest_OnRoundWin(Event event, const char[] name, bool dontBroadc
 	if (g_iSqKind == SQ_KIND_LASTSTAND && Titan_IsMvM() && event.GetInt("team") == g_iSqTeam && SideQuestLastStand_Standing())
 	{
 		SideQuest_Finish(1, "the marked teammate lived through the wave", false); // #1187: MvM wins with the robots cleared
+		return;
+	}
+	if (g_iSqKind == SQ_KIND_FORT && g_iSqSettled == 0 && (!Titan_IsMvM() || event.GetInt("team") == g_iSqTeam))
+	{
+		// #1290: the round's end is the fort's clock: a fort that stood wins (a race: the one with more left).
+		char fortStatus[96];
+		char fortWhy[96];
+		int fortResult = SideQuestKinds_Tick(true, fortStatus, sizeof(fortStatus), fortWhy, sizeof(fortWhy));
+		if (fortResult == 0)
+		{
+			fortResult = -1;
+			strcopy(fortWhy, sizeof(fortWhy), "the round ended");
+		}
+		SideQuest_Finish(fortResult, fortWhy, false);
 		return;
 	}
 	char status[96];

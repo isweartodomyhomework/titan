@@ -1,4 +1,4 @@
-# Side quests (#865, #670, #941, #1084, #1085, #1086, #1087, #1088, #1089, #1090, #1091, #1092, #1094, #1180, #1181, #1182, #1183, #1184, #1185, #1186, #1187)
+# Side quests (#865, #670, #941, #1084, #1085, #1086, #1087, #1088, #1089, #1090, #1091, #1092, #1094, #1180, #1181, #1182, #1183, #1184, #1185, #1186, #1187, #1290)
 
 Short team quests ported from Renown's side quests (`sidequest_*.inc`), run as team contracts by
 the `titan-missions` plugin (`titan-missions/sidequest-*.sp`). One quest runs at a time on a
@@ -39,6 +39,7 @@ events of #670 are the same code (`titan_sidequests_random 1`).
 | `sniper` | MvM only: kill the elite robot Sniper held in a nest over the hatch (#1183) | a defender kills it | the clock runs out (60 s), it dies another way, or it leaves the game |
 | `supply` | Carry the briefcase to the drop zone (#1185; never on CTF maps; MvM: only during a wave) | a quest team player carries it into the drop zone | it lies on the ground 20 s after a drop, or the clock runs out (90 s) |
 | `laststand` | Keep the marked teammate alive (#1187) | the clock runs out (60 s), or on MvM the wave is won, with them alive | they die, or no teammate is left to mark |
+| `fort` | Defend the Fort (#1290): keep your fort, a power core, standing. Starts at the start of setup (a round's, or between MvM waves); no damage and no clock until setup ends | the clock runs out (300 s after setup) or the round is won, or on MvM the wave is won, with it standing | it falls, or on MvM the wave is lost |
 
 - Extract (#1084): the point is a free nav spot about 1100 units from the team (of 10 candidates,
   the one whose nearest teammate is closest to that trip), like Renown's extraction. Only living
@@ -231,6 +232,8 @@ co-op and pay every helper of both teams; the MvM-only kinds and MvM itself are 
 - medic: a downed Medic on each side; revive yours first. defuse: the first team to defuse the
   bomb wins, an enemy in your zone pauses yours. supply: one case either team can grab.
 - laststand: one marked player per team; the team whose player dies first loses.
+- fort: each team defends its own fort on its side of the map and attacks the other one; the
+  first fort to fall loses, else the one with more health left when the clock runs out wins.
 - The HUD and chat say `SIDE QUEST RACE`, markers carry the team name, and the boss bar shows
   the leading team's progress.
 - `sm_forcecontract <kind>` with no team starts the race; naming `red` or `blue` on PvP keeps
@@ -262,7 +265,7 @@ team's contributors are paid.
 | `titan_sidequests_blocked` | fun modes | Mode names (a part of the name) and map prefixes (ending in `_`) where side quests never run. |
 | `titan_sidequests_seconds` | `240` | The quest clock (30 to 1800). |
 | `titan_sidequests_xp` | `500` | Base XP a contributor gets for a win (0 to 2000). |
-| `titan_sidequests_<kind>_seconds` | `0` (`extract` 90, `line` 60, `crits` 30, `noupgrades` 1800, `giant` 120, `money` 90, `buster` 45, `medic` 90, `nest` 90, `hotzone` 90, `crate` 120, `wanted` 120, `king` 180, `wager` 120, `pumpkin` 120, `goldrush` 60, `ducks` 90, `heist` 120, `cart` 150, `defuse` 60, `tank` 90, `sniper` 60, `supply` 90, `laststand` 60) | A kind's own clock; 0 uses `titan_sidequests_seconds`. One for each kind. |
+| `titan_sidequests_<kind>_seconds` | `0` (`extract` 90, `line` 60, `crits` 30, `noupgrades` 1800, `giant` 120, `money` 90, `buster` 45, `medic` 90, `nest` 90, `hotzone` 90, `crate` 120, `wanted` 120, `king` 180, `wager` 120, `pumpkin` 120, `goldrush` 60, `ducks` 90, `heist` 120, `cart` 150, `defuse` 60, `tank` 90, `sniper` 60, `supply` 90, `laststand` 60, `fort` 300) | A kind's own clock; 0 uses `titan_sidequests_seconds`. One for each kind. |
 | `titan_sidequests_<kind>_xp` | `0` (`noupgrades` 1000) | A kind's own base XP; 0 uses `titan_sidequests_xp`. One for each kind. |
 | `titan_sidequests_line_crossings` | `0` | Enemy crossings that fail hold the line; 0 means 3, and 1 on MvM. |
 | `titan_sidequests_crits_cond` | `0` | The crit window's boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits on PvP. |
@@ -270,6 +273,9 @@ team's contributors are paid.
 | `titan_sidequests_npc_hit_cap` | `10` | Most damage one hit does to the Civilian or an Engineer, in percent of its max health (at least 20 HP); 0 turns the cap off (#1091). |
 | `titan_sidequests_markers` | `1` | Annotations and the zone ring (0 hides them). |
 | `titan_sidequests_last_robots` | `3` | MvM: mark the last N robots of a wave (0 off, up to 8, #1094). |
+| `titan_sidequests_fort_damage` | `0` | The fort's damage factor (#1290): its health is multiplied by it. 0: 11 on x1000 servers (`tf2x1000_enabled`), times the robots' damage multiplier on MvM, else 1. |
+| `titan_sidequests_fort_hit_cap` | `2` | Most damage one hit does to a fort, in percent of its max health; 0 turns the cap off (#1091). |
+| `titan_sidequests_fort_damage_cap` | `5` | Most damage a fort takes in one second, in percent of its max health; 0 turns the cap off. |
 | `titan_sidequests_civilian_model` | `models/player/civilian/civilian.mdl` | The escorted Civilian's model; checked at each map start. |
 
 A random draw also waits for: no team mission running, the round running (no waiting for
@@ -278,7 +284,7 @@ start the no upgrades round.
 
 ## Command
 
-`sm_forcecontract <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|random|stop> [red|blue]` (staff, `b`; #1251).
+`sm_forcecontract <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|random|stop> [red|blue]` (staff, `b`; #1251).
 `sm_sidequest` is its old name and takes the same arguments. Players see every side quest as a
 team contract. A forced start and a stop are written to the SourceMod admin log (`LogAction`); a win
 logs `Team contract <id> won, paying <xp> XP each ...` and each reward the API grants logs
@@ -428,6 +434,18 @@ and PvP kinds of #941 and #1186; their ids stay empty until those land). Each li
 `_BarHealth`, `_End`), which `SideQuestKinds_Init`, `_OnMapStart` and `_End` in
 `sidequest-kinds.sp` fan out to.
 
+Defend the Fort (`fort`, #1290, `sidequest-fort.sp`, rules in `sidequest-fort-rules.sp`) replaces the
+MvM Defend the Fort run of #1142, which titan-mvm no longer has. It is not drawn on the interval:
+2 s after a round starts (setup) or an MvM wave is won, `titan_sidequests_chance` decides whether a
+fort starts (same checks as a draw, `fort` must be in `titan_sidequests_kinds`). On PvP each team
+gets a fort on its own side (#1274); on MvM and one-team modes RED gets one by the bomb hatch, on
+the robots' side. Only the other team's players, buildings and projectiles hurt a fort: friendly
+damage, the world and the quest NPCs never do, and nothing does during setup. Its health is
+`min(2500 + 500 x defenders, 8000) x factor` (`titan_sidequests_fort_damage`, 11 on x1000), so 12
+defenders on x1000 get 88000 HP; one hit takes at most 2 percent (1760) and one second at most 5
+percent. It grows when defenders join. On MvM the robots near it wear it down and a Sentry Buster
+blowing up next to it takes a fifth. Markers go to the fort's team only (#1275) and say "percent".
+
 1. `sidequest-rules.sp`: a new `SQ_KIND_*` (before `SQ_KIND_COUNT`), its id and title.
 2. `sidequest-kinds.sp`: a `case` in `Feasible` and `Setup`; `sidequest-kinds-tick.sp`: one in
    `Tick`, `Markers` (and `OnDeath` if kills count); and literal
@@ -445,7 +463,7 @@ and PvP kinds of #941 and #1186; their ids stay empty until those land). Each li
 - `giant`, `money` and `buster` are untested on a live server: the order of the Sentry
   Buster's detonate and kill events, whether a pack goes away in the same tick as its pickup,
   whether TF2 collects packs at a wave's end, and `teamplay_round_win` on a lost wave.
-- `defuse`, `tank`, `sniper`, `supply` and `laststand` (#1180 to #1187) are untested on a live
+- `defuse`, `tank`, `sniper`, `supply`, `laststand` (#1180 to #1187) and `fort` (#1290) are untested on a live
   server: the Tank prop's damage (flames, crits) and tracks, holding the nest Sniper and its
   health bonus, the carried briefcase's attachment and the robots' `DelayedThreatNotice`.
 - `medic` is untested on a live server: TF2 not respawning the downed Medic while its desired

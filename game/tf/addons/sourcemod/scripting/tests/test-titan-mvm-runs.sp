@@ -1,8 +1,7 @@
 // Tests of the pure rules of titan-mvm's Escort, Raid and Demolition runs (titan-mvm/run-pure.sp,
 // #1095): menu ids, the phases (no restart after the end), the held ready-up, the hit cap, the
 // Civilian's health and Uber, the capture bar, the marks on the route, the XP cap and the HUD lines,
-// the Civilian run of #1096 (Engineer health, spots, outcome, quarter steps) and Defend the Fort of
-// #1142 (titan-mvm/run-fort-pure.sp: fort health, siege, Buster, heavy damage, outcome, boss bar).
+// and the Civilian run of #1096 (Engineer health, spots, outcome, quarter steps).
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -11,7 +10,6 @@
 
 #include "harness.sp"
 #include "../titan-mvm/run-pure.sp"
-#include "../titan-mvm/run-fort-pure.sp"
 
 public Plugin myinfo =
 {
@@ -47,18 +45,6 @@ public void OnPluginStart()
 	Tests_Run("Run_Reward", Test_Reward);
 	Tests_Run("Run_FormatClock", Test_FormatClock);
 	Tests_Run("Run_EndLine", Test_EndLine);
-	Tests_Run("Run_FortHealth", Test_FortHealth);
-	Tests_Run("Run_FortNear", Test_FortNear);
-	Tests_Run("Run_FortReach", Test_FortReach);
-	Tests_Run("Run_FortWeight", Test_FortWeight);
-	Tests_Run("Run_FortSiege", Test_FortSiege);
-	Tests_Run("Run_FortBusterHit", Test_FortBusterHit);
-	Tests_Run("Run_FortHeavy", Test_FortHeavy);
-	Tests_Run("Run_FortAlertReady", Test_FortAlertReady);
-	Tests_Run("Run_FortOutcome", Test_FortOutcome);
-	Tests_Run("Run_FortPercent", Test_FortPercent);
-	Tests_Run("Run_BarByte", Test_BarByte);
-	Tests_Run("Run_BarFree", Test_BarFree);
 	Tests_End();
 }
 
@@ -73,7 +59,6 @@ void Test_KindOf()
 	AssertEq("raid", Run_KindOf("@raid"), RUN_RAID);
 	AssertEq("demolition", Run_KindOf("@demolition"), RUN_DEMOLITION);
 	AssertEq("civilian", Run_KindOf("@civilian"), RUN_CIVILIAN);
-	AssertEq("fort", Run_KindOf("@fort"), RUN_FORT);
 	AssertEq("any case", Run_KindOf("@Escort"), RUN_ESCORT);
 	AssertEq("a popfile", Run_KindOf("mvm_decoy_advanced"), RUN_NONE);
 	AssertEq("no @", Run_KindOf("escort"), RUN_NONE);
@@ -253,7 +238,6 @@ void Test_CivilianSteps()
 void Test_WinsOnClock()
 {
 	AssertTrue("civilian", Run_WinsOnClock(RUN_CIVILIAN));
-	AssertTrue("fort", Run_WinsOnClock(RUN_FORT));
 	AssertFalse("escort", Run_WinsOnClock(RUN_ESCORT));
 	AssertFalse("raid", Run_WinsOnClock(RUN_RAID));
 	AssertFalse("demolition", Run_WinsOnClock(RUN_DEMOLITION));
@@ -288,107 +272,4 @@ void Test_EndLine()
 	AssertStrEq("lost", line, "Raid lost · next mission in 5 s");
 	Run_EndLine(line, sizeof(line), "Demolition", true, 0);
 	AssertStrEq("loading", line, "Demolition won · next mission is loading");
-}
-
-void Test_FortHealth()
-{
-	AssertEq("1 defender", Run_FortHealth(1, 1.0), 3000);
-	AssertEq("nobody counts as 1", Run_FortHealth(0, 1.0), 3000);
-	AssertEq("4 defenders", Run_FortHealth(4, 1.0), 4500);
-	AssertEq("11 defenders reach the cap", Run_FortHealth(11, 1.0), 8000);
-	AssertEq("at most 8000", Run_FortHealth(20, 1.0), 8000);
-	AssertEq("x1000 damage", Run_FortHealth(4, 1.5), 6750);
-	AssertEq("below 1 changes nothing", Run_FortHealth(4, 0.5), 4500);
-}
-
-void Test_FortNear()
-{
-	AssertEq("small hatch: the floor", Hundredths(Run_FortNear(32.0)), 16000);
-	AssertEq("big hatch: past its edge", Hundredths(Run_FortNear(128.0)), 22400);
-}
-
-void Test_FortReach()
-{
-	AssertEq("close: hits", Run_FortReach(100.0, false), RUN_FORT_HITS);
-	AssertEq("reach edge: hits", Run_FortReach(220.0, false), RUN_FORT_HITS);
-	AssertEq("sees it: shoots", Run_FortReach(500.0, true), RUN_FORT_SHOOTS);
-	AssertEq("blind: nothing", Run_FortReach(500.0, false), RUN_FORT_NONE);
-	AssertEq("too far to shoot", Run_FortReach(1000.0, true), RUN_FORT_NONE);
-}
-
-void Test_FortWeight()
-{
-	AssertEq("giant", Hundredths(Run_FortWeight(true)), 400);
-	AssertEq("robot", Hundredths(Run_FortWeight(false)), 100);
-}
-
-void Test_FortSiege()
-{
-	AssertEq("2 in reach, 1 s", Hundredths(Run_FortSiege(2.0, 0.0, 0, 1.0, 1.0)), 3000);
-	AssertEq("5 shooting, a tick", Hundredths(Run_FortSiege(0.0, 5.0, 0, 1.0, 0.25)), 250);
-	AssertEq("a Tank, a tick", Hundredths(Run_FortSiege(0.0, 0.0, 1, 1.0, 0.25)), 2500);
-	AssertEq("damage scale", Hundredths(Run_FortSiege(1.0, 1.0, 0, 2.0, 1.0)), 3400);
-	AssertEq("no scale counts as 1", Hundredths(Run_FortSiege(1.0, 0.0, 0, 0.0, 1.0)), 1500);
-	AssertEq("no time", Hundredths(Run_FortSiege(4.0, 4.0, 1, 1.0, 0.0)), 0);
-	AssertEq("no Tanks below 0", Hundredths(Run_FortSiege(0.0, 0.0, -1, 1.0, 1.0)), 0);
-}
-
-void Test_FortBusterHit()
-{
-	AssertEq("a fifth", Run_FortBusterHit(100.0, 5000), 1000);
-	AssertEq("radius edge rounds up", Run_FortBusterHit(320.0, 3001), 601);
-	AssertEq("out of the radius", Run_FortBusterHit(321.0, 5000), 0);
-	AssertEq("no fort", Run_FortBusterHit(0.0, 0), 0);
-}
-
-void Test_FortHeavy()
-{
-	AssertTrue("a tenth", Run_FortHeavy(500, 5000, 0.1));
-	AssertFalse("just under", Run_FortHeavy(499, 5000, 0.1));
-	AssertFalse("nothing lost", Run_FortHeavy(0, 5000, 0.1));
-	AssertFalse("no fort", Run_FortHeavy(100, 0, 0.1));
-}
-
-void Test_FortAlertReady()
-{
-	AssertTrue("first alert", Run_FortAlertReady(10.0, -1.0, 15.0));
-	AssertFalse("too soon", Run_FortAlertReady(20.0, 10.0, 15.0));
-	AssertTrue("gap passed", Run_FortAlertReady(25.0, 10.0, 15.0));
-}
-
-void Test_FortOutcome()
-{
-	AssertEq("down", Run_FortOutcome(0, false), -1);
-	AssertEq("down as the clock runs out", Run_FortOutcome(0, true), -1);
-	AssertEq("held", Run_FortOutcome(1, true), 1);
-	AssertEq("going on", Run_FortOutcome(100, false), 0);
-}
-
-void Test_FortPercent()
-{
-	AssertEq("full", Run_FortPercent(5000, 5000), 100);
-	AssertEq("over full", Run_FortPercent(6000, 5000), 100);
-	AssertEq("half", Run_FortPercent(2500, 5000), 50);
-	AssertEq("almost full", Run_FortPercent(4999, 5000), 99);
-	AssertEq("at least 1 standing", Run_FortPercent(1, 5000), 1);
-	AssertEq("down", Run_FortPercent(0, 5000), 0);
-	AssertEq("no fort", Run_FortPercent(10, 0), 0);
-}
-
-void Test_BarByte()
-{
-	AssertEq("down", Run_BarByte(0, 100), 0);
-	AssertEq("full", Run_BarByte(100, 100), 255);
-	AssertEq("half rounds", Run_BarByte(50, 100), 128);
-	AssertEq("at least 1 standing", Run_BarByte(1, 1000), 1);
-	AssertEq("no max", Run_BarByte(10, 0), 255);
-	AssertEq("over max", Run_BarByte(200, 100), 255);
-}
-
-void Test_BarFree()
-{
-	AssertTrue("empty bar", Run_BarFree(0, 0, false));
-	AssertTrue("own last write", Run_BarFree(128, 128, false));
-	AssertFalse("someone else's bar", Run_BarFree(200, 128, false));
-	AssertFalse("a Tank is up", Run_BarFree(0, 0, true));
 }

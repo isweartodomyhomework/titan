@@ -1,10 +1,8 @@
 // MvM Escort, Raid and Demolition runs (titantf/titan#1095, ported from
-// Renown), the Civilian run (titantf/titan#1096) and Defend the Fort
-// (titantf/titan#1142): the menu entries, the
+// Renown) and the Civilian run (titantf/titan#1096): the menu entries, the
 // hooks in menu.sp, vote.sp and wave.sp, the convars, the XP reasons and the
 // end of a run. Source pins; the pure rules (phases, hit cap, capture bar,
-// XP cap, Engineer health and spots, fort health and siege, boss bar) are in
-// tests/test-titan-mvm-runs.sp.
+// XP cap, Engineer health and spots) are in tests/test-titan-mvm-runs.sp.
 // `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -30,26 +28,18 @@ const civilian = read("titan-mvm/run-civilian.sp");
 const raid = read("titan-mvm/run-raid.sp");
 const engineers = read("titan-mvm/run-engineers.sp");
 const route = read("titan-mvm/run-route.sp");
-const fortPure = read("titan-mvm/run-fort-pure.sp");
-const fortSpot = read("titan-mvm/run-fort-spot.sp");
-const fort = read("titan-mvm/run-fort.sp");
-const fortBar = read("titan-mvm/run-fort-bar.sp");
 const menu = read("titan-mvm/menu.sp");
 const vote = read("titan-mvm/vote.sp");
 const wave = read("titan-mvm/wave.sp");
 const sm = read("tests/test-titan-mvm-runs.sp");
 const RUN_FILES = [
 	"run-pure.sp",
-	"run-fort-pure.sp",
 	"run.sp",
 	"run-menu.sp",
 	"run-route.sp",
 	"run-civilian.sp",
 	"run-raid.sp",
 	"run-engineers.sp",
-	"run-fort-spot.sp",
-	"run-fort.sp",
-	"run-fort-bar.sp",
 ];
 const MAX_LINES = 500;
 const EM_DASH = "\u2014";
@@ -66,12 +56,6 @@ const CONVARS = [
 	["titan_mvm_run_step_xp", "150", "0\\.0", "2000\\.0"],
 	["titan_mvm_run_xp_cap", "1000", "0\\.0", "10000\\.0"],
 	["titan_mvm_run_hit_cap", "0\\.08", "0\\.0", "1\\.0"],
-];
-// The same, as written in run-fort.sp (#1142).
-const FORT_CONVARS = [
-	["titan_mvm_fort", "1", "0\\.0", "1\\.0"],
-	["titan_mvm_fort_seconds", "600", "120\\.0", "3600\\.0"],
-	["titan_mvm_fort_hit_cap", "0\\.02", "0\\.0", "1\\.0"],
 ];
 const RAW_MAX = /#define ROUTE_RAW_MAX (?<value>\d+)/u;
 const REPLY_BYTES = /#define ROUTE_REPLY_BYTES (?<value>\d+)/u;
@@ -368,131 +352,6 @@ describe("MvM Civilian run (#1096)", () => {
 		);
 		expect(body(run, "public void Event_RunWaveStart(")).toContain(
 			"case RUN_CIVILIAN: started = Engineers_Start();"
-		);
-	});
-});
-
-describe("MvM Defend the Fort (#1142)", () => {
-	test("the convars default in code, the model is a stock one checked on the server", () => {
-		for (const [name, value, min, max] of FORT_CONVARS) {
-			const head = `CreateConVar\\("${name}", "${value}", "[^"]+"`;
-			expect(fort).toMatch(
-				new RegExp(`${head}, _, true, ${min}, true, ${max}\\)`, "u")
-			);
-		}
-		expect(fort).toContain(
-			'#define FORT_MODEL "models/props_doomsday/power_core_type1b.mdl"'
-		);
-		expect(fort).toContain('CreateConVar("titan_mvm_fort_model", FORT_MODEL, ');
-		expect(body(fort, "void Fort_CheckModel()")).toContain(
-			"FileExists(model, true)"
-		);
-		expect(body(run, "void Run_OnConfigsExecuted()")).toContain(
-			"Fort_CheckModel();"
-		);
-	});
-
-	test("the pure rules have no game state and are in the SourceMod test", () => {
-		expect(sm).toContain('#include "../titan-mvm/run-fort-pure.sp"');
-		expect(fortPure).not.toContain("ConVar");
-		expect(fortPure).not.toContain("GetEntProp");
-		expect(fortPure).not.toContain("GetClient");
-		expect(pure).toContain('"@fort"');
-		expect(body(pure, "stock bool Run_WinsOnClock(")).toContain(
-			"kind == RUN_FORT"
-		);
-	});
-
-	test("the fort stands on the nav mesh by the bomb hatch; no room, no run", () => {
-		expect(fortSpot).toContain("NavMesh.GetNavAreasInRadius");
-		expect(fortSpot).toContain("area.HasAttributeTF(6)");
-		expect(body(fortSpot, "static bool Fort_Hatch(")).toContain(
-			'"func_capturezone"'
-		);
-		expect(body(runMenu, "static bool Run_Offered(int kind")).toContain(
-			"return Fort_Room(why, maxlen);"
-		);
-		const room = body(fort, "bool Fort_Room(char[] why");
-		expect(room).toContain("no fort model on this server");
-		expect(room).toContain(
-			"no room for the fort by the bomb hatch on this map"
-		);
-	});
-
-	test("the hatch is shut for the run and opened after", () => {
-		const shut = body(fort, "static void Fort_ShutHatch(bool shut)");
-		expect(shut).toContain(
-			'AcceptEntityInput(zone, shut ? "Disable" : "Enable");'
-		);
-		expect(body(fort, "bool Fort_Start()")).toContain("Fort_ShutHatch(true);");
-		expect(body(fort, "void Fort_Stop()")).toContain("Fort_ShutHatch(false);");
-		expect(body(run, "static void Run_StopObjective()")).toContain(
-			"Fort_Stop();"
-		);
-		expect(body(run, "void Run_OnPluginEnd()")).toContain("Fort_Cleanup();");
-	});
-
-	test("health from the defenders and x1000; robots, Tanks and Busters wear it down", () => {
-		expect(body(fort, "bool Fort_Start()")).toContain(
-			"Run_FortHealth(defenders, Scale_X1000Damage())"
-		);
-		expect(body(fort, "public Action Fort_OnTakeDamage(")).toContain(
-			"Run_CapHit(damage, g_iFortMost, g_cvFortHitCap.FloatValue)"
-		);
-		const siege = body(fort, "static void Fort_Siege(int prop)");
-		expect(siege).toContain('"tank_boss"');
-		expect(siege).toContain(
-			"Run_FortSiege(reach, sight, tanks, Scale_Damage(Scale_Defenders()), RUN_TICK)"
-		);
-		expect(body(fort, "void Fort_OnDeath(int victim)")).toContain(
-			'"sentry_buster"'
-		);
-		expect(body(run, "public void Event_RunDeath(")).toContain(
-			"Fort_OnDeath(victim);"
-		);
-	});
-
-	test("lost when it falls, won when the clock runs out, step XP each quarter", () => {
-		expect(fort).toContain('Run_End(false, "the fort is destroyed");');
-		expect(fort).toContain('Run_End(true, "the fort held");');
-		const tick = body(fort, "void Fort_Tick(");
-		expect(tick).toContain("Run_FortOutcome(health, elapsed >= seconds)");
-		expect(tick).toContain("Run_Step(text);");
-		expect(body(run, "public Action Timer_RunTick(")).toContain(
-			"case RUN_FORT: Fort_Tick(g_fRunSeconds - left, g_fRunSeconds);"
-		);
-		expect(body(run, "public void Event_RunWaveStart(")).toContain(
-			"case RUN_FORT: started = Fort_Start();"
-		);
-	});
-
-	test("its health shows on the boss bar, a marker and the HUD; heavy damage warns", () => {
-		expect(body(fort, "void Fort_Tick(")).toContain(
-			"FortBar_Tick(health, g_iFortMost);"
-		);
-		expect(fortBar).toContain("Run_BarFree(");
-		expect(fortBar).toContain("Run_BarByte(");
-		expect(fortBar).toContain("m_iBossHealthPercentageByte");
-		expect(body(run, "static void Run_ShowHud(float left)")).toContain(
-			"case RUN_FORT: Fort_State(state, sizeof(state));"
-		);
-		const alert = body(fort, "static void Fort_Alert(int health)");
-		expect(alert).toContain(
-			"Run_FortHeavy(lost, g_iFortMost, RUN_FORT_HEAVY_SHARE)"
-		);
-		expect(alert).toContain("Titan_PrintToChatAll(");
-		expect(alert).toContain("EmitSoundToAll(FORT_SOUND_ALERT);");
-	});
-
-	test("log lines on placement, heavy damage and destruction", () => {
-		expect(fort).toContain(
-			"titan-mvm: Defend the Fort: the fort (%s) is placed at"
-		);
-		expect(fort).toContain(
-			"titan-mvm: Defend the Fort: heavy damage, %d HP in"
-		);
-		expect(fort).toContain(
-			"titan-mvm: Defend the Fort: the fort is destroyed on %s"
 		);
 	});
 });
