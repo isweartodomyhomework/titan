@@ -19,14 +19,16 @@
 //
 // Players change the mission between waves with !mission (#683), or pick an
 // Escort, Raid or Demolition run there (#1095, titan_mvm_escort / _raid /
-// _demolition) or the Civilian run: keep 3 friendly Engineers alive (#1096,
-// titan_mvm_civilian).
+// _demolition), the Civilian run: keep 3 friendly Engineers alive (#1096,
+// titan_mvm_civilian), or Defend the Fort: keep the fort by the bomb hatch
+// standing (#1142, titan_mvm_fort).
 //
 // Modules (titan-mvm/*.sp): globals, mission, catalog, menu, vote, wave,
 // entities, novus, upgrade-files, mission-files, mission-files-assets,
-// scale-pure, scale, scale-wave, run-pure, run, run-menu, run-route,
-// run-civilian, run-raid, run-engineers, ma-intel. mission-files puts the custom
-// files of the map's missions in the download list and precaches them (#890).
+// scale-pure, scale, scale-wave, run-pure, run-fort-pure, run, run-menu,
+// run-route, run-civilian, run-raid, run-engineers, run-fort-spot, run-fort,
+// run-fort-bar, ma-intel. mission-files puts the custom files of the map's
+// missions in the download list and precaches them (#890).
 // ma-intel lets RED humans take the buff intel of the Machine Attacks maps,
 // which MvM itself never lets defenders pick up (#987).
 #pragma semicolon 1
@@ -67,12 +69,16 @@
 #include "titan-mvm/scale.sp"
 #include "titan-mvm/scale-wave.sp"
 #include "titan-mvm/run-pure.sp"
+#include "titan-mvm/run-fort-pure.sp"
 #include "titan-mvm/run.sp"
 #include "titan-mvm/run-menu.sp"
 #include "titan-mvm/run-route.sp"
 #include "titan-mvm/run-civilian.sp"
 #include "titan-mvm/run-raid.sp"
 #include "titan-mvm/run-engineers.sp"
+#include "titan-mvm/run-fort-spot.sp"
+#include "titan-mvm/run-fort.sp"
+#include "titan-mvm/run-fort-bar.sp"
 #include "titan-mvm/ma-intel.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>

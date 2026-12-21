@@ -106,8 +106,8 @@ float Route_Plan()
 	return g_fRouteLength;
 }
 
-/** The middle of a team's spawn points. */
-static bool Route_SpawnCentre(int team, float centre[3])
+/** The middle of a team's spawn points (also run-fort-spot.sp). */
+bool Route_SpawnCentre(int team, float centre[3])
 {
 	centre[0] = centre[1] = centre[2] = 0.0;
 	int count = 0, entity = -1;
@@ -142,8 +142,8 @@ static bool Route_IsRobotSpawn(int entity)
 	return StrContains(name, "mission", false) == -1;
 }
 
-/** The goal: the robots' spawn named "spawnbot", else their main spawn farthest from `red`. */
-static bool Route_RobotSpawn(const float red[3], float blu[3])
+/** The goal: the robots' spawn named "spawnbot", else their main spawn farthest from `red` (also run-fort-spot.sp). */
+bool Route_RobotSpawn(const float red[3], float blu[3])
 {
 	int entity = -1;
 	float best = -1.0, pos[3];
