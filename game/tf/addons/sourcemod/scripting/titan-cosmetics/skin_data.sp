@@ -36,6 +36,20 @@ char g_sSkinFree[][] =
 	"models/player/spy.mdl"
 };
 
+// The class whose skeleton each free skin is built on (TFClassType: 1 Scout,
+// 2 Sniper, 3 Soldier, 4 Demoman, 5 Medic, 6 Heavy, 7 Pyro, 8 Spy, 9 Engineer).
+// Read from the model files (bone names against models/player/<class>.mdl,
+// #716): each skin shares nearly all its bones with this class only, and the
+// Sentry Buster is built on the Demoman. A free skin fits only this class: on
+// another class its bones are stretched to the wrong body.
+int g_iSkinFreeClass[] =
+{
+	1, 3, 7, 4, 6, 9, 5, 2, 8,
+	1, 3, 7, 4, 6,
+	4,
+	1, 3, 7, 4, 6, 9, 5, 2, 8
+};
+
 // legacy g_sSkinNames without Civilian (24 entries)
 char g_sSkinFreeNames[][] =
 {
@@ -82,3 +96,47 @@ char g_sSkinPlusNames[][] =
 	"Skeleton",
 	"Skeleton King"
 };
+
+// The class skeleton each Titan+ skin is built on, 0 for its own (the
+// Horsemann). Merasmus and the skeletons carry the Sniper's bones. Titan+
+// skins are whole characters with their own animations, so they fit every
+// class: on their own class they merge onto its bones, elsewhere they become
+// the player's model with that class's animations (the method before #716).
+int g_iSkinPlusClass[] = { 0, 2, 2, 2 };
+
+/** The skeleton class of a listed skin, 0 for its own, -1 when it is not listed. */
+int Skin_NativeClass(const char[] model, bool &plus)
+{
+	for (int i = 0; i < sizeof(g_sSkinFree); i++)
+	{
+		if (StrEqual(model, g_sSkinFree[i], false))
+		{
+			plus = false;
+			return g_iSkinFreeClass[i];
+		}
+	}
+	for (int i = 0; i < sizeof(g_sSkinPlus); i++)
+	{
+		if (StrEqual(model, g_sSkinPlus[i], false))
+		{
+			plus = true;
+			return g_iSkinPlusClass[i];
+		}
+	}
+	return -1;
+}
+
+/** The menu offers this skin on this class: a free skin on its own class, a Titan+ skin on any. */
+bool Skin_Fits(const char[] model, int cls)
+{
+	bool plus = false;
+	int skeleton = Skin_NativeClass(model, plus);
+	return skeleton != -1 && (plus || skeleton == cls);
+}
+
+/** The skin is built on this class's skeleton, so it can be merged onto the class model's bones. */
+bool Skin_BonesMatch(const char[] model, int cls)
+{
+	bool plus = false;
+	return Skin_NativeClass(model, plus) == cls;
+}
