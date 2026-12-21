@@ -23,6 +23,12 @@ import { NoServerPanel } from "../lobby/no-server-panel";
 import { StartServerPanel } from "../lobby/play-panel";
 import { useLobbyLook } from "../lobby/use-lobby-look";
 import type { LobbyMe } from "../lobby/you-figure";
+import {
+	PlaylistCard,
+	PlaylistRail,
+	usePlaylistLobby,
+} from "../playlists/playlist-lobby";
+import { playlistKey, playlistName } from "../playlists/playlist-model";
 import { RandomJoin } from "../random-join";
 import { isOnline } from "../server-status";
 import type { BrowserSection, ServerView } from "../types";
@@ -92,6 +98,11 @@ export interface PlayViewProps {
 	live3d: boolean;
 	/** The signed-in player, null signed out. */
 	me: LobbyMe | null;
+	/**
+	 * The playlist lobby (#994): playlist tiles on the stage and the picked
+	 * playlist's card with PLAY on its best server, in place of one server.
+	 */
+	playlists?: boolean;
 	/** Legacy region page slug ("asia", "dev"), "" for all. */
 	region: string;
 	/** Every server, as rows with your ping (browser-model `toRows`). */
@@ -125,6 +136,7 @@ export function PlayView({
 	me,
 	live,
 	live3d,
+	playlists = false,
 	statusKnown,
 	stockClass,
 	thumbnails,
@@ -135,12 +147,27 @@ export function PlayView({
 	const [pickedId, setPickedId] = useState<string | null>(null);
 	const picked = online.find((r) => r.server.serverId === pickedId) ?? null;
 	const quick = bestRow(scoped);
-	const row = picked ?? quick ?? featuredRows(scoped)[0] ?? null;
 	const counts = liveCounts(scoped);
 	const pool = randomPool(scoped);
 	const none = noServer(rows, { region, statusKnown });
-
 	const self = findSelf(servers, me?.steamId);
+
+	const lobby = usePlaylistLobby({
+		enabled: playlists,
+		playingOn: self?.server.serverId ?? null,
+		rows: scoped,
+		seed: live ?? null,
+		thumbnails,
+	});
+	const playlist = lobby.current;
+	// A server picked in the list stays the target while its playlist is up.
+	const target = playlist
+		? ((picked && playlist.rows.includes(picked) ? picked : null) ??
+			playlist.best ??
+			playlist.lead)
+		: null;
+	const row = target ?? picked ?? quick ?? featuredRows(scoped)[0] ?? null;
+
 	const { look, setClass, setTeam } = useLobbyLook({
 		fallback: stockClass,
 		live: livePick(self?.player),
@@ -158,6 +185,9 @@ export function PlayView({
 
 	const pick = (next: Row) => {
 		setPickedId(next.server.serverId);
+		if (playlists) {
+			lobby.pick(playlistKey(playlistName(next)));
+		}
 		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		heroRef.current?.scrollIntoView({
 			behavior: still ? "auto" : "smooth",
@@ -198,6 +228,11 @@ export function PlayView({
 				thumbnails={thumbnails}
 			/>
 			<PlayHero
+				card={
+					playlist && target ? (
+						<PlaylistCard playlist={playlist} target={target} />
+					) : undefined
+				}
 				fallback={fallback}
 				favorites={favorites}
 				figure={{
@@ -214,6 +249,18 @@ export function PlayView({
 				players={counts.players}
 				pool={pool}
 				quick={quick}
+				rail={
+					lobby.list.length > 0 ? (
+						<PlaylistRail
+							onPick={(key) => {
+								setPickedId(null);
+								lobby.pick(key);
+							}}
+							picked={playlist?.key ?? null}
+							playlists={lobby.list}
+						/>
+					) : undefined
+				}
 				row={row}
 				servers={counts.servers}
 				slots={slots}
