@@ -10,13 +10,13 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { BadgeTrigger } from "@/components/badges/badge-trigger";
+import { RebirthBadge3D } from "@/components/badges-3d/badge-3d-kinds";
 import { LevelNum } from "@/components/core/num";
-import { RebirthBadgeArt } from "@/components/rebirth/rebirth-badge-art";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 
 /**
  * Profile column: rebirths, the boost they give, the lifetime level and every
- * badge earned. The owner also sees it before the first rebirth, as the way
+ * badge earned (in 3D, #450). The owner also sees it before the first rebirth, as the way
  * to the rebirth page.
  */
 export function RebirthProfileCard({
@@ -74,7 +74,7 @@ export function RebirthProfileCard({
 							{REBIRTH_BADGES.filter((at) => at <= rebirths).map((at) => (
 								<li key={at}>
 									<BadgeTrigger className="inline-flex" request={request}>
-										<RebirthBadgeArt rebirths={at} size={40} />
+										<RebirthBadge3D calm rebirths={at} size={40} />
 									</BadgeTrigger>
 								</li>
 							))}

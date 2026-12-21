@@ -14,6 +14,7 @@ import { wornId } from "@/components/flair/flair-model";
 import { ItemTile } from "@/components/inventory/item-tile";
 import { RebirthProfileCard } from "@/components/rebirth/rebirth-profile-card";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
+import { ProfileBadgesCard } from "@/components/social/profile-badges-card";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { Presence, ProfileView } from "@/components/social/types";
 import { WornCardSlot } from "@/components/worn-look/worn-card-slot";
@@ -102,7 +103,7 @@ const DOT: Record<Presence["state"], string> = {
 	playing: "bg-emerald-500",
 };
 
-/** Left column of the profile (status panel, badge showcase, status, featured items); the bio sits in the header. */
+/** Left column of the profile (status panel, badge showcase, badges in 3D, rebirths, status, featured items); the bio sits in the header. */
 export function ProfileSidebar({
 	profile,
 	worn = null,
@@ -166,6 +167,13 @@ export function ProfileSidebar({
 					</CardContent>
 				</Card>
 			) : null}
+			<ProfileBadgesCard
+				career={user.level}
+				isOwner={profile.isOwner}
+				name={user.name}
+				rebirths={user.rebirths}
+				steamId={user.steamId}
+			/>
 			<RebirthProfileCard
 				isOwner={profile.isOwner}
 				lifetimeLevel={profile.stats.lifetimeLevel}
