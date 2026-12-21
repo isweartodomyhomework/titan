@@ -39,7 +39,7 @@ export function Suggestion({
 		},
 		success: open
 			? `Welcome to [${guild.tag}].`
-			: "Request sent. An officer will answer it.",
+			: "Request sent. An Officer will answer it.",
 	});
 	let action: ReactNode = (
 		<Button
