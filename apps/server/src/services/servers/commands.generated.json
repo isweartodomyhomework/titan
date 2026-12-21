@@ -1184,6 +1184,12 @@
 	{
 		"alias": "",
 		"category": "Mann vs. Machine",
+		"command": "!autoupgrade",
+		"description": "Turn MvM auto-upgrade on or off: in an upgrade station it spends your cash on your class's upgrade plan"
+	},
+	{
+		"alias": "",
+		"category": "Mann vs. Machine",
 		"command": "!chaos",
 		"description": "Vote to turn Chaos mode on or off (MvM: Machine Attacks maps, Nightmare missions, other maps with titan_mvm_ma_vanilla)"
 	},
