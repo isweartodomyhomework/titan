@@ -18,8 +18,9 @@
 // Each hit, Law code and kill carries the attacker's class, weapon and team
 // for the contribution ledger (#1118): the last three parts of the counter
 // key, and `killerClass`, `killerWeapon`, `killerTeam` of `legend.killed`,
-// while titan_legends_ledger_detail is 1 (off by default: an API older than
-// dbf0fff5 refuses the longer keys, and with them the player's whole batch).
+// while titan_legends_ledger_detail is 1 (the default since the API from
+// dbf0fff5 is live; 0 is the kill switch for an API older than that, which
+// refuses the longer keys and with them the player's whole batch).
 
 /** Userid of the last legend robot killed that was not the pool's, and when (its kill's Law code comes after). */
 static int s_iUnreportedVictim;
@@ -33,7 +34,7 @@ static ConVar s_cvLedgerDetail;
 
 void Fight_Init()
 {
-	s_cvLedgerDetail = CreateConVar("titan_legends_ledger_detail", "0",
+	s_cvLedgerDetail = CreateConVar("titan_legends_ledger_detail", "1",
 		"Legend hits, Law codes and kills send the attacker's class, weapon and team for the contribution ledger (#1118): 1 on (needs the API from dbf0fff5), 0 off",
 		_, true, 0.0, true, 1.0);
 }

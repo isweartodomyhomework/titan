@@ -283,7 +283,7 @@ No config file: set these in `server.cfg`.
 | `titan_legends_single_wave_interval` | `300` | 0 … ∞ | Seconds after a legend leaves before the next one joins a one-wave MvM mission (0 = one legend per wave) |
 | `titan_legends_max_active` | `3` | 1 … float(MAX_LEGENDS_ACTIVE) | Most legends out at once on this server (#1080): wave, neutral, admin and Legend Egg legends together, bots coming included |
 | `titan_legends_story_maps` | `mvm_ma_ mvm_machine_attacks_ ma_` |  | Map prefixes (space separated, any case) whose story has its own boss: no wave, cadence or egg legend there, only sm_spawnlegend (#1155) |
-| `titan_legends_ledger_detail` | `0` | 0 … 1 | Legend hits, Law codes and kills send the attacker's class, weapon and team for the contribution ledger (#1118): 1 on (needs the API from dbf0fff5), 0 off |
+| `titan_legends_ledger_detail` | `1` | 0 … 1 | Legend hits, Law codes and kills send the attacker's class, weapon and team for the contribution ledger (#1118): 1 on (needs the API from dbf0fff5), 0 off |
 | `titan_legends_larper_mode` | `-1` | -1 … float(LARPER_MODES - 1) | The Larper's mode for a test: -1 random, 0 normal, 1 mad, 2 death, 3 tryhard |
 | `titan_legends_signatures` | `1` | 0 … 1 | Legends use their signature skill (#867): 1 on, 0 off |
 | `titan_legends_scale_per_human` | `0.5` | 0 … ∞ | Legend robot health added per human in a team, as a share of the roster's robot health (0.5: 1.5x alone, 6x with 10 players) |
