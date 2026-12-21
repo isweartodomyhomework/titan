@@ -21,6 +21,7 @@
     "github:backfill-levels": "bun src/scripts/backfill-contributor-levels.ts",
     "guilds:backfill-keys": "bun src/scripts/backfill-guild-keys.ts",
     "items:backfill": "bun src/scripts/backfill-item-history.ts",
+    "items:backfill-levels": "bun src/scripts/backfill-item-levels.ts",
     "legacy:import": "bun src/scripts/legacy-imports.ts",
     "name-tags:release": "bun run scripts/name-tags-release.ts",
     "openapi:export": "UPDATE_OPENAPI_DOCS=1 bun src/scripts/test-run.ts bun test --isolate --timeout 30000 src/openapi-snapshot.test.ts",

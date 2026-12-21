@@ -15,6 +15,7 @@ import { recordGiftDrops } from "./item-drops";
 import { type InventoryRowLean, pickCopyData } from "./item-gateway";
 import { type ItemRef, recordItemEvents } from "./item-history";
 import { originOfParcel, type StoredItemOrigin } from "./item-origin";
+import { missingLevels } from "./levels";
 
 type ObjectId = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
@@ -126,9 +127,12 @@ export async function unwrapFromParcel(
 		})),
 		session
 	);
+	// A copy wrapped before item levels gets its one roll here (#851).
+	const levels = await missingLevels(copies, session);
 	await InventoryItemModel.insertMany(
 		copies.map((copy, i) => ({
 			...pickCopyData(copy, ITEM_COPY_FIELDS),
+			...(levels[i] === undefined ? {} : { level: levels[i] }),
 			...(gift ? { origin: gift } : {}),
 			_id: copy.inventoryItemId,
 			favourite: false,

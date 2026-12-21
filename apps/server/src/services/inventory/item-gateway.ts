@@ -29,7 +29,7 @@ import {
 	reserveSerials,
 } from "./item-history";
 import { originOfCause, type StoredItemOrigin } from "./item-origin";
-import { levelDefsOf, rollItemLevel } from "./levels";
+import { levelDefsOf, missingLevels, rollItemLevel } from "./levels";
 
 type ObjectId = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
@@ -411,6 +411,11 @@ export async function moveFromMarket(
 ): Promise<ObjectId> {
 	const snap = listing.snapshot ?? {};
 	const carried = pickCopyData(snap, ITEM_COPY_FIELDS);
+	// A copy listed before item levels gets its one roll on the way back (#851).
+	const [level] = await missingLevels(
+		[{ itemId: listing.itemId, level: snap.level }],
+		session
+	);
 	const _id = new mongoose.Types.ObjectId();
 	const sold = event === "sold";
 	const [serial] = await recordItemEvents(
@@ -447,6 +452,7 @@ export async function moveFromMarket(
 				loadoutSlot: null,
 				quantity: 1,
 				...carried,
+				...(level === undefined ? {} : { level }),
 				serial,
 				steamId: to.steamId ?? undefined,
 				userId: to.userId,

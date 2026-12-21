@@ -58,6 +58,29 @@ export async function levelDefsOf(
 	return new Map(defs.map((def) => [String(def._id), def]));
 }
 
+/**
+ * A level for each carried copy that has none (copies granted before item
+ * levels, #851): one server roll from its definition's range when the copy
+ * comes back into an inventory. Undefined where the copy keeps its own level
+ * or its definition has no level. One read, and only when a copy needs it.
+ */
+export async function missingLevels(
+	copies: readonly { itemId: Id; level?: unknown }[],
+	session?: ClientSession
+): Promise<(number | undefined)[]> {
+	const needs = copies.map((c) => keptLevel(c.level) === undefined);
+	if (!needs.includes(true)) {
+		return copies.map(() => undefined);
+	}
+	const defs = await levelDefsOf(
+		copies.filter((_, i) => needs[i]).map((c) => c.itemId),
+		session
+	);
+	return copies.map((c, i) =>
+		needs[i] ? rollItemLevel(defs.get(String(c.itemId))) : undefined
+	);
+}
+
 /** A valid stored level (1..100), or undefined. Guards carried values. */
 export function keptLevel(level: unknown): number | undefined {
 	return typeof level === "number" &&
