@@ -10,6 +10,7 @@
 // chosen skin never showed.
 
 bool g_bSkinApplied[MAXPLAYERS + 1];
+int g_iSkinWearable[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 
 void Skin_Init()
 {
@@ -23,6 +24,7 @@ void Skin_Init()
 void Skin_Reset(int client)
 {
 	g_bSkinApplied[client] = false;
+	g_iSkinWearable[client] = INVALID_ENT_REFERENCE;
 }
 
 /**
@@ -194,6 +196,7 @@ void Skin_OnInventory(int client)
 			SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 0);
 			SetEntProp(client, Prop_Send, "m_nRenderFX", 0);
 			g_bSkinApplied[client] = false;
+			Skin_RemoveWearable(client);
 		}
 		return;
 	}
@@ -210,10 +213,18 @@ void Skin_OnInventory(int client)
 		}
 	}
 	int index = PrecacheModel(model, true);
+	if (index <= 0)
+	{
+		LogError("Skin model %s could not be precached; %N's body stays visible.", model, client);
+		SetEntProp(client, Prop_Send, "m_nRenderFX", 0);
+		return;
+	}
 	SetVariantString(model);
 	AcceptEntityInput(client, "SetCustomModel");
 	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 1);
+	SetEntProp(client, Prop_Send, "m_nRenderFX", 0);
 	g_bSkinApplied[client] = true;
+	Skin_RemoveWearable(client);
 	if (g_hSDKEquipWearable == null || !Cosmetics_HasTF2Items())
 	{
 		return;
@@ -230,7 +241,21 @@ void Skin_OnInventory(int client)
 		return;
 	}
 	SDKCall(g_hSDKEquipWearable, client, wearable);
-	SetEntProp(client, Prop_Send, "m_nRenderFX", 6);
-	SetEntProp(wearable, Prop_Data, "m_nModelIndexOverrides", index);
+	// Vision mode 0 (none); the client falls back to it in Pyro, Halloween and Romevision.
+	SetEntProp(wearable, Prop_Send, "m_nModelIndexOverrides", index, _, 0);
 	SetEntProp(wearable, Prop_Send, "m_bValidatedAttachedEntity", 1);
+	g_iSkinWearable[client] = EntIndexToEntRef(wearable);
+	// The body is hidden only once the wearable draws the skin in its place (#890).
+	SetEntProp(client, Prop_Send, "m_nRenderFX", 6);
+}
+
+/** Takes off the skin wearable this plugin gave on an earlier spawn or resupply. */
+void Skin_RemoveWearable(int client)
+{
+	int wearable = EntRefToEntIndex(g_iSkinWearable[client]);
+	g_iSkinWearable[client] = INVALID_ENT_REFERENCE;
+	if (wearable > MaxClients && IsValidEntity(wearable))
+	{
+		TF2_RemoveWearable(client, wearable);
+	}
 }

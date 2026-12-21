@@ -122,7 +122,12 @@ public void Hook_WearableSpawn(int entity)
 	RequestFrame(Frame_FixVaccinator, EntIndexToEntRef(entity));
 }
 
-/** Robot medics drop the vaccinator backpack; robot pyros hide their wearables. */
+/**
+ * Robot medics drop the vaccinator backpack; robot pyros hide their wearables. Robots only: a
+ * human who plays as a robot with the !mm skin changer has a robot model too, and the skin is a
+ * wearable that draws the body in place of the hidden player model, so hiding a Robot Pyro's
+ * wearables left only the weapon and name in the air (#890).
+ */
 public void Frame_FixVaccinator(int ref)
 {
 	int entity = EntRefToEntIndex(ref);
@@ -131,7 +136,7 @@ public void Frame_FixVaccinator(int ref)
 		return;
 	}
 	int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
-	if (owner <= 0 || owner > MaxClients || !IsClientInGame(owner))
+	if (owner <= 0 || owner > MaxClients || !IsClientInGame(owner) || !IsFakeClient(owner))
 	{
 		return;
 	}

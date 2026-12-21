@@ -60,6 +60,12 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   FastDL (titantf/titan#787). The game sends a bought upgrade as its place in the file and skips
   an entry with an unknown attribute, so a player with an older copy must see the same order: never
   insert, remove or move an entry, and add a new or repaired one at the end.
+- Custom robot models, materials, icons (`ClassIcon`), sounds and particles of the missions: on every MvM map
+  start `titan-mvm` (`mission-files.sp`) reads each popfile of the map and the ones they `#base`, puts every
+  file they name that is custom on the server (loose in `tf/` or in a `tf/custom/` folder), with a model's
+  parts and materials and a material's textures, in the download list, and precaches the models and sounds
+  (titantf/titan#890). The server log names the count and one example of files a mission names that the
+  server does not have. Players without the `mode-mvm` pack fetch them from the FastDL, if it has them.
 - `scripts/soundscapes_*.txt`: the soundscapes of episodes 10 and 10b, installed into `tf/scripts/`.
 - `map-cfg/` (with `TITAN_GAMEMODES=mvm`): x1000 on by default, off on Machine Attacks maps, which
   run with stock weapon stats (titantf/titan#590). `mvm_ma_ep13_3_v3.cfg` is hamn's own config of

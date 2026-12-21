@@ -23,8 +23,10 @@
 // titan_mvm_civilian).
 //
 // Modules (titan-mvm/*.sp): globals, mission, catalog, menu, vote, wave,
-// entities, novus, scale-pure, scale, scale-wave, run-pure, run, run-menu,
-// run-route, run-civilian, run-raid, run-engineers.
+// entities, novus, upgrade-files, mission-files, mission-files-assets,
+// scale-pure, scale, scale-wave, run-pure, run, run-menu, run-route,
+// run-civilian, run-raid, run-engineers. mission-files puts the custom files
+// of the map's missions in the download list and precaches them (#890).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -55,6 +57,8 @@
 #include "titan-mvm/entities.sp"
 #include "titan-mvm/novus.sp"
 #include "titan-mvm/upgrade-files.sp"
+#include "titan-mvm/mission-files.sp"
+#include "titan-mvm/mission-files-assets.sp"
 #include "titan-mvm/scale-pure.sp"
 #include "titan-mvm/scale.sp"
 #include "titan-mvm/scale-wave.sp"
@@ -134,6 +138,7 @@ public void OnMapStart()
 	Novus_OnMapStart();
 	UpgradeFiles_OnMapStart();
 	Mission_LoadRandom();
+	MissionFiles_OnMapStart();
 	Scale_Reset();
 	Scale_Update();
 	Run_OnMapStart();
