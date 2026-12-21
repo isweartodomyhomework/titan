@@ -157,9 +157,9 @@ int MissionFiles_Find(const char[] path, char disk[PLATFORM_MAX_PATH], char name
 {
 	char folder[PLATFORM_MAX_PATH];
 	strcopy(name, sizeof(name), path);
-	for (int variant = 0; variant < 2; variant++)
+	for (int pass = 0; pass < 2; pass++)
 	{
-		if (variant == 1)
+		if (pass == 1)
 		{
 			Mission_Lower(name);
 			if (StrEqual(name, path))
