@@ -18,6 +18,7 @@ pub mod manifest;
 pub mod mods;
 mod moved;
 pub mod pictures;
+pub mod queue;
 mod staged;
 mod verify;
 
@@ -27,10 +28,11 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use futures_util::{stream, StreamExt};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Runtime, State};
+use tauri::{AppHandle, Runtime, State};
 use tokio_util::sync::CancellationToken;
 
 pub use self::files::PackFile;
+use self::queue::emit;
 use self::staged::{is_staged, not_staged, until_cancelled};
 use self::manifest::{
     is_valid_key, join_safe, pack_dir_name, InstallMode, LocalFile, LocalPack, Manifest, PackStatus, PackSummary,
@@ -90,12 +92,6 @@ impl ProgressEvent {
             bytes_per_sec: 0,
             message: None,
         }
-    }
-}
-
-fn emit<R: Runtime>(app: &AppHandle<R>, event: ProgressEvent) {
-    if let Err(e) = app.emit(EVENT_PROGRESS, event) {
-        log::debug!("progress emit failed: {e}");
     }
 }
 

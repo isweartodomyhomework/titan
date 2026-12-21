@@ -5,7 +5,6 @@
 //   src-tauri/windows/installer-icon.ico                     setup and uninstaller icon
 //   src-tauri/icons/icon.ico                                 the app's own icon (same frames)
 //   src-tauri/icons/source.png                               1024 px source for `tauri icon`
-//   src-tauri/icons/tray-16|20|24|32.png                     tray icon, one per display scale
 //   src-tauri/macos/dmg-background.png, dmg-background@2x.png
 // Each picture also gets its .svg source next to it. The outputs are committed
 // and no build runs this script. Run it after changing scenes.mjs:
@@ -18,6 +17,7 @@
 // folder with `bun add @resvg/resvg-js`):
 //   RESVG=<folder>/node_modules/@resvg/resvg-js/index.js bun scripts/installer-art/render.mjs
 // NSIS and WiX read 24-bit bottom-up BMPs only, so those are written by hand.
+// The tray icon is drawn pixel by pixel in tray.mjs, not here.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -110,112 +110,6 @@ export function iconSvg(size) {
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect x="${margin}" y="${margin}" width="${tile}" height="${tile}" rx="${tile * TILE_RADIUS}" fill="${C.black}"/>${mark({ x: size / 2, y: top, h }, C.white)}</svg>`;
 }
 
-/**
- * The tray icon, one picture per size Windows draws the notification area at:
- * 16 px at 100 % display scale, 20 at 125 %, 24 at 150 %, 32 at 200 %
- * (tray.rs picks one). It is the app icon's black tile, so it matches the
- * taskbar button next to it. The tile reads on a light taskbar and the white
- * sword on a dark one.
- *
- * The full mark's thin outlines blur to grey at these sizes, so the sword is
- * drawn here pixel by pixel from the mark's parts: the hilt, the crossguard
- * and its wings, the wings' legs down to the foot, and the blade with its
- * point. Every edge falls on a whole pixel. `#` is white, `+` a softer white
- * for the point, and each map starts at the row in TRAY_TOP.
- */
-export const TRAY_SIZES = [16, 20, 24, 32];
-const TRAY_TOP = { 16: 2, 20: 3, 24: 4, 32: 4 };
-const TRAY_GLYPH = {
-	16: [
-		".......##.......",
-		".......##.......",
-		".......##.......",
-		"...##########...",
-		"...###.##.###...",
-		".....#.##.#.....",
-		".....#.##.#.....",
-		".....#.##.#.....",
-		".....#.##.#.....",
-		".....#.##.#.....",
-		".....######.....",
-		".......++.......",
-	],
-	20: [
-		".........##.........",
-		".........##.........",
-		".........##.........",
-		".....##########.....",
-		".....###.##.###.....",
-		".......#.##.#.......",
-		".......#.##.#.......",
-		".......#.##.#.......",
-		".......#.##.#.......",
-		".......#.##.#.......",
-		".......#.##.#.......",
-		".......######.......",
-		".........##.........",
-		".........++.........",
-	],
-	24: [
-		"...........##...........",
-		"...........##...........",
-		"...........##...........",
-		"...........##...........",
-		"......############......",
-		"......####.##.####......",
-		".........#.##.#.........",
-		".........#.##.#.........",
-		".........#.##.#.........",
-		".........#.##.#.........",
-		".........#.##.#.........",
-		".........#.##.#.........",
-		".........#.##.#.........",
-		".........######.........",
-		"...........##...........",
-		"...........++...........",
-	],
-	32: [
-		"...............##...............",
-		"..............#..#..............",
-		"...............##...............",
-		"...............##...............",
-		"...............##...............",
-		"...............##...............",
-		"............########............",
-		".......##################.......",
-		".......#....#..##..#....#.......",
-		".......######..##..######.......",
-		"............#..##..#............",
-		"............#..##..#............",
-		"............#..##..#............",
-		"............#..##..#............",
-		"............#..##..#............",
-		"............#.####.#............",
-		"............#.####.#............",
-		"............#.####.#............",
-		"............#.####.#............",
-		"............#.####.#............",
-		"............########............",
-		"..............####..............",
-		"...............##...............",
-		"...............++...............",
-	],
-};
-
-export function trayIconSvg(size) {
-	const margin = Math.max(1, Math.round(size / 16));
-	const tile = size - 2 * margin;
-	let sword = "";
-	TRAY_GLYPH[size].forEach((row, i) => {
-		const y = TRAY_TOP[size] + i;
-		for (const { 0: run, index: x } of row.matchAll(/#+|\++/gu)) {
-			const soft = run[0] === "+" ? ' fill-opacity="0.55"' : "";
-			sword += `<rect x="${x}" y="${y}" width="${run.length}" height="1"${soft}/>`;
-		}
-	});
-	return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect x="${margin}" y="${margin}" width="${tile}" height="${tile}" rx="${tile * TILE_RADIUS}" fill="${C.black}"/><g fill="${C.white}" shape-rendering="crispEdges">${sword}</g></svg>`;
-}
-
 /** An .ico of PNG frames (Windows Vista and later read PNG frames at every size). */
 export function ico(frames) {
 	const head = Buffer.alloc(6 + 16 * frames.length);
@@ -289,13 +183,6 @@ async function main() {
 	write(`${WIN}/installer-icon.ico`, ico(frames));
 	write("src-tauri/icons/icon.ico", ico(frames));
 	write("src-tauri/icons/source.png", icon(1024));
-	for (const size of TRAY_SIZES) {
-		const svgText = trayIconSvg(size);
-		write(
-			`src-tauri/icons/tray-${size}.png`,
-			new Resvg(svgText, { fitTo: { mode: "original" } }).render().asPng()
-		);
-	}
 }
 
 if (import.meta.main ?? process.argv[1] === fileURLToPath(import.meta.url)) {

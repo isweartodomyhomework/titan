@@ -13,6 +13,7 @@ import { ErrorBoundary, reportClientError } from "./components/error-boundary";
 import { SeasonParticles } from "./components/season-particles";
 import { TitleTooltips } from "./components/title-tooltips";
 import { initTheme, useTheme } from "./lib/theme";
+import { startViewRestore } from "./lib/view-restore";
 import "./index.css";
 
 const queryClient = new QueryClient({
@@ -29,6 +30,8 @@ function ThemedToaster() {
 // First thing: no native right-click menu, ever (components/context-menu.tsx).
 blockNativeMenu();
 initTheme();
+// The window was rebuilt from the tray (#1101): open where it was.
+startViewRestore();
 // Errors outside React rendering (event handlers, async work).
 window.addEventListener("error", (event) => reportClientError(event.error));
 window.addEventListener("unhandledrejection", (event) =>

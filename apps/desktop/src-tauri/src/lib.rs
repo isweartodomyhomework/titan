@@ -21,6 +21,7 @@
 //! - `mac_name` macOS: the app folder takes the new name after an update
 //! - `window_chrome` caption that blends into the app (Orchard's approach)
 //! - `rest`     pages stop drawing while the window is hidden or minimized (#1101)
+//! - `unload`   the window and its webview go while in the tray or playing (#1101)
 //! - `low_priority` hashing and unpacking below normal priority (#1101)
 //! - `tray`, `updater`, `settings`, `commands` (settings / detection / app info)
 
@@ -55,6 +56,7 @@ pub mod state;
 pub mod steam;
 pub mod tf2;
 pub mod tray;
+pub mod unload;
 pub mod updater;
 pub mod window_chrome;
 
@@ -100,6 +102,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(chat::ChatStreamSlot::default());
     app.manage(updater::UpdaterSlot::default());
     app.manage(rest::Rest::default());
+    app.manage(unload::Unload::default());
+    app.manage(content::queue::Queue::default());
 
     tray::init(app.handle(), &favorites)?;
     match window_chrome::main_window(app.handle()) {
@@ -143,6 +147,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move { custom::huds::recover(&handle.state::<AppState>()).await });
     updater::spawn_background_checks(app.handle());
+    content::queue::spawn_auto_update(app.handle());
+    unload::spawn_watch(app.handle());
     let mode = if portable::is_portable() { ", portable" } else { "" };
     log::info!("Titan Launcher {} started (site {site}{mode})", app.package_info().version);
     Ok(())
@@ -202,6 +208,7 @@ pub fn run() {
             // Hidden to the tray, minimized, shown or restored (#1101).
             if matches!(event, WindowEvent::Resized(_) | WindowEvent::Focused(_) | WindowEvent::CloseRequested { .. }) {
                 rest::sync(window);
+                unload::window_changed(window);
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -216,6 +223,10 @@ pub fn run() {
             commands::report_client_error,
             content::list_content_packs,
             content::install_content_pack,
+            content::queue::enqueue_installs,
+            content::queue::drop_installs,
+            content::queue::install_queue,
+            content::queue::content_progress,
             content::verify_content_pack,
             content::uninstall_content_pack,
             content::files::list_pack_files,
@@ -290,6 +301,7 @@ pub fn run() {
             window_chrome::window_chrome,
             window_chrome::set_window_chrome,
             window_chrome::snap_layouts,
+            unload::save_view,
             updater::update_status,
             updater::check_for_update,
             updater::install_update,
@@ -303,6 +315,12 @@ pub fn run() {
         }
     };
     app.run(|_app, _event| {
+        // The window was let go on purpose (#1101): the tray keeps the app.
+        if let tauri::RunEvent::ExitRequested { code: None, api, .. } = &_event {
+            if _app.state::<unload::Unload>().keeps_running() {
+                api.prevent_exit();
+            }
+        }
         // macOS: clicking the Dock icon brings back a window hidden to the tray.
         #[cfg(target_os = "macos")]
         if let tauri::RunEvent::Reopen { .. } = _event {

@@ -205,6 +205,19 @@ export function useContentProgressListener() {
 		setProgress({ ...progressState, [event.key]: event });
 	}, []);
 	useEvent("content://progress", record);
+	// A page built while packs install (the window back from the tray, #1101)
+	// starts with their last progress; newer events win.
+	useEffect(() => {
+		call("content_progress")
+			.then((events) => {
+				const seeded = { ...progressState };
+				for (const event of events) {
+					seeded[event.key] ??= event;
+				}
+				setProgress(seeded);
+			})
+			.catch(() => undefined);
+	}, []);
 }
 
 /** Latest progress event per content pack. */

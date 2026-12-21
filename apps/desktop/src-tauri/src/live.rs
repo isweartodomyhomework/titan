@@ -66,6 +66,14 @@ impl LiveSlot {
         token
     }
 
+    /// Ends the running stream, whichever it is (its page is gone).
+    pub fn end(&self) {
+        let mut slot = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((_, token)) = slot.take() {
+            token.cancel();
+        }
+    }
+
     /// Ends stream `id` if it is still the running one (a late close never
     /// ends a newer stream).
     pub fn close(&self, id: u32) {

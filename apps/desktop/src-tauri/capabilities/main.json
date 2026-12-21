@@ -34,6 +34,10 @@
     "allow-report-client-error",
     "allow-list-content-packs",
     "allow-install-content-pack",
+    "allow-enqueue-installs",
+    "allow-drop-installs",
+    "allow-install-queue",
+    "allow-content-progress",
     "allow-verify-content-pack",
     "allow-uninstall-content-pack",
     "allow-list-pack-files",
@@ -108,6 +112,7 @@
     "allow-window-chrome",
     "allow-set-window-chrome",
     "allow-snap-layouts",
+    "allow-save-view",
     "allow-update-status",
     "allow-check-for-update",
     "allow-install-update"

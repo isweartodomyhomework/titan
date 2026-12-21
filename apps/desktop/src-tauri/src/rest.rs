@@ -11,8 +11,7 @@
 //! Low so WebView2 gives back what it can. Both are undone on restore; the
 //! page itself is never reloaded, so nothing the player had open is lost.
 //!
-//! `TrySuspend` is not used: it would freeze the page's scripts, and the
-//! install queue lives there, so a download running in the tray would stall.
+//! A window left at rest in the tray is then let go entirely (`unload`).
 //!
 //! macOS and Linux tell their webviews themselves, so there is nothing to do.
 
@@ -29,6 +28,17 @@ pub struct Rest {
     resting: AtomicBool,
     #[cfg(windows)]
     hidden: Arc<Mutex<Vec<String>>>,
+}
+
+impl Rest {
+    /// The window was let go (`unload`): the next one starts awake.
+    pub fn forget(&self) {
+        self.resting.store(false, Ordering::SeqCst);
+        #[cfg(windows)]
+        if let Ok(mut hidden) = self.hidden.lock() {
+            hidden.clear();
+        }
+    }
 }
 
 /// Nobody can see the window: hidden (tray) or minimized.

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-content-progress"
+description = "Enables the content_progress command without any pre-configured scope."
+commands.allow = ["content_progress"]
+
+[[permission]]
+identifier = "deny-content-progress"
+description = "Denies the content_progress command without any pre-configured scope."
+commands.deny = ["content_progress"]

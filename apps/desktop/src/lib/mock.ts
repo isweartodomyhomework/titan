@@ -11,6 +11,7 @@ import { mockLiveEvents, noLiveEvents } from "./mock-live";
 import { createMockMe } from "./mock-me";
 import { createModsMock } from "./mock-mods";
 import { createMockPacks, moveSplitPack, needsTf2 } from "./mock-packs";
+import { createQueueMock } from "./mock-queue";
 import { createSettingsMock } from "./mock-settings";
 import { createShellMock } from "./mock-shell";
 import { createSiteMock } from "./mock-site";
@@ -285,6 +286,12 @@ const signedIn = createAccountMock(scenarios, mockError, {
 });
 
 const servers = createFavoritesMock(scenarios, mockError, settings, emit);
+const queue = createQueueMock({
+	autoUpdate: () => settings.autoUpdateContent,
+	emit,
+	install: async (key) => await impl.install_content_pack({ key }),
+	packs,
+});
 
 const impl: Impl = {
 	...servers.commands,
@@ -296,6 +303,9 @@ const impl: Impl = {
 	...signedIn.commands,
 	...shell.commands,
 	...createSiteMock(scenarios, emit).commands,
+	...queue.commands,
+	content_progress: () => [],
+	save_view: () => null,
 	answer_age: ({ sixteen }) => {
 		if (scenarios.delete("age-fails")) {
 			throw mockError("NETWORK", "network error: titan.tf didn't answer");

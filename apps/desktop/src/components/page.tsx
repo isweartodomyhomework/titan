@@ -12,6 +12,7 @@ import {
 	useSyncExternalStore,
 } from "react";
 
+import { restoreScroll } from "../lib/view-restore";
 import "./page.css";
 
 /*
@@ -113,6 +114,9 @@ export function PageBody({
 	className?: string;
 }) {
 	const header = useHeaderHeight();
+	const body = useRef<HTMLDivElement>(null);
+	// The window was rebuilt from the tray (#1101): back where it was.
+	useLayoutEffect(() => restoreScroll(body.current), []);
 	const room =
 		header > 0
 			? ({
@@ -132,6 +136,7 @@ export function PageBody({
 					className
 				)}
 				data-slot="page-body"
+				ref={body}
 			>
 				{children}
 			</div>

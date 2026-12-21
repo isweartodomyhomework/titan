@@ -14,6 +14,7 @@ import type { SessionItem } from "@hype/contracts/core";
 import type { PackFile } from "./files-tree";
 import type { GameCommands } from "./game-run";
 import type { HudCommands } from "./huds";
+import type { QueueCommands, QueueEvents } from "./install-queue";
 import type { CustomOverview, InstallCommands } from "./installs";
 import type { LiveCommands } from "./live-events";
 import type { NavLayout } from "./nav-layout";
@@ -308,7 +309,8 @@ export interface Commands
 	extends GameCommands,
 		HudCommands,
 		InstallCommands,
-		LiveCommands {
+		LiveCommands,
+		QueueCommands {
 	/** `signedOut`: the answer was "under 16". */
 	answer_age: { args: { sixteen: boolean }; result: { signedOut: boolean } };
 	app_info: { args: undefined; result: AppInfo };
@@ -459,7 +461,7 @@ export interface SiteArea {
 }
 
 /** Events emitted from Rust. */
-export interface Events {
+export interface Events extends QueueEvents {
 	"auth://changed": boolean;
 	"auth://error": string;
 	"content://progress": ProgressEvent;

@@ -62,6 +62,11 @@ impl Revealed {
         !self.0.swap(true, Ordering::SeqCst)
     }
 
+    /// A new window (`unload`) is shown by its page again.
+    pub fn reset(&self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+
     /// Whether the window has been shown (`rest` waits for it).
     pub fn done(&self) -> bool {
         self.0.load(Ordering::SeqCst)
@@ -268,11 +273,17 @@ mod dwm {
 /// Picks the caption mode and prepares the main window for it (setup).
 pub fn init<R: Runtime>(window: &Window<R>) -> CaptionMode {
     // Before any early return below: the window must always come up.
-    window.manage(Revealed::default());
-    let fallback = window.clone();
+    match window.try_state::<Revealed>() {
+        Some(revealed) => revealed.reset(),
+        None => {
+            window.manage(Revealed::default());
+        }
+    }
+    let app = window.app_handle().clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(REVEAL_FALLBACK).await;
-        if reveal_once(&fallback) {
+        // The window there now: this one may have been let go (`unload`).
+        if main_window(&app).is_some_and(|window| reveal_once(&window)) {
             log::warn!("the page did not set the window chrome in time; window shown anyway");
         }
     });

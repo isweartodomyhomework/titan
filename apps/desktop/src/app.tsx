@@ -1,13 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-	lazy,
-	Suspense,
-	useCallback,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { AgeQuestion } from "./components/age-question";
@@ -24,22 +17,15 @@ import { needsAge } from "./lib/age";
 import { useFavoritesListener } from "./lib/favorites";
 import { useGameRunWatch } from "./lib/game-run";
 import { useLiveUpdates } from "./lib/live";
-import { movedNote } from "./lib/moved-packs";
 import { pushPage, startHistory } from "./lib/nav-history";
 import {
 	setCustomising,
 	useCustomising,
 	useNavLayoutSync,
 } from "./lib/nav-layout-store";
-import {
-	keys,
-	useContent,
-	useContentProgressListener,
-	useEvent,
-	useSettings,
-} from "./lib/queries";
+import { keys, useContentProgressListener, useEvent } from "./lib/queries";
 import { dismissSplash } from "./lib/splash";
-import { call, errorCode, errorMessage } from "./lib/tauri";
+import { call, errorMessage } from "./lib/tauri";
 import { useCaptionMode, useWindowChromeSync } from "./lib/window-chrome";
 import { AccountPage } from "./pages/account";
 import { ChatPage } from "./pages/chat";
@@ -83,56 +69,6 @@ const HOME: Place = { item: null, page: "home" };
 const currentPlace = () => placeOf(window.location.hash.slice(1)) ?? HOME;
 const hashOf = ({ item, page }: Place) => (item ? `${page}/${item}` : page);
 
-/**
- * Updates outdated packs once per session when enabled in settings — as soon
- * as the server is reachable (an offline start retries on the next refetch)
- * and the account was asked, so a switch turned off on titan.tf counts.
- * Failures are toasted; they don't depend on the Downloads page being open.
- */
-function useAutoUpdate() {
-	const settings = useSettings();
-	const content = useContent();
-	const started = useRef<boolean>(false);
-	useEffect(() => {
-		if (
-			started.current ||
-			!(settings.data?.autoUpdateContent && content.data) ||
-			content.data.offlineReason
-		) {
-			return;
-		}
-		started.current = true;
-		const outdated = content.data.packs.filter((p) => p.status === "outdated");
-		if (outdated.length === 0) {
-			return;
-		}
-		(async () => {
-			const ready = await call("settings_ready").catch(() => settings.data);
-			if (!ready?.autoUpdateContent) {
-				started.current = false;
-				return;
-			}
-			for (const pack of outdated) {
-				try {
-					// biome-ignore lint/performance/noAwaitInLoops: sequential by design
-					const { moved } = await call("install_content_pack", {
-						key: pack.key,
-					});
-					toast.success(`${pack.name} updated`, {
-						description: movedNote(moved),
-					});
-				} catch (error) {
-					// A HUD waits for TF2 to close: the next start updates it.
-					if (!["CANCELLED", "GAME_RUNNING"].includes(errorCode(error) ?? "")) {
-						toast.error(`Couldn't update ${pack.name}: ${errorMessage(error)}`);
-					}
-				}
-			}
-			await content.refetch();
-		})();
-	}, [settings.data, content.data, content]);
-}
-
 export function App() {
 	const [place, setPlace] = useState<Place>(currentPlace);
 	const { item, page } = place;
@@ -144,7 +80,6 @@ export function App() {
 	useLiveUpdates();
 	useGameRunWatch();
 	useQuietPage();
-	useAutoUpdate();
 	useNavLayoutSync();
 	const customising = useCustomising();
 

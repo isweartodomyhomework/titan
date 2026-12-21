@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-drop-installs"
+description = "Enables the drop_installs command without any pre-configured scope."
+commands.allow = ["drop_installs"]
+
+[[permission]]
+identifier = "deny-drop-installs"
+description = "Denies the drop_installs command without any pre-configured scope."
+commands.deny = ["drop_installs"]
