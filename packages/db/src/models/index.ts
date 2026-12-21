@@ -92,6 +92,7 @@ export * from "./social";
 export * from "./social-feed-rankings";
 export * from "./social-follows";
 export * from "./social-insights";
+export * from "./social-pending-replies";
 // Sponsored game servers by GameServer id (#672).
 export * from "./sponsored-servers";
 export * from "./staff-email";

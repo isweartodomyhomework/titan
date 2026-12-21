@@ -12,7 +12,6 @@ import {
 } from "@hype/contracts/social";
 import {
 	DELETED,
-	GuildModel,
 	mongoose,
 	type PostKind,
 	PostLikeModel,
@@ -42,6 +41,7 @@ import {
 import { isObjectIdString } from "./ids";
 import { loadNewsItems } from "./news/serialize";
 import { notifyMentions } from "./notify";
+import { type GuildLabel, loadPostGuilds } from "./post-guilds";
 import { loadRefs, type Refs, refKey } from "./post-refs";
 import { replyAllowed, replyAudienceOf } from "./reply-rules";
 import { describeSystemPost, type SystemDescription } from "./system-posts";
@@ -121,26 +121,6 @@ export interface FeedPost {
 }
 
 const validId = isObjectIdString;
-
-type GuildLabel = Pick<PostGuild, "color" | "name" | "tag">;
-
-/** Guild labels of a page of posts, keyed by guild id. */
-async function loadPostGuilds(posts: PostLean[]) {
-	const ids = new Set(posts.flatMap((p) => p.guildId ?? []).map(String));
-	const guilds =
-		ids.size > 0
-			? await GuildModel.find(
-					{ _id: { $in: [...ids] } },
-					"color name tag"
-				).lean<(GuildLabel & { _id: ObjectIdT })[]>()
-			: [];
-	return new Map(
-		guilds.map(({ _id, color, name, tag }) => [
-			String(_id),
-			{ color, name, tag },
-		])
-	);
-}
 
 interface SerializeContext {
 	authors: Map<string, AuthorSummary>;
