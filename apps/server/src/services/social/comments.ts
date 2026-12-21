@@ -52,6 +52,7 @@ import {
 	deletedFields,
 	isStaffRemoval,
 	logStaffDelete,
+	removalXp,
 } from "./removal";
 import { checkReply, replyRulesOf } from "./reply-rules";
 import { isModerator, type Viewer } from "./viewer";
@@ -362,14 +363,14 @@ export async function deleteComment(
 		);
 	}
 	const state = isOwner && !asStaff ? DELETED.author : DELETED.admin;
-	await withTransaction(async (session) => {
+	const removed = await withTransaction(async (session) => {
 		const res = await CommentModel.updateOne(
 			{ _id: comment._id, deleted: DELETED.visible },
 			{ $set: deletedFields(viewer, state, options) },
 			{ session }
 		);
 		if (res.modifiedCount !== 1) {
-			return;
+			return false;
 		}
 		await PostModel.updateOne(
 			{ _id: comment.postId, commentCount: { $gt: 0 } },
@@ -384,7 +385,11 @@ export async function deleteComment(
 				session
 			);
 		}
+		return state === DELETED.admin;
 	});
+	if (removed) {
+		await removalXp(viewer, "comment", comment._id, comment);
+	}
 	return state;
 }
 

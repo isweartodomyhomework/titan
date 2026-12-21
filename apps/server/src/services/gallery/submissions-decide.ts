@@ -1,6 +1,7 @@
 // Screenshot submissions, the staff side: accept onto the weare wall,
 // reject with a reason. Every decision is final, written to the staff log
-// and sent to the player as a notification in the same transaction.
+// and sent to the player as a notification in the same transaction. After
+// it commits, the decision pays the staff member admin XP once (#1164).
 //
 // Accept: claim the row (pending → accepting, with a lease), write the
 // wall's files to the public bucket in the gallery layout
@@ -19,6 +20,7 @@ import { GalleryImageModel, GallerySubmissionModel, mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { adminXpForGallery } from "../admin-xp/hooks-site";
 import { notify } from "../core/notifications";
 import { loadProfileCards } from "../core/user-cards";
 import { addGalleryImage, galleryObjectKeys } from "./images";
@@ -58,6 +60,19 @@ async function notClaimable(id: string): Promise<GallerySubmissionError> {
 		`This screenshot ${what}.`
 	);
 }
+
+/** A decision pays the staff member admin XP once (never throws, #1164). */
+const decisionXp = (
+	staff: StaffActor,
+	row: SubmissionRow,
+	decision: "accepted" | "rejected"
+) =>
+	adminXpForGallery({
+		decision,
+		player: { steamId: row.steamId, userId: row.userId },
+		staffId: staff.id,
+		submissionId: String(row._id),
+	});
 
 const asObjectId = (id: string) => {
 	if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -211,6 +226,7 @@ export async function acceptSubmission(
 		});
 		// Public now; the pending copy has done its job.
 		await stores.pending.delete(pendingKey(id)).catch(() => undefined);
+		await decisionXp(staff, row, "accepted");
 		return row;
 	} catch (error) {
 		const { modifiedCount } = await GallerySubmissionModel.updateOne(lease, {
@@ -282,5 +298,6 @@ export async function rejectSubmission(
 	});
 	// The bucket's 7-day rule deletes it anyway when this fails.
 	await stores.pending.delete(pendingKey(id)).catch(() => undefined);
+	await decisionXp(staff, row, "rejected");
 	return row;
 }

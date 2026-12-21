@@ -15,6 +15,7 @@ import {
 	encodeCursor,
 } from "@hype/db/lib/pagination";
 
+import { adminXpForRemoval } from "../admin-xp/hooks-site";
 import {
 	type Actor,
 	canView,
@@ -104,12 +105,22 @@ export async function deleteComment(
 		? { _id: commentId }
 		: { _id: commentId, authorId: new ObjectId(actor.userId) };
 	const removed = await EventCommentModel.findOneAndDelete(filter)
-		.select({ authorId: 1 })
+		.select({ authorId: 1, steamId: 1 })
 		.lean();
 	if (!removed) {
 		throw new EventError("NOT_FOUND", "Comment not found");
 	}
-	return { byStaff: String(removed.authorId) !== actor.userId };
+	const byStaff = String(removed.authorId) !== actor.userId;
+	if (byStaff) {
+		// Staff removed someone else's comment: admin XP once (#1164).
+		await adminXpForRemoval({
+			author: { steamId: removed.steamId, userId: removed.authorId },
+			id: removed._id,
+			kind: "event_comment",
+			staffId: actor.userId,
+		});
+	}
+	return { byStaff };
 }
 
 /**

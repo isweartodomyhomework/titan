@@ -5,6 +5,7 @@ import { DELETED, mongoose, PostModel, WITH_GUILD_ONLY } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { adminXpForRemoval } from "../admin-xp/hooks-site";
 import { guildPostAccess } from "../guilds/post-access";
 import { SocialError, socialForbidden, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
@@ -105,7 +106,7 @@ export async function deletePost(
 		);
 	}
 	const state = isOwner && !asStaff ? DELETED.author : DELETED.admin;
-	await withTransaction(async (session) => {
+	const removed = await withTransaction(async (session) => {
 		const res = await PostModel.updateOne(
 			{ _id: post._id, deleted: DELETED.visible },
 			{
@@ -122,7 +123,32 @@ export async function deletePost(
 				options,
 				session
 			);
+			return true;
 		}
+		return false;
 	});
+	if (removed) {
+		await removalXp(viewer, "post", post._id, post);
+	}
 	return state;
 }
+
+/**
+ * A staff removal (deleted = 2) pays the staff member admin XP once, after
+ * the delete commits (#1164, services/admin-xp/hooks-site.ts).
+ */
+export const removalXp = (
+	viewer: Viewer,
+	kind: "comment" | "post" | "wall",
+	id: unknown,
+	author: { authorId?: unknown; authorSteamId?: string | null }
+) =>
+	adminXpForRemoval({
+		author: {
+			steamId: author.authorSteamId ?? null,
+			userId: author.authorId ? String(author.authorId) : null,
+		},
+		id: String(id),
+		kind,
+		staffId: viewer.id,
+	});

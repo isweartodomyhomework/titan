@@ -2,19 +2,20 @@
 // content reports): "Approve report" credits the reporter reward tickets
 // once per ticket (services/reward-tickets/grants.ts, keyed on the ticket
 // number); "Reverse approval" takes them back. Closing or replying to the
-// ticket grants nothing.
+// ticket grants nothing. The approval also pays the approving staff member
+// admin XP once per ticket, and its reversal takes that back (#1164).
 import type {
 	ReportReview,
 	ReportReviewResult,
 } from "@hype/contracts/reward-tickets";
-import {
-	COMMENT_REPORT_TYPES,
-	CONTENT_REPORT_TYPES,
-} from "@hype/contracts/support";
+import { COMMENT_REPORT_TYPES } from "@hype/contracts/support";
 import { type mongoose, SupportTicketModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction } from "../../admin/logs";
-
+import {
+	adminXpForReport,
+	adminXpReportsReopened,
+} from "../../admin-xp/hooks-site";
 import {
 	findGrant,
 	grantForApproval,
@@ -23,6 +24,9 @@ import {
 import { getTicketSettings } from "../../reward-tickets/settings";
 import { supportConflict, supportForbidden, supportNotFound } from "../errors";
 import { type Actor, closeTicket } from "../tickets";
+import { isReportTicket as isReport } from "./report-kind";
+
+export { REPORT_REF_TYPES } from "./report-kind";
 
 const isCommentReportType = (
 	type: string
@@ -31,29 +35,12 @@ const isCommentReportType = (
 
 type ClientSession = mongoose.ClientSession;
 
-/** Ticket ref types that are reports. */
-export const REPORT_REF_TYPES: readonly string[] = [
-	"player",
-	"bug",
-	...CONTENT_REPORT_TYPES,
-];
-
 interface TicketRow {
 	category?: string;
 	number: number;
 	ref?: { id?: string | null; type?: string | null } | null;
 	userId: mongoose.Types.ObjectId;
 }
-
-/**
- * Report categories for tickets without a ref, including the legacy bug
- * categories ("Server Bug", "Website Bug", "Item/Loot Bug", ...).
- */
-const REPORT_CATEGORY = /^(Player|Bug) Report$|^Report | Bug$/;
-
-const isReport = (t: TicketRow) =>
-	REPORT_REF_TYPES.includes(t.ref?.type ?? "") ||
-	REPORT_CATEGORY.test(t.category ?? "");
 
 async function ticketOf(
 	number: number,
@@ -106,7 +93,7 @@ export async function approveReport(
 	number: number,
 	actor: Actor
 ): Promise<ReportReviewResult> {
-	return await withTransaction(async (session) => {
+	const result = await withTransaction(async (session) => {
 		const ticket = await ticketOf(number, session);
 		if (!isReport(ticket)) {
 			throw supportConflict("NOT_A_REPORT", "This ticket is not a report.");
@@ -138,6 +125,8 @@ export async function approveReport(
 		);
 		return { ...(await reviewOf(ticket, actor, session)), tickets };
 	});
+	await adminXpForReport(number, actor.userId);
+	return result;
 }
 
 /** POST /api/support/admin/tickets/:number/report/reverse { reason } */
@@ -146,7 +135,7 @@ export async function reverseReport(
 	actor: Actor,
 	reason: string
 ): Promise<ReportReviewResult> {
-	return await withTransaction(async (session) => {
+	const result = await withTransaction(async (session) => {
 		const ticket = await ticketOf(number, session);
 		const note = reason.trim();
 		const tickets = await reverseApproval(
@@ -171,6 +160,8 @@ export async function reverseReport(
 		);
 		return { ...(await reviewOf(ticket, actor, session)), tickets };
 	});
+	await adminXpReportsReopened([number], "report approval reversed");
+	return result;
 }
 
 /**

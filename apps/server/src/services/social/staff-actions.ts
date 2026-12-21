@@ -14,6 +14,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction } from "../admin/logs";
+import { adminXpRemovalRestored } from "../admin-xp/hooks-site";
 import {
 	alreadyRemoved,
 	assertCanModerateAuthor,
@@ -169,5 +170,7 @@ export async function staffRestoreContent(
 			{ session }
 		);
 	});
+	// The removal was wrong: its admin XP goes back (#1164).
+	await adminXpRemovalRestored(kind, id);
 	return rowOf(kind, id, actor);
 }

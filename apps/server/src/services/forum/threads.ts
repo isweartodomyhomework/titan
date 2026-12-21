@@ -23,7 +23,7 @@ import { authorOf, loadAuthors } from "./authors";
 import { ForumError, isDuplicateKey, threadNotFound } from "./errors";
 import { type ClientSession, type ObjectId, Types } from "./mongo";
 import { notifyForum, postThreadToDiscord } from "./notify";
-import { forumDeleteAction, forumDeletedFields } from "./removal";
+import { forumDeleteAction, forumDeletedFields, removalXp } from "./removal";
 import { claimDailyForumReward } from "./rewards";
 import {
 	findThread,
@@ -348,6 +348,7 @@ export async function deleteThread(
 			);
 		}
 	});
+	await removalXp(viewer, deleted, "forum_thread", thread);
 	return { deleted };
 }
 

@@ -17,6 +17,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { appealUnderReview, reviewAppeal } from "../admin/ban-review-cases";
+import { adminXpForReport } from "../admin-xp/hooks-site";
 import { emailTicketReply } from "../email/triggers";
 import { renderTicketMarkdown } from "./content";
 import { alertStaff, DISCORD_COLORS } from "./discord";
@@ -303,6 +304,8 @@ export async function replyToTicket(
 			ticketNumber: result.number,
 			title: `Ticket #${result.number} Closed: ${result.subject} (${result.category})`,
 		});
+		// Only staff close with a reply: an answered ticket pays (#1164).
+		await adminXpForReport(result.number, actor.userId, { answered: true });
 	}
 	if (asStaff) {
 		emailTicketReply({
@@ -376,6 +379,9 @@ export async function closeTicket(
 			description: changed.message,
 			ticketNumber: changed.number,
 			title: `Ticket #${changed.number} Closed: ${changed.subject} (${changed.category})`,
+		});
+		await adminXpForReport(changed.number, asStaff ? actor.userId : null, {
+			answered: changed.status === TICKET_STATUS.supportReply,
 		});
 		// A ban appeal closed by staff is a decision: required mail.
 		if (asStaff && changed.category === BAN_APPEAL_CATEGORY) {

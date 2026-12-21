@@ -36,6 +36,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { appealUnderReview } from "../admin/ban-review-cases";
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { adminXpReportsReopened } from "../admin-xp/hooks-site";
 import { emailTicketReply } from "../email/triggers";
 import { alertStaff, DISCORD_COLORS } from "./discord";
 import { SupportError } from "./errors";
@@ -403,6 +404,10 @@ export async function bulkTickets(
 	}
 	if (files.length > 0) {
 		await dropStoredFiles(files);
+	}
+	if (input.action === "reopen") {
+		// A reopened report was not handled after all (#1164).
+		await adminXpReportsReopened(result.changed, "reopened by staff");
 	}
 	if (input.action === "close" && result.changed.length > 0) {
 		alertStaff({

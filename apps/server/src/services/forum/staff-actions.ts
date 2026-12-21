@@ -16,6 +16,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction } from "../admin/logs";
+import { adminXpRemovalRestored } from "../admin-xp/hooks-site";
 import {
 	alreadyRemoved,
 	assertCanModerateAuthor,
@@ -111,6 +112,8 @@ export async function staffRestoreThread(
 			{ session }
 		);
 	});
+	// The removal was wrong: its admin XP goes back (#1164).
+	await adminXpRemovalRestored("forum_thread", thread._id);
 	return getStaffThreadRow(String(thread._id), actor);
 }
 
@@ -271,5 +274,7 @@ export async function staffRestoreReply(
 			{ session }
 		);
 	});
+	// The removal was wrong: its admin XP goes back (#1164).
+	await adminXpRemovalRestored("forum_comment", reply._id);
 	return getStaffReplyRow(id, actor);
 }

@@ -40,7 +40,7 @@ import {
 	postReplyToDiscord,
 	quote,
 } from "./notify";
-import { forumDeleteAction, forumDeletedFields } from "./removal";
+import { forumDeleteAction, forumDeletedFields, removalXp } from "./removal";
 import { claimDailyForumReward } from "./rewards";
 import { findThread, idFilter, isMod, type Viewer } from "./shared";
 import { ensureSubscribed } from "./threads";
@@ -412,6 +412,7 @@ export async function deleteComment(
 			);
 		}
 	});
+	await removalXp(viewer, deleted, "forum_comment", comment);
 	return { deleted };
 }
 

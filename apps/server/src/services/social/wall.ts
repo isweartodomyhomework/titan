@@ -21,6 +21,7 @@ import {
 	deletedFields,
 	isStaffRemoval,
 	logStaffDelete,
+	removalXp,
 } from "./removal";
 import type { Viewer } from "./viewer";
 
@@ -171,7 +172,7 @@ export async function deleteWallComment(
 	}
 	const state =
 		(isAuthor || isOwner) && !asStaff ? DELETED.author : DELETED.admin;
-	await withTransaction(async (session) => {
+	const removed = await withTransaction(async (session) => {
 		const res = await ProfileCommentModel.updateOne(
 			{ _id: comment._id, deleted: DELETED.visible },
 			{ $set: deletedFields(viewer, state, options) },
@@ -184,7 +185,12 @@ export async function deleteWallComment(
 				options,
 				session
 			);
+			return true;
 		}
+		return false;
 	});
+	if (removed) {
+		await removalXp(viewer, "wall", comment._id, comment);
+	}
 	return state;
 }
