@@ -29,6 +29,7 @@ import { requestUnban } from "../../services/admin/ban-unban";
 import { banFromWebsite } from "../../services/admin/bans";
 import { logStaffAction } from "../../services/admin/logs";
 import { userCounts } from "../../services/admin/user-filters";
+import { pickerUsers } from "../../services/admin/user-picker";
 import {
 	getUserDetail,
 	searchUsers,
@@ -51,6 +52,12 @@ const userSearchQuery = pageQuerySchema.extend({
 	/** `1`: also return the totals for the filter chips. */
 	counts: flag,
 	limit: z.coerce.number().int().min(1).max(USER_SEARCH_LIMIT).default(25),
+	/**
+	 * `1`: the player picker (#1056): ranked for the staff member (recent
+	 * contacts and online players first, each with `online` and `reason`);
+	 * with no `q`, those suggestions alone. Other filters are ignored.
+	 */
+	near: flag,
 	/** `1`: Titan Plus runs now (staff who only have the staff perk left out). */
 	plus: flag,
 	q: z.string().trim().max(64).optional(),
@@ -80,6 +87,16 @@ export const usersRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const query = c.req.valid("query");
 			const { limit, page } = query;
+			// The staff player pickers (#1056): ranked for the staff member, with
+			// their recent contacts and online players when nothing is typed.
+			if (query.near === "1") {
+				const items = await pickerUsers(
+					currentUser(c).id,
+					query.q ?? "",
+					limit
+				);
+				return c.json(pageResult(items, items.length, { limit, page: 1 }));
+			}
 			const [{ items, total }, counts] = await Promise.all([
 				searchUsers({
 					banned: query.banned === undefined ? undefined : query.banned === "1",

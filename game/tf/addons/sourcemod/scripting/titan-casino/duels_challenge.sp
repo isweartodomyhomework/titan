@@ -76,6 +76,24 @@ static int Duels_SetupTarget(int client)
 	return target;
 }
 
+/** "Name (played 25 min together)", or the name alone under a minute. */
+static void Duels_TogetherLabel(const char[] name, int seconds, char[] label, int size)
+{
+	int minutes = seconds / 60;
+	if (minutes >= 60)
+	{
+		Format(label, size, "%s (played %dh %dm together)", name, minutes / 60, minutes % 60);
+	}
+	else if (minutes >= 1)
+	{
+		Format(label, size, "%s (played %d min together)", name, minutes);
+	}
+	else
+	{
+		strcopy(label, size, name);
+	}
+}
+
 static void Duels_ShowSelectPlayer(int client)
 {
 	DuelGame game = g_DuelSetup[client].game;
@@ -83,7 +101,12 @@ static void Duels_ShowSelectPlayer(int client)
 	Casino_Money(g_DuelSetup[client].betCents, money, sizeof(money));
 	Menu menu = new Menu(Duels_SelectPlayerHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
 	menu.SetTitle("%s -> Start a Battle ($%s)\n(only players who can afford\nequivalent betting credits will appear here)\n \n", game == Duel_Coinflip ? "Coinflip" : "RPS", money);
-	char id[16], name[MAX_NAME_LENGTH];
+	// The players you have played with longest on this server come first
+	// (#1056): the in-game side of "people you played with lately".
+	int targets[MAXPLAYERS + 1];
+	int together[MAXPLAYERS + 1];
+	int count = 0;
+	int mine = RoundToFloor(GetClientTime(client));
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (i == client || !Casino_IsHuman(i) || Duels_InDuel(i))
@@ -94,9 +117,28 @@ static void Duels_ShowSelectPlayer(int client)
 		{
 			continue;
 		}
+		int theirs = RoundToFloor(GetClientTime(i));
+		int seconds = theirs < mine ? theirs : mine;
+		// Insertion sort, longest together first (a server holds few players).
+		int at = count;
+		while (at > 0 && together[at - 1] < seconds)
+		{
+			targets[at] = targets[at - 1];
+			together[at] = together[at - 1];
+			at--;
+		}
+		targets[at] = i;
+		together[at] = seconds;
+		count++;
+	}
+	char id[16], name[MAX_NAME_LENGTH], label[MAX_NAME_LENGTH + 32];
+	for (int n = 0; n < count; n++)
+	{
+		int i = targets[n];
 		IntToString(GetClientUserId(i), id, sizeof(id));
 		GetClientName(i, name, sizeof(name));
-		menu.AddItem(id, name);
+		Duels_TogetherLabel(name, together[n], label, sizeof(label));
+		menu.AddItem(id, label);
 	}
 	if (menu.ItemCount == 0)
 	{

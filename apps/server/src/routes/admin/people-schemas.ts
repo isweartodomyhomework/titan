@@ -14,11 +14,20 @@ const adminUserRowSchema = z.object({
 	joinedAt: isoDate.describe("Profile join date (sort=joined)"),
 	lastSeenWebAt: isoDate,
 	name: z.string(),
+	online: z
+		.boolean()
+		.optional()
+		.describe("On the site or in game now; only with near=1"),
 	plusLifetime: z.boolean(),
 	plusStaffPerk: z
 		.boolean()
 		.describe("Titan Plus is only the staff perk: not a subscriber"),
 	plusUntil: isoDate.describe("End of Titan Plus; may be in the past"),
+	reason: z
+		.string()
+		.nullable()
+		.optional()
+		.describe('Why they are suggested ("Played together 2h ago"); near=1'),
 	role: z.string(),
 	steamId: z.string(),
 	username: z.string().nullable(),

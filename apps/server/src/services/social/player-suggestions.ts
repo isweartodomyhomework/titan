@@ -18,6 +18,7 @@ import {
 	type UserSearchHit,
 } from "../core/search";
 import { liveSteamIds } from "../servers/live-state/read";
+import { blockedEitherWay } from "./block-checks";
 import { type Contact, recentContacts } from "./contacts";
 import { ONLINE_WINDOW_MS } from "./directory";
 
@@ -86,9 +87,45 @@ export function isOnline(
 	return now.getTime() - seen < ONLINE_WINDOW_MS || inGame.has(p.steamId);
 }
 
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+
+/** "just now", "5m ago", "2h ago", "3d ago", "2w ago". */
+export function agoText(at: Date, now: Date): string {
+	const ms = Math.max(0, now.getTime() - at.getTime());
+	if (ms < MINUTE_MS) {
+		return "just now";
+	}
+	if (ms < HOUR_MS) {
+		return `${Math.floor(ms / MINUTE_MS)}m ago`;
+	}
+	if (ms < DAY_MS) {
+		return `${Math.floor(ms / HOUR_MS)}h ago`;
+	}
+	if (ms < 14 * DAY_MS) {
+		return `${Math.floor(ms / DAY_MS)}d ago`;
+	}
+	return `${Math.floor(ms / (7 * DAY_MS))}w ago`;
+}
+
+/** The reason a row shows, with its time when it is an event. */
+export function reasonText(
+	contact: Contact | undefined,
+	now: Date
+): string | null {
+	if (!contact) {
+		return null;
+	}
+	return contact.reasonAt
+		? `${contact.reason} ${agoText(contact.reasonAt, now)}`
+		: contact.reason;
+}
+
 export function signalOf(
 	contact: Contact | undefined,
-	online: boolean
+	online: boolean,
+	now: Date = new Date()
 ): PlayerSignal {
 	let boost = 0;
 	if (online) {
@@ -97,7 +134,7 @@ export function signalOf(
 	return {
 		at: contact?.at ? contact.at.toISOString() : null,
 		online,
-		reason: contact?.reason ?? null,
+		reason: reasonText(contact, now),
 		rank: (contact?.score ?? 0) + boost,
 	};
 }
@@ -158,7 +195,11 @@ function signalsFor(
 	return new Map(
 		profiles.map((p) => [
 			String(p.userId),
-			signalOf(byId.get(String(p.userId)), isOnline(p, inGame, now)),
+			signalOf(
+				byId.get(String(p.userId)),
+				isOnline(p, inGame, now),
+				now
+			),
 		])
 	);
 }
@@ -216,11 +257,19 @@ export async function suggestPlayers(
 			: [],
 	]);
 	const pool = unique([...known, ...onSite, ...inServer], viewerId);
-	const banned = await bannedAmong(
-		pool.map((p) => ({ steamId: p.steamId, userId: String(p.userId) })),
-		now
+	const [banned, blocked] = await Promise.all([
+		bannedAmong(
+			pool.map((p) => ({ steamId: p.steamId, userId: String(p.userId) })),
+			now
+		),
+		blockedEitherWay(
+			viewerId,
+			pool.map((p) => String(p.userId))
+		),
+	]);
+	const allowed = pool.filter(
+		(p, i) => !(banned[i] || blocked.has(String(p.userId)))
 	);
-	const allowed = pool.filter((_, i) => !banned[i]);
 	const signals = signalsFor(allowed, contacts, inGame, now);
 	const seenAt = (p: RankProfile) => p.lastSeenWebAt?.getTime() ?? 0;
 	const profiles = allowed
@@ -269,7 +318,14 @@ export async function rankMatches(
 		}),
 	];
 	// The viewer may look themselves up; only suggestions leave them out.
-	const pool = unique(ordered, "");
+	// Players blocked either way never show (#1056).
+	const blocked = await blockedEitherWay(
+		viewerId,
+		ordered.map((p) => String(p.userId))
+	);
+	const pool = unique(ordered, "").filter(
+		(p) => !blocked.has(String(p.userId))
+	);
 	const signals = signalsFor(pool, contacts, inGame, now);
 	const none = signalOf(undefined, false);
 	const profiles = rankRows(

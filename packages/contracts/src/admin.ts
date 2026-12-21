@@ -260,12 +260,16 @@ export interface AdminUserRow {
 	joinedAt: string | null;
 	lastSeenWebAt: string | null;
 	name: string;
+	/** On the site or in game now (the player pickers, `near=1`, #1056). */
+	online?: boolean;
 	/** Titan Plus never ends. */
 	plusLifetime: boolean;
 	/** The Titan Plus time is only the staff perk: not a subscriber. */
 	plusStaffPerk: boolean;
 	/** End of Titan Plus (past, future, or the far-future lifetime date). */
 	plusUntil: string | null;
+	/** Why they are suggested ("Played together 2h ago"), `near=1`. */
+	reason?: string | null;
 	role: string;
 	steamId: string;
 	username: string | null;

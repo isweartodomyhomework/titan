@@ -32,13 +32,15 @@ import {
 } from "@/lib/settings-index";
 import { revealSetting } from "@/lib/settings-reveal";
 
+import { CommandRecentPlayers } from "./command-recent-players";
 import { CommandResults } from "./command-results";
 
 /**
  * ⌘K palette body (cmdk): the site search's results (the same as /search),
  * the settings that match (signed in; the settings search's own index) and
- * the pages the viewer can open. Loaded on first open by `CommandMenu`, so
- * cmdk is not part of every route's first-load JS.
+ * the pages the viewer can open; empty and signed in, their recent players
+ * (#1056). Loaded on first open by `CommandMenu`, so cmdk is not part of
+ * every route's first-load JS.
  */
 export function CommandPalette({
 	open,
@@ -148,6 +150,7 @@ export function CommandPalette({
 						sections={search.sections}
 					/>
 				) : null}
+				{viewer && !trimmed ? <CommandRecentPlayers onPick={go} /> : null}
 				{navGroups.map((group) => {
 					const items = group.items.filter((item) =>
 						isNavVisible(item, viewer, flags)

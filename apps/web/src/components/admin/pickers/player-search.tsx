@@ -51,16 +51,42 @@ export interface PlayerRowRules {
 	trailing?: (user: AdminUserRow) => ReactNode;
 }
 
+/** Under the name: an online dot and why they are suggested, else the SteamID. */
+function RowNote({ user }: { user: AdminUserRow }) {
+	return (
+		<span className="flex min-w-0 items-center gap-1.5">
+			{user.online ? (
+				<span
+					aria-label="Online now"
+					className="size-2 shrink-0 rounded-full bg-emerald-500"
+					role="img"
+					title="Online now"
+				/>
+			) : null}
+			<span className="truncate">{user.reason ?? user.steamId}</span>
+		</span>
+	);
+}
+
 function Results({
 	q,
 	onPick,
 	blockedReason,
 	trailing,
 }: PlayerRowRules & { q: string; onPick: (user: AdminUserRow) => void }) {
+	// Ranked for the staff member (#1056): recent contacts and online players
+	// first; with nothing typed, those alone ("Recent").
 	const { data, isPending, error, refetch } = useQuery({
-		queryFn: () => api.get<AdminUserPage>("/api/admin/users", { limit: 10, q }),
+		queryFn: () =>
+			api.get<AdminUserPage>("/api/admin/users", { limit: 10, near: 1, q }),
 		queryKey: ["admin", "users", "picker", q],
+		staleTime: q ? 0 : 60_000,
 	});
+	const recent = q === "";
+	if (recent && !data?.items.length) {
+		// Nobody to suggest (or still loading): the box and its hint only.
+		return null;
+	}
 	if (!(data || isPending)) {
 		return (
 			<div className="space-y-2 rounded-lg bg-tint p-3 text-sm">
@@ -86,28 +112,35 @@ function Results({
 			sample={SAMPLE_RESULTS}
 		>
 			{(page) => (
-				<ul className="max-h-80 space-y-1 overflow-y-auto">
-					{page.items.map((u) => {
-						const blocked = blockedReason?.(u) ?? null;
-						return (
-							<li key={u.id}>
-								<button
-									className="flex w-full items-center justify-between gap-3 rounded-lg p-2 text-left outline-none hover:bg-tint focus-visible:bg-tint focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60"
-									disabled={blocked !== null}
-									onClick={() => onPick(u)}
-									type="button"
-								>
-									<Person
-										avatar={u.avatar}
-										name={u.name || "No name"}
-										sub={blocked ?? u.steamId}
-									/>
-									{trailing?.(u)}
-								</button>
-							</li>
-						);
-					})}
-				</ul>
+				<div className="space-y-1">
+					{recent ? (
+						<p className="px-2 font-medium text-muted-foreground text-xs">
+							Recent
+						</p>
+					) : null}
+					<ul className="max-h-80 space-y-1 overflow-y-auto">
+						{page.items.map((u) => {
+							const blocked = blockedReason?.(u) ?? null;
+							return (
+								<li key={u.id}>
+									<button
+										className="flex w-full items-center justify-between gap-3 rounded-lg p-2 text-left outline-none hover:bg-tint focus-visible:bg-tint focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60"
+										disabled={blocked !== null}
+										onClick={() => onPick(u)}
+										type="button"
+									>
+										<Person
+											avatar={u.avatar}
+											name={u.name || "No name"}
+											sub={blocked ?? <RowNote user={u} />}
+										/>
+										{trailing?.(u)}
+									</button>
+								</li>
+							);
+						})}
+					</ul>
+				</div>
 			)}
 		</QueryView>
 	);
@@ -149,7 +182,7 @@ export function PlayerSearch({
 							: "STEAM_0:1:123, [U:1:246], 7656… or a profile link all work")}
 				</p>
 			</div>
-			{read?.searchable ? (
+			{read?.searchable || !text.trim() ? (
 				<Results
 					blockedReason={blockedReason}
 					onPick={(user) => {

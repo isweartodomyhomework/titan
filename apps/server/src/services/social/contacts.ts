@@ -2,8 +2,8 @@
 // contacts, scored by how much and how recently they interacted. Every player
 // search and picker ranks with it (./player-suggestions.ts). Built from a few
 // indexed reads (follows, the notifications other players caused, trades,
-// guild mates) and kept per player for a minute, so typing never rescans
-// history.
+// guild mates, games on the same server) and kept per player for a minute,
+// so typing never rescans history.
 import {
 	FollowModel,
 	GuildMemberModel,
@@ -11,9 +11,13 @@ import {
 	TradeOfferModel,
 } from "@hype/db";
 
+import { playedTogetherInteractions } from "./played-together";
+
 /** One thing two players did together. */
 export interface Interaction {
 	at: Date | null;
+	/** An event with a time worth showing ("Played together 2h ago"). */
+	dated?: boolean;
 	/** True for standing ties (friends, guild) that do not fade with age. */
 	lasting?: boolean;
 	/** Plain English, from the viewer's side ("Commented on your post"). */
@@ -28,6 +32,8 @@ export interface Contact {
 	/** Newest interaction, when one has a time. */
 	at: Date | null;
 	reason: string;
+	/** When the reason happened, for a dated one ("2h ago"); else null. */
+	reasonAt?: Date | null;
 	score: number;
 	userId: string;
 }
@@ -89,12 +95,14 @@ export function scoreContacts(
 			continue;
 		}
 		const value = interactionValue(i, now);
+		const reasonAt = i.dated ? i.at : null;
 		const row = byUser.get(i.userId);
 		if (!row) {
 			byUser.set(i.userId, {
 				at: i.at,
 				best: value,
 				reason: i.reason,
+				reasonAt,
 				score: value,
 				userId: i.userId,
 			});
@@ -104,6 +112,15 @@ export function scoreContacts(
 		if (value > row.best) {
 			row.best = value;
 			row.reason = i.reason;
+			row.reasonAt = reasonAt;
+		} else if (
+			i.reason === row.reason &&
+			reasonAt &&
+			row.reasonAt &&
+			reasonAt > row.reasonAt
+		) {
+			// The same reason again, later: show the newest time.
+			row.reasonAt = reasonAt;
 		}
 		if (i.at && (!row.at || i.at > row.at)) {
 			row.at = i.at;
@@ -181,6 +198,7 @@ async function notificationInteractions(
 			? [
 					{
 						at: n.createdAt ?? null,
+						dated: true,
 						reason: kind.reason,
 						userId: String(n.senderId),
 						weight: kind.weight,
@@ -220,6 +238,7 @@ async function tradeInteractions(
 	]);
 	return [...sent, ...received].map((t) => ({
 		at: t.createdAt ?? null,
+		dated: true,
 		reason: "Traded with you",
 		userId: String(String(t.senderId) === userId ? t.partnerId : t.senderId),
 		weight: TRADE_WEIGHT,
@@ -258,6 +277,9 @@ export async function loadInteractions(
 		notificationInteractions(userId, since),
 		tradeInteractions(userId, since),
 		guildInteractions(userId),
+		// The game sessions are a separate store: a failure there must not
+		// empty every picker.
+		playedTogetherInteractions(userId, since).catch(() => []),
 	]);
 	return parts.flat();
 }
