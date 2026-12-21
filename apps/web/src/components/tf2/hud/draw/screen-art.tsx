@@ -246,7 +246,6 @@ export const SCREEN_ART: ArtTable = {
 	"menu:requestCoach": iconButton("coach"),
 	"menu:topBar": TopBar,
 	"menu:vr": sheet("VR mode"),
-	"mvm:boss": sheet("Boss", ["Sergeant Crits"]),
 	"mvm:upgrades": sheet("Upgrades", ["Damage bonus", "Fire rate"]),
 	"mvm:warning": Warning,
 	"mvm:worldCurrency": Dropped,

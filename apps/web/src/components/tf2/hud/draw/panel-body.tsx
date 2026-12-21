@@ -21,6 +21,7 @@ import { GAME_ART } from "./game-art";
 import { Bar, Coin } from "./kit";
 import { MENU_ART } from "./menu-art";
 import { MVM_ART } from "./mvm-art";
+import { MVM_STATUS_ART } from "./mvm-status-art";
 import { Picture } from "./pictures";
 import { ROUND_ART } from "./round-art";
 import { SCREEN_ART } from "./screen-art";
@@ -35,6 +36,7 @@ const ART = {
 	...MENU_ART,
 	...CLASS_ART,
 	...MVM_ART,
+	...MVM_STATUS_ART,
 };
 
 type Shape = "avatar" | "coin" | "line" | "plate";

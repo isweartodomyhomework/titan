@@ -141,17 +141,29 @@ function Summary({ ctx }: ArtProps) {
 /** The tabs along the station's top after yours; the first weapon is open. */
 const TABS = ["PRIMARY", "SECONDARY", "MELEE"] as const;
 
-/** Upgrade tiles: price, what it buys, and the levels bought of four. */
+/**
+ * Upgrade tiles: the icon mvm_upgrades.txt names, price, what it buys, and
+ * the levels bought of four.
+ */
 const UPGRADES = [
-	{ label: "+25% damage bonus", levels: 1, price: 400 },
-	{ label: "+25% clip size", levels: 0, price: 250 },
-	{ label: "+25% faster reload", levels: 2, price: 250 },
-	{ label: "+10% faster firing", levels: 0, price: 300 },
+	{ icon: "damage", label: "+25% damage bonus", levels: 1, price: 400 },
+	{ icon: "clip", label: "+25% clip size", levels: 0, price: 250 },
+	{ icon: "reload", label: "+25% faster reload", levels: 2, price: 250 },
+	{ icon: "firing", label: "+10% faster firing", levels: 0, price: 300 },
 ] as const;
 
 const LEVELS = [0, 1, 2, 3] as const;
 
-/** One CUpgradeBuyPanel (upgradebuypanel.res): 155x45, 6 apart. */
+/** pve/upgrade_owned or upgrade_unowned: a level box. */
+function levelPicture(owned: boolean): string {
+	return owned ? "mvm/level-owned" : "mvm/level-unowned";
+}
+
+/**
+ * One CUpgradeBuyPanel (upgradebuypanel.res): 155x45, 6 apart. The game
+ * swaps in buy_enabled while you can pay, and sell_enabled once a level is
+ * bought (you can refund it before the wave starts).
+ */
 function Upgrade({
 	ctx,
 	index,
@@ -165,6 +177,9 @@ function Upgrade({
 			<Fill box={at(0, 0, 155, 45)} colour="rgb(97 94 85)" />
 			<Fill box={at(2, 2, 30, 30)} colour="rgb(235 226 202)" />
 			<Fill box={at(4, 4, 26, 26)} colour="rgb(52 48 45)" />
+			<span style={at(4, 4, 26, 26)}>
+				<Picture name={`mvm/${upgrade.icon}`} />
+			</span>
 			<Caption
 				align="center"
 				box={at(2, 32, 30, 13)}
@@ -177,29 +192,17 @@ function Upgrade({
 				{upgrade.label}
 			</Caption>
 			{LEVELS.map((level) => (
-				<Fill
-					box={at(37 + level * 18, 26, 16, 16)}
-					colour={level < upgrade.levels ? STATION_GREEN : TAN_DARK}
-					key={level}
-				/>
+				<span key={level} style={at(37 + level * 18, 26, 16, 16)}>
+					<Picture name={levelPicture(level < upgrade.levels)} />
+				</span>
 			))}
 			<Fill box={at(135, 0, 20, 45)} colour="rgb(117 114 103)" />
-			<Caption
-				align="center"
-				box={at(137, 4, 16, 16)}
-				ctx={ctx}
-				face={FACES.name}
-			>
-				+
-			</Caption>
-			<Caption
-				align="center"
-				box={at(137, 24, 16, 16)}
-				ctx={ctx}
-				face={FACES.name}
-			>
-				-
-			</Caption>
+			<span style={at(137, 4, 16, 16)}>
+				<Picture name="mvm/buy" />
+			</span>
+			<span style={at(137, 24, 16, 16)}>
+				<Picture name={upgrade.levels > 0 ? "mvm/sell" : "mvm/sell-off"} />
+			</span>
 		</span>
 	);
 }
