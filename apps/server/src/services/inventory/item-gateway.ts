@@ -351,9 +351,13 @@ export async function moveToMarket(
 	session: ClientSession
 ): Promise<{ row: InventoryRowLean; snapshot: ListingSnapshot } | null> {
 	// A medal is never listed (#769).
-	const first = await InventoryItemModel.findOne(filter, { itemId: 1 }, {
-		session,
-	}).lean<{ itemId: ObjectId }>();
+	const first = await InventoryItemModel.findOne(
+		filter,
+		{ itemId: 1 },
+		{
+			session,
+		}
+	).lean<{ itemId: ObjectId }>();
 	if (first) {
 		await assertNoMedals([first.itemId], session);
 	}

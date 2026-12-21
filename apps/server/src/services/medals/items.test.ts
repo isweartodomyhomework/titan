@@ -50,7 +50,7 @@ afterAll(async () => {
 	await clearTestDatabase();
 });
 
-const copiesOf = (userId: unknown) =>
+const copiesOf = (userId: mongoose.Types.ObjectId) =>
 	InventoryItemModel.find({ userId }).lean<
 		{ _id: InstanceType<typeof mongoose.Types.ObjectId>; itemId: unknown }[]
 	>();

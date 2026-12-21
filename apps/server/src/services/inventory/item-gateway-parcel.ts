@@ -61,7 +61,10 @@ export async function wrapInParcel(
 		return null;
 	}
 	// A medal is never given (#769).
-	await assertNoMedals(rows.map((row) => row.itemId), session);
+	await assertNoMedals(
+		rows.map((row) => row.itemId),
+		session
+	);
 	const removed = await InventoryItemModel.deleteMany(filter, { session });
 	if (removed.deletedCount !== ids.length) {
 		return null;
