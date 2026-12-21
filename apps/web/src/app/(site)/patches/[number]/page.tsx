@@ -7,6 +7,7 @@ import { blogHref, patchHref } from "@/components/social/content-cards";
 import { ContentDetail, RelatedCard } from "@/components/social/content-detail";
 import type { PatchDetail } from "@/components/social/types";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
 interface Props {
 	params: Promise<{ number: string }>;
@@ -23,11 +24,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		return { title: "Patch not found" };
 	}
 	const { patch } = data;
-	return {
-		description: patch.description,
-		openGraph: patch.banner ? { images: [patch.banner] } : undefined,
-		title: `Patch ${patch.number}${patch.title ? ` (${patch.title})` : ""}`,
-	};
+	const title = `Patch ${patch.number}${patch.title ? ` (${patch.title})` : ""}`;
+	return pageMetadata({
+		article: { publishedTime: patch.publishedAt },
+		description: patch.description || `${title}: what changed on titan.tf.`,
+		// opengraph-image.tsx next to this page shares the banner.
+		image: null,
+		path: patchHref(patch.number),
+		title,
+		type: "article",
+	});
 }
 
 export default async function PatchPage({ params }: Props) {

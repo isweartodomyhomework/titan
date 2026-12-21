@@ -1,0 +1,23 @@
+/** Share card of an update: its cover picture cropped to 1200x630 (lib/og/cover.ts). No banner or a draft: the default card, public/og/titan.png. */
+import { coverImage, coverMetadata, loadUpdateCover } from "@/lib/og/cover";
+
+// Drawn per request so its own Cache-Control reaches the browser and
+// Cloudflare; the API read behind it is reused for an hour.
+export const dynamic = "force-dynamic";
+
+export function generateImageMetadata({
+	params,
+}: {
+	params?: { slug?: string };
+}) {
+	return coverMetadata(loadUpdateCover(params?.slug));
+}
+
+export default async function Image({
+	params,
+}: {
+	params: Promise<{ slug: string }>;
+}) {
+	const { slug } = await params;
+	return coverImage(loadUpdateCover(slug));
+}

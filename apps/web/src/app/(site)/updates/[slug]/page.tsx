@@ -20,6 +20,7 @@ import {
 import { EntryHero } from "@/components/updates/entry-hero";
 import { kindClass } from "@/components/updates/update-card";
 import { apiGetPublicForPage, apiGetPublicOrNull } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
 interface Props {
 	params: Promise<{ slug: string }>;
@@ -38,24 +39,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	if (!entry) {
 		return { title: "Update not found" };
 	}
-	return {
-		// Records with a page of their own keep that page as the canonical one.
-		alternates: { canonical: entry.canonicalUrl },
-		description: entry.summary,
-		openGraph: {
-			description: entry.summary,
-			images: entry.cover
-				? [{ alt: entry.cover.alt, url: entry.cover.url }]
-				: undefined,
+	return pageMetadata({
+		article: {
 			modifiedTime: entry.editedAt ?? undefined,
 			publishedTime: entry.date,
-			title: entry.title,
-			type: "article",
-			url: entry.canonicalUrl,
 		},
+		description: entry.summary,
+		// opengraph-image.tsx next to this page shares the cover picture.
+		image: null,
+		// Records with a page of their own keep that page as the canonical one.
+		path: entry.canonicalUrl,
 		title: entry.title,
-		twitter: { card: entry.cover ? "summary_large_image" : "summary" },
-	};
+		type: "article",
+	});
 }
 
 /**

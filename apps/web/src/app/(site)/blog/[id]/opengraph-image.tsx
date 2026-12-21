@@ -1,0 +1,23 @@
+/** Share card of a blog post: its banner cropped to 1200x630 (lib/og/cover.ts). No banner or a draft: the default card, public/og/titan.png. */
+import { coverImage, coverMetadata, loadBlogCover } from "@/lib/og/cover";
+
+// Drawn per request so its own Cache-Control reaches the browser and
+// Cloudflare; the API read behind it is reused for an hour.
+export const dynamic = "force-dynamic";
+
+export function generateImageMetadata({
+	params,
+}: {
+	params?: { id?: string };
+}) {
+	return coverMetadata(loadBlogCover(params?.id));
+}
+
+export default async function Image({
+	params,
+}: {
+	params: Promise<{ id: string }>;
+}) {
+	const { id } = await params;
+	return coverImage(loadBlogCover(id));
+}

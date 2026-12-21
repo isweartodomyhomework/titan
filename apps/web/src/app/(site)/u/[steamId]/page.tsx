@@ -33,6 +33,7 @@ import type {
 } from "@/components/social/types";
 import { apiGet, apiGetOrNull, apiGetPublicOrNull } from "@/lib/api";
 import { getFeatureSwitches } from "@/lib/feature-switches";
+import { describe, pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 const STEAMID64_RE = /^\d{17}$/u;
@@ -61,20 +62,25 @@ const load = cache(async (steamId: string) => {
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-	const data = await load((await params).steamId);
+	const { steamId } = await params;
+	const data = await load(steamId);
 	if (!data) {
 		return { title: "Profile not found" };
 	}
-	const bio = "bio" in data ? data.bio.markdown.slice(0, 500) : undefined;
-	const description = bio || `${data.user.name}'s profile`;
+	const bio = "bio" in data ? describe(data.bio.markdown) : "";
 	const title = `${data.user.name}'s Profile`;
-	return {
-		description,
+	return pageMetadata({
+		description:
+			bio || `${data.user.name}'s titan.tf profile: stats, items and activity.`,
 		// The share picture is the player's Titan 3 card (opengraph-image.tsx
 		// next to this page adds it).
-		openGraph: { description, siteName: "titan.tf", title, type: "profile" },
+		image: null,
+		// A private profile shows only its name: nothing for search to keep.
+		noindex: !("stats" in data),
+		path: `/u/${steamId}`,
 		title,
-	};
+		type: "profile",
+	});
 }
 
 /** The viewer's presents from friends when this is their own profile. */

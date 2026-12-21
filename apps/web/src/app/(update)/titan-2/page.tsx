@@ -27,17 +27,24 @@ import {
 	Sticker,
 	TitleCard,
 } from "@/components/update/titan2-parts";
+import { pageMetadata } from "@/lib/seo";
 
 // The TITAN 2.0 major update page, in the shape of Valve's TF2 update
 // minisites: a painted header, a memo, numbered parts with art and things to
 // try, the trailer's title cards between them, and every change at the end.
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
 		"TITAN 2.0: the update the 2017 trailer promised. A new titan.tf, player profiles, monthly seasons, factions, birthdays, strikes and sheriffs, and Store 2.0.",
-	openGraph: { images: ["/landing/celebrations.webp"] },
+	image: {
+		alt: "TITAN 2.0 on titan.tf",
+		height: 720,
+		url: "/landing/celebrations.webp",
+		width: 1280,
+	},
+	path: "/titan-2",
 	title: "TITAN 2.0",
-};
+});
 
 const SEASON_MONTHS = Array.from({ length: 12 }, (_, m) => ({
 	number: m + 1,

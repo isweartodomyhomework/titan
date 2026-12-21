@@ -16,6 +16,7 @@ import {
 } from "@/components/forum/types";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
+import { describe, pageMetadata } from "@/lib/seo";
 
 const getThread = cache((id: string) =>
 	apiGetOrNull<ThreadDetail>(`/api/forum/threads/${encodeURIComponent(id)}`)
@@ -48,10 +49,17 @@ export async function generateMetadata({
 	if (detail?.thread.deleted !== 0) {
 		return { title: "Forum" };
 	}
-	return {
-		description: htmlToPlainText(detail.thread.html).slice(0, 500),
-		title: `${detail.thread.title} · Forum`,
-	};
+	const title = `${detail.thread.title} · Forum`;
+	return pageMetadata({
+		description:
+			describe(htmlToPlainText(detail.thread.html)) ||
+			`${detail.thread.title}, a thread on the titan.tf forum.`,
+		// opengraph-image.tsx next to this page draws the thread's card.
+		image: null,
+		path: `/forum/thread/${detail.thread.id}`,
+		title,
+		type: "article",
+	});
 }
 
 export default async function ThreadPage({

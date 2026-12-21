@@ -7,6 +7,7 @@ import { blogHref, patchHref } from "@/components/social/content-cards";
 import { ContentDetail, RelatedCard } from "@/components/social/content-detail";
 import type { BlogDetail } from "@/components/social/types";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
 interface Props {
 	params: Promise<{ id: string }>;
@@ -25,11 +26,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	if (!data) {
 		return { title: "Blog post not found" };
 	}
-	return {
-		description: data.blog.description,
-		openGraph: data.blog.banner ? { images: [data.blog.banner] } : undefined,
-		title: data.blog.title,
-	};
+	const { blog } = data;
+	return pageMetadata({
+		article: { publishedTime: blog.publishedAt },
+		description: blog.description || `${blog.title}, a titan.tf blog post.`,
+		// opengraph-image.tsx next to this page shares the banner.
+		image: null,
+		path: blogHref(blog.id),
+		title: blog.title,
+		type: "article",
+	});
 }
 
 export default async function BlogPostPage({ params }: Props) {

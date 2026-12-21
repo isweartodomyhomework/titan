@@ -59,6 +59,8 @@ export function describe(text: string, max = 160): string {
 }
 
 export interface PageSeo {
+	/** Article dates (ISO), with `type: "article"`. */
+	article?: { modifiedTime?: string; publishedTime?: string };
 	/** 140 to 160 characters for section pages; built from real data on detail pages. */
 	description: string;
 	/**
@@ -85,18 +87,21 @@ export function pageMetadata(seo: PageSeo): Metadata {
 			: seo.title.absolute;
 	const images =
 		seo.image === null ? undefined : [seo.image ?? DEFAULT_OG_IMAGE];
+	const openGraph = {
+		description: seo.description,
+		...(images ? { images } : {}),
+		locale: "en_US",
+		siteName: SITE_NAME,
+		title: shareTitle,
+		url,
+	};
 	return {
 		alternates: { canonical: url },
 		description: seo.description,
-		openGraph: {
-			description: seo.description,
-			...(images ? { images } : {}),
-			locale: "en_US",
-			siteName: SITE_NAME,
-			title: shareTitle,
-			type: seo.type ?? "website",
-			url,
-		},
+		openGraph:
+			seo.type === "article"
+				? { ...openGraph, ...seo.article, type: "article" }
+				: { ...openGraph, type: seo.type ?? "website" },
 		...(seo.noindex ? { robots: { follow: true, index: false } } : {}),
 		title: seo.title,
 		twitter: {

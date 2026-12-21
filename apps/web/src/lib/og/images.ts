@@ -29,6 +29,13 @@ const REMOTE_HOSTS = new Set([
 	"avatars.fastly.steamstatic.com",
 	"cdn.discordapp.com",
 	"media.titan.tf",
+	// Where older blog, event and update banners live (lib/og/cover.ts).
+	"i.imgur.com",
+	"i.redd.it",
+	"i.ytimg.com",
+	"img.youtube.com",
+	"images.steamusercontent.com",
+	"steamuserimages-a.akamaihd.net",
 ]);
 
 const IMAGE_TYPES: Readonly<Record<string, string>> = {

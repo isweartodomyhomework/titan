@@ -8,6 +8,7 @@ import { PostDetail } from "@/components/social/post-detail";
 import type { PostDetailResponse } from "@/components/social/types";
 import { apiGetOrNull } from "@/lib/api";
 import { redirectLegacyId } from "@/lib/legacy-links";
+import { describe, pageMetadata } from "@/lib/seo";
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 
@@ -30,17 +31,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	}
 	const { post } = data;
 	const name = post.author?.name;
-	return {
-		// the rendered text: no Markdown marks, legacy escapes or spoiler content
-		description: (htmlToPlainText(post.html) || post.event?.title || "").slice(
-			0,
-			250
-		),
-		openGraph: post.author?.avatar
-			? { images: [post.author.avatar] }
-			: undefined,
-		title: name ? `${name}'s Post` : "Post",
-	};
+	const title = name ? `${name}'s Post` : "Post";
+	// The rendered text: no Markdown marks, legacy escapes or spoiler content.
+	const text = describe(htmlToPlainText(post.html) || post.event?.title || "");
+	// The default share card: an avatar is too small for a large card.
+	return pageMetadata({
+		description: text || `${title} on titan.tf.`,
+		path: `/activity/${(await params).id}`,
+		title,
+		type: "article",
+	});
 }
 
 /** Legacy posts.php / load_post.php: single post, edit (?edit=1) and view source (?source=1). */

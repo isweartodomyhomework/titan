@@ -6,6 +6,7 @@ import type { EventDetail } from "@/components/events/types";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
 import { redirectLegacyId } from "@/lib/legacy-links";
+import { pageMetadata } from "@/lib/seo";
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 
@@ -23,13 +24,15 @@ export async function generateMetadata({
 	if (!detail) {
 		return { title: "Event" };
 	}
-	return {
-		description: detail.event.excerpt || "Community event.",
-		openGraph: detail.event.banner
-			? { images: [detail.event.banner] }
-			: undefined,
+	return pageMetadata({
+		description:
+			detail.event.excerpt ||
+			`${detail.event.title}, a titan.tf community event.`,
+		// opengraph-image.tsx next to this page shares the banner.
+		image: null,
+		path: `/events/${(await params).id}`,
 		title: detail.event.title,
-	};
+	});
 }
 
 export default async function EventPage({ params }: PageProps<"/events/[id]">) {

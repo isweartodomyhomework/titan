@@ -8,10 +8,10 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
-import { brandCardStill } from "@/components/items/brand-cards/spec";
 import { ItemHistoryView } from "@/components/items/history/item-history-view";
 import { itemHref } from "@/components/items/history/item-href";
 import { apiGetOrNull } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
 interface Props {
 	params: Promise<{ serial: string }>;
@@ -46,13 +46,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		return { title: "Item not found" };
 	}
 	const name = `${history.item.quality} ${plainText(history.item.name)}`;
-	// titan.tf's own cards share as their drawn card.
-	const card = brandCardStill(history.item.image, history.item.name);
-	return {
+	return pageMetadata({
 		description: `Ownership history of ${name} ${formatSerial(history.serial)}: where it came from and every owner since.`,
-		openGraph: card ? { images: [card] } : undefined,
+		// opengraph-image.tsx next to this page draws the item's card.
+		image: null,
+		path: itemHref(history.serial),
 		title: `${name} ${formatSerial(history.serial)}`,
-	};
+	});
 }
 
 /** The ownership history of one item copy, by its serial. */

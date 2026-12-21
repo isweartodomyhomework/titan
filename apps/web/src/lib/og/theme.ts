@@ -23,6 +23,8 @@ export const cardCacheControl = (sMaxAge: number): string =>
 
 /** Shared-cache seconds per card: how fast what it shows changes. */
 export const CARD_CACHE = {
+	/** A banner (lib/og/cover.ts): it changes only when the post is edited. */
+	cover: 6 * 3600,
 	item: 24 * 3600,
 	profile: 6 * 3600,
 	server: 600,
