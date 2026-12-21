@@ -28398,6 +28398,112 @@
 				]
 			}
 		},
+		"/api/core/bans": {
+			"get": {
+				"operationId": "get_api_core_bans",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"allServers": {"type":"boolean"},
+													"createdAt": {"type":"string"},
+													"expiresAt": {"type":["string","null"]},
+													"id": {"type":"string"},
+													"permanent": {"type":"boolean"},
+													"player": {
+														"type": "object",
+														"properties": {"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},
+														"required": ["avatar","name","steamId"],
+														"additionalProperties": false
+													},
+													"reason": {"type":"string"},
+													"servers": {"type":"array","items":{"type":"string"}},
+													"status": {"type":"string","enum":["active","expired","lifted"]}
+												},
+												"required": [
+													"allServers",
+													"createdAt",
+													"expiresAt",
+													"id",
+													"permanent",
+													"player",
+													"reason",
+													"servers",
+													"status"
+												],
+												"additionalProperties": false
+											}
+										},
+										"limit": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"page": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"pages": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["items","limit","page","pages","total"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "The public Ban Board: every ban, newest first. Filter by status (active, expired, lifted or all), by steamId, or search q by player name or SteamID64.",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {"default":20,"type":"integer","minimum":1,"maximum":100}
+					},
+					{
+						"in": "query",
+						"name": "page",
+						"required": false,
+						"schema": {"default":1,"type":"integer","minimum":1,"maximum":10000}
+					},
+					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":64}},
+					{
+						"in": "query",
+						"name": "status",
+						"required": false,
+						"schema": {"default":"all","type":"string","enum":["all","active","expired","lifted"]}
+					},
+					{
+						"in": "query",
+						"name": "steamId",
+						"required": false,
+						"schema": {"type":"string","pattern":"^\\d{17}$"}
+					}
+				]
+			}
+		},
 		"/api/core/bans/appeal": {
 			"post": {
 				"operationId": "post_api_core_bans_appeal",
@@ -28429,7 +28535,7 @@
 							"schema": {
 								"type": "object",
 								"properties": {"message":{"type":"string","maxLength":16000},"token":{"type":"string","maxLength":128}},
-								"required": ["message","token"]
+								"required": ["message"]
 							}
 						}
 					},
@@ -28967,6 +29073,24 @@
 											"required": ["credits","gems","luckycoins","tokens"],
 											"additionalProperties": false
 										},
+										"ban": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"createdAt": {"type":"string"},
+														"expiresAt": {"description":"Null while permanent","type":["string","null"]},
+														"id": {"type":"string"},
+														"permanent": {"type":"boolean"},
+														"reason": {"type":"string"}
+													},
+													"required": ["createdAt","expiresAt","id","permanent","reason"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											],
+											"description": "Set while a ban locks the account out (403 BANNED on every other route)"
+										},
 										"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
 										"playing": {
@@ -29061,6 +29185,7 @@
 									"required": [
 										"age",
 										"balances",
+										"ban",
 										"level",
 										"levelProgress",
 										"plus",
@@ -32490,6 +32615,24 @@
 													"required": ["credits","gems","luckycoins","tokens"],
 													"additionalProperties": false
 												},
+												"ban": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"createdAt": {"type":"string"},
+																"expiresAt": {"description":"Null while permanent","type":["string","null"]},
+																"id": {"type":"string"},
+																"permanent": {"type":"boolean"},
+																"reason": {"type":"string"}
+															},
+															"required": ["createdAt","expiresAt","id","permanent","reason"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													],
+													"description": "Set while a ban locks the account out (403 BANNED on every other route)"
+												},
 												"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
 												"playing": {
@@ -32584,6 +32727,7 @@
 											"required": [
 												"age",
 												"balances",
+												"ban",
 												"level",
 												"levelProgress",
 												"plus",
@@ -40480,6 +40624,170 @@
 				"summary": "Latest forum threads (RSS 2.0)"
 			}
 		},
+		"/api/forum/staff/bulk": {
+			"post": {
+				"operationId": "post_api_forum_staff_bulk",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"changed": {"type":"array","items":{"type":"string"}},
+										"skipped": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"id":{"type":"string"},"why":{"type":"string"}},
+												"required": ["id","why"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["changed","skipped"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`BULK_SIZE`; `INVALID_TAG`",
+						"x-error-codes": ["BULK_SIZE","INVALID_TAG"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["forum"],
+				"summary": "One staff action on many threads or replies (each checked and logged) (mod)",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"oneOf": [
+									{
+										"type": "object",
+										"properties": {
+											"action": {
+												"type": "string",
+												"enum": ["pin","unpin","lock","unlock","archive","unarchive","move","remove","restore"]
+											},
+											"categoryId": {
+												"description": "move: the one category the threads end up in",
+												"type": "string",
+												"pattern": "^[a-f0-9]{24}$"
+											},
+											"filter": {
+												"description": "Every thread the staff list filter matches",
+												"type": "object",
+												"properties": {
+													"author": {"type":"string","maxLength":64},
+													"category": {"type":"string","pattern":"^[a-f0-9]{24}$"},
+													"q": {"type":"string","maxLength":100},
+													"state": {"type":"string","enum":["all","pinned","locked","archived","removed"]}
+												},
+												"required": ["state"]
+											},
+											"ids": {
+												"description": "Picked ids",
+												"minItems": 1,
+												"maxItems": 200,
+												"type": "array",
+												"items": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+											},
+											"kind": {"type":"string","const":"threads"},
+											"reason": {
+												"description": "remove and restore: saved in the staff log",
+												"type": "string",
+												"minLength": 3,
+												"maxLength": 500
+											}
+										},
+										"required": ["action","kind"]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"action": {"type":"string","enum":["remove","restore"]},
+											"filter": {
+												"description": "Every reply the staff list filter matches",
+												"type": "object",
+												"properties": {
+													"author": {"type":"string","maxLength":64},
+													"q": {"type":"string","maxLength":100},
+													"state": {"type":"string","enum":["visible","removed","all"]},
+													"thread": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+												},
+												"required": ["state"]
+											},
+											"ids": {
+												"description": "Picked ids",
+												"minItems": 1,
+												"maxItems": 200,
+												"type": "array",
+												"items": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+											},
+											"kind": {"type":"string","const":"replies"},
+											"reason": {
+												"description": "remove and restore: saved in the staff log",
+												"type": "string",
+												"minLength": 3,
+												"maxLength": 500
+											}
+										},
+										"required": ["action","kind"]
+									}
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/forum/staff/categories": {
 			"get": {
 				"operationId": "get_api_forum_staff_categories",
@@ -42117,7 +42425,51 @@
 							"enum": ["new","recent","trending","top","subscribed","search","archive"]
 						}
 					},
-					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":200}}
+					{
+						"in": "query",
+						"name": "from",
+						"required": false,
+						"schema": {
+							"anyOf": [
+								{
+									"type": "string",
+									"format": "date",
+									"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+								},
+								{
+									"type": "string",
+									"format": "date-time",
+									"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+								}
+							]
+						}
+					},
+					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":200}},
+					{
+						"in": "query",
+						"name": "sort",
+						"required": false,
+						"schema": {"type":"string","enum":["relevance","newest","replies"]}
+					},
+					{
+						"in": "query",
+						"name": "to",
+						"required": false,
+						"schema": {
+							"anyOf": [
+								{
+									"type": "string",
+									"format": "date",
+									"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+								},
+								{
+									"type": "string",
+									"format": "date-time",
+									"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+								}
+							]
+						}
+					}
 				]
 			},
 			"post": {
@@ -42370,6 +42722,7 @@
 						"schema": {"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,10})$"}
 					},
 					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
+					{"in":"query","name":"focus","required":false,"schema":{"type":"string","maxLength":64}},
 					{
 						"in": "query",
 						"name": "limit",
@@ -42433,6 +42786,196 @@
 					},
 					"required": true
 				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/forum/threads/{id}/insights": {
+			"get": {
+				"operationId": "get_api_forum_threads_id_insights",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"audience": {"type":"string","enum":["all","followers","others"]},
+										"bucketHours": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"engagement": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"hour": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"post": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
+													"typical": {"type":["number","null"]}
+												},
+												"required": ["hour","post","typical"],
+												"additionalProperties": false
+											}
+										},
+										"metrics": {
+											"type": "object",
+											"properties": {
+												"follows": {
+													"type": "object",
+													"properties": {
+														"compare": {"anyOf":[{"type":"string","enum":["higher","typical","lower"]},{"type":"null"}]},
+														"typical": {"type":["number","null"]},
+														"value": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["compare","typical","value"],
+													"additionalProperties": false
+												},
+												"reactions": {
+													"type": "object",
+													"properties": {
+														"compare": {"anyOf":[{"type":"string","enum":["higher","typical","lower"]},{"type":"null"}]},
+														"typical": {"type":["number","null"]},
+														"value": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["compare","typical","value"],
+													"additionalProperties": false
+												},
+												"reach": {
+													"type": "object",
+													"properties": {
+														"compare": {"anyOf":[{"type":"string","enum":["higher","typical","lower"]},{"type":"null"}]},
+														"typical": {"type":["number","null"]},
+														"value": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["compare","typical","value"],
+													"additionalProperties": false
+												},
+												"replies": {
+													"type": "object",
+													"properties": {
+														"compare": {"anyOf":[{"type":"string","enum":["higher","typical","lower"]},{"type":"null"}]},
+														"typical": {"type":["number","null"]},
+														"value": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["compare","typical","value"],
+													"additionalProperties": false
+												},
+												"viewers": {
+													"type": "object",
+													"properties": {
+														"compare": {"anyOf":[{"type":"string","enum":["higher","typical","lower"]},{"type":"null"}]},
+														"typical": {"type":["number","null"]},
+														"value": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["compare","typical","value"],
+													"additionalProperties": false
+												},
+												"views": {
+													"type": "object",
+													"properties": {
+														"compare": {"anyOf":[{"type":"string","enum":["higher","typical","lower"]},{"type":"null"}]},
+														"typical": {"type":["number","null"]},
+														"value": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["compare","typical","value"],
+													"additionalProperties": false
+												}
+											},
+											"required": ["follows","reactions","reach","replies","viewers","views"],
+											"additionalProperties": false
+										},
+										"postedAt": {"type":"string"},
+										"range": {"type":"string","enum":["since","day","week"]},
+										"series": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"hour": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"post": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
+													"typical": {"type":["number","null"]}
+												},
+												"required": ["hour","post","typical"],
+												"additionalProperties": false
+											}
+										},
+										"typicalOf": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["audience","bucketHours","engagement","metrics","postedAt","range","series","typicalOf"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["forum"],
+				"summary": "Insights of a forum thread (its author and staff)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,10})$"}
+					},
+					{
+						"in": "query",
+						"name": "audience",
+						"required": false,
+						"schema": {"default":"all","type":"string","enum":["all","followers","others"]}
+					},
+					{
+						"in": "query",
+						"name": "range",
+						"required": false,
+						"schema": {"default":"since","type":"string","enum":["since","day","week"]}
+					}
+				],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -42791,7 +43334,19 @@
 			"post": {
 				"operationId": "post_api_forum_threads_id_view",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"counted":{"type":"boolean"},"daily":{"type":"boolean"}},
+									"required": ["counted","daily"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
 					"default": {
 						"content": {
 							"application/json": {
@@ -42812,6 +43367,7 @@
 					}
 				},
 				"tags": ["forum"],
+				"summary": "Count a read of a thread (once a reader a day)",
 				"parameters": [
 					{
 						"in": "path",
@@ -42819,9 +43375,7 @@
 						"required": true,
 						"schema": {"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,10})$"}
 					}
-				],
-				"security": [{"session":[]}],
-				"x-required-role": "user"
+				]
 			}
 		},
 		"/api/forum/threads/latest": {
@@ -50094,6 +50648,8 @@
 												"properties": {
 													"avatar": {"type":"string"},
 													"name": {"type":"string"},
+													"online": {"type":"boolean"},
+													"reason": {"type":"string"},
 													"status": {"type":"string","enum":["free","invited","in_guild"]},
 													"steamId": {"type":"string"},
 													"userId": {"type":"string"}
@@ -50102,7 +50658,7 @@
 												"additionalProperties": false
 											}
 										},
-										"source": {"type":"string","enum":["search","following"]}
+										"source": {"type":"string","enum":["search","suggested"]}
 									},
 									"required": ["items","source"],
 									"additionalProperties": false
@@ -73491,7 +74047,15 @@
 												"claimable": {"type":"boolean"},
 												"claimed": {"type":"boolean"},
 												"hours": {"type":"number"},
-												"items": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"quality":{"type":"string"},"qty":{"type":"number"}},"required":["name","quality","qty"],"additionalProperties":false}},
+												"items": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {"name":{"type":"string"},"quality":{"type":"string"},"qty":{"type":"number"}},
+														"required": ["name","quality","qty"],
+														"additionalProperties": false
+													}
+												},
 												"key": {"type":"string"},
 												"reward": {"type":"string"}
 											},
@@ -73506,7 +74070,15 @@
 													"claimable": {"type":"boolean"},
 													"claimed": {"type":"boolean"},
 													"hours": {"type":"number"},
-													"items": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"quality":{"type":"string"},"qty":{"type":"number"}},"required":["name","quality","qty"],"additionalProperties":false}},
+													"items": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {"name":{"type":"string"},"quality":{"type":"string"},"qty":{"type":"number"}},
+															"required": ["name","quality","qty"],
+															"additionalProperties": false
+														}
+													},
 													"key": {"type":"string"},
 													"reward": {"type":"string"}
 												},
@@ -73549,10 +74121,7 @@
 						"in": "path",
 						"name": "tier",
 						"required": true,
-						"schema": {
-							"type": "string",
-							"enum": ["h10","h25","h50"]
-						}
+						"schema": {"type":"string","enum":["h10","h25","h50"]}
 					},
 					{
 						"description": "UUID identifying one logical attempt; replays return the stored response.",
@@ -92570,6 +93139,86 @@
 						"required": false,
 						"schema": {"default":"week","type":"string","enum":["day","week","month","all"]}
 					}
+				]
+			}
+		},
+		"/api/social/profiles/{steamId}/bans": {
+			"get": {
+				"operationId": "get_api_social_profiles_steamId_bans",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"active": {"type":"boolean"},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"allServers": {"type":"boolean"},
+													"createdAt": {"type":"string"},
+													"expiresAt": {"type":["string","null"]},
+													"id": {"type":"string"},
+													"permanent": {"type":"boolean"},
+													"player": {
+														"type": "object",
+														"properties": {"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},
+														"required": ["avatar","name","steamId"],
+														"additionalProperties": false
+													},
+													"reason": {"type":"string"},
+													"servers": {"type":"array","items":{"type":"string"}},
+													"status": {"type":"string","enum":["active","expired","lifted"]}
+												},
+												"required": [
+													"allServers",
+													"createdAt",
+													"expiresAt",
+													"id",
+													"permanent",
+													"player",
+													"reason",
+													"servers",
+													"status"
+												],
+												"additionalProperties": false
+											}
+										},
+										"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["active","items","total"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "A player's public ban history: their latest bans, how many they have and whether one is active",
+				"parameters": [
+					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}
 				]
 			}
 		},
