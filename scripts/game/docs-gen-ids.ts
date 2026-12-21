@@ -10,12 +10,23 @@
  * compiler (game/vendor/lock.json), refresh it from that compiler's includes:
  *
  *   bun scripts/game/docs-gen-ids.ts --tfcond <sourcemod>/scripting/include/tf2.inc
+ *
+ * The item attributes the plugins use take their TF2 ID and name from a
+ * snapshot of TF2's items_game.txt (the plugins often give only one of the
+ * two). When a plugin uses an attribute the snapshot lacks, docs:gen fails;
+ * refresh it from the game's tf/scripts/items/items_game.txt (SteamDatabase's
+ * GameTracking-TF2 tracks it), saying where that file came from:
+ *
+ *   bun scripts/game/docs-gen-ids.ts --attributes <items_game.txt> "<source>"
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+	ATTRIBUTES_SNAPSHOT,
+	parseItemsGameAttributes,
 	parseTfCondEnum,
+	renderAttributeSnapshot,
 	renderTfCondSnapshot,
 	TFCOND_SNAPSHOT,
 } from "./docs-gen-ids-data";
@@ -32,6 +43,7 @@ import {
 	conditionsPage,
 	effectsPage,
 	particlePages,
+	usedAttributes,
 } from "./docs-gen-ids-tf2";
 import {
 	contractsPage,
@@ -121,14 +133,40 @@ function refreshTfCond(tf2inc: string) {
 	console.log(`wrote ${TFCOND_SNAPSHOT} (${conditions.length} conditions)`);
 }
 
+/** Rewrite the attribute snapshot: TF2's attributes that the plugins use. */
+function refreshAttributes(itemsGame: string, source: string) {
+	const all = parseItemsGameAttributes(readFileSync(itemsGame, "utf8"));
+	const names = usedAttributes(all);
+	writeFileSync(
+		join(ROOT, ATTRIBUTES_SNAPSHOT),
+		renderAttributeSnapshot(names, [
+			`TF2's item schema: tf/scripts/items/items_game.txt, block "attributes", as of ${source}`,
+			'Written by: bun scripts/game/docs-gen-ids.ts --attributes <items_game.txt> "<source>"',
+			"Read by scripts/game/docs-gen-ids.ts for the item attributes page: the attributes the plugins use. Columns: id, name (trimmed).",
+		])
+	);
+	console.log(
+		`wrote ${ATTRIBUTES_SNAPSHOT} (${names.size} of ${all.size} attributes)`
+	);
+}
+
+/** The `count` arguments after `flag` (fewer when the flag is missing). */
+const argsAfter = (flag: string, count: number): string[] => {
+	const at = process.argv.indexOf(flag);
+	return at === -1 ? [] : process.argv.slice(at + 1, at + 1 + count);
+};
+
 if (import.meta.main) {
-	const at = process.argv.indexOf("--tfcond");
-	const path = at === -1 ? undefined : process.argv[at + 1];
-	if (path === undefined) {
+	const [tf2inc] = argsAfter("--tfcond", 1);
+	const [itemsGame, source] = argsAfter("--attributes", 2);
+	if (tf2inc !== undefined) {
+		refreshTfCond(tf2inc);
+	} else if (itemsGame !== undefined && source !== undefined) {
+		refreshAttributes(itemsGame, source);
+	} else {
 		console.error(
-			"usage: bun scripts/game/docs-gen-ids.ts --tfcond <tf2.inc> (the pages are written by bun run docs:gen)"
+			'usage: bun scripts/game/docs-gen-ids.ts --tfcond <tf2.inc> | --attributes <items_game.txt> "<source>" (the pages are written by bun run docs:gen)'
 		);
 		process.exit(2);
 	}
-	refreshTfCond(path);
 }

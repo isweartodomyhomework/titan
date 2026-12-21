@@ -1,0 +1,24 @@
+# TF2's item schema: tf/scripts/items/items_game.txt, block "attributes", as of SteamDatabase/GameTracking-TF2 1d60ce22 (16 Dec 2026)
+# Written by: bun scripts/game/docs-gen-ids.ts --attributes <items_game.txt> "<source>"
+# Read by scripts/game/docs-gen-ids.ts for the item attributes page: the attributes the plugins use. Columns: id, name (trimmed).
+6	fire rate bonus
+26	max health additive bonus
+69	health from healers reduced
+107	move speed bonus
+109	health from packs decreased
+134	attach particle effect
+142	set item tint RGB
+150	turn to gold
+201	gesture speed increase
+252	damage force reduction
+261	set item tint RGB 2
+329	airblast vulnerability multiplier
+400	cannot pick up intelligence
+406	vision opt in flags
+448	player skin override
+450	zombiezombiezombiezombie
+542	item style override
+1006	SPELL: Halloween voice modulation
+1007	SPELL: Halloween pumpkin explosions
+1008	SPELL: Halloween green flames
+1009	SPELL: Halloween death ghosts

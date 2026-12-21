@@ -1,8 +1,9 @@
 /**
  * Readers behind the supported-ID reference (scripts/game/docs-gen-ids.ts):
- * titan plugin sources, the plugin data tables, the TF2 condition snapshot and
- * the JSDoc of the game contract. Every list comes from a file of the repo, so
- * `bun run docs:gen --check` goes red when one changes without the docs.
+ * titan plugin sources, the plugin data tables, the TF2 condition and
+ * attribute snapshots and the JSDoc of the game contract. Every list comes
+ * from a file of the repo, so `bun run docs:gen --check` goes red when one
+ * changes without the docs.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -235,8 +236,85 @@ export function readTfConditions(): Condition[] {
 		.filter((line) => line !== "" && !line.startsWith("#"))
 		.map((line) => {
 			const [id = "", names = "", description = ""] = line.split("\t");
-			return { description, id: Number(id), names: names.split(" ") };
+			return {
+				description,
+				id: Number(id),
+				names: names.split(" ").filter(Boolean),
+			};
 		});
+}
+
+/** The first `# …` header line of a vendored snapshot, for a page intro. */
+export function snapshotSource(path: string): string {
+	const line = readText(join(ROOT, path))
+		.split("\n")
+		.find((l) => l.startsWith("# "));
+	return (line ?? `# ${path}`).slice(2);
+}
+
+/* ------------------------------ TF2 attributes ----------------------------- */
+
+/** TF2's ID and name of each attribute the plugins use (refresh: --attributes). */
+export const ATTRIBUTES_SNAPSHOT = "game/vendor/tf2-attributes.tsv";
+
+/** The top-level block, one tab in; items have nested `"attributes"` too. */
+const ATTRIBUTES_BLOCK_RE = /^\t"attributes"\s*$/u;
+const KV_KEY_RE = /^"(\d+)"/u;
+const KV_NAME_RE = /^"name"\s+"([^"]*)"/u;
+const BRACE_STEP: Record<string, number> = { "{": 1, "}": -1 };
+
+/** `id → name` of every attribute in TF2's items_game.txt (names trimmed). */
+export function parseItemsGameAttributes(
+	itemsGame: string
+): Map<number, string> {
+	const lines = itemsGame.split(LINE_BREAK_RE);
+	const start = lines.findIndex((l) => ATTRIBUTES_BLOCK_RE.test(l));
+	if (start === -1) {
+		throw new Error('items_game.txt: no top-level "attributes" block');
+	}
+	const names = new Map<number, string>();
+	let depth = 0;
+	let id = 0;
+	for (const raw of lines.slice(start + 1)) {
+		const line = raw.trim();
+		if (line.startsWith("}") && depth === 1) {
+			break; // the end of the block
+		}
+		depth += BRACE_STEP[line.charAt(0)] ?? 0;
+		const key = KV_KEY_RE.exec(line)?.[1];
+		const name = KV_NAME_RE.exec(line)?.[1]?.trim();
+		if (depth === 1 && key !== undefined) {
+			id = Number(key);
+		} else if (depth === 2 && name) {
+			names.set(id, name);
+		}
+	}
+	if (names.size === 0) {
+		throw new Error('items_game.txt: the "attributes" block has no names');
+	}
+	return new Map([...names].sort((a, b) => a[0] - b[0]));
+}
+
+/** The snapshot file: `#` comment lines, then `id<TAB>name`. */
+export function renderAttributeSnapshot(
+	names: Map<number, string>,
+	header: string[]
+): string {
+	const rows = [...names].map(([id, name]) => `${id}\t${name}`);
+	return `${[...header.map((h) => `# ${h}`), ...rows].join("\n")}\n`;
+}
+
+/** TF2's attribute names by ID, from the snapshot. */
+export function readTfAttributes(): Map<number, string> {
+	const names = new Map<number, string>();
+	for (const line of readText(join(ROOT, ATTRIBUTES_SNAPSHOT)).split("\n")) {
+		if (line === "" || line.startsWith("#")) {
+			continue;
+		}
+		const [id = "", name = ""] = line.split("\t");
+		names.set(Number(id), name);
+	}
+	return names;
 }
 
 /* ------------------------------ contract JSDoc ----------------------------- */

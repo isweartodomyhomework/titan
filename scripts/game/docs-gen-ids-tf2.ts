@@ -2,13 +2,13 @@
  * Supported-ID pages of TF2's own IDs (scripts/game/docs-gen-ids.ts): player
  * conditions, item attributes, unusual effects and particle systems.
  */
-import { join } from "node:path";
-
 import { LOST_TRAIL_SPECIAL } from "../../packages/game-contract/src/domains/presentation-gamemodes/unusual-lists";
 import {
+	ATTRIBUTES_SNAPSHOT,
 	pluginFiles,
-	readText,
+	readTfAttributes,
 	readTfConditions,
+	snapshotSource,
 	spArray,
 	TFCOND_SNAPSHOT,
 	usesBy,
@@ -25,21 +25,29 @@ import {
 	WIKI_ATTRIBUTES,
 } from "./docs-gen-ids-mdx";
 import { LOST_DATA_PATH, RESPAWN_DATA_PATH } from "./gen-unusuals";
-import { ROOT } from "./plugin-deps";
 
 const TFCOND_USE_RE = /\b(TFCond_\w+)/gu;
 
-/** The snapshot's `# SourceMod …` header line, for the page intro. */
-function snapshotSource(): string {
-	const line = readText(join(ROOT, TFCOND_SNAPSHOT))
-		.split("\n")
-		.find((l) => l.startsWith("# SourceMod"));
-	return (line ?? "# SourceMod").slice(2);
+/** Throws when a row would ship without its name (titantf/titan#1347). */
+function requireNames(page: string, missing: string[], fix: string) {
+	if (missing.length > 0) {
+		throw new Error(
+			`docs-gen-ids: ${page}: no name or ID for ${missing.join(", ")}. ${fix}`
+		);
+	}
 }
 
 export function conditionsPage(): Page {
 	const uses = usesBy(TFCOND_USE_RE);
 	const conditions = readTfConditions();
+	const known = new Set(conditions.flatMap((c) => c.names));
+	const nameless = conditions.filter((c) => c.names.length === 0);
+	const unknown = [...uses.keys()].filter((name) => !known.has(name));
+	requireNames(
+		"conditions",
+		[...nameless.map((c) => String(c.id)), ...unknown.sort()],
+		`Every condition needs its TFCond name, and every TFCond_* name the plugins use must be in ${TFCOND_SNAPSHOT}: refresh it (bun scripts/game/docs-gen-ids.ts --tfcond <tf2.inc>) or fix the plugin.`
+	);
 	const rows = conditions.map((c) => {
 		const plugins = new Set<string>();
 		for (const name of c.names) {
@@ -57,7 +65,7 @@ export function conditionsPage(): Page {
 	const used = rows.filter((r) => r[3] !== "").length;
 	return {
 		body: [
-			`Every TF2 player condition (\`TFCond\`), numbered as SourceMod's \`tf2.inc\` numbers it: ${text(snapshotSource())}. The numbers are the ones \`addcond <id>\` takes in the game console. Each ID links to the TF2 wiki's [addcond](${WIKI_ADDCOND}) cheat, whose conditions list describes every condition.`,
+			`Every TF2 player condition (\`TFCond\`), numbered as SourceMod's \`tf2.inc\` numbers it: ${text(snapshotSource(TFCOND_SNAPSHOT))}. The numbers are the ones \`addcond <id>\` takes in the game console. Each ID links to the TF2 wiki's [addcond](${WIKI_ADDCOND}) cheat, whose conditions list describes every condition.`,
 			"Contract, quest and challenge objectives take these numbers in their law filter (`conditions.all`: every listed condition active, `conditions.none`: none of them active). **Used by** lists the titan plugins that check or apply the condition by name.",
 			`${conditions.length} conditions, ${used} of them used by titan plugins.`,
 			table(
@@ -79,10 +87,7 @@ const ATTR_NAME_RE =
 	/\bTF2Attrib_(SetByName|GetByName|RemoveByName)\s*\([^,()]+,\s*"([^"]+)"/gu;
 const ATTR_INDEX_RE =
 	/\bTF2Attrib_(SetByDefIndex|GetByDefIndex|RemoveByDefIndex)\s*\([^,()]+,\s*(\d+|[A-Z][A-Z0-9_]*)\s*[,)]/gu;
-const DEFINE_RE =
-	/^#define\s+([A-Z][A-Z0-9_]*)\s+(\d+)\s*(?:\/\/\s*"([^"]+)")?/gmu;
-const ID_NOTE_RE =
-	/^[ \t]*\/\/[ \t]*(\d+)[ \t]+([a-z][A-Za-z ]*[A-Za-z])[ \t]*[.,].*\n[ \t]*TF2Attrib_/gmu;
+const DEFINE_RE = /^#define\s+([A-Z][A-Z0-9_]*)\s+(\d+)\b/gmu;
 const ACTION: Record<string, string> = {
 	GetByDefIndex: "read",
 	GetByName: "read",
@@ -99,72 +104,113 @@ interface AttributeRow {
 	plugins: Set<string>;
 }
 
-/** Attributes the plugins set, read or remove by a fixed name or index. */
-export function attributeRows(): AttributeRow[] {
-	// Names a `#define NAME <id> // "attribute name"` gives an ID, in any plugin.
-	const namesById = new Map<number, string>();
-	for (const file of pluginFiles()) {
-		for (const m of file.raw.matchAll(DEFINE_RE)) {
-			if (m[3] !== undefined) {
-				namesById.set(Number(m[2]), m[3]);
-			}
-		}
-		// And the `// 134 attach particle effect.` notes above index calls.
-		for (const m of file.raw.matchAll(ID_NOTE_RE)) {
-			namesById.set(Number(m[1]), m[2]);
-		}
-	}
-	const idsByName = new Map([...namesById].map(([id, name]) => [name, id]));
-	const rows = new Map<string, AttributeRow>();
-	const add = (
-		id: number | undefined,
-		name: string | undefined,
-		fn: string,
-		plugin: string
-	) => {
-		const key = id === undefined ? `name:${name}` : `id:${id}`;
-		const r = rows.get(key) ?? { actions: new Set(), plugins: new Set() };
-		r.id = id;
-		r.name = name;
-		r.actions.add(ACTION[fn] ?? fn);
-		r.plugins.add(plugin);
-		rows.set(key, r);
-	};
+interface AttributeUse {
+	fn: string;
+	id?: number;
+	name?: string;
+	plugin: string;
+}
+
+/** Every fixed attribute name or index the plugins pass to tf2attributes. */
+function attributeUses(): AttributeUse[] {
+	const uses: AttributeUse[] = [];
 	for (const file of pluginFiles()) {
 		const defines = new Map<string, number>();
 		for (const m of file.raw.matchAll(DEFINE_RE)) {
 			defines.set(m[1] ?? "", Number(m[2]));
 		}
 		for (const m of file.code.matchAll(ATTR_NAME_RE)) {
-			const name = m[2] ?? "";
-			add(idsByName.get(name), name, m[1] ?? "", file.plugin);
+			uses.push({ fn: m[1] ?? "", name: m[2] ?? "", plugin: file.plugin });
 		}
 		for (const m of file.code.matchAll(ATTR_INDEX_RE)) {
 			const arg = m[2] ?? "";
 			const id = defines.get(arg) ?? Number(arg);
-			if (Number.isNaN(id)) {
-				continue; // an index held in a variable: config-driven, see the intro
+			// An index held in a variable is config-driven: see the page intro.
+			if (!Number.isNaN(id)) {
+				uses.push({ fn: m[1] ?? "", id, plugin: file.plugin });
 			}
-			add(id, namesById.get(id), m[1] ?? "", file.plugin);
 		}
 	}
-	return [...rows.values()].sort(
+	return uses;
+}
+
+/** A use resolved against TF2's `id → name` table (either half may miss). */
+function resolveUse(use: AttributeUse, names: Map<number, string>) {
+	const id = use.id ?? [...names].find(([, n]) => n === use.name)?.[0];
+	const name = use.name ?? (id === undefined ? undefined : names.get(id));
+	return { id, name };
+}
+
+const REFRESH_ATTRIBUTES = `fix the plugin's attribute name or ID, or refresh ${ATTRIBUTES_SNAPSHOT} from TF2's tf/scripts/items/items_game.txt (bun scripts/game/docs-gen-ids.ts --attributes <items_game.txt> "<source>"; SteamDatabase/GameTracking-TF2 on GitHub tracks the file).`;
+
+/**
+ * The snapshot rows: TF2's attributes (`all`, read from items_game.txt) that
+ * the plugins use; throws when a plugin uses one TF2 doesn't have.
+ */
+export function usedAttributes(all: Map<number, string>): Map<number, string> {
+	const used = new Map<number, string>();
+	const unknown: string[] = [];
+	for (const use of attributeUses()) {
+		const { id } = resolveUse(use, all);
+		const name = id === undefined ? undefined : all.get(id);
+		if (id === undefined || name === undefined) {
+			unknown.push(`${use.id ?? JSON.stringify(use.name)} (${use.plugin})`);
+		} else {
+			used.set(id, name);
+		}
+	}
+	requireNames(
+		"items_game.txt",
+		unknown,
+		"TF2 has no such attribute: fix the plugin's attribute name or ID."
+	);
+	return new Map([...used].sort((a, b) => a[0] - b[0]));
+}
+
+/**
+ * Attributes the plugins set, read or remove by a fixed name or index, each
+ * with its TF2 ID and name from the attribute snapshot; throws when one has no
+ * match there (a name TF2 doesn't know, or an ID the snapshot lacks).
+ */
+export function attributeRows(): AttributeRow[] {
+	const names = readTfAttributes();
+	const rows = new Map<string, AttributeRow>();
+	for (const use of attributeUses()) {
+		const { id, name } = resolveUse(use, names);
+		const key = id === undefined ? `name:${name}` : `id:${id}`;
+		const r = rows.get(key) ?? { actions: new Set(), plugins: new Set() };
+		r.id = id;
+		r.name = name;
+		r.actions.add(ACTION[use.fn] ?? use.fn);
+		r.plugins.add(use.plugin);
+		rows.set(key, r);
+	}
+	const sorted = [...rows.values()].sort(
 		(a, b) =>
 			(a.id ?? Number.MAX_SAFE_INTEGER) - (b.id ?? Number.MAX_SAFE_INTEGER) ||
 			(a.name ?? "").localeCompare(b.name ?? "")
 	);
+	const missing = sorted.filter((r) => r.id === undefined || !r.name);
+	const label = (r: AttributeRow) =>
+		`${r.id ?? JSON.stringify(r.name)} (${[...r.plugins].join(", ")})`;
+	requireNames(
+		"attributes",
+		missing.map(label),
+		`Every attribute needs both from ${ATTRIBUTES_SNAPSHOT}: ${REFRESH_ATTRIBUTES}`
+	);
+	return sorted;
 }
 
 export function attributesPage(): Page {
 	const rows = attributeRows().map((r) => [
-		r.id === undefined ? "" : `[${r.id}](${WIKI_ATTRIBUTES})`,
-		r.name === undefined ? "" : code(r.name),
+		`[${r.id}](${WIKI_ATTRIBUTES})`,
+		code(r.name ?? ""),
 		[...r.actions].sort().join(", "),
 		codes([...r.plugins].sort()),
 	]);
 	return {
 		body: [
-			`TF2 item attributes (tf2attributes) that titan plugins set, read or remove by a fixed name or attribute ID. A cell is empty where the code gives only the ID or only the name; the TF2 wiki's [list of item attributes](${WIKI_ATTRIBUTES}) names every ID, and each ID below links to it.`,
+			`TF2 item attributes (tf2attributes) that titan plugins set, read or remove by a fixed name or attribute ID. Where the code gives only one of the two, the other comes from ${text(snapshotSource(ATTRIBUTES_SNAPSHOT))}. Each ID links to the TF2 wiki's [list of item attributes](${WIKI_ATTRIBUTES}).`,
 			"Legend stat blocks (titan-legends content) also accept any attribute of the game, by name or by ID, and apply it as written; those come from content, not from a fixed list.",
 			table("attributes", ["ID", "Name", "Action", "Used by"], rows),
 		],
