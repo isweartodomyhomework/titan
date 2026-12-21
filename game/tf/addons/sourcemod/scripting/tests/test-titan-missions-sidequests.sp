@@ -1,7 +1,8 @@
 // Tests of the side quest rules (titan-missions/sidequest-rules.sp, #865):
 // kinds, the director's pick, scaling, capture and defend steps, the class
 // pick, the clock, the mode block-list and the extract and line rules
-// (#1084, #1085). Run by `bun run game:test:sm`.
+// (#1084, #1085), the crit window (#1089), the no upgrades round (#1090)
+// and the boss bar (#1092). Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -39,6 +40,12 @@ public void OnPluginStart()
 	Tests_Run("SideQuest_LineAllowed", Test_LineAllowed);
 	Tests_Run("SideQuest_LineCrossed", Test_LineCrossed);
 	Tests_Run("SideQuest_LineResult", Test_LineResult);
+	Tests_Run("SideQuest_CritsKills", Test_CritsKills);
+	Tests_Run("SideQuest_CritsCond", Test_CritsCond);
+	Tests_Run("SideQuest_BarByte", Test_BarByte);
+	Tests_Run("SideQuest_BarLow", Test_BarLow);
+	Tests_Run("SideQuest_BarFree", Test_BarFree);
+	Tests_Run("SideQuest_IsPurchase", Test_IsPurchase);
 	Tests_End();
 }
 
@@ -48,6 +55,8 @@ void Test_KindFromId()
 	AssertEq("case", SideQuest_KindFromId("Capture"), SQ_KIND_CAPTURE);
 	AssertEq("extract", SideQuest_KindFromId("extract"), SQ_KIND_EXTRACT);
 	AssertEq("line", SideQuest_KindFromId("LINE"), SQ_KIND_LINE);
+	AssertEq("crits", SideQuest_KindFromId("crits"), SQ_KIND_CRITS);
+	AssertEq("noupgrades", SideQuest_KindFromId("NoUpgrades"), SQ_KIND_NOUPGRADES);
 	AssertEq("unknown", SideQuest_KindFromId("heist"), SQ_KIND_NONE);
 }
 
@@ -56,7 +65,7 @@ void Test_ParseKinds()
 	AssertEq("two", SideQuest_ParseKinds("escort, defend"), (1 << SQ_KIND_ESCORT) | (1 << SQ_KIND_DEFEND));
 	AssertEq("unknown left out", SideQuest_ParseKinds("nope,destroy"), 1 << SQ_KIND_DESTROY);
 	AssertEq("empty", SideQuest_ParseKinds(""), 0);
-	AssertEq("all", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line"), (1 << SQ_KIND_COUNT) - 1);
+	AssertEq("all", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line,crits,noupgrades"), (1 << SQ_KIND_COUNT) - 1);
 }
 
 void Test_PickKind()
@@ -184,4 +193,52 @@ void Test_LineResult()
 	AssertEq("broken", SideQuest_LineResult(3, 3, false), -1);
 	AssertEq("held", SideQuest_LineResult(2, 3, true), 1);
 	AssertEq("broken at the bell", SideQuest_LineResult(1, 1, true), -1);
+}
+
+void Test_CritsKills()
+{
+	AssertEq("one enemy", SideQuest_CritsKills(1), 3);
+	AssertEq("six enemies", SideQuest_CritsKills(6), 8);
+	AssertEq("capped", SideQuest_CritsKills(40), 20);
+}
+
+void Test_CritsCond()
+{
+	AssertEq("auto on MvM", SideQuest_CritsCond(0, true), SQ_CRITS_FULL);
+	AssertEq("auto on PvP", SideQuest_CritsCond(0, false), SQ_CRITS_MINI);
+	AssertEq("crits on PvP", SideQuest_CritsCond(1, false), SQ_CRITS_FULL);
+	AssertEq("mini on MvM", SideQuest_CritsCond(2, true), SQ_CRITS_MINI);
+	AssertEq("unknown is auto", SideQuest_CritsCond(7, false), SQ_CRITS_MINI);
+}
+
+void Test_BarByte()
+{
+	AssertEq("down", SideQuest_BarByte(0, 500), 0);
+	AssertEq("full", SideQuest_BarByte(500, 500), 255);
+	AssertEq("overhealed", SideQuest_BarByte(700, 500), 255);
+	AssertEq("half", SideQuest_BarByte(50, 100), 128);
+	AssertEq("never 0 while standing", SideQuest_BarByte(1, 5000), 1);
+}
+
+void Test_BarLow()
+{
+	AssertTrue("25%", SideQuest_BarLow(25, 100));
+	AssertFalse("26%", SideQuest_BarLow(26, 100));
+	AssertFalse("down", SideQuest_BarLow(0, 100));
+	AssertFalse("no max", SideQuest_BarLow(5, 0));
+}
+
+void Test_BarFree()
+{
+	AssertTrue("empty", SideQuest_BarFree(0, 0, false));
+	AssertTrue("ours", SideQuest_BarFree(128, 128, false));
+	AssertFalse("someone else's", SideQuest_BarFree(90, 128, false));
+	AssertFalse("a Tank", SideQuest_BarFree(0, 0, true));
+}
+
+void Test_IsPurchase()
+{
+	AssertTrue("bought", SideQuest_IsPurchase(800, 400));
+	AssertFalse("refund", SideQuest_IsPurchase(400, 800));
+	AssertFalse("nothing", SideQuest_IsPurchase(400, 400));
 }

@@ -1,4 +1,4 @@
-// titan-missions: the side quest kinds (#865, #1084, #1085), from Renown's
+// titan-missions: the side quest kinds (#865, #1084, #1085, #1089, #1090), from Renown's
 // sidequest_*.inc: setup, one tick and the status line of each.
 //   escort   walk the Civilian to the marker on the enemy side
 //   protect  keep the friendly Engineers alive until the clock runs out
@@ -7,6 +7,8 @@
 //   capture  hold the zone alone for SQ_CAPTURE_HOLD seconds
 //   extract  every living teammate in the extraction point at once
 //   line     let fewer enemies than allowed walk over the marked line
+//   crits    kill enough enemies inside a crit window (sidequest-crits.sp)
+//   noupgrades  win the next MvM wave without buying (sidequest-noupgrades.sp)
 // A tick returns 1 (won), -1 (failed, `why` says why) or 0 (still running).
 
 /** Free player slots for `count` more fake clients (one is kept for a joining human). */
@@ -35,7 +37,11 @@ int SideQuestKinds_Feasible()
 	}
 	if (SideQuestKinds_TargetClass() != 0)
 	{
-		bits |= (1 << SQ_KIND_DESTROY) | (1 << SQ_KIND_LINE);
+		bits |= (1 << SQ_KIND_DESTROY) | (1 << SQ_KIND_LINE) | (1 << SQ_KIND_CRITS);
+	}
+	if (SideQuestNoUpgrades_CanStart())
+	{
+		bits |= 1 << SQ_KIND_NOUPGRADES;
 	}
 	return bits;
 }
@@ -177,6 +183,14 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 				FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Let fewer than %d %s crossings past the marked line", g_iSqLineAllowed, who);
 			}
 		}
+		case SQ_KIND_CRITS:
+		{
+			return SideQuestCrits_Setup(why, maxlen);
+		}
+		case SQ_KIND_NOUPGRADES:
+		{
+			return SideQuestNoUpgrades_Setup(why, maxlen);
+		}
 		case SQ_KIND_DESTROY:
 		{
 			g_iSqTargetClass = SideQuestKinds_TargetClass();
@@ -313,6 +327,14 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 				return result;
 			}
 		}
+		case SQ_KIND_CRITS:
+		{
+			return SideQuestCrits_Tick(timeUp, status, maxlen, why, whyLen);
+		}
+		case SQ_KIND_NOUPGRADES:
+		{
+			return SideQuestNoUpgrades_Tick(timeUp, status, maxlen, why, whyLen);
+		}
 	}
 	if (timeUp)
 	{
@@ -367,14 +389,14 @@ void SideQuestKinds_Markers()
 			FormatEx(text, sizeof(text), "Hold the line: %d/%d crossed", g_iSqLineCrossed, g_iSqLineAllowed);
 			SideQuestHud_Mark(SQ_ANNOTATION_ID + 3, 0, g_flSqZone, text);
 		}
-		case SQ_KIND_DESTROY:
+		case SQ_KIND_DESTROY, SQ_KIND_CRITS:
 		{
 			int enemy = SideQuest_Enemy(g_iSqTeam);
 			int marked = 0;
 			for (int client = 1; client <= MaxClients && marked < SQ_ANNOTATION_TARGETS; client++)
 			{
 				if (IsClientInGame(client) && IsPlayerAlive(client) && GetClientTeam(client) == enemy
-					&& view_as<int>(TF2_GetPlayerClass(client)) == g_iSqTargetClass)
+					&& (g_iSqKind == SQ_KIND_CRITS || view_as<int>(TF2_GetPlayerClass(client)) == g_iSqTargetClass))
 				{
 					SideQuestHud_Mark(SQ_ANNOTATION_ID + 10 + marked, client, none, "Target");
 					marked++;
@@ -384,14 +406,15 @@ void SideQuestKinds_Markers()
 	}
 }
 
-/** player_death while "destroy" runs: a kill of the target class by the owner team counts. */
+/** player_death while "destroy" or "crits" runs: a kill by the owner team of the target class (crits: any enemy) counts. */
 void SideQuestKinds_OnDeath(int victim, int attacker, int assister, int deathFlags)
 {
-	if (g_iSqKind != SQ_KIND_DESTROY || (deathFlags & 32) != 0 || victim <= 0 || victim > MaxClients || !IsClientInGame(victim))
+	if ((g_iSqKind != SQ_KIND_DESTROY && g_iSqKind != SQ_KIND_CRITS) || (deathFlags & 32) != 0 || victim <= 0 || victim > MaxClients || !IsClientInGame(victim))
 	{
 		return;
 	}
-	if (GetClientTeam(victim) != SideQuest_Enemy(g_iSqTeam) || view_as<int>(TF2_GetPlayerClass(victim)) != g_iSqTargetClass)
+	if (GetClientTeam(victim) != SideQuest_Enemy(g_iSqTeam) || g_bSqBot[victim]
+		|| (g_iSqKind == SQ_KIND_DESTROY && view_as<int>(TF2_GetPlayerClass(victim)) != g_iSqTargetClass))
 	{
 		return;
 	}

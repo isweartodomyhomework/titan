@@ -361,7 +361,9 @@ Payload:
         "destroy",
         "capture",
         "extract",
-        "line"
+        "line",
+        "crits",
+        "noupgrades"
       ]
     },
     "outcome": {
@@ -475,7 +477,9 @@ Payload:
         "destroy",
         "capture",
         "extract",
-        "line"
+        "line",
+        "crits",
+        "noupgrades"
       ]
     },
     "runKey": {

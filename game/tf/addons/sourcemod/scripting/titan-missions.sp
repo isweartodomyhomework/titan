@@ -23,11 +23,12 @@
 // Side quests (#865, #670; titan-missions/sidequest-*.sp, docs/game/SIDEQUESTS.md):
 // short team quests ported from Renown (escort the Civilian, protect the
 // Engineers, defend a spot, destroy, capture and hold, reach extraction, hold
-// the line), one at a time, at random (titan_sidequests_random) or by the
+// the line, crit window, MvM no upgrades round), one at a time, at random (titan_sidequests_random) or by the
 // root-only sm_sidequest. Modules: sidequest-rules (pure, tested), -state
 // (settings), -zones (spots, ring), -npc (fake clients), -escort (nav path
-// walk), -extract (trip spot), -line (the line, crossings), -hud, -api
-// (events), -kinds, -director (draws, command, round hooks).
+// walk), -extract (trip spot), -line (the line, crossings), -hud, -bossbar
+// (objective health on TF2's boss bar), -crits, -noupgrades, -api (events),
+// -kinds, -director (draws, command, round hooks).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -40,6 +41,7 @@
 #include <titan/version>
 #include <titan/common/number>
 #include <titan/common/chat>
+#include <titan/common/entity>
 #include <titan/events/quests-law>
 #include <titan/lawextra>
 #include <titan/modes>
@@ -64,6 +66,9 @@
 #include "titan-missions/sidequest-extract.sp"
 #include "titan-missions/sidequest-line.sp"
 #include "titan-missions/sidequest-hud.sp"
+#include "titan-missions/sidequest-bossbar.sp"
+#include "titan-missions/sidequest-crits.sp"
+#include "titan-missions/sidequest-noupgrades.sp"
 #include "titan-missions/sidequest-api.sp"
 #include "titan-missions/sidequest-kinds.sp"
 #include "titan-missions/sidequest-director.sp"

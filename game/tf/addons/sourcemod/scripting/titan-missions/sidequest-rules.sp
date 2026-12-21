@@ -1,5 +1,6 @@
 // titan-missions: side quest rules (#865, #670) with no game state, ported
-// from Renown's sidequest_rules.inc. Tested alone by
+// from Renown's sidequest_rules.inc (crit window #1089, no upgrades #1090,
+// boss bar #1092). Tested alone by
 // tests/test-titan-missions-sidequests.sp. Everything here is `stock`: the
 // plugin and the test each use their own part.
 
@@ -11,11 +12,17 @@
 #define SQ_KIND_CAPTURE 4
 #define SQ_KIND_EXTRACT 5 // #1084
 #define SQ_KIND_LINE 6    // #1085
-#define SQ_KIND_COUNT 7
+#define SQ_KIND_CRITS 7   // #1089
+#define SQ_KIND_NOUPGRADES 8 // #1090, MvM only
+#define SQ_KIND_COUNT 9
 
-stock char g_sSqKindIds[SQ_KIND_COUNT][] = { "escort", "protect", "defend", "destroy", "capture", "extract", "line" };
+// The crit window's boost (#1089): TF2's crit canteen glow or the Buff Banner's mini-crits.
+#define SQ_CRITS_FULL 1
+#define SQ_CRITS_MINI 2
+
+stock char g_sSqKindIds[SQ_KIND_COUNT][] = { "escort", "protect", "defend", "destroy", "capture", "extract", "line", "crits", "noupgrades" };
 stock char g_sSqKindTitles[SQ_KIND_COUNT][] = { "ESCORT THE CIVILIAN", "PROTECT THE ENGINEERS", "DEFEND THE SPOT", "DESTROY", "CAPTURE AND HOLD",
-	"REACH EXTRACTION", "HOLD THE LINE" };
+	"REACH EXTRACTION", "HOLD THE LINE", "CRIT WINDOW", "NO UPGRADES ROUND" };
 
 // Classes by TFClassType, for "Destroy 1 Heavy" and "Destroy 6 Heavies".
 stock char g_sSqClassNames[10][] = { "Enemy", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
@@ -240,4 +247,57 @@ stock int SideQuest_LineResult(int crossed, int allowed, bool timeUp)
 		return -1;
 	}
 	return timeUp ? 1 : 0;
+}
+
+/** Crit window: kills needed, 3 and one more for every enemy past the first (robots and bots count), 1 to 20. */
+stock int SideQuest_CritsKills(int enemies)
+{
+	return SideQuest_ScaledCount(3, 1, enemies, 20);
+}
+
+/** Crit window: the boost for `setting` (titan_sidequests_crits_cond: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits elsewhere). */
+stock int SideQuest_CritsCond(int setting, bool mvm)
+{
+	if (setting == SQ_CRITS_FULL || setting == SQ_CRITS_MINI)
+	{
+		return setting;
+	}
+	return mvm ? SQ_CRITS_FULL : SQ_CRITS_MINI;
+}
+
+/** Boss bar (#1092): TF2's byte (0..255) for `health` of `most`, at least 1 while it stands, full when over its max. */
+stock int SideQuest_BarByte(int health, int most)
+{
+	if (health <= 0)
+	{
+		return 0;
+	}
+	if (most <= 0 || health >= most)
+	{
+		return 255;
+	}
+	int value = RoundToFloor(float(health) * 255.0 / float(most) + 0.5);
+	return value < 1 ? 1 : value;
+}
+
+/** Boss bar: the objective is at 25% or less and still standing (the low warning, once a quest). */
+stock bool SideQuest_BarLow(int health, int most)
+{
+	return health > 0 && most > 0 && health * 4 <= most;
+}
+
+/**
+ * Boss bar: may the side quest write it? Not while TF2's own boss (a Tank, a
+ * MONOCULUS) is alive, nor while something else shows a value (`current`)
+ * that is not the side quest's own last write (`written`).
+ */
+stock bool SideQuest_BarFree(int current, int written, bool valveBoss)
+{
+	return !valveBoss && (current == 0 || current == written);
+}
+
+/** No upgrades round (#1090): a purchase is credits going down at the upgrade station. Refunds and respecs raise them. */
+stock bool SideQuest_IsPurchase(int creditsBefore, int creditsAfter)
+{
+	return creditsAfter < creditsBefore;
 }

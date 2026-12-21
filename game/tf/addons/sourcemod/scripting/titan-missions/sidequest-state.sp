@@ -18,6 +18,7 @@
 #define SQ_SOUND_START "player/cyoa_pda_beep8.wav"
 #define SQ_SOUND_WIN "mvm/mvm_bought_upgrade.wav"
 #define SQ_SOUND_FAIL "ui/notification_alert.wav"
+#define SQ_SOUND_LOW "ui/system_message_alert.wav"
 
 // The running side quest (g_iSqKind != SQ_KIND_NONE).
 int g_iSqKind = SQ_KIND_NONE;
@@ -32,6 +33,10 @@ char g_sSqGoal[SQ_GOAL_LEN];      // "Keep both Engineers alive", chat, HUD and 
 float g_flSqProgress;             // hold seconds, spot health, kills or path done
 float g_flSqGoal;                 // what the progress must reach (or start from)
 int g_iSqTargetClass;             // destroy: TFClassType
+int g_iSqCritCond;                // crits: SQ_CRITS_FULL or SQ_CRITS_MINI
+bool g_bSqCritGiven[MAXPLAYERS + 1]; // crits: the boost is ours to take back
+int g_iSqWave;                    // noupgrades: the wave it runs for
+bool g_bSqBarWarned;              // the boss bar's low warning came
 bool g_bSqContributor[MAXPLAYERS + 1];
 bool g_bSqBot[MAXPLAYERS + 1];    // our fake clients (Engineers, the Civilian)
 float g_flSqNextDraw;             // engine time of the next random draw
@@ -52,6 +57,7 @@ ConVar g_cvSqCivilianModel;
 ConVar g_cvSqKindSeconds[SQ_KIND_COUNT]; // 0: titan_sidequests_seconds
 ConVar g_cvSqKindXp[SQ_KIND_COUNT];      // 0: titan_sidequests_xp
 ConVar g_cvSqLineCrossings;
+ConVar g_cvSqCritsCond;
 
 void SideQuest_InitState()
 {
@@ -60,7 +66,7 @@ void SideQuest_InitState()
 	g_cvSqInterval = CreateConVar("titan_sidequests_interval", "600", "Seconds between two random side quest draws.", _, true, 60.0);
 	g_cvSqChance = CreateConVar("titan_sidequests_chance", "50", "Percent chance that a random draw starts a side quest.", _, true, 0.0, true, 100.0);
 	g_cvSqMinPlayers = CreateConVar("titan_sidequests_min_players", "2", "Humans on RED or BLU needed for a random side quest.", _, true, 1.0);
-	g_cvSqKinds = CreateConVar("titan_sidequests_kinds", "escort,protect,defend,destroy,capture,extract,line", "Side quest kinds the random draws pick from (comma-separated).");
+	g_cvSqKinds = CreateConVar("titan_sidequests_kinds", "escort,protect,defend,destroy,capture,extract,line,noupgrades", "Side quest kinds the random draws pick from (comma-separated).");
 	g_cvSqBlocked = CreateConVar("titan_sidequests_blocked", "deathrun,dr_,vsh_,saxton,ff2,freak,ph_,prop hunt,jb_,jail,slender,zombie,zf_,ze_,zs_,ware,mge,jump,rj_,surf,trade_,tfdb_,dodgeball,idle_,arena_,dm_,jump_,surf_", "Game modes (part of the mode name) and map prefixes (ending in _) where side quests never run.");
 	g_cvSqSeconds = CreateConVar("titan_sidequests_seconds", "240", "Seconds on a side quest's clock (a kind's own titan_sidequests_<kind>_seconds wins).", _, true, 30.0, true, 1800.0);
 	g_cvSqXp = CreateConVar("titan_sidequests_xp", "500", "Base XP every contributor gets for a won side quest (the API caps it at 2000; a kind's own titan_sidequests_<kind>_xp wins).", _, true, 0.0, true, 2000.0);
@@ -73,6 +79,8 @@ void SideQuest_InitState()
 	g_cvSqKindSeconds[SQ_KIND_CAPTURE] = CreateConVar("titan_sidequests_capture_seconds", "0", "Seconds on the capture side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
 	g_cvSqKindSeconds[SQ_KIND_EXTRACT] = CreateConVar("titan_sidequests_extract_seconds", "90", "Seconds on the extract side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
 	g_cvSqKindSeconds[SQ_KIND_LINE] = CreateConVar("titan_sidequests_line_seconds", "60", "Seconds on the hold the line side quest's clock (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_CRITS] = CreateConVar("titan_sidequests_crits_seconds", "30", "Seconds of the crit window side quest (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
+	g_cvSqKindSeconds[SQ_KIND_NOUPGRADES] = CreateConVar("titan_sidequests_noupgrades_seconds", "1800", "Longest no upgrades round in seconds; it runs for one wave and fails only past this (0: titan_sidequests_seconds).", _, true, 0.0, true, 1800.0);
 	g_cvSqKindXp[SQ_KIND_ESCORT] = CreateConVar("titan_sidequests_escort_xp", "0", "Base XP a contributor gets for a won escort side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
 	g_cvSqKindXp[SQ_KIND_PROTECT] = CreateConVar("titan_sidequests_protect_xp", "0", "Base XP a contributor gets for a won protect side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
 	g_cvSqKindXp[SQ_KIND_DEFEND] = CreateConVar("titan_sidequests_defend_xp", "0", "Base XP a contributor gets for a won defend side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
@@ -80,7 +88,10 @@ void SideQuest_InitState()
 	g_cvSqKindXp[SQ_KIND_CAPTURE] = CreateConVar("titan_sidequests_capture_xp", "0", "Base XP a contributor gets for a won capture side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
 	g_cvSqKindXp[SQ_KIND_EXTRACT] = CreateConVar("titan_sidequests_extract_xp", "0", "Base XP a contributor gets for a won extract side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
 	g_cvSqKindXp[SQ_KIND_LINE] = CreateConVar("titan_sidequests_line_xp", "0", "Base XP a contributor gets for a won hold the line side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
+	g_cvSqKindXp[SQ_KIND_CRITS] = CreateConVar("titan_sidequests_crits_xp", "0", "Base XP a contributor gets for a won crit window side quest (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
+	g_cvSqKindXp[SQ_KIND_NOUPGRADES] = CreateConVar("titan_sidequests_noupgrades_xp", "1000", "Base XP a contributor gets for a won no upgrades round (0: titan_sidequests_xp).", _, true, 0.0, true, 2000.0);
 	g_cvSqLineCrossings = CreateConVar("titan_sidequests_line_crossings", "0", "Enemy crossings that fail hold the line (0: 3, and 1 on MvM).", _, true, 0.0, true, 20.0);
+	g_cvSqCritsCond = CreateConVar("titan_sidequests_crits_cond", "0", "Crit window boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits elsewhere.", _, true, 0.0, true, 2.0);
 	g_hSqHud = CreateHudSynchronizer();
 }
 

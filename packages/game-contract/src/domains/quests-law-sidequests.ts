@@ -32,6 +32,8 @@ export const SIDEQUEST_KINDS = [
 	"capture",
 	"extract",
 	"line",
+	"crits",
+	"noupgrades",
 ] as const;
 export const SideQuestKind = z.enum(SIDEQUEST_KINDS);
 export type SideQuestKind = z.infer<typeof SideQuestKind>;

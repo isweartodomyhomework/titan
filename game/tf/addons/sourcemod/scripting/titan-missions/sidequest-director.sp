@@ -10,10 +10,11 @@
 void SideQuest_Init()
 {
 	SideQuest_InitState();
-	RegAdminCmd("sm_sidequest", Command_SideQuest, ADMFLAG_ROOT, "Start or stop a side quest now: <escort|protect|defend|destroy|capture|extract|line|random|stop> [red|blue]");
+	RegAdminCmd("sm_sidequest", Command_SideQuest, ADMFLAG_ROOT, "Start or stop a side quest now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|random|stop> [red|blue]");
 	HookEvent("player_death", SideQuest_OnPlayerDeath);
-	HookEvent("teamplay_round_win", SideQuest_OnRoundEnd, EventHookMode_PostNoCopy);
-	HookEvent("teamplay_round_stalemate", SideQuest_OnRoundEnd, EventHookMode_PostNoCopy);
+	HookEvent("teamplay_round_win", SideQuest_OnRoundEnd);
+	HookEvent("teamplay_round_stalemate", SideQuest_OnRoundEnd);
+	SideQuestNoUpgrades_Init();
 }
 
 void SideQuest_OnMapStart()
@@ -25,6 +26,7 @@ void SideQuest_OnMapStart()
 	SideQuestZone_OnMapStart();
 	SideQuestNpc_OnMapStart();
 	SideQuestHud_OnMapStart();
+	SideQuestBar_OnMapStart();
 	SideQuestEscort_Reset();
 	CreateTimer(SQ_DRAW_CHECK, SideQuest_DrawTimer, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
@@ -55,6 +57,7 @@ void SideQuest_OnPluginEnd()
 void SideQuest_OnClientDisconnect(int client)
 {
 	g_bSqContributor[client] = false;
+	g_bSqCritGiven[client] = false;
 	g_bSqBot[client] = false;
 }
 
@@ -92,11 +95,13 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 	g_iSqTeam = team;
 	g_iSqKind = kind;
 	g_iSqTargetClass = 0;
+	g_bSqBarWarned = false;
 	if (!SideQuestKinds_Setup(why, maxlen))
 	{
 		SideQuestNpc_RemoveAll();
 		SideQuestEscort_Reset();
 		g_iSqKind = SQ_KIND_NONE;
+		LogMessage("Side quest %s skipped for team %d: %s", g_sSqKindIds[kind], team, why);
 		return false;
 	}
 	g_iSqSeconds = SideQuest_KindSeconds(kind);
@@ -142,6 +147,7 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 	}
 	SideQuestApi_Complete(won, contributors, count);
 	SideQuestHud_Clear();
+	SideQuestCrits_End();
 	SideQuestNpc_RemoveAll();
 	SideQuestEscort_Reset();
 	LogMessage("Side quest %s %s (%d contributors): %s", g_sSqKindIds[g_iSqKind], won ? "won" : "failed", count, why);
@@ -166,6 +172,7 @@ public Action SideQuest_TickTimer(Handle timer)
 		return Plugin_Continue;
 	}
 	SideQuestHud_Tick(status);
+	SideQuestBar_Tick();
 	if (GetGameTime() >= g_flSqNextLabel)
 	{
 		g_flSqNextLabel = GetGameTime() + 2.0;
@@ -181,8 +188,9 @@ static bool SideQuest_CanDraw()
 	{
 		return false;
 	}
-	if (GameRules_GetProp("m_bInWaitingForPlayers") != 0 || GameRules_GetProp("m_bInSetup") != 0
-		|| GameRules_GetRoundState() != RoundState_RoundRunning)
+	// MvM between waves: only the no upgrades round may start (#1090).
+	if (GameRules_GetProp("m_bInWaitingForPlayers") != 0 || (!SideQuestNoUpgrades_CanStart()
+		&& (GameRules_GetProp("m_bInSetup") != 0 || GameRules_GetRoundState() != RoundState_RoundRunning)))
 	{
 		return false;
 	}
@@ -209,6 +217,10 @@ static bool SideQuest_BeginRandom(int allowed, int team, char[] why, int maxlen)
 	}
 	g_iSqTeam = team;
 	int feasible = SideQuestKinds_Feasible() & allowed;
+	if (SideQuestNoUpgrades_CanStart())
+	{
+		feasible &= 1 << SQ_KIND_NOUPGRADES; // between waves nothing else starts
+	}
 	strcopy(why, maxlen, "no side quest kind fits this map and server now");
 	for (int tries = 0; tries < SQ_KIND_COUNT; tries++)
 	{
@@ -254,7 +266,7 @@ public Action SideQuest_DrawTimer(Handle timer)
 
 public void SideQuest_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
-	if (g_iSqKind != SQ_KIND_DESTROY)
+	if (g_iSqKind != SQ_KIND_DESTROY && g_iSqKind != SQ_KIND_CRITS)
 	{
 		return;
 	}
@@ -264,6 +276,12 @@ public void SideQuest_OnPlayerDeath(Event event, const char[] name, bool dontBro
 
 public void SideQuest_OnRoundEnd(Event event, const char[] name, bool dontBroadcast)
 {
+	if (g_iSqKind == SQ_KIND_NOUPGRADES)
+	{
+		bool won = StrEqual(name, "teamplay_round_win") && event.GetInt("team") == g_iSqTeam;
+		SideQuest_Finish(won ? 1 : -1, won ? "the wave was won" : "the wave was lost", false);
+		return;
+	}
 	SideQuest_Finish(-1, "the round ended", false);
 }
 
@@ -278,7 +296,7 @@ public Action Command_SideQuest(int client, int args)
 	GetCmdArg(1, arg, sizeof(arg));
 	if (args < 1)
 	{
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_sidequest <escort|protect|defend|destroy|capture|extract|line|random|stop> [red|blue]");
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_sidequest <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|random|stop> [red|blue]");
 		if (SideQuest_IsActive())
 		{
 			ReplyToCommand(client, TITAN_TAG_PLAIN ... "Running: %s for team %d, %d s left. Kinds possible now: %d (bits).", g_sSqKindIds[g_iSqKind], g_iSqTeam, SideQuest_Left(), SideQuestKinds_Feasible());
@@ -305,7 +323,7 @@ public Action Command_SideQuest(int client, int args)
 	bool pickRandom = StrEqual(arg, "random", false);
 	if (kind == SQ_KIND_NONE && !pickRandom)
 	{
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Unknown kind \"%s\". Kinds: escort, protect, defend, destroy, capture, extract, line, random.", arg);
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Unknown kind \"%s\". Kinds: escort, protect, defend, destroy, capture, extract, line, crits, noupgrades, random.", arg);
 		return Plugin_Handled;
 	}
 	int team = SideQuest_NextTeam();

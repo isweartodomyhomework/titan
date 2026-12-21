@@ -43,8 +43,15 @@ void SideQuestHud_Announce()
 	char tag[48];
 	char clock[16];
 	SideQuestHud_Tag(tag, sizeof(tag));
+	if (g_iSqKind == SQ_KIND_NOUPGRADES)
+	{
+		Titan_PrintPlainAll("%s: %s%s\x01. Lasts one wave. A refund or respec is fine.", tag, QL_COLOR_MYTHIC, g_sSqGoal);
+		SideQuestHud_Sound(SQ_SOUND_START);
+		return;
+	}
 	SideQuest_FormatClock(g_iSqSeconds, clock, sizeof(clock));
-	Titan_PrintPlainAll("%s: %s%s\x01. %s on the clock. Follow the marker.", tag, QL_COLOR_MYTHIC, g_sSqGoal, clock);
+	Titan_PrintPlainAll("%s: %s%s\x01. %s on the clock. %s", tag, QL_COLOR_MYTHIC, g_sSqGoal, clock,
+		g_iSqKind == SQ_KIND_CRITS ? "Go!" : "Follow the marker.");
 	SideQuestHud_Sound(SQ_SOUND_START);
 }
 
@@ -112,7 +119,14 @@ void SideQuestHud_Tick(const char[] status)
 	char label[8];
 	char line[256];
 	char block[200];
-	SideQuest_FormatClock(SideQuest_Left(), clock, sizeof(clock));
+	if (g_iSqKind == SQ_KIND_NOUPGRADES)
+	{
+		strcopy(clock, sizeof(clock), "ONE WAVE"); // not on a clock
+	}
+	else
+	{
+		SideQuest_FormatClock(SideQuest_Left(), clock, sizeof(clock));
+	}
 	SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
 	FormatEx(line, sizeof(line), "%s SIDE QUEST: %s  %s\n%s", label, g_sSqKindTitles[g_iSqKind], clock, status);
 	FormatEx(block, sizeof(block), "Side Quest (%s)\n%s\n%s\n%s\n \n", label, g_sSqKindTitles[g_iSqKind], clock, status);
@@ -150,6 +164,7 @@ void SideQuestHud_Tick(const char[] status)
 
 void SideQuestHud_Clear()
 {
+	SideQuestBar_Clear();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!QL_IsHuman(client))

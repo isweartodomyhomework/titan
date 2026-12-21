@@ -186,6 +186,8 @@ const gameSideQuestRunSchema = new Schema(
 				"capture",
 				"extract",
 				"line",
+				"crits",
+				"noupgrades",
 			],
 			required: true,
 			type: String,
