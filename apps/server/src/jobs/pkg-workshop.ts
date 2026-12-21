@@ -1,4 +1,5 @@
 // Work package: workshop — extra scheduled jobs owned by this package (append here).
+import { listAcceptedWorkshopItems } from "../services/inventory/staff-items/workshop-backfill";
 import { recountWorkshopSocial } from "../services/workshop/social-recount";
 import { sweepUploads } from "../services/workshop/uploads";
 import type { Job } from "./types";
@@ -33,4 +34,28 @@ const workshopUploadSweep = defineJob({
 	schedule: "17 * * * *", // hourly at :17 UTC
 });
 
-export const workshopJobs: Job[] = [workshopRecount, workshopUploadSweep];
+/**
+ * Accepted workshop items always reach the shop (#1330): every accepted item
+ * submission with no store item yet that can be sold as it is gets listed
+ * (services/inventory/staff-items/workshop-backfill), with the same history
+ * row an accept writes. On each deploy and hourly; a listed submission is
+ * skipped, so a run with nothing to list is two small reads.
+ */
+const workshopShopListing = defineJob({
+	name: "workshop-shop-listing",
+	async run(ctx) {
+		const counts = await listAcceptedWorkshopItems();
+		if (counts?.listed) {
+			ctx.log("listed accepted workshop items in the shop", { ...counts });
+		}
+		return counts ?? { skipped: "no root or admin account" };
+	},
+	runOnStart: true,
+	schedule: "23 * * * *", // hourly at :23 UTC
+});
+
+export const workshopJobs: Job[] = [
+	workshopRecount,
+	workshopUploadSweep,
+	workshopShopListing,
+];

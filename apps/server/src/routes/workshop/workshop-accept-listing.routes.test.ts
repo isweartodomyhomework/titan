@@ -1,6 +1,7 @@
 // Accepting an item submission in the workshop lists it in the shop (#646):
 // the store item is made from the submission's own values in the accept's
-// transaction, once, and only when it can be sold as it is.
+// transaction, once. One that cannot be sold as it is is not accepted, and
+// accepted ones left out are listed by a job (#1330).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import type { StaffItemDraft } from "@hype/contracts/staff-items";
@@ -17,10 +18,13 @@ import {
 
 // After the harness has set the test environment.
 const { shopCatalogFilter } = await import("../../services/commerce/items");
-const { listingFunction, listingOf, WORKSHOP_LISTING_REASON } = await import(
-	"../../services/inventory/staff-items/submission"
-);
-const { backfillWorkshopListings } = await import(
+const {
+	listingFunction,
+	listingOf,
+	WORKSHOP_DEFAULT_PRICE,
+	WORKSHOP_LISTING_REASON,
+} = await import("../../services/inventory/staff-items/submission");
+const { backfillWorkshopListings, listAcceptedWorkshopItems } = await import(
 	"../../services/inventory/staff-items/workshop-backfill"
 );
 
@@ -126,31 +130,57 @@ describe("accepting an item submission lists it in the shop (#646)", () => {
 		expect(await itemsFrom(edited)).toHaveLength(1);
 	});
 
-	test("what cannot be sold as it is is only accepted", async () => {
+	test("a submission with no price is listed at 420.00 credits (#1330)", async () => {
+		const id = await submission({ itemPrice: 0 });
+		const res = await accept(id);
+		expect(res.status).toBe(200);
+		const { itemId } = (await res.json()) as { itemId: string | null };
+		expect(itemId).toBeString();
+		const item = await db.StoreItemModel.findById(itemId).lean();
+		expect(item?.price).toBe(WORKSHOP_DEFAULT_PRICE);
+		expect(await inShop(String(itemId))).toBe(1);
+	});
+
+	test("an item that cannot be sold as it is is not accepted (#1330)", async () => {
 		const cases = [
-			{ itemPrice: 0 },
 			{ itemType: "Hat" },
+			// An item type, but no shop category: in no category on the site or in game.
+			{ itemType: "Display" },
 			{ itemFunction: "", itemType: "Medic Cry" },
-			{ type: "Map" },
 		];
 		const ids = await Promise.all(cases.map((fields) => submission(fields)));
 		const answers = await Promise.all(
 			ids.map(async (id) => {
 				const res = await accept(id);
 				return {
-					body: (await res.json()) as { itemId: unknown; result: string },
+					body: (await res.json()) as { error?: { code?: string } },
 					status: res.status,
 				};
 			})
 		);
 		for (const answer of answers) {
-			expect(answer.status).toBe(200);
-			expect(answer.body).toMatchObject({ itemId: null, result: "accepted" });
+			expect(answer.status).toBe(409);
+			expect(answer.body.error?.code).toBe("SUBMISSION_NOT_LISTABLE");
 		}
+		const docs = await db.WorkshopSubmissionModel.find(
+			{ _id: { $in: ids } },
+			{ result: 1 }
+		).lean();
+		expect(docs).toHaveLength(3);
+		expect(docs.every((doc) => doc.result === "pending")).toBe(true);
 		const listed = await db.StoreItemChangeModel.countDocuments({
 			submissionId: { $in: ids },
 		});
 		expect(listed).toBe(0);
+	});
+
+	test("a submission that is not an item is only accepted", async () => {
+		const res = await accept(await submission({ type: "Map" }));
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({
+			itemId: null,
+			result: "accepted",
+		});
 	});
 
 	test("a player cannot accept, and nothing is listed", async () => {
@@ -171,7 +201,8 @@ describe("the backfill of items accepted before the fix", () => {
 			itemName: "Name Tag: Old Wombat",
 			result: "accepted",
 		});
-		await submission({ itemPrice: 0, result: "accepted" });
+		const unpriced = await submission({ itemPrice: 0, result: "accepted" });
+		await submission({ itemType: "Hat", result: "accepted" });
 		await submission({ itemName: "Name Tag: Hand Made", result: "accepted" });
 		await db.StoreItemModel.create({
 			name: "Name Tag: Hand Made",
@@ -191,22 +222,39 @@ describe("the backfill of items accepted before the fix", () => {
 		};
 		const dry = await backfillWorkshopListings({ apply: false });
 		expect(dry).toEqual({
-			accepted: 4,
+			accepted: 5,
 			alreadyListed: 1,
 			cannotList: 1,
 			listed: 0,
 			sameName: 1,
-			toList: 1,
+			toList: 2,
 		});
 		expect(await itemsFrom(old)).toHaveLength(0);
 
 		const run = await backfillWorkshopListings({ actor, apply: true });
-		expect(run).toMatchObject({ listed: 1, toList: 1 });
+		expect(run).toMatchObject({ listed: 2, toList: 2 });
 		const [history] = await itemsFrom(old);
 		expect(await inShop(String(history?.itemId))).toBe(1);
+		const [unpricedHistory] = await itemsFrom(unpriced);
+		const unpricedItem = await db.StoreItemModel.findById(
+			unpricedHistory?.itemId
+		).lean();
+		expect(unpricedItem?.price).toBe(WORKSHOP_DEFAULT_PRICE);
 
 		const again = await backfillWorkshopListings({ actor, apply: true });
-		expect(again).toMatchObject({ alreadyListed: 2, listed: 0, toList: 0 });
+		expect(again).toMatchObject({ alreadyListed: 3, listed: 0, toList: 0 });
+	});
+
+	test("the workshop-shop-listing job lists what an accept left out (#1330)", async () => {
+		const id = await submission({ itemPrice: 0, result: "accepted" });
+		expect(await listAcceptedWorkshopItems()).toMatchObject({ listed: 1 });
+		const [history] = await itemsFrom(id);
+		expect(history).toMatchObject({
+			action: "create",
+			reason: WORKSHOP_LISTING_REASON,
+		});
+		expect(await inShop(String(history?.itemId))).toBe(1);
+		expect(await listAcceptedWorkshopItems()).toMatchObject({ listed: 0 });
 	});
 });
 
@@ -252,13 +300,19 @@ describe("listingOf and listingFunction", () => {
 		expect(listingFunction("Name Tag", "not a colour")).toBe("");
 	});
 
-	test("no listing without a price, a store type or a needed function", () => {
+	test("no price is 420.00 credits (#1330)", () => {
+		expect(
+			listingOf({ ...base, itemFunction: "ws_a_b", itemPrice: 0 })?.price
+		).toBe(WORKSHOP_DEFAULT_PRICE);
+	});
+
+	test("no listing without a shop category or a needed function", () => {
 		expect(listingOf({ ...base, itemFunction: "" })).toBeNull();
 		expect(
-			listingOf({ ...base, itemFunction: "ws_a_b", itemPrice: 0 })
+			listingOf({ ...base, itemFunction: "ws_a_b", itemType: "Hat" })
 		).toBeNull();
 		expect(
-			listingOf({ ...base, itemFunction: "ws_a_b", itemType: "Hat" })
+			listingOf({ ...base, itemFunction: "ws_a_b", itemType: "Display" })
 		).toBeNull();
 		expect(
 			listingOf({ ...base, itemFunction: "ws_a_b", type: "Map" })

@@ -5,6 +5,7 @@
 // item submission in the workshop lists it in the shop the same way (#646).
 import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { normalizeQuality } from "@hype/contracts/items";
+import { SHOP_ITEM_CATEGORIES } from "@hype/contracts/shop-categories";
 import {
 	ITEM_FUNCTION_FORMATS,
 	ITEM_KIND_BY_ID,
@@ -304,6 +305,16 @@ const NEEDS_FUNCTION = new Set([
 export const WORKSHOP_LISTING_REASON = "Accepted in the workshop";
 
 /**
+ * The price of a listing whose submitter suggested none (the form's default
+ * is 0): 420.00 credits, the price the workshop items listed on 20 Dec got
+ * (#646). Staff change it in the Item Editor (#1330).
+ */
+export const WORKSHOP_DEFAULT_PRICE = 42_000;
+
+/** The shop's categories: the web shop and the game's Browse Shop (#1322). */
+const SHOP_TYPES: readonly string[] = SHOP_ITEM_CATEGORIES;
+
+/**
  * The store function of an accepted submission. The workshop designer
  * writes the store's own format (../../workshop/submission-rules), Name
  * Dyes RED first since the name tag release; colours lose a "#" and are
@@ -318,25 +329,48 @@ export function listingFunction(type: string, itemFunction: string): string {
 	return functionProblem(type, fn) === null ? fn : "";
 }
 
+type WorkshopListing =
+	| { problem: null; values: StaffItemValues }
+	| { problem: string; values: null };
+
+const notListable = (problem: string): WorkshopListing => ({
+	problem,
+	values: null,
+});
+
 /**
- * The store item an accepted item submission is listed as: its own name,
- * text, picture, rarity, type, function and price (pure). Null when it
- * cannot be sold as it is: not an item, a type the store does not have, no
- * price, or a kind whose function is missing or unreadable. Staff then make
- * the item in the Item Editor (from a submission), as before.
+ * The store item an item submission is listed as: its own name, text,
+ * picture, rarity, type, function and price, 420.00 credits when it has none
+ * (pure). A type must be one of the shop's categories, or the item would be
+ * in no category on the site or in game. Otherwise `problem` says why it
+ * cannot be sold as it is: not an item, not a shop category, or a kind whose
+ * function is missing or unreadable.
  */
-export function listingOf(doc: SubmissionDoc): StaffItemValues | null {
+export function workshopListing(doc: SubmissionDoc): WorkshopListing {
 	const wantedType = (doc.itemType ?? "").trim();
-	if (doc.type !== "Item" || !STAFF_ITEM_TYPES.includes(wantedType)) {
-		return null;
+	if (doc.type !== "Item") {
+		return notListable("It is not an item.");
+	}
+	if (!SHOP_TYPES.includes(wantedType)) {
+		return notListable(
+			`Its type "${wantedType || "none"}" is not a shop category.`
+		);
 	}
 	const { values } = draftValues(doc);
 	const fn = listingFunction(values.type, doc.itemFunction ?? "");
 	const { input } = ITEM_KIND_BY_ID[itemKindOf(values.type, fn)];
-	if (values.price <= 0 || (fn === "" && NEEDS_FUNCTION.has(input))) {
-		return null;
+	if (fn === "" && NEEDS_FUNCTION.has(input)) {
+		return notListable(
+			"The colour, sound or picture the game uses is missing or cannot be read."
+		);
 	}
-	return { ...values, function: fn };
+	const price = values.price > 0 ? values.price : WORKSHOP_DEFAULT_PRICE;
+	return { problem: null, values: { ...values, function: fn, price } };
+}
+
+/** The listing's values, or null when it cannot be sold as it is. */
+export function listingOf(doc: SubmissionDoc): StaffItemValues | null {
+	return workshopListing(doc).values;
 }
 
 export interface WorkshopAcceptResult {
@@ -351,8 +385,10 @@ export interface WorkshopAcceptResult {
  * item was made from yet is listed in the shop with its own values, in the
  * accept's transaction: both or neither (#646). The values are the
  * submission's, not an edit by the reviewer, so the owner-only fields of the
- * Item Editor do not apply; the accept itself needs a moderator. What
- * `listingOf` cannot list is only accepted, as before.
+ * Item Editor do not apply; the accept itself needs a moderator. An item
+ * that cannot be sold as it is is not accepted (409): an accepted item is
+ * always in the shop (#1330). Staff make it in the Item Editor ("Save and
+ * accept") or close it. Other submissions are only accepted.
  */
 export async function acceptWorkshopSubmission(
 	actor: ItemActor,
@@ -368,17 +404,29 @@ export async function acceptWorkshopSubmission(
 	};
 	const doc =
 		await WorkshopSubmissionModel.findById(submissionId).lean<SubmissionDoc>();
-	const listing = doc && !doc.deleted ? listingOf(doc) : null;
-	if (!(doc && listing) || (await usedBy([doc._id])).size > 0) {
+	if (
+		!doc ||
+		doc.deleted ||
+		doc.type !== "Item" ||
+		(await usedBy([doc._id])).size > 0
+	) {
 		return {
 			...(await acceptSubmission(reviewer, submissionId)),
 			itemId: null,
 		};
 	}
+	const listing = workshopListing(doc);
+	if (listing.values === null) {
+		throw new StaffItemError(
+			409,
+			"SUBMISSION_NOT_LISTABLE",
+			`This item cannot go in the shop as it is. ${listing.problem} Make it in the Item Editor from this submission ("Save and accept"), or close it.`
+		);
+	}
 	let accepted = { result: "accepted" as const, tickets: 0 };
 	const saved = await createStaffItem(
 		{ ...actor, isRoot: true },
-		{ ...listing, reason: WORKSHOP_LISTING_REASON },
+		{ ...listing.values, reason: WORKSHOP_LISTING_REASON },
 		{
 			inTransaction: async (session) => {
 				accepted = await acceptSubmission(reviewer, submissionId, session);
