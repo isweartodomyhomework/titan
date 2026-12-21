@@ -2,25 +2,29 @@
 // loadout's Title slot (snapshot `profile.title.name`, cached in ranks) floats
 // over the head with a point_worldtext (include/titan/common/worldtext.inc),
 // like the legend names over Return of the Legends robots:
-// - "TF2 Build" with its outline, size 10, turned to the viewer, 92 units above
+// - "TF2 Build" with its outline, size 12, turned to the viewer, 92 units above
 //   the feet and parented to the player; one entity per player with a title;
 // - the title's own colour (its first run), made lighter until it reads on
 //   black at 4.5:1 (Hud_TitleColor), white without one; no team colour, no
 //   rainbow;
-// - sent only to players within 1000 units, never to the wearer (nor to a
-//   spectator watching through their eyes), and to nobody while they are
-//   cloaked, disguised or invisible;
-// - dimmed to alpha 110 for 3 s after dealing or taking damage, so it never
+// - sent only to players within 2500 units (x1000 maps are wide), to the
+//   wearer only in third person or while taunting (in first person it would
+//   sit in their view), never to a spectator watching through the wearer's
+//   eyes, and to nobody while they are cloaked, disguised or invisible;
+// - dimmed to alpha 170 for 3 s after dealing or taking damage, so it never
 //   hides a fight;
-// - removed on death, team change and disconnect, made again on spawn.
+// - removed on death, team change and disconnect, made again on spawn;
+// - each minute one log line per title: who wears it and how many players it
+//   was sent to (proof that titles are drawn, #945).
 // Off on Slender Fortress, where floating text would give hiding players away.
 
 #define OVERHEAD_HEIGHT     92.0
-#define OVERHEAD_SIZE       10.0
-#define OVERHEAD_RANGE      1000.0
+#define OVERHEAD_SIZE       12.0
+#define OVERHEAD_RANGE      2500.0
 #define OVERHEAD_TICK       0.2
 #define OVERHEAD_DIM_TIME   3.0
-#define OVERHEAD_DIM_ALPHA  110
+#define OVERHEAD_DIM_ALPHA  170
+#define OVERHEAD_LOG_TICKS  300     // 60 s of OVERHEAD_TICK
 #define OBS_MODE_IN_EYE     4
 
 int g_iOverhead[MAXPLAYERS + 1] = {INVALID_ENT_REFERENCE, ...};
@@ -31,6 +35,8 @@ char g_sOverheadText[MAXPLAYERS + 1][64];
 float g_flOverheadDimUntil[MAXPLAYERS + 1];
 bool g_bOverheadShown[MAXPLAYERS + 1];
 bool g_bOverheadNear[MAXPLAYERS + 1][MAXPLAYERS + 1];   // [owner][viewer], each tick
+bool g_bOverheadSent[MAXPLAYERS + 1][MAXPLAYERS + 1];   // [owner][viewer], since the last log line
+int g_iOverheadLogTick;
 
 /** The title entity of `client`, or -1. */
 static int Overhead_Entity(int client)
@@ -63,6 +69,8 @@ void Overhead_ResetClient(int client)
 	{
 		g_bOverheadNear[client][i] = false;
 		g_bOverheadNear[i][client] = false;
+		g_bOverheadSent[client][i] = false;
+		g_bOverheadSent[i][client] = false;
 	}
 }
 
@@ -215,7 +223,12 @@ public Action Timer_Overhead(Handle timer)
 		}
 		for (int v = 1; v <= MaxClients; v++)
 		{
-			g_bOverheadNear[owner][v] = viewer[v] && v != owner
+			if (v == owner)
+			{
+				g_bOverheadNear[owner][v] = Overhead_ThirdPerson(owner);
+				continue;
+			}
+			g_bOverheadNear[owner][v] = viewer[v]
 				&& GetVectorDistance(origin[owner], origin[v], true) <= range
 				&& !Overhead_InEyes(v, owner);
 		}
@@ -231,7 +244,53 @@ public Action Timer_Overhead(Handle timer)
 			g_iOverheadAlpha[owner] = alpha;
 		}
 	}
+	if (++g_iOverheadLogTick >= OVERHEAD_LOG_TICKS)
+	{
+		g_iOverheadLogTick = 0;
+		Overhead_LogSent();
+	}
 	return Plugin_Continue;
+}
+
+/** The wearer sees their own title only from outside: third person or a taunt. */
+static bool Overhead_ThirdPerson(int client)
+{
+	return GetEntProp(client, Prop_Send, "m_nForceTauntCam") != 0
+		|| TF2_IsPlayerInCondition(client, TFCond_Taunting);
+}
+
+/**
+ * Once a minute, one line per title that was up: the wearer and the players
+ * the game sent it to since the last line (#945), then the counts start over.
+ */
+static void Overhead_LogSent()
+{
+	for (int owner = 1; owner <= MaxClients; owner++)
+	{
+		if (Overhead_Entity(owner) <= MaxClients || !IsClientInGame(owner))
+		{
+			continue;
+		}
+		int sent = 0;
+		bool self = false;
+		for (int v = 1; v <= MaxClients; v++)
+		{
+			if (g_bOverheadSent[owner][v])
+			{
+				g_bOverheadSent[owner][v] = false;
+				if (v == owner)
+				{
+					self = true;
+				}
+				else
+				{
+					sent++;
+				}
+			}
+		}
+		LogMessage("Titles: \"%s\" above %N was drawn for %d other players in the last minute%s",
+			g_sOverheadText[owner], owner, sent, self ? " and for the wearer in third person" : "");
+	}
 }
 
 /** `viewer` spectates `owner` in first person (the title would sit in their view). */
@@ -258,6 +317,7 @@ public Action Overhead_Transmit(int entity, int viewer)
 	{
 		return Plugin_Handled;
 	}
+	g_bOverheadSent[owner][viewer] = true;
 	return Plugin_Continue;
 }
 
