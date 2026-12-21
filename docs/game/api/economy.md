@@ -294,6 +294,9 @@ Hot paths: `season.xp`, `season.level`, `season.xpIntoLevel`, `season.xpForNextL
       "minimum": 1,
       "maximum": 9007199254740991
     },
+    "past": {
+      "type": "boolean"
+    },
     "xp": {
       "type": "integer",
       "minimum": 0,
@@ -314,6 +317,7 @@ Hot paths: `season.xp`, `season.level`, `season.xpIntoLevel`, `season.xpForNextL
     "endsAt",
     "level",
     "number",
+    "past",
     "xp",
     "xpForNextLevel",
     "xpIntoLevel"

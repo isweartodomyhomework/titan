@@ -10,6 +10,7 @@
 // inventory read (routes/inventory/shared.ts).
 import { collectorStanding } from "@hype/contracts/collector-levels";
 import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
+import { hasPastSeason } from "@hype/contracts/season-level";
 import { type mongoose, ProfileModel } from "@hype/db";
 
 import { calculateLevel } from "../core/level";
@@ -66,6 +67,12 @@ async function readLevels(
 		runningPassLevel(profile.userId, now),
 	]);
 	const standing = seasons.current?.standing;
+	// A season before the running one (#1323): only then does the season
+	// level say more than the career level (seasonLevelShown).
+	const past = hasPastSeason(
+		seasons.history,
+		seasons.current?.season.number ?? null
+	);
 	return {
 		battlepass: battlepass > 0 ? battlepass : null,
 		cards: collectorStanding(
@@ -74,6 +81,7 @@ async function readLevels(
 		),
 		...careerOf(profile),
 		items: collectorStanding("items", itemSets),
+		...(past ? { pastSeason: true } : {}),
 		season: standing?.level ?? null,
 		// The season rank beside the level (#808): only with a place on the board.
 		seasonRank:
