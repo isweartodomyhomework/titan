@@ -205,7 +205,9 @@
 																"removal",
 																"server_time",
 																"event",
-																"server_issue"
+																"server_issue",
+																"discord_mod",
+																"discord_activity"
 															]
 														},
 														"xp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
@@ -309,7 +311,9 @@
 															"removal",
 															"server_time",
 															"event",
-															"server_issue"
+															"server_issue",
+															"discord_mod",
+															"discord_activity"
 														]
 													},
 													"sourceId": {"type":"string"},
@@ -344,7 +348,9 @@
 																	"removal",
 																	"server_time",
 																	"event",
-																	"server_issue"
+																	"server_issue",
+																	"discord_mod",
+																	"discord_activity"
 																]
 															},
 															"xp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
@@ -11815,6 +11821,82 @@
 									"start": {"type":"integer","minimum":0,"maximum":99999999}
 								},
 								"required": ["amount","start"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/casino/lottery/{id}/tickets/random": {
+			"post": {
+				"operationId": "post_api_casino_lottery_id_tickets_random",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"luckycoins": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"message": {"type":"string"},
+										"myTickets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"requested": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"spent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"stop": {"anyOf":[{"type":"string","enum":["balance","tickets"]},{"type":"null"}]},
+										"ticketCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"tickets": {
+											"type": "array",
+											"items": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+										}
+									},
+									"required": ["luckycoins","message","myTickets","requested","spent","stop","ticketCount","tickets"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["casino"],
+				"summary": "Auto buy: up to 1000 random lottery tickets at once (1 lucky coin each)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"count":{"type":"integer","minimum":1,"maximum":1000}},
+								"required": ["count"]
 							}
 						}
 					},
@@ -28727,6 +28809,18 @@
 										},
 										"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
+										"playing": {
+											"description": "The game server the player is on right now; null when none",
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"address":{"type":"string"},"country":{"type":"string"},"server":{"type":"string"}},
+													"required": ["address","country","server"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"plus": {"type":"boolean"},
 										"profile": {
 											"anyOf": [
@@ -29406,6 +29500,18 @@
 												"walletLeather": {"type":"number","enum":[0,1,2,3],"description":"Wallet Leather. Used by: site."},
 												"privateProfile": {"type":"boolean","description":"Private Profile. Used by: site."},
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
+												"hideContributorLevel": {
+													"type": "boolean",
+													"description": "Contributor Level. Show your contributor level on your profile and its icon before your name in game chat. Hidden, others see the Contributor badge without a level. True is off. Used by: site."
+												},
+												"hideAdminLevel": {
+													"type": "boolean",
+													"description": "Admin Level. Show your admin rank and level on your profile, and your rank's icon before your name in game chat and on the target panel. Hidden, others see the plain staff star. True is off. Used by: site."
+												},
+												"undercover": {
+													"type": "boolean",
+													"description": "Undercover. Play without being recognised: no staff badge on the site, and no staff or contributor icon or admin rank in game. Staff tools still show your role. Used by: site."
+												},
 												"autoUpdateContent": {
 													"type": "boolean",
 													"description": "Auto Update Content. Keep Titan content up to date by itself. Used by: launcher."
@@ -29486,6 +29592,9 @@
 												"walletLeather",
 												"privateProfile",
 												"privateInventory",
+												"hideContributorLevel",
+												"hideAdminLevel",
+												"undercover",
 												"autoUpdateContent",
 												"launchOptions"
 											],
@@ -29792,6 +29901,18 @@
 												"walletLeather": {"type":"number","enum":[0,1,2,3],"description":"Wallet Leather. Used by: site."},
 												"privateProfile": {"type":"boolean","description":"Private Profile. Used by: site."},
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
+												"hideContributorLevel": {
+													"type": "boolean",
+													"description": "Contributor Level. Show your contributor level on your profile and its icon before your name in game chat. Hidden, others see the Contributor badge without a level. True is off. Used by: site."
+												},
+												"hideAdminLevel": {
+													"type": "boolean",
+													"description": "Admin Level. Show your admin rank and level on your profile, and your rank's icon before your name in game chat and on the target panel. Hidden, others see the plain staff star. True is off. Used by: site."
+												},
+												"undercover": {
+													"type": "boolean",
+													"description": "Undercover. Play without being recognised: no staff badge on the site, and no staff or contributor icon or admin rank in game. Staff tools still show your role. Used by: site."
+												},
 												"autoUpdateContent": {
 													"type": "boolean",
 													"description": "Auto Update Content. Keep Titan content up to date by itself. Used by: launcher."
@@ -29872,6 +29993,9 @@
 												"walletLeather",
 												"privateProfile",
 												"privateInventory",
+												"hideContributorLevel",
+												"hideAdminLevel",
+												"undercover",
 												"autoUpdateContent",
 												"launchOptions"
 											],
@@ -30158,6 +30282,18 @@
 									"walletLeather": {"type":"number","enum":[0,1,2,3],"description":"Wallet Leather. Used by: site."},
 									"privateProfile": {"type":"boolean","description":"Private Profile. Used by: site."},
 									"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
+									"hideContributorLevel": {
+										"type": "boolean",
+										"description": "Contributor Level. Show your contributor level on your profile and its icon before your name in game chat. Hidden, others see the Contributor badge without a level. True is off. Used by: site."
+									},
+									"hideAdminLevel": {
+										"type": "boolean",
+										"description": "Admin Level. Show your admin rank and level on your profile, and your rank's icon before your name in game chat and on the target panel. Hidden, others see the plain staff star. True is off. Used by: site."
+									},
+									"undercover": {
+										"type": "boolean",
+										"description": "Undercover. Play without being recognised: no staff badge on the site, and no staff or contributor icon or admin rank in game. Staff tools still show your role. Used by: site."
+									},
 									"autoUpdateContent": {
 										"type": "boolean",
 										"description": "Auto Update Content. Keep Titan content up to date by itself. Used by: launcher."
@@ -32048,6 +32184,18 @@
 												},
 												"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
+												"playing": {
+													"description": "The game server the player is on right now; null when none",
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {"address":{"type":"string"},"country":{"type":"string"},"server":{"type":"string"}},
+															"required": ["address","country","server"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
 												"plus": {"type":"boolean"},
 												"profile": {
 													"anyOf": [
@@ -50733,6 +50881,7 @@
 																"type": "object",
 																"properties": {
 																	"color": {"type":"string"},
+																	"emblem": {"type":"string"},
 																	"name": {"type":"string"},
 																	"tag": {"type":"string"},
 																	"only": {"type":"boolean"},
@@ -50783,6 +50932,7 @@
 																	"type": "object",
 																	"properties": {
 																		"color": {"type":"string"},
+																		"emblem": {"type":"string"},
 																		"name": {"type":"string"},
 																		"tag": {"type":"string"},
 																		"only": {"type":"boolean"},
@@ -50906,6 +51056,7 @@
 															"type": "object",
 															"properties": {
 																"color": {"type":"string"},
+																"emblem": {"type":"string"},
 																"name": {"type":"string"},
 																"tag": {"type":"string"},
 																"only": {"type":"boolean"},
@@ -55213,6 +55364,162 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/inventory/cards/craft-batch": {
+			"post": {
+				"operationId": "post_api_inventory_cards_craft_batch",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"crafted": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"made": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"item": {
+														"type": "object",
+														"properties": {
+															"description": {"type":"string"},
+															"function": {"type":"string"},
+															"image": {"type":"string"},
+															"itemId": {"type":"string"},
+															"legacyId": {"type":["number","null"]},
+															"limited": {"type":"boolean"},
+															"name": {"type":"string"},
+															"price": {"type":"number"},
+															"quality": {"type":"string"},
+															"sale": {"type":"number"},
+															"type": {"type":"string"}
+														},
+														"required": [
+															"description",
+															"function",
+															"image",
+															"itemId",
+															"legacyId",
+															"limited",
+															"name",
+															"price",
+															"quality",
+															"sale",
+															"type"
+														],
+														"additionalProperties": false
+													},
+													"quantity": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["item","quantity"],
+												"additionalProperties": false
+											}
+										},
+										"message": {"type":"string"},
+										"possible": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"requested": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"seriesId": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"stop": {"anyOf":[{"type":"string","enum":["cap"]},{"type":"null"}]},
+										"title": {"type":"string"},
+										"used": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"item": {
+														"type": "object",
+														"properties": {
+															"description": {"type":"string"},
+															"function": {"type":"string"},
+															"image": {"type":"string"},
+															"itemId": {"type":"string"},
+															"legacyId": {"type":["number","null"]},
+															"limited": {"type":"boolean"},
+															"name": {"type":"string"},
+															"price": {"type":"number"},
+															"quality": {"type":"string"},
+															"sale": {"type":"number"},
+															"type": {"type":"string"}
+														},
+														"required": [
+															"description",
+															"function",
+															"image",
+															"itemId",
+															"legacyId",
+															"limited",
+															"name",
+															"price",
+															"quality",
+															"sale",
+															"type"
+														],
+														"additionalProperties": false
+													},
+													"quantity": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["item","quantity"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["crafted","made","message","possible","requested","seriesId","stop","title","used"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["inventory"],
+				"summary": "Auto craft: up to 20 trading-card sets at once",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"count": {"type":"integer","minimum":1,"maximum":20},
+									"series": {"type":"integer","minimum":1,"maximum":9007199254740991}
+								},
+								"required": ["series"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/inventory/catalog/{id}": {
 			"get": {
 				"operationId": "get_api_inventory_catalog_id",
@@ -55494,6 +55801,164 @@
 				],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			}
+		},
+		"/api/inventory/chests/contents/{id}": {
+			"get": {
+				"operationId": "get_api_inventory_chests_contents_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"chest": {
+											"type": "object",
+											"properties": {
+												"description": {"type":"string"},
+												"function": {"type":"string"},
+												"image": {"type":"string"},
+												"itemId": {"type":"string"},
+												"legacyId": {"type":["number","null"]},
+												"limited": {"type":"boolean"},
+												"name": {"type":"string"},
+												"price": {"type":"number"},
+												"quality": {"type":"string"},
+												"sale": {"type":"number"},
+												"type": {"type":"string"}
+											},
+											"required": [
+												"description",
+												"function",
+												"image",
+												"itemId",
+												"legacyId",
+												"limited",
+												"name",
+												"price",
+												"quality",
+												"sale",
+												"type"
+											],
+											"additionalProperties": false
+										},
+										"pools": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"chancePct": {"type":"number"},
+													"items": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"description": {"type":"string"},
+																"function": {"type":"string"},
+																"image": {"type":"string"},
+																"itemId": {"type":"string"},
+																"legacyId": {"type":["number","null"]},
+																"limited": {"type":"boolean"},
+																"name": {"type":"string"},
+																"price": {"type":"number"},
+																"quality": {"type":"string"},
+																"sale": {"type":"number"},
+																"type": {"type":"string"}
+															},
+															"required": [
+																"description",
+																"function",
+																"image",
+																"itemId",
+																"legacyId",
+																"limited",
+																"name",
+																"price",
+																"quality",
+																"sale",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													},
+													"kind": {"type":"string","enum":["base","upgrade"]},
+													"total": {"type":"number"}
+												},
+												"required": ["chancePct","items","kind","total"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["chest","pools"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_A_CHEST`",
+						"x-error-codes": ["NOT_A_CHEST"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ITEM_NOT_FOUND`",
+						"x-error-codes": ["ITEM_NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["inventory"],
+				"summary": "What a chest can give, with rarity and chance",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				]
 			}
 		},
 		"/api/inventory/chests/open": {
@@ -59858,6 +60323,58 @@
 						"schema": {"type":"string","pattern":"^\\w[\\w.-]{0,127}$"}
 					}
 				]
+			}
+		},
+		"/api/maps/next-update": {
+			"get": {
+				"operationId": "get_api_maps_next_update",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"at": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+												},
+												{"type":"null"}
+											]
+										},
+										"note": {"type":"string"}
+									},
+									"required": ["at","note"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["maps"],
+				"summary": "When staff plan the next map rotation update (null: none set)"
 			}
 		},
 		"/api/market/browse": {
@@ -72222,9 +72739,34 @@
 																		"type": "object",
 																		"properties": {
 																			"completed": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																			"rewards": {
+																				"type": "array",
+																				"items": {
+																					"type": "object",
+																					"properties": {
+																						"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																						"item": {
+																							"type": "object",
+																							"properties": {
+																								"image": {"type":"string"},
+																								"name": {"type":"string"},
+																								"quality": {"type":"string"}
+																							},
+																							"required": ["image","name","quality"],
+																							"additionalProperties": false
+																						},
+																						"kind": {
+																							"type": "string",
+																							"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																						}
+																					},
+																					"required": ["amount","kind"],
+																					"additionalProperties": false
+																				}
+																			},
 																			"target": {"type":"integer","minimum":0,"maximum":9007199254740991}
 																		},
-																		"required": ["completed","target"],
+																		"required": ["completed","rewards","target"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -72233,6 +72775,7 @@
 															"event": {"type":"boolean"},
 															"group": {"type":"string"},
 															"image": {"type":["string","null"]},
+															"ordered": {"type":"boolean"},
 															"steps": {
 																"type": "array",
 																"items": {
@@ -72240,15 +72783,64 @@
 																	"properties": {
 																		"detail": {"type":"string"},
 																		"name": {"type":["string","null"]},
+																		"preview": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {
+																						"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																						"rule": {
+																							"type": "object",
+																							"properties": {
+																								"filter": {"anyOf":[{},{"type":"null"}]},
+																								"module": {"type":"string"},
+																								"moduleClass": {"type":"string","enum":["amount","count"]},
+																								"moduleDescription": {"type":"string"}
+																							},
+																							"required": ["filter","module","moduleClass","moduleDescription"],
+																							"additionalProperties": false
+																						}
+																					},
+																					"required": ["goal","rule"],
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		},
+																		"rewards": {
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																					"item": {
+																						"type": "object",
+																						"properties": {
+																							"image": {"type":"string"},
+																							"name": {"type":"string"},
+																							"quality": {"type":"string"}
+																						},
+																						"required": ["image","name","quality"],
+																						"additionalProperties": false
+																					},
+																					"kind": {
+																						"type": "string",
+																						"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																					}
+																				},
+																				"required": ["amount","kind"],
+																				"additionalProperties": false
+																			}
+																		},
 																		"taskId": {"type":["string","null"]},
 																		"unlockAt": {"type":["string","null"]}
 																	},
-																	"required": ["detail","name","taskId","unlockAt"],
+																	"required": ["detail","name","preview","rewards","taskId","unlockAt"],
 																	"additionalProperties": false
 																}
 															}
 														},
-														"required": ["after","bonus","event","group","image","steps"],
+														"required": ["after","bonus","event","group","image","ordered","steps"],
 														"additionalProperties": false
 													},
 													"pinned": {"type":"boolean"},
@@ -72555,9 +73147,34 @@
 																				"type": "object",
 																				"properties": {
 																					"completed": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																					"rewards": {
+																						"type": "array",
+																						"items": {
+																							"type": "object",
+																							"properties": {
+																								"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"item": {
+																									"type": "object",
+																									"properties": {
+																										"image": {"type":"string"},
+																										"name": {"type":"string"},
+																										"quality": {"type":"string"}
+																									},
+																									"required": ["image","name","quality"],
+																									"additionalProperties": false
+																								},
+																								"kind": {
+																									"type": "string",
+																									"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																								}
+																							},
+																							"required": ["amount","kind"],
+																							"additionalProperties": false
+																						}
+																					},
 																					"target": {"type":"integer","minimum":0,"maximum":9007199254740991}
 																				},
-																				"required": ["completed","target"],
+																				"required": ["completed","rewards","target"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -72566,6 +73183,7 @@
 																	"event": {"type":"boolean"},
 																	"group": {"type":"string"},
 																	"image": {"type":["string","null"]},
+																	"ordered": {"type":"boolean"},
 																	"steps": {
 																		"type": "array",
 																		"items": {
@@ -72573,15 +73191,64 @@
 																			"properties": {
 																				"detail": {"type":"string"},
 																				"name": {"type":["string","null"]},
+																				"preview": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {
+																								"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"rule": {
+																									"type": "object",
+																									"properties": {
+																										"filter": {"anyOf":[{},{"type":"null"}]},
+																										"module": {"type":"string"},
+																										"moduleClass": {"type":"string","enum":["amount","count"]},
+																										"moduleDescription": {"type":"string"}
+																									},
+																									"required": ["filter","module","moduleClass","moduleDescription"],
+																									"additionalProperties": false
+																								}
+																							},
+																							"required": ["goal","rule"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"rewards": {
+																					"type": "array",
+																					"items": {
+																						"type": "object",
+																						"properties": {
+																							"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																							"item": {
+																								"type": "object",
+																								"properties": {
+																									"image": {"type":"string"},
+																									"name": {"type":"string"},
+																									"quality": {"type":"string"}
+																								},
+																								"required": ["image","name","quality"],
+																								"additionalProperties": false
+																							},
+																							"kind": {
+																								"type": "string",
+																								"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																							}
+																						},
+																						"required": ["amount","kind"],
+																						"additionalProperties": false
+																					}
+																				},
 																				"taskId": {"type":["string","null"]},
 																				"unlockAt": {"type":["string","null"]}
 																			},
-																			"required": ["detail","name","taskId","unlockAt"],
+																			"required": ["detail","name","preview","rewards","taskId","unlockAt"],
 																			"additionalProperties": false
 																		}
 																	}
 																},
-																"required": ["after","bonus","event","group","image","steps"],
+																"required": ["after","bonus","event","group","image","ordered","steps"],
 																"additionalProperties": false
 															},
 															"pinned": {"type":"boolean"},
@@ -72959,9 +73626,34 @@
 																				"type": "object",
 																				"properties": {
 																					"completed": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																					"rewards": {
+																						"type": "array",
+																						"items": {
+																							"type": "object",
+																							"properties": {
+																								"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"item": {
+																									"type": "object",
+																									"properties": {
+																										"image": {"type":"string"},
+																										"name": {"type":"string"},
+																										"quality": {"type":"string"}
+																									},
+																									"required": ["image","name","quality"],
+																									"additionalProperties": false
+																								},
+																								"kind": {
+																									"type": "string",
+																									"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																								}
+																							},
+																							"required": ["amount","kind"],
+																							"additionalProperties": false
+																						}
+																					},
 																					"target": {"type":"integer","minimum":0,"maximum":9007199254740991}
 																				},
-																				"required": ["completed","target"],
+																				"required": ["completed","rewards","target"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -72970,6 +73662,7 @@
 																	"event": {"type":"boolean"},
 																	"group": {"type":"string"},
 																	"image": {"type":["string","null"]},
+																	"ordered": {"type":"boolean"},
 																	"steps": {
 																		"type": "array",
 																		"items": {
@@ -72977,15 +73670,64 @@
 																			"properties": {
 																				"detail": {"type":"string"},
 																				"name": {"type":["string","null"]},
+																				"preview": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {
+																								"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"rule": {
+																									"type": "object",
+																									"properties": {
+																										"filter": {"anyOf":[{},{"type":"null"}]},
+																										"module": {"type":"string"},
+																										"moduleClass": {"type":"string","enum":["amount","count"]},
+																										"moduleDescription": {"type":"string"}
+																									},
+																									"required": ["filter","module","moduleClass","moduleDescription"],
+																									"additionalProperties": false
+																								}
+																							},
+																							"required": ["goal","rule"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"rewards": {
+																					"type": "array",
+																					"items": {
+																						"type": "object",
+																						"properties": {
+																							"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																							"item": {
+																								"type": "object",
+																								"properties": {
+																									"image": {"type":"string"},
+																									"name": {"type":"string"},
+																									"quality": {"type":"string"}
+																								},
+																								"required": ["image","name","quality"],
+																								"additionalProperties": false
+																							},
+																							"kind": {
+																								"type": "string",
+																								"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																							}
+																						},
+																						"required": ["amount","kind"],
+																						"additionalProperties": false
+																					}
+																				},
 																				"taskId": {"type":["string","null"]},
 																				"unlockAt": {"type":["string","null"]}
 																			},
-																			"required": ["detail","name","taskId","unlockAt"],
+																			"required": ["detail","name","preview","rewards","taskId","unlockAt"],
 																			"additionalProperties": false
 																		}
 																	}
 																},
-																"required": ["after","bonus","event","group","image","steps"],
+																"required": ["after","bonus","event","group","image","ordered","steps"],
 																"additionalProperties": false
 															},
 															"pinned": {"type":"boolean"},
@@ -73401,9 +74143,34 @@
 																				"type": "object",
 																				"properties": {
 																					"completed": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																					"rewards": {
+																						"type": "array",
+																						"items": {
+																							"type": "object",
+																							"properties": {
+																								"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"item": {
+																									"type": "object",
+																									"properties": {
+																										"image": {"type":"string"},
+																										"name": {"type":"string"},
+																										"quality": {"type":"string"}
+																									},
+																									"required": ["image","name","quality"],
+																									"additionalProperties": false
+																								},
+																								"kind": {
+																									"type": "string",
+																									"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																								}
+																							},
+																							"required": ["amount","kind"],
+																							"additionalProperties": false
+																						}
+																					},
 																					"target": {"type":"integer","minimum":0,"maximum":9007199254740991}
 																				},
-																				"required": ["completed","target"],
+																				"required": ["completed","rewards","target"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -73412,6 +74179,7 @@
 																	"event": {"type":"boolean"},
 																	"group": {"type":"string"},
 																	"image": {"type":["string","null"]},
+																	"ordered": {"type":"boolean"},
 																	"steps": {
 																		"type": "array",
 																		"items": {
@@ -73419,15 +74187,64 @@
 																			"properties": {
 																				"detail": {"type":"string"},
 																				"name": {"type":["string","null"]},
+																				"preview": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {
+																								"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"rule": {
+																									"type": "object",
+																									"properties": {
+																										"filter": {"anyOf":[{},{"type":"null"}]},
+																										"module": {"type":"string"},
+																										"moduleClass": {"type":"string","enum":["amount","count"]},
+																										"moduleDescription": {"type":"string"}
+																									},
+																									"required": ["filter","module","moduleClass","moduleDescription"],
+																									"additionalProperties": false
+																								}
+																							},
+																							"required": ["goal","rule"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"rewards": {
+																					"type": "array",
+																					"items": {
+																						"type": "object",
+																						"properties": {
+																							"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																							"item": {
+																								"type": "object",
+																								"properties": {
+																									"image": {"type":"string"},
+																									"name": {"type":"string"},
+																									"quality": {"type":"string"}
+																								},
+																								"required": ["image","name","quality"],
+																								"additionalProperties": false
+																							},
+																							"kind": {
+																								"type": "string",
+																								"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																							}
+																						},
+																						"required": ["amount","kind"],
+																						"additionalProperties": false
+																					}
+																				},
 																				"taskId": {"type":["string","null"]},
 																				"unlockAt": {"type":["string","null"]}
 																			},
-																			"required": ["detail","name","taskId","unlockAt"],
+																			"required": ["detail","name","preview","rewards","taskId","unlockAt"],
 																			"additionalProperties": false
 																		}
 																	}
 																},
-																"required": ["after","bonus","event","group","image","steps"],
+																"required": ["after","bonus","event","group","image","ordered","steps"],
 																"additionalProperties": false
 															},
 															"pinned": {"type":"boolean"},
@@ -73845,9 +74662,34 @@
 																				"type": "object",
 																				"properties": {
 																					"completed": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																					"rewards": {
+																						"type": "array",
+																						"items": {
+																							"type": "object",
+																							"properties": {
+																								"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"item": {
+																									"type": "object",
+																									"properties": {
+																										"image": {"type":"string"},
+																										"name": {"type":"string"},
+																										"quality": {"type":"string"}
+																									},
+																									"required": ["image","name","quality"],
+																									"additionalProperties": false
+																								},
+																								"kind": {
+																									"type": "string",
+																									"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																								}
+																							},
+																							"required": ["amount","kind"],
+																							"additionalProperties": false
+																						}
+																					},
 																					"target": {"type":"integer","minimum":0,"maximum":9007199254740991}
 																				},
-																				"required": ["completed","target"],
+																				"required": ["completed","rewards","target"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -73856,6 +74698,7 @@
 																	"event": {"type":"boolean"},
 																	"group": {"type":"string"},
 																	"image": {"type":["string","null"]},
+																	"ordered": {"type":"boolean"},
 																	"steps": {
 																		"type": "array",
 																		"items": {
@@ -73863,15 +74706,64 @@
 																			"properties": {
 																				"detail": {"type":"string"},
 																				"name": {"type":["string","null"]},
+																				"preview": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {
+																								"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"rule": {
+																									"type": "object",
+																									"properties": {
+																										"filter": {"anyOf":[{},{"type":"null"}]},
+																										"module": {"type":"string"},
+																										"moduleClass": {"type":"string","enum":["amount","count"]},
+																										"moduleDescription": {"type":"string"}
+																									},
+																									"required": ["filter","module","moduleClass","moduleDescription"],
+																									"additionalProperties": false
+																								}
+																							},
+																							"required": ["goal","rule"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"rewards": {
+																					"type": "array",
+																					"items": {
+																						"type": "object",
+																						"properties": {
+																							"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																							"item": {
+																								"type": "object",
+																								"properties": {
+																									"image": {"type":"string"},
+																									"name": {"type":"string"},
+																									"quality": {"type":"string"}
+																								},
+																								"required": ["image","name","quality"],
+																								"additionalProperties": false
+																							},
+																							"kind": {
+																								"type": "string",
+																								"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																							}
+																						},
+																						"required": ["amount","kind"],
+																						"additionalProperties": false
+																					}
+																				},
 																				"taskId": {"type":["string","null"]},
 																				"unlockAt": {"type":["string","null"]}
 																			},
-																			"required": ["detail","name","taskId","unlockAt"],
+																			"required": ["detail","name","preview","rewards","taskId","unlockAt"],
 																			"additionalProperties": false
 																		}
 																	}
 																},
-																"required": ["after","bonus","event","group","image","steps"],
+																"required": ["after","bonus","event","group","image","ordered","steps"],
 																"additionalProperties": false
 															},
 															"pinned": {"type":"boolean"},
@@ -74267,9 +75159,34 @@
 																				"type": "object",
 																				"properties": {
 																					"completed": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																					"rewards": {
+																						"type": "array",
+																						"items": {
+																							"type": "object",
+																							"properties": {
+																								"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"item": {
+																									"type": "object",
+																									"properties": {
+																										"image": {"type":"string"},
+																										"name": {"type":"string"},
+																										"quality": {"type":"string"}
+																									},
+																									"required": ["image","name","quality"],
+																									"additionalProperties": false
+																								},
+																								"kind": {
+																									"type": "string",
+																									"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																								}
+																							},
+																							"required": ["amount","kind"],
+																							"additionalProperties": false
+																						}
+																					},
 																					"target": {"type":"integer","minimum":0,"maximum":9007199254740991}
 																				},
-																				"required": ["completed","target"],
+																				"required": ["completed","rewards","target"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -74278,6 +75195,7 @@
 																	"event": {"type":"boolean"},
 																	"group": {"type":"string"},
 																	"image": {"type":["string","null"]},
+																	"ordered": {"type":"boolean"},
 																	"steps": {
 																		"type": "array",
 																		"items": {
@@ -74285,15 +75203,64 @@
 																			"properties": {
 																				"detail": {"type":"string"},
 																				"name": {"type":["string","null"]},
+																				"preview": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {
+																								"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"rule": {
+																									"type": "object",
+																									"properties": {
+																										"filter": {"anyOf":[{},{"type":"null"}]},
+																										"module": {"type":"string"},
+																										"moduleClass": {"type":"string","enum":["amount","count"]},
+																										"moduleDescription": {"type":"string"}
+																									},
+																									"required": ["filter","module","moduleClass","moduleDescription"],
+																									"additionalProperties": false
+																								}
+																							},
+																							"required": ["goal","rule"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"rewards": {
+																					"type": "array",
+																					"items": {
+																						"type": "object",
+																						"properties": {
+																							"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																							"item": {
+																								"type": "object",
+																								"properties": {
+																									"image": {"type":"string"},
+																									"name": {"type":"string"},
+																									"quality": {"type":"string"}
+																								},
+																								"required": ["image","name","quality"],
+																								"additionalProperties": false
+																							},
+																							"kind": {
+																								"type": "string",
+																								"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																							}
+																						},
+																						"required": ["amount","kind"],
+																						"additionalProperties": false
+																					}
+																				},
 																				"taskId": {"type":["string","null"]},
 																				"unlockAt": {"type":["string","null"]}
 																			},
-																			"required": ["detail","name","taskId","unlockAt"],
+																			"required": ["detail","name","preview","rewards","taskId","unlockAt"],
 																			"additionalProperties": false
 																		}
 																	}
 																},
-																"required": ["after","bonus","event","group","image","steps"],
+																"required": ["after","bonus","event","group","image","ordered","steps"],
 																"additionalProperties": false
 															},
 															"pinned": {"type":"boolean"},
@@ -74677,9 +75644,34 @@
 																				"type": "object",
 																				"properties": {
 																					"completed": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																					"rewards": {
+																						"type": "array",
+																						"items": {
+																							"type": "object",
+																							"properties": {
+																								"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"item": {
+																									"type": "object",
+																									"properties": {
+																										"image": {"type":"string"},
+																										"name": {"type":"string"},
+																										"quality": {"type":"string"}
+																									},
+																									"required": ["image","name","quality"],
+																									"additionalProperties": false
+																								},
+																								"kind": {
+																									"type": "string",
+																									"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																								}
+																							},
+																							"required": ["amount","kind"],
+																							"additionalProperties": false
+																						}
+																					},
 																					"target": {"type":"integer","minimum":0,"maximum":9007199254740991}
 																				},
-																				"required": ["completed","target"],
+																				"required": ["completed","rewards","target"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -74688,6 +75680,7 @@
 																	"event": {"type":"boolean"},
 																	"group": {"type":"string"},
 																	"image": {"type":["string","null"]},
+																	"ordered": {"type":"boolean"},
 																	"steps": {
 																		"type": "array",
 																		"items": {
@@ -74695,15 +75688,64 @@
 																			"properties": {
 																				"detail": {"type":"string"},
 																				"name": {"type":["string","null"]},
+																				"preview": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {
+																								"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"rule": {
+																									"type": "object",
+																									"properties": {
+																										"filter": {"anyOf":[{},{"type":"null"}]},
+																										"module": {"type":"string"},
+																										"moduleClass": {"type":"string","enum":["amount","count"]},
+																										"moduleDescription": {"type":"string"}
+																									},
+																									"required": ["filter","module","moduleClass","moduleDescription"],
+																									"additionalProperties": false
+																								}
+																							},
+																							"required": ["goal","rule"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"rewards": {
+																					"type": "array",
+																					"items": {
+																						"type": "object",
+																						"properties": {
+																							"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																							"item": {
+																								"type": "object",
+																								"properties": {
+																									"image": {"type":"string"},
+																									"name": {"type":"string"},
+																									"quality": {"type":"string"}
+																								},
+																								"required": ["image","name","quality"],
+																								"additionalProperties": false
+																							},
+																							"kind": {
+																								"type": "string",
+																								"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																							}
+																						},
+																						"required": ["amount","kind"],
+																						"additionalProperties": false
+																					}
+																				},
 																				"taskId": {"type":["string","null"]},
 																				"unlockAt": {"type":["string","null"]}
 																			},
-																			"required": ["detail","name","taskId","unlockAt"],
+																			"required": ["detail","name","preview","rewards","taskId","unlockAt"],
 																			"additionalProperties": false
 																		}
 																	}
 																},
-																"required": ["after","bonus","event","group","image","steps"],
+																"required": ["after","bonus","event","group","image","ordered","steps"],
 																"additionalProperties": false
 															},
 															"pinned": {"type":"boolean"},
@@ -75109,9 +76151,34 @@
 																				"type": "object",
 																				"properties": {
 																					"completed": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																					"rewards": {
+																						"type": "array",
+																						"items": {
+																							"type": "object",
+																							"properties": {
+																								"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"item": {
+																									"type": "object",
+																									"properties": {
+																										"image": {"type":"string"},
+																										"name": {"type":"string"},
+																										"quality": {"type":"string"}
+																									},
+																									"required": ["image","name","quality"],
+																									"additionalProperties": false
+																								},
+																								"kind": {
+																									"type": "string",
+																									"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																								}
+																							},
+																							"required": ["amount","kind"],
+																							"additionalProperties": false
+																						}
+																					},
 																					"target": {"type":"integer","minimum":0,"maximum":9007199254740991}
 																				},
-																				"required": ["completed","target"],
+																				"required": ["completed","rewards","target"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -75120,6 +76187,7 @@
 																	"event": {"type":"boolean"},
 																	"group": {"type":"string"},
 																	"image": {"type":["string","null"]},
+																	"ordered": {"type":"boolean"},
 																	"steps": {
 																		"type": "array",
 																		"items": {
@@ -75127,15 +76195,64 @@
 																			"properties": {
 																				"detail": {"type":"string"},
 																				"name": {"type":["string","null"]},
+																				"preview": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {
+																								"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"rule": {
+																									"type": "object",
+																									"properties": {
+																										"filter": {"anyOf":[{},{"type":"null"}]},
+																										"module": {"type":"string"},
+																										"moduleClass": {"type":"string","enum":["amount","count"]},
+																										"moduleDescription": {"type":"string"}
+																									},
+																									"required": ["filter","module","moduleClass","moduleDescription"],
+																									"additionalProperties": false
+																								}
+																							},
+																							"required": ["goal","rule"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"rewards": {
+																					"type": "array",
+																					"items": {
+																						"type": "object",
+																						"properties": {
+																							"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																							"item": {
+																								"type": "object",
+																								"properties": {
+																									"image": {"type":"string"},
+																									"name": {"type":"string"},
+																									"quality": {"type":"string"}
+																								},
+																								"required": ["image","name","quality"],
+																								"additionalProperties": false
+																							},
+																							"kind": {
+																								"type": "string",
+																								"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																							}
+																						},
+																						"required": ["amount","kind"],
+																						"additionalProperties": false
+																					}
+																				},
 																				"taskId": {"type":["string","null"]},
 																				"unlockAt": {"type":["string","null"]}
 																			},
-																			"required": ["detail","name","taskId","unlockAt"],
+																			"required": ["detail","name","preview","rewards","taskId","unlockAt"],
 																			"additionalProperties": false
 																		}
 																	}
 																},
-																"required": ["after","bonus","event","group","image","steps"],
+																"required": ["after","bonus","event","group","image","ordered","steps"],
 																"additionalProperties": false
 															},
 															"pinned": {"type":"boolean"},
@@ -75517,9 +76634,34 @@
 																				"type": "object",
 																				"properties": {
 																					"completed": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																					"rewards": {
+																						"type": "array",
+																						"items": {
+																							"type": "object",
+																							"properties": {
+																								"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"item": {
+																									"type": "object",
+																									"properties": {
+																										"image": {"type":"string"},
+																										"name": {"type":"string"},
+																										"quality": {"type":"string"}
+																									},
+																									"required": ["image","name","quality"],
+																									"additionalProperties": false
+																								},
+																								"kind": {
+																									"type": "string",
+																									"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																								}
+																							},
+																							"required": ["amount","kind"],
+																							"additionalProperties": false
+																						}
+																					},
 																					"target": {"type":"integer","minimum":0,"maximum":9007199254740991}
 																				},
-																				"required": ["completed","target"],
+																				"required": ["completed","rewards","target"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -75528,6 +76670,7 @@
 																	"event": {"type":"boolean"},
 																	"group": {"type":"string"},
 																	"image": {"type":["string","null"]},
+																	"ordered": {"type":"boolean"},
 																	"steps": {
 																		"type": "array",
 																		"items": {
@@ -75535,15 +76678,64 @@
 																			"properties": {
 																				"detail": {"type":"string"},
 																				"name": {"type":["string","null"]},
+																				"preview": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {
+																								"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																								"rule": {
+																									"type": "object",
+																									"properties": {
+																										"filter": {"anyOf":[{},{"type":"null"}]},
+																										"module": {"type":"string"},
+																										"moduleClass": {"type":"string","enum":["amount","count"]},
+																										"moduleDescription": {"type":"string"}
+																									},
+																									"required": ["filter","module","moduleClass","moduleDescription"],
+																									"additionalProperties": false
+																								}
+																							},
+																							"required": ["goal","rule"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"rewards": {
+																					"type": "array",
+																					"items": {
+																						"type": "object",
+																						"properties": {
+																							"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																							"item": {
+																								"type": "object",
+																								"properties": {
+																									"image": {"type":"string"},
+																									"name": {"type":"string"},
+																									"quality": {"type":"string"}
+																								},
+																								"required": ["image","name","quality"],
+																								"additionalProperties": false
+																							},
+																							"kind": {
+																								"type": "string",
+																								"enum": ["credits","xp","gems","battlepassXp","luckycoins","item","plus"]
+																							}
+																						},
+																						"required": ["amount","kind"],
+																						"additionalProperties": false
+																					}
+																				},
 																				"taskId": {"type":["string","null"]},
 																				"unlockAt": {"type":["string","null"]}
 																			},
-																			"required": ["detail","name","taskId","unlockAt"],
+																			"required": ["detail","name","preview","rewards","taskId","unlockAt"],
 																			"additionalProperties": false
 																		}
 																	}
 																},
-																"required": ["after","bonus","event","group","image","steps"],
+																"required": ["after","bonus","event","group","image","ordered","steps"],
 																"additionalProperties": false
 															},
 															"pinned": {"type":"boolean"},
@@ -83888,6 +85080,93 @@
 								"type": "object",
 								"properties": {"text":{"type":"string","minLength":1,"maxLength":50000}},
 								"required": ["text"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/maps/next-update": {
+			"put": {
+				"operationId": "put_api_servers_admin_maps_next_update",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"at": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+												},
+												{"type":"null"}
+											]
+										},
+										"note": {"type":"string"}
+									},
+									"required": ["at","note"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Set or clear the next map update the Maps page counts down to",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"at": {
+										"anyOf": [
+											{
+												"type": "string",
+												"format": "date-time",
+												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+											},
+											{"type":"null"}
+										]
+									},
+									"note": {"default":"","type":"string","maxLength":140}
+								},
+								"required": ["at"]
 							}
 						}
 					},
@@ -94976,6 +96255,98 @@
 				"tags": ["stats"],
 				"summary": "Richest players (top 25)",
 				"description": "Net worth is the in-game `!networth` figure: credits plus the store value of every item owned, in cents. Players with a private profile or a private inventory are left out. Worked out once an hour."
+			}
+		},
+		"/api/stats/mvm-challenges/catalog": {
+			"get": {
+				"operationId": "get_api_stats_mvm_challenges_catalog",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["stats"],
+				"summary": "Every MvM challenge pack, mission and challenge"
+			}
+		},
+		"/api/stats/mvm-challenges/players/{steamId}": {
+			"get": {
+				"operationId": "get_api_stats_mvm_challenges_players_steamId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"completed": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {"type":"string"},
+													"challenge": {"type":"string"},
+													"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"mission": {"type":"string"},
+													"pack": {"type":"string"}
+												},
+												"required": ["at","challenge","count","mission","pack"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["completed"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["stats"],
+				"summary": "The MvM challenges a player has completed",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "steamId",
+						"required": true,
+						"schema": {"type":"string","pattern":"^7656\\d{13}$"}
+					}
+				]
 			}
 		},
 		"/api/stats/statistics": {
