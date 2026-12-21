@@ -149,6 +149,28 @@ describe("GET /api/titles/holders", () => {
 		expect(short.rows[2]?.holders).toHaveLength(1);
 	});
 
+	test("a title of the day or region owner with its board grant shows once (#1167)", async () => {
+		const [a, b, c] = await Promise.all([signIn(), signIn(), signIn()]);
+		// The holder of a board title also holds its grant (board-items.ts).
+		await grant("leaderboard.daily.gift-giver", "Gift Giver", [a]);
+		await grant("leaderboard.region.sea", "SEA Owner", [b]);
+		// Other leaderboard results stay listed.
+		await grant("leaderboard.weekly.top1", "Weekly Champion", [c]);
+		await DailyTitleModel.collection.insertMany([
+			heldNow(a, "gift-giver"),
+			heldNow(b, regionOwnerId("sea")),
+		]);
+
+		const list = await holdersFor();
+		expect(list.rows.map((r) => [r.kind, r.id])).toEqual([
+			["leaderboard", "leaderboard.weekly.top1"],
+			["region", regionOwnerId("sea")],
+			["daily", "gift-giver"],
+		]);
+		expect(list.total).toBe(3);
+		expect(list.rows[2]?.icon).toBeString();
+	});
+
 	test("the query is checked", async () => {
 		const statuses = await Promise.all(
 			["?limit=0", "?limit=101", "?holders=0", "?holders=25"].map(

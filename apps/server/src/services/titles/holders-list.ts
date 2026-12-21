@@ -52,6 +52,12 @@ import { RACE_TTL_MS, TITLES_CACHE } from "./race";
 /** The key families listed: results and events, not statuses. */
 const EARNED_FAMILIES = ["season", "leaderboard", "event"] as const;
 type EarnedFamily = (typeof EARNED_FAMILIES)[number];
+/**
+ * The grants a title of the day or a region owner also writes (board-items.ts,
+ * #945). Those titles are listed once, from daily_titles with their icon and
+ * tone, so their grants are not read as earned titles too (#1167).
+ */
+const BOARD_GRANT_KEYS = [/^leaderboard\.daily\./, /^leaderboard\.region\./];
 /** Earned titles read at most (newest first). */
 const MAX_EARNED_TITLES = 60;
 /** Holders read per earned title: room for private ones left out. */
@@ -82,7 +88,10 @@ function earnedGroups(): Promise<GrantGroup[]> {
 	return TitleGrantModel.aggregate<GrantGroup>([
 		{
 			$match: {
-				key: { $in: EARNED_FAMILIES.map((f) => new RegExp(`^${f}\\.`)) },
+				key: {
+					$in: EARNED_FAMILIES.map((f) => new RegExp(`^${f}\\.`)),
+					$nin: BOARD_GRANT_KEYS,
+				},
 				removedAt: { $type: "null" },
 			},
 		},
