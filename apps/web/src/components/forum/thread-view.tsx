@@ -55,14 +55,25 @@ import {
 
 export { threadKey } from "./use-thread-actions";
 
-/* The moderators' Pinned / Locked menu loads on its first press. */
-const loadModeration = () => import("./moderation-menu");
-const ModerationMenu = lazy(() =>
-	loadModeration().then((m) => ({ default: m.ModerationMenu }))
+/* Staff actions (#1172): a chunk of its own, loaded on the first press. */
+const loadStaffMenu = () => import("./staff-thread-menu");
+const StaffThreadMenu = lazy(() =>
+	loadStaffMenu().then((m) => ({ default: m.StaffThreadMenu }))
 );
-const preloadModeration = preloadChunk(loadModeration);
-const MODERATION_TRIGGER = (
-	<Button aria-label="Moderation" size="icon-sm" variant="ghost" />
+const preloadStaffMenu = preloadChunk(loadStaffMenu);
+const STAFF_TRIGGER = (
+	<Button
+		aria-label="Staff actions"
+		className="ml-1"
+		size="sm"
+		variant="outline"
+	/>
+);
+const STAFF_ICON = (
+	<>
+		<ShieldIcon />
+		<span aria-hidden>Staff</span>
+	</>
 );
 
 function ThreadHeaderRow({
@@ -125,24 +136,7 @@ function ThreadHeaderRow({
 						<FlagIcon />
 					</ReportContentDialog>
 				) : null}
-				{viewer.canModerate ? (
-					<LazyMenu
-						popup={
-							<ModerationMenu
-								icon={<ShieldIcon />}
-								locked={thread.locked}
-								onChange={(patch) => actions.moderate.mutate(patch)}
-								pinned={thread.pinned}
-								trigger={MODERATION_TRIGGER}
-							/>
-						}
-						preload={preloadModeration}
-						trigger={MODERATION_TRIGGER}
-					>
-						<ShieldIcon />
-					</LazyMenu>
-				) : null}
-				{viewer.canDelete ? (
+				{viewer.canDelete && !viewer.canModerate ? (
 					<ConfirmDialog
 						confirmLabel="Delete"
 						description="This thread will be removed and will no longer be available for viewing. Are you sure you want to continue?"
@@ -160,6 +154,22 @@ function ThreadHeaderRow({
 					>
 						<Trash2Icon />
 					</ConfirmDialog>
+				) : null}
+				{viewer.canModerate ? (
+					<LazyMenu
+						popup={
+							<StaffThreadMenu
+								actions={actions}
+								detail={detail}
+								icon={STAFF_ICON}
+								trigger={STAFF_TRIGGER}
+							/>
+						}
+						preload={preloadStaffMenu}
+						trigger={STAFF_TRIGGER}
+					>
+						{STAFF_ICON}
+					</LazyMenu>
 				) : null}
 			</div>
 		</div>

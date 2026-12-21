@@ -192,17 +192,20 @@ async function notifyThreadMentions(opts: {
 export async function editThread(
 	viewer: Viewer,
 	param: string,
-	input: ThreadInput
+	input: ThreadInput,
+	staff?: StaffActor
 ): Promise<{ id: string }> {
 	const thread = await findThread(param);
-	if (String(thread.authorId) !== viewer.id) {
+	const admin = isAdmin(viewer);
+	const own = String(thread.authorId) === viewer.id;
+	// Admins edit any thread from its page (#1172); the staff log records it.
+	if (!(own || admin)) {
 		throw new ForumError(
 			403,
 			"FORBIDDEN",
 			"You can only edit your own threads."
 		);
 	}
-	const admin = isAdmin(viewer);
 	if (!admin && (input.locked !== undefined || input.pinned !== undefined)) {
 		const changed =
 			(input.locked !== undefined && input.locked !== thread.locked) ||
@@ -249,6 +252,9 @@ export async function editThread(
 			);
 		}
 	});
+	if (!own && staff) {
+		await logStaffAction(staff, `edited forum thread ${String(thread._id)}`);
+	}
 	await notifyThreadMentions({
 		authorId: thread.authorId,
 		authorName: async () =>

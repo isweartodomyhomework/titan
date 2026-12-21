@@ -30,6 +30,12 @@ import {
 
 export const CATEGORIES_KEY = [...FORUM_KEY, "categories"] as const;
 
+/** What the picker needs of a thread (a staff row, or the thread page's own). */
+export type CategorizedThread = Pick<
+	StaffThreadRow,
+	"categories" | "id" | "title"
+>;
+
 export const fetchStaffCategories = () =>
 	api.get<StaffForumCategoryList>(`${FORUM_STAFF_API}/categories`);
 
@@ -39,7 +45,7 @@ function Picker({
 	onCancel,
 	onSave,
 }: {
-	thread: StaffThreadRow;
+	thread: CategorizedThread;
 	saving: boolean;
 	onCancel: () => void;
 	onSave: (ids: string[]) => void;
@@ -152,18 +158,18 @@ function Picker({
 }
 
 /** Tick the categories a thread belongs to (at most MAX_THREAD_CATEGORIES). */
-export function ThreadCategoriesDialog({
+export function ThreadCategoriesDialog<T extends CategorizedThread>({
 	thread,
 	open,
 	saving,
 	onOpenChange,
 	onSave,
 }: {
-	thread: StaffThreadRow | null;
+	thread: T | null;
 	open: boolean;
 	saving: boolean;
 	onOpenChange: (open: boolean) => void;
-	onSave: (thread: StaffThreadRow, ids: string[]) => void;
+	onSave: (thread: T, ids: string[]) => void;
 }) {
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open && thread !== null}>

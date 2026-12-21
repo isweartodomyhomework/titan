@@ -1,4 +1,4 @@
-// Legacy forum/thread/<id>?edit — author-only edit form.
+// Legacy forum/thread/<id>?edit — edit form for the author (and admins, #1172).
 import type { Metadata, Route } from "next";
 import { notFound, redirect } from "next/navigation";
 

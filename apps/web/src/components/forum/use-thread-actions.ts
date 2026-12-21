@@ -14,6 +14,18 @@ import {
 
 export const threadKey = (id: string) => ["forum", "thread", id] as const;
 
+function moderatedMessage(
+	body: { locked?: boolean; pinned?: boolean },
+	r: { locked: boolean; pinned: boolean }
+): string {
+	if (body.locked !== undefined) {
+		return r.locked
+			? "Locked. Nobody can reply."
+			: "Unlocked. Replies are open again.";
+	}
+	return r.pinned ? "Pinned. It stays at the top of the forum." : "Unpinned.";
+}
+
 export function useThreadActions(detail: ThreadDetail) {
 	const queryClient = useQueryClient();
 	const router = useRouter();
@@ -25,6 +37,15 @@ export function useThreadActions(detail: ThreadDetail) {
 		);
 	const refresh = () =>
 		queryClient.invalidateQueries({ queryKey: threadKey(id) });
+	/**
+	 * After a staff change: fresh thread data, forum lists (their lock and pin
+	 * marks), and the page's server render (the reply composer reads the lock
+	 * there), so Back and Forward show the new state too (#1172).
+	 */
+	const changed = () => {
+		queryClient.invalidateQueries({ queryKey: ["forum"] });
+		router.refresh();
+	};
 
 	const subscribe = useMutation({
 		mutationFn: () =>
@@ -83,12 +104,21 @@ export function useThreadActions(detail: ThreadDetail) {
 				body
 			),
 		onError: (e) => toast.error(errorMessage(e)),
-		onSuccess: (r) => {
+		onSuccess: (r, body) => {
 			setDetail((d) => ({ ...d, thread: { ...d.thread, ...r } }));
-			refresh();
+			toast.success(moderatedMessage(body, r));
+			changed();
 		},
 	});
-	return { moderate, react, refresh, remove, setDetail, subscribe };
+	return {
+		changed,
+		moderate,
+		react,
+		refresh,
+		remove,
+		setDetail,
+		subscribe,
+	};
 }
 
 export type ThreadActions = ReturnType<typeof useThreadActions>;

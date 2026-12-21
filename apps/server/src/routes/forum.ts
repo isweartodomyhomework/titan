@@ -1,5 +1,4 @@
 // Work package: forum
-//
 // Forum threads/comments/categories/tags/reactions and polls.
 // Mounted at /api/forum by ./index.ts (pre-wired). Business logic lives in
 // ../services/forum/*; this file only validates input (errors are
@@ -229,7 +228,8 @@ export const forumRoutes = new Hono<AppEnv>()
 				await editThread(
 					requireViewer(c),
 					c.req.valid("param").id,
-					c.req.valid("json")
+					c.req.valid("json"),
+					staffActorOf(c)
 				)
 			)
 	)

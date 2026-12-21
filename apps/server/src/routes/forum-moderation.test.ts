@@ -1,5 +1,5 @@
 // Permission checks of forum thread edit / moderation / delete over HTTP:
-// author-only edits, lock/pin reserved to admins (unchanged values allowed),
+// author (or admin) edits, lock/pin reserved to admins (unchanged values allowed),
 // soft delete by author (1) or staff (2), and the admin-only moderation route.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -119,15 +119,18 @@ afterAll(async () => {
 }, 60_000);
 
 describe("PATCH /threads/:id (edit)", () => {
-	test("a non-author (even an admin) cannot edit → 403", async () => {
+	test("a non-author player or mod cannot edit → 403; an admin can (#1172)", async () => {
 		const { id } = await makeThread();
 		const stranger = await makeUser();
-		for (const user of [stranger, mod, admin]) {
+		for (const user of [stranger, mod]) {
 			// biome-ignore lint/performance/noAwaitInLoops: sequential calls
 			const res = await call("PATCH", `/threads/${id}`, user, edit());
 			expect(res.status).toBe(403);
 		}
 		expect((await threadOf(id))?.title).toBe("thread");
+		const res = await call("PATCH", `/threads/${id}`, admin, edit());
+		expect(res.status).toBe(200);
+		expect((await threadOf(id))?.title).toBe("edited");
 	});
 
 	test("an author may resend unchanged lock/pin but not change them; tags are replaced", async () => {

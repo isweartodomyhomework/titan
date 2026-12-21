@@ -110,7 +110,7 @@ function viewerFlags(
 	return {
 		canComment: viewer !== null && visible && !thread.locked,
 		canDelete: visible && (isAuthor || isMod(viewer)),
-		canEdit: visible && isAuthor,
+		canEdit: visible && (isAuthor || isAdmin(viewer)),
 		canModerate: visible && isAdmin(viewer),
 		isAuthor,
 		signedIn: viewer !== null,
