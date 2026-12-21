@@ -13,10 +13,10 @@ import type {
 import { ChatMessageModel, GLOBAL_CHAT_CHANNEL } from "@hype/db";
 
 import { type ChatAuthor, loadAuthors } from "./authors";
+import { idOf, shownTo } from "./blocked";
 import { ObjectId, type QueryFilter } from "./db";
 import type { ChatActor } from "./emotes";
 import { resolveEmotes } from "./emotes";
-import { idOf, shownTo } from "./blocked";
 import { ChatError } from "./errors";
 import {
 	CHANNEL_INITIAL_LIMIT,

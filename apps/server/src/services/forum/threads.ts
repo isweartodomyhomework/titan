@@ -18,8 +18,8 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
-import { blockersAmong } from "../social/block-checks";
 import { newlyMentionedUserIds } from "../core/mention-links";
+import { blockersAmong } from "../social/block-checks";
 import { assertNotArchived } from "./archive";
 import { authorOf, loadAuthors } from "./authors";
 import { ForumError, isDuplicateKey, threadNotFound } from "./errors";

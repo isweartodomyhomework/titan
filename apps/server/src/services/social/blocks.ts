@@ -86,7 +86,10 @@ export async function setBlock(
 	if (blocked) {
 		await addBlock(viewerId, target.userId);
 	} else {
-		await BlockModel.deleteOne({ blockedId: target.userId, blockerId: viewerId });
+		await BlockModel.deleteOne({
+			blockedId: target.userId,
+			blockerId: viewerId,
+		});
 	}
 	return { blocked, steamId: target.steamId };
 }

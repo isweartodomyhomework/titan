@@ -22,11 +22,7 @@ import {
 } from "../guilds/post-access";
 import { withFolds } from "../support/reported-comments";
 import { announceReply } from "./announce";
-import {
-	assertNotBlocked,
-	blockedIdsOf,
-	notByBlocked,
-} from "./block-checks";
+import { assertNotBlocked, blockedIdsOf, notByBlocked } from "./block-checks";
 import {
 	type CommentLean,
 	type FeedComment,
@@ -188,7 +184,9 @@ export async function addComment(
 	const post = await getVisiblePost(postId, viewer, "write");
 	// The post's reply setting (#788): refused, or held for its author.
 	const { awaitsApproval } = await checkReply(post, viewer.id);
-	const replyToId = replyTo ? await replyRoot(post._id, replyTo, viewer.id) : undefined;
+	const replyToId = replyTo
+		? await replyRoot(post._id, replyTo, viewer.id)
+		: undefined;
 	if (awaitsApproval) {
 		return {
 			comment: await holdReply(viewer, post, content, replyToId),

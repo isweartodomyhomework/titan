@@ -41,6 +41,18 @@ export interface ChatStreamViewer {
 const showsMap = (row: MapChangeRow, channel: string) =>
 	isGlobal(channel) ? Boolean(row.global) : row.channel === channel;
 
+/** A player the viewer blocked (#216): their lines and typing are not sent. */
+const hides = (viewer: ChatStreamViewer, steamId: string) =>
+	Boolean(viewer.hidden?.has(steamId));
+
+/** A chat line in the viewer's channel (global shows every server's). */
+const showsMessage = (
+	row: { channel: string; steamId: string },
+	viewer: ChatStreamViewer
+) =>
+	(isGlobal(viewer.channel) || row.channel === viewer.channel) &&
+	!hides(viewer, row.steamId);
+
 /**
  * The frame of `entry` for a viewer, or null when the event does not concern
  * the viewer's channel. The global channel shows every server (like the
@@ -71,10 +83,7 @@ export async function frameOf(
 			return item ? { data: { item }, event: "map", id } : null;
 		}
 		case "message": {
-			if (
-				!(everywhere || event.row.channel === viewer.channel) ||
-				viewer.hidden?.has(event.row.steamId)
-			) {
+			if (!showsMessage(event.row, viewer)) {
 				return null;
 			}
 			const { emotes, items } = await memoOf(entry, `message:${scope}`, () =>
@@ -103,10 +112,7 @@ export async function frameOf(
 			return item ? { data: { item }, event: "presence", id } : null;
 		}
 		case "typing": {
-			if (
-				event.channel !== viewer.channel ||
-				viewer.hidden?.has(event.steamId)
-			) {
+			if (event.channel !== viewer.channel || hides(viewer, event.steamId)) {
 				return null;
 			}
 			const authors = await memoOf(entry, "typing", () =>

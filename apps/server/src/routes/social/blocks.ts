@@ -24,7 +24,11 @@ import {
 	validate,
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
-import { blockStatus, listBlocks, setBlock } from "../../services/social/blocks";
+import {
+	blockStatus,
+	listBlocks,
+	setBlock,
+} from "../../services/social/blocks";
 
 const steamIdParam = z.object({
 	steamId: z.string().regex(/^\d{17}$/u, "Invalid SteamID64"),
@@ -32,12 +36,7 @@ const steamIdParam = z.object({
 
 const listQuery = z.object({
 	cursor: z.string().max(512).optional(),
-	limit: z.coerce
-		.number()
-		.int()
-		.min(1)
-		.max(MAX_LIMIT)
-		.default(BLOCK_LIST_PAGE),
+	limit: z.coerce.number().int().min(1).max(MAX_LIMIT).default(BLOCK_LIST_PAGE),
 });
 
 const blockLimit = rateLimit({
