@@ -1,4 +1,5 @@
 import { fullNumber } from "@hype/contracts/number-format";
+import { TITAN_ACCENT_COLORS } from "@hype/ui/lib/titan-accent";
 import { cn } from "cn";
 import { useId } from "react";
 
@@ -34,15 +35,11 @@ const METAL_COLORS: [string, string, string][] = [
 	["oklch(0.9 0.04 195)", "oklch(0.6 0.06 215)", "oklch(0.98 0.03 190)"],
 	["oklch(0.92 0.07 225)", "oklch(0.62 0.14 255)", "oklch(0.99 0.02 220)"],
 ];
-const SPECTRUM = [
-	"oklch(0.831 0.139 72)",
-	"oklch(0.699 0.226 351.9)",
-	"oklch(0.674 0.289 320.6)",
-	"oklch(0.649 0.189 276)",
-	"oklch(0.878 0.138 202.9)",
-	"oklch(0.896 0.184 152.9)",
-	"oklch(0.938 0.2 122.8)",
-];
+/**
+ * The top medal wears the accent gradient (#1159). At 16 px only its first
+ * three colours, as a still strip shows two or three at a time.
+ */
+const SPECTRUM = TITAN_ACCENT_COLORS.slice(0, 3);
 
 const SHIELD =
 	"M24 2L44 10.5V27C44 38.5 35.5 45.5 24 50C12.5 45.5 4 38.5 4 27V10.5Z";

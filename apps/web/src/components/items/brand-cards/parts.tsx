@@ -1,3 +1,4 @@
+import { TITAN_ACCENT_COLORS } from "@hype/ui/lib/titan-accent";
 import type { ReactNode } from "react";
 
 import { MarkShapes } from "@/components/site/logo";
@@ -72,16 +73,8 @@ export const MATERIALS: Record<BrandMaterial, Material> = {
 	},
 };
 
-/** The 2026 accent, colour by colour. */
-export const ACCENT_2026 = [
-	"#FFB857",
-	"#FF50AD",
-	"#E036FF",
-	"#737EFF",
-	"#3EF1FF",
-	"#69FFA0",
-	"#D2FF50",
-] as const;
+/** The accent gradient (#1159, @hype/ui titan-accent), colour by colour. */
+export const ACCENT = TITAN_ACCENT_COLORS;
 
 /**
  * The Titan+ pass's foil: its own blue, from Titan blue up to white, so the
@@ -227,7 +220,7 @@ function foilStops(colors: readonly string[]) {
 }
 
 /**
- * A foil, seen through `clip` (a clipPath id): its colours (the 2026 accent
+ * A foil, seen through `clip` (a clipPath id): its colours (the accent
  * unless given) four cards wide, so only a couple of them show at once. It
  * is printed, never blended over other print, so what sits above it stays
  * readable in every browser. Still art holds it `at` card units along; on a
@@ -239,7 +232,7 @@ export function Foil({
 	at,
 	live,
 	opacity,
-	colors = ACCENT_2026,
+	colors = ACCENT,
 }: {
 	id: string;
 	clip: string;

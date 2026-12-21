@@ -32,6 +32,8 @@ const buttonVariants = cva(
 				link: "text-primary underline-offset-4 hover:underline",
 				outline:
 					"bg-tint hover:bg-tint-strong hover:text-foreground aria-expanded:bg-tint-strong aria-expanded:text-foreground",
+				/** Titan+: the accent gradient (titan-accent.css, #1159). */
+				plus: "titan-accent-drift text-(--titan-accent-ink) hover:brightness-95",
 				secondary:
 					"bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
 			},

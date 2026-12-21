@@ -2,7 +2,7 @@
  * The look of seasons: which colour a season wears and which metal a level is.
  *
  * Seasons are calendar months (UTC). Each one wears a different spot on the
- * 2026 accent gradient, so a year of seasons walks the whole gradient once
+ * accent gradient, so a year of seasons walks the whole gradient once
  * and each season still shows only a couple of its colours (`.season-paint`
  * in seasons.css reads `--season-at`).
  *
@@ -11,6 +11,7 @@
  */
 
 import { compactNumber } from "@hype/contracts/number-format";
+import { TITAN_ACCENT_STOPS } from "@hype/ui/lib/titan-accent";
 
 /** The parts of a season the visuals need (structurally a SeasonDto). */
 export interface SeasonLook {
@@ -57,17 +58,14 @@ export function seasonAt(season: Pick<SeasonLook, "startsAt">): number {
 	return Number.isNaN(month) ? 0 : Math.round((month / 11) * 100);
 }
 
-/** The 2026 accent gradient's stops: position, then oklch L, C, H. */
-const STOPS: [number, number, number, number][] = [
-	[0, 0.831, 0.139, 72],
-	[0.14, 0.699, 0.226, 351.9],
-	[0.29, 0.674, 0.289, 320.6],
-	[0.43, 0.649, 0.189, 276],
-	[0.57, 0.878, 0.138, 202.9],
-	[0.71, 0.896, 0.184, 152.9],
-	[0.86, 0.938, 0.2, 122.8],
-	[1, 0.831, 0.139, 72],
-];
+/**
+ * The accent gradient's stops (#1159, `--titan-accent`): position, then
+ * oklch L, C, H.
+ */
+const STOPS = TITAN_ACCENT_STOPS.map((s): [number, number, number, number] => [
+	s.at,
+	...s.oklch,
+]);
 
 type Oklch = readonly [l: number, c: number, h: number];
 
@@ -80,7 +78,7 @@ function gradientAt(at: number): Oklch {
 	const a = STOPS[i] ?? STOPS[0];
 	const b = STOPS[i + 1] ?? a;
 	if (!(a && b)) {
-		return [0.831, 0.139, 72];
+		return [0.935, 0.095, 182.5];
 	}
 	const t = b[0] === a[0] ? 0 : (at - a[0]) / (b[0] - a[0]);
 	const turn = ((b[3] - a[3] + 540) % 360) - 180;

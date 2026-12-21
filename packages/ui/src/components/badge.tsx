@@ -18,6 +18,8 @@ const badgeVariants = cva(
 					"hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
 				link: "text-primary underline-offset-4 hover:underline",
 				outline: "bg-tint text-foreground [a]:hover:bg-tint-strong",
+				/** Titan+: the accent gradient (titan-accent.css, #1159). */
+				plus: "titan-accent-drift text-(--titan-accent-ink)",
 				secondary:
 					"bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
 			},

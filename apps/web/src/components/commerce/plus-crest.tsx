@@ -1,5 +1,11 @@
 "use client";
 
+import {
+	TITAN_ACCENT_COLORS,
+	TITAN_ACCENT_INK,
+	TITAN_ACCENT_STOPS,
+	titanAccentLine,
+} from "@hype/ui/lib/titan-accent";
 import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useId, useState } from "react";
 
@@ -59,8 +65,8 @@ const OBSIDIAN: Material = {
 	rim: GOLD.rim,
 };
 const TITAN: Material = {
-	face: ["#ffffff", "#000000"], // unused: Titan's face is the 2026 band
-	ink: "#2b1a3a",
+	face: ["#ffffff", "#000000"], // unused: Titan's face is the accent band
+	ink: TITAN_ACCENT_INK,
 	rim: GOLD.rim,
 };
 
@@ -77,19 +83,16 @@ const MATERIALS: Record<PlusTierId, Material> = {
 
 /** A tier's main colour, for tinting the panel around a crest. */
 export const crestTint = (tier: PlusTierId): string =>
-	tier === "titan" ? "oklch(0.878 0.138 202.9)" : MATERIALS[tier].face[0];
+	tier === "titan"
+		? (TITAN_ACCENT_COLORS[3] ?? "#a3edff")
+		: MATERIALS[tier].face[0];
 
-/** The 2026 accent, as SVG stops. First and last match so the drift loops. */
-const BAND = [
-	"oklch(0.831 0.139 72)",
-	"oklch(0.699 0.226 351.9)",
-	"oklch(0.674 0.289 320.6)",
-	"oklch(0.649 0.189 276)",
-	"oklch(0.878 0.138 202.9)",
-	"oklch(0.896 0.184 152.9)",
-	"oklch(0.938 0.2 122.8)",
-	"oklch(0.831 0.139 72)",
-];
+/**
+ * The accent gradient (#1159) on a strip four crests wide, like
+ * `.titan-accent-drift`: it drifts back and forth so two or three colours
+ * show at a time.
+ */
+const BAND = titanAccentLine(0, 0, 256, 64);
 
 /** Heart in a 64 box, point at the bottom (y 12 to 58). */
 const HEART =
@@ -272,30 +275,30 @@ export function PlusCrest({
 				</linearGradient>
 				{titan ? (
 					<linearGradient
-						gradientTransform="translate(-90 0)"
 						gradientUnits="userSpaceOnUse"
 						id={id("band")}
-						spreadMethod="repeat"
-						x1="0"
-						x2="160"
-						y1="0"
-						y2="40"
+						x1={BAND.x1}
+						x2={BAND.x2}
+						y1={BAND.y1}
+						y2={BAND.y2}
 					>
-						{BAND.map((c, i) => (
+						{TITAN_ACCENT_STOPS.map((stop) => (
 							<stop
-								key={c + String(i)}
-								offset={i / (BAND.length - 1)}
-								style={{ stopColor: c }}
+								key={stop.color}
+								offset={stop.at}
+								style={{ stopColor: stop.color }}
 							/>
 						))}
 						{reduced ? null : (
 							<animateTransform
 								attributeName="gradientTransform"
-								dur="36s"
-								from="-90 0"
+								calcMode="spline"
+								dur="48s"
+								keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"
+								keyTimes="0; 0.5; 1"
 								repeatCount="indefinite"
-								to="-250 -40"
 								type="translate"
+								values="0 0; -192 0; 0 0"
 							/>
 						)}
 					</linearGradient>

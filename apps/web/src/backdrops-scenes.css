@@ -237,32 +237,18 @@
 		animation: backdrop-beam-right 6.5s ease-in-out infinite alternate;
 	}
 
-	/* Spectrum: the 2026 colours, each run of them four avatars wide, drifting,
-	   so only two or three show at a time. The strip holds three runs and
-	   moves by one; it starts (and stands still) on the cyan to lime part. */
+	/* Spectrum: the accent gradient (--titan-accent) four avatars wide,
+	   drifting back and forth, so only two or three colours show at a time. */
 	.flair-backdrop--spectrum::before {
 		top: 0;
 		bottom: 0;
 		left: 0;
-		width: 1200%;
+		width: 400%;
 		content: "";
-		background:
-			linear-gradient(
-				90deg in oklch,
-				oklch(0.831 0.139 72) 0%,
-				oklch(0.699 0.226 351.9) 14%,
-				oklch(0.674 0.289 320.6) 29%,
-				oklch(0.649 0.189 276) 43%,
-				oklch(0.878 0.138 202.9) 57%,
-				oklch(0.896 0.184 152.9) 71%,
-				oklch(0.938 0.2 122.8) 86%,
-				oklch(0.831 0.139 72) 100%
-			)
-			0 0 / 33.3334% 100%;
-		transform: translateX(-19%);
+		background: var(--titan-accent);
 	}
 	.flair-backdrop--spectrum.flair-anim::before {
-		animation: backdrop-drift 70s linear infinite;
+		animation: backdrop-drift 70s ease-in-out infinite alternate;
 	}
 	.flair-backdrop--spectrum::after {
 		inset: 0;

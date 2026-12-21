@@ -51,9 +51,10 @@
 		.ach-ladder > li
 	)[data-tier="australium"],
 	.service-patch[data-metal="australium"] {
-		--m-hi: oklch(0.938 0.2 122.8);
-		--m-mid: oklch(0.831 0.139 72);
-		--m-lo: oklch(0.699 0.226 351.9);
+		/* The accent gradient's yellow and mint, and its sky blue a step deeper. */
+		--m-hi: var(--titan-accent-3);
+		--m-mid: var(--titan-accent-1);
+		--m-lo: oklch(0.68 0.11 214.6);
 		--m-rim: #23182e;
 		--m-ink: #0b0b0d;
 	}
@@ -196,7 +197,7 @@
 		opacity: 0.85;
 	}
 	.ach-coin[data-tier="australium"] .ach-coin-face {
-		background-color: oklch(0.831 0.139 72);
+		background-color: var(--titan-accent-1);
 		background-image:
 			radial-gradient(
 				120% 95% at 40% 8%,
@@ -204,17 +205,7 @@
 				rgb(255 255 255 / 0.1) 40%,
 				rgb(255 255 255 / 0) 60%
 			),
-			linear-gradient(
-				90deg in oklch,
-				oklch(0.831 0.139 72) 0%,
-				oklch(0.699 0.226 351.9) 14%,
-				oklch(0.674 0.289 320.6) 29%,
-				oklch(0.649 0.189 276) 43%,
-				oklch(0.878 0.138 202.9) 57%,
-				oklch(0.896 0.184 152.9) 71%,
-				oklch(0.938 0.2 122.8) 86%,
-				oklch(0.831 0.139 72) 100%
-			);
+			var(--titan-accent);
 		background-size:
 			100% 100%,
 			400% 100%;

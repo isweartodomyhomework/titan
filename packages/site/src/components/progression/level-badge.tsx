@@ -1,5 +1,6 @@
 "use client";
 
+import { TITAN_ACCENT_STOPS, titanAccentLine } from "@hype/ui/lib/titan-accent";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useId } from "react";
 import { LevelNum } from "@/components/core/num";
@@ -63,18 +64,6 @@ const RIM_COLORS: Record<Exclude<SeasonRim, "plain" | "spectrum">, string[]> = {
 	silver: METAL_COLORS[1] as string[],
 };
 
-/** The 2026 accent stops, looped so a drifting strip never shows an edge. */
-const SPECTRUM = [
-	"oklch(0.831 0.139 72)",
-	"oklch(0.699 0.226 351.9)",
-	"oklch(0.674 0.289 320.6)",
-	"oklch(0.649 0.189 276)",
-	"oklch(0.878 0.138 202.9)",
-	"oklch(0.896 0.184 152.9)",
-	"oklch(0.938 0.2 122.8)",
-	"oklch(0.831 0.139 72)",
-];
-
 const SHIELD =
 	"M24 2L44 10.5V27C44 38.5 35.5 45.5 24 50C12.5 45.5 4 38.5 4 27V10.5Z";
 const FEATHER = "M0 0C-6-1-11-5-13-11C-8-9-3-5 0 0Z";
@@ -87,10 +76,8 @@ const CARD =
 const CARD_INNER =
 	"M16.5 6.5H31.5A8 8 0 0 1 39.5 14.5V37.5A8 8 0 0 1 31.5 45.5H16.5A8 8 0 0 1 8.5 37.5V14.5A8 8 0 0 1 16.5 6.5Z";
 
-const SPECTRUM_STOPS = SPECTRUM.map((color, i) => ({
-	color,
-	offset: i / (SPECTRUM.length - 1),
-}));
+/** The accent gradient (#1159) along the strip below, like `--titan-accent`. */
+const SPECTRUM_LINE = titanAccentLine(-8, -6, 256, 62);
 
 /** Wing feathers, one per pair of tiers past I, fanning upward (odd: dark). */
 const FEATHER_ANGLES = [-9, 8, 25, 42];
@@ -145,14 +132,18 @@ function Stars({
 	);
 }
 
-/** A strip of the 2026 colours, drifting slowly, clipped to `clip`. */
+/** A strip of the accent colours, drifting slowly, clipped to `clip`. */
 function SpectrumStrip({ id, clip }: { id: string; clip: string }) {
 	return (
 		<>
 			<defs>
-				<linearGradient id={`${id}-spec`} x1="0" x2="1" y1="0" y2="0">
-					{SPECTRUM_STOPS.map((s) => (
-						<stop key={s.offset} offset={s.offset} stopColor={s.color} />
+				<linearGradient
+					gradientUnits="userSpaceOnUse"
+					id={`${id}-spec`}
+					{...SPECTRUM_LINE}
+				>
+					{TITAN_ACCENT_STOPS.map((s) => (
+						<stop key={s.at} offset={s.at} stopColor={s.color} />
 					))}
 				</linearGradient>
 				<clipPath id={`${id}-clip`}>

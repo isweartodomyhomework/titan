@@ -56,6 +56,7 @@ export function SubscribeCard({ available }: { available: boolean }) {
 					<Button
 						disabled={!available}
 						onClick={() => startCheckout("titan-plus")}
+						variant="plus"
 					>
 						<CreditCardIcon />
 						{available ? "Subscribe" : "Unavailable right now"}
@@ -65,6 +66,7 @@ export function SubscribeCard({ available }: { available: boolean }) {
 					<Button
 						nativeButton={false}
 						render={<a href={steamSignInUrl("/plus")} />}
+						variant="plus"
 					>
 						Sign in to subscribe
 					</Button>
@@ -221,6 +223,7 @@ export function TrialCard({
 							claimButton.current = e.currentTarget;
 							claim.mutate();
 						}}
+						variant="plus"
 					>
 						{claimed ? "Already claimed" : "Claim free trial"}
 					</Button>
@@ -228,6 +231,7 @@ export function TrialCard({
 					<Button
 						nativeButton={false}
 						render={<a href={steamSignInUrl("/plus")} />}
+						variant="plus"
 					>
 						Sign in to claim
 					</Button>

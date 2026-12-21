@@ -21,8 +21,8 @@
   "apps/trade-bot/src/steam.ts": 692,
   "apps/web/e2e/a11y/a11y.spec.ts": 635,
   "apps/web/src/components/landing/landing.tsx": 535,
-  "apps/web/src/flair.css": 766,
-  "apps/web/src/micro.css": 791,
+  "apps/web/src/flair.css": 744,
+  "apps/web/src/micro.css": 781,
   "docs/game/ARCHITECTURE.md": 2632,
   "game/tf/addons/sourcemod/scripting/titan-api/outbox.sp": 750,
   "game/tf/addons/sourcemod/scripting/titan-api/sync.sp": 1062,
@@ -32,7 +32,7 @@
   "packages/db/src/models/workshop.ts": 608,
   "packages/game-contract/src/domains/casino.ts": 732,
   "packages/site/src/components/flair/hats-rack.tsx": 566,
-  "packages/site/src/components/progression/level-badge.tsx": 641,
+  "packages/site/src/components/progression/level-badge.tsx": 632,
   "scripts/game/docs-gen.ts": 728,
   "scripts/game/plugin-deps.ts": 606
 }

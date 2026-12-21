@@ -154,14 +154,15 @@
 		--art-2: oklch(0.62 0.11 240);
 		--art-3: oklch(0.98 0.01 240);
 	}
-	/* Titan Plus: the 2026 colours on a strip four cards wide that drifts, so
-	   only two or three show at a time. */
+	/* Titan Plus: the accent gradient (--titan-accent) on a strip four cards
+	   wide that drifts back and forth, so only two or three colours show at a
+	   time. */
 	.ann[data-theme="plus"] {
-		--ann-bg: oklch(0.878 0.138 202.9);
-		--ann-ink: oklch(0.2 0.04 280);
-		--ann-soft: oklch(0.2 0.04 280 / 0.8);
-		--ann-accent: oklch(0.2 0.04 280);
-		--ann-on-accent: oklch(0.97 0.02 200);
+		--ann-bg: var(--titan-accent-4);
+		--ann-ink: var(--titan-accent-ink);
+		--ann-soft: color-mix(in oklab, var(--titan-accent-ink) 80%, transparent);
+		--ann-accent: var(--titan-accent-ink);
+		--ann-on-accent: var(--titan-accent-1);
 		--art-1: oklch(1 0 0 / 0.75);
 		--art-2: oklch(1 0 0 / 0.5);
 		--art-3: oklch(0.2 0.04 280);
@@ -172,23 +173,10 @@
 		bottom: 0;
 		left: 0;
 		z-index: -2;
-		width: 1200%;
+		width: 400%;
 		content: "";
-		background:
-			linear-gradient(
-				90deg in oklch,
-				oklch(0.831 0.139 72) 0%,
-				oklch(0.699 0.226 351.9) 14%,
-				oklch(0.674 0.289 320.6) 29%,
-				oklch(0.649 0.189 276) 43%,
-				oklch(0.878 0.138 202.9) 57%,
-				oklch(0.896 0.184 152.9) 71%,
-				oklch(0.938 0.2 122.8) 86%,
-				oklch(0.831 0.139 72) 100%
-			)
-			0 0 / 33.3334% 100%;
-		transform: translateX(-19%);
-		animation: ann-drift 90s linear infinite;
+		background: var(--titan-accent);
+		animation: ann-drift 90s ease-in-out infinite alternate;
 	}
 	.ann[data-theme="plus"]::after {
 		position: absolute;

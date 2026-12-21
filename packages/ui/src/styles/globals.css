@@ -10,6 +10,7 @@
 @import "./scroll-fade.css";
 @import "./classic.css";
 @import "./navy.css";
+@import "./titan-accent.css";
 @plugin "@tailwindcss/typography";
 @source "../../../apps/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";

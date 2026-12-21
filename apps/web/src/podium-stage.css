@@ -231,10 +231,8 @@
 	}
 
 	/* The winner's banner: a pennant hanging from a rod behind the figure,
-	   the 2026 gradient four banners wide drifting behind it, so a couple of
-	   its colours show at a time. The cloth only ever shows the warm half
-	   (cyan, green, lime, amber, a first hint of rose): it rests on gold for
-	   the winner and never reaches the pink to purple stretch. */
+	   the accent gradient (--titan-accent) four banners wide drifting back
+	   and forth behind it, so a couple of its colours show at a time. */
 	.podium-banner {
 		position: absolute;
 		top: -3.75rem;
@@ -261,7 +259,7 @@
 		position: absolute;
 		inset: 0.2rem 0 0;
 		overflow: hidden;
-		background-color: oklch(0.831 0.139 72);
+		background-color: var(--titan-accent-4);
 		clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
 	}
 	.podium-banner-cloth::before {
@@ -269,17 +267,7 @@
 		inset: 0 auto 0 0;
 		width: 400%;
 		content: "";
-		background-image: linear-gradient(
-			90deg in oklch,
-			oklch(0.878 0.138 202.9) 0%,
-			oklch(0.896 0.184 152.9) 14%,
-			oklch(0.938 0.2 122.8) 29%,
-			oklch(0.831 0.139 72) 43%,
-			oklch(0.699 0.226 351.9) 57%,
-			oklch(0.674 0.289 320.6) 72%,
-			oklch(0.649 0.189 276) 86%,
-			oklch(0.878 0.138 202.9) 100%
-		);
+		background-image: var(--titan-accent);
 		animation: podium-drift 40s ease-in-out infinite alternate;
 	}
 	.podium-banner-cloth::after {
@@ -301,10 +289,10 @@
 	}
 	@keyframes podium-drift {
 		from {
-			transform: translateX(-28%);
+			transform: translateX(0);
 		}
 		to {
-			transform: translateX(-6%);
+			transform: translateX(-75%);
 		}
 	}
 }

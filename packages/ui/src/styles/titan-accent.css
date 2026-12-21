@@ -1,0 +1,66 @@
+/*
+ * The titan accent gradient (#1159): the stops and the 15deg direction of
+ * Ryu's Pro plan badge (packages/ui plan-tier-colors.css in Ryu). One token
+ * for the whole site, the launcher and every Titan+ surface; nothing else
+ * spells these colours out. The same stops live in lib/titan-accent.ts for
+ * SVG and canvas art (titan-accent.test.ts keeps the two in step).
+ *
+ *   --titan-accent          the gradient, for a background-image
+ *   --titan-accent-stops    the stops alone, for a gradient of another shape
+ *   --titan-accent-ring     the stops closing on the first, for a conic ring
+ *   --titan-accent-1 .. 7   each stop colour
+ *   --titan-accent-ink      text on the gradient (it is near white)
+ *
+ * The stops are pale, so a small fill (button, pill, bar) should not squeeze
+ * all seven in: `.titan-accent-drift` paints it four times larger and drifts
+ * it slowly, so only two or three colours show at once.
+ */
+:root {
+	--titan-accent-1: #9effef;
+	--titan-accent-2: #d1ffd6;
+	--titan-accent-3: #fff8ad;
+	--titan-accent-4: #a3edff;
+	--titan-accent-5: #bdbdff;
+	--titan-accent-6: #ffb8eb;
+	--titan-accent-7: #ffdda3;
+	--titan-accent-angle: 15deg;
+	--titan-accent-ink: #0b0b14;
+	--titan-accent-stops:
+		var(--titan-accent-1) 0%, var(--titan-accent-2) 17%,
+		var(--titan-accent-3) 34%, var(--titan-accent-4) 51%,
+		var(--titan-accent-5) 68%, var(--titan-accent-6) 85%,
+		var(--titan-accent-7) 100%;
+	--titan-accent-ring:
+		var(--titan-accent-1) 0%, var(--titan-accent-2) 14.3%,
+		var(--titan-accent-3) 28.6%, var(--titan-accent-4) 42.9%,
+		var(--titan-accent-5) 57.1%, var(--titan-accent-6) 71.4%,
+		var(--titan-accent-7) 85.7%, var(--titan-accent-1) 100%;
+	--titan-accent: linear-gradient(
+		var(--titan-accent-angle),
+		var(--titan-accent-stops)
+	);
+}
+
+@layer components {
+	.titan-accent-drift {
+		background-color: var(--titan-accent-4);
+		background-image: var(--titan-accent);
+		background-repeat: no-repeat;
+		background-position: 0% 50%;
+		background-size: 400% 100%;
+		animation: titan-accent-drift 24s ease-in-out infinite alternate;
+	}
+	@keyframes titan-accent-drift {
+		to {
+			background-position: 100% 50%;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.titan-accent-drift {
+			animation: none;
+		}
+	}
+	[data-quiet] .titan-accent-drift {
+		animation: none;
+	}
+}

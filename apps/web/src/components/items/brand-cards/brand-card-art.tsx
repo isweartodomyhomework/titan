@@ -1,7 +1,7 @@
 import { type ReactNode, useId } from "react";
 
 import {
-	ACCENT_2026,
+	ACCENT,
 	Bevel,
 	BRUSH,
 	CARD_H,
@@ -64,9 +64,9 @@ function GiftFace({
 					<stop offset="1" stopColor="#B4842C" />
 				</linearGradient>
 				<linearGradient id={`${id}-holo`} x1="0" x2="1" y1="0.2" y2="0.8">
-					<stop offset="0" stopColor={ACCENT_2026[0]} />
-					<stop offset="0.5" stopColor={ACCENT_2026[4]} />
-					<stop offset="1" stopColor={ACCENT_2026[5]} />
+					<stop offset="0" stopColor={ACCENT[0]} />
+					<stop offset="0.5" stopColor={ACCENT[2]} />
+					<stop offset="1" stopColor={ACCENT[3]} />
 				</linearGradient>
 				<clipPath id={`${id}-clip`}>{card}</clipPath>
 				<pattern

@@ -39,7 +39,7 @@ export function ClassIcon({
 /** The Titan+ mark beside a player's name (lists, team columns, the lobby). */
 export function PlusBadge({ className }: { className?: string }) {
 	return (
-		<Badge className={className} variant="secondary">
+		<Badge className={className} variant="plus">
 			Titan+
 		</Badge>
 	);

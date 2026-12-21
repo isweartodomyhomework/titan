@@ -5,17 +5,7 @@
 @layer components {
 	:root {
 		--ct-paper-rule: color-mix(in oklab, var(--foreground) 16%, transparent);
-		--ct-2026: linear-gradient(
-			90deg in oklch,
-			oklch(0.831 0.139 72) 0%,
-			oklch(0.699 0.226 351.9) 14%,
-			oklch(0.674 0.289 320.6) 29%,
-			oklch(0.649 0.189 276) 43%,
-			oklch(0.878 0.138 202.9) 57%,
-			oklch(0.896 0.184 152.9) 71%,
-			oklch(0.938 0.2 122.8) 86%,
-			oklch(0.831 0.139 72) 100%
-		);
+		--ct-2026: var(--titan-accent);
 		/* Ink speckle for stamped things: a fractal noise turned into holes. */
 		--ct-ink-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.2 2.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 	}
@@ -222,7 +212,7 @@
 		position: absolute;
 		inset: 0;
 		z-index: 0;
-		background-color: oklch(0.831 0.139 72);
+		background-color: var(--titan-accent-1);
 		background-image:
 			linear-gradient(rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 60%),
 			var(--ct-2026);

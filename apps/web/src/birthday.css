@@ -10,17 +10,7 @@
  */
 :root {
 	--birthday-ink: oklch(0.23 0.05 300);
-	--birthday-strip: linear-gradient(
-		90deg in oklch,
-		oklch(0.831 0.139 72) 0%,
-		oklch(0.699 0.226 351.9) 14%,
-		oklch(0.674 0.289 320.6) 29%,
-		oklch(0.649 0.189 276) 43%,
-		oklch(0.878 0.138 202.9) 57%,
-		oklch(0.896 0.184 152.9) 71%,
-		oklch(0.938 0.2 122.8) 86%,
-		oklch(0.831 0.139 72) 100%
-	);
+	--birthday-strip: var(--titan-accent);
 	--birthday-shine: radial-gradient(
 		120% 95% at 50% 12%,
 		rgba(255, 255, 255, 0.32) 0%,
@@ -148,17 +138,7 @@
 		--bday-candle: oklch(0.878 0.138 202.9);
 		--bday-plate: rgb(0 0 0 / 0.14);
 		--bday-night: #121735;
-		--bday-paint: linear-gradient(
-			90deg in oklch,
-			oklch(0.831 0.139 72) 0%,
-			oklch(0.699 0.226 351.9) 14%,
-			oklch(0.674 0.289 320.6) 29%,
-			oklch(0.649 0.189 276) 43%,
-			oklch(0.878 0.138 202.9) 57%,
-			oklch(0.896 0.184 152.9) 71%,
-			oklch(0.938 0.2 122.8) 86%,
-			oklch(0.831 0.139 72) 100%
-		);
+		--bday-paint: var(--titan-accent);
 	}
 
 	/* ---------- Cake ---------- */

@@ -3,7 +3,7 @@
  * Purchase moments (components/core/micro/purchase-moment). Credit coins are
  * thrown up from the buy button and fall away under gravity, a "Purchased"
  * stamp slams down over the button and a chip says what was bought. A big
- * buy rings the button in the 2026 accent gradient, drawn four times wider
+ * buy rings the button in the accent gradient, drawn four times wider
  * than the ring so only a couple of its colours show. Coin flights are
  * seeded in purchase-coins.ts: every coin peaks at 38% of its own time, so
  * one keyframe set draws a true parabola for all of them.
@@ -277,28 +277,12 @@
 	}
 
 	/*
-	 * Big buys: the accent gradient, on a large background so only a couple
-	 * of colours show, drifting as the ring opens. The hues are light, so on
-	 * a light page they go a step deeper.
+	 * Big buys: the accent gradient (--titan-accent), on a large background
+	 * so only a couple of colours show, drifting as the ring opens.
 	 */
 	.buy-ring,
 	.buy-chip[data-big] {
-		--buy-dim: 0.15;
-		--buy-accent: linear-gradient(
-			90deg in oklch,
-			oklch(calc(0.831 - var(--buy-dim)) 0.139 72) 0%,
-			oklch(calc(0.699 - var(--buy-dim)) 0.226 351.9) 14%,
-			oklch(calc(0.674 - var(--buy-dim)) 0.289 320.6) 29%,
-			oklch(calc(0.649 - var(--buy-dim)) 0.189 276) 43%,
-			oklch(calc(0.878 - var(--buy-dim)) 0.138 202.9) 57%,
-			oklch(calc(0.896 - var(--buy-dim)) 0.184 152.9) 71%,
-			oklch(calc(0.938 - var(--buy-dim)) 0.2 122.8) 86%,
-			oklch(calc(0.831 - var(--buy-dim)) 0.139 72) 100%
-		);
-	}
-	.dark .buy-ring,
-	.dark .buy-chip[data-big] {
-		--buy-dim: 0;
+		--buy-accent: var(--titan-accent);
 	}
 	.buy-ring {
 		position: absolute;

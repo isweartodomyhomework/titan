@@ -18,14 +18,6 @@
  *  - One hat per head: where a flair hat is drawn, the December Santa hat
  *    (`[data-season-decor]` inside the avatar) is hidden.
  */
-:root {
-	/* The 2026 accent gradient (micro.css, the Wardrobe's unusual chip). */
-	--flair-2026-stops:
-		oklch(0.831 0.139 72), oklch(0.699 0.226 351.9), oklch(0.674 0.289 320.6),
-		oklch(0.649 0.189 276), oklch(0.878 0.138 202.9), oklch(0.896 0.184 152.9),
-		oklch(0.938 0.2 122.8);
-}
-
 /* Colours that differ per theme (no light-dark(): the site has no
    color-scheme, so it would always pick the light value). */
 :root {
@@ -34,11 +26,13 @@
 	--flair-laurel: oklch(0.5 0.12 135);
 	--flair-sunrise-1: oklch(0.5 0.14 55);
 	--flair-sunrise-2: oklch(0.48 0.2 10);
-	--flair-spectrum-1: oklch(0.5 0.13 72);
-	--flair-spectrum-2: oklch(0.48 0.2 352);
-	--flair-spectrum-3: oklch(0.46 0.24 320);
-	--flair-spectrum-4: oklch(0.46 0.17 276);
-	--flair-spectrum-5: oklch(0.46 0.09 203);
+	/* Spectrum name: the accent stops (--titan-accent-1 .. 5), a step deeper
+	   so they read on a light page. */
+	--flair-spectrum-1: oklch(0.5 0.09 182.5);
+	--flair-spectrum-2: oklch(0.5 0.12 148);
+	--flair-spectrum-3: oklch(0.52 0.11 103.5);
+	--flair-spectrum-4: oklch(0.5 0.1 214.6);
+	--flair-spectrum-5: oklch(0.48 0.15 284.2);
 	--flair-glow-fill: oklch(0.45 0.1 224);
 	--flair-glow-shadow: oklch(0.7 0.12 216 / 0.45);
 	--flair-sparkle: oklch(0.78 0.15 80);
@@ -50,11 +44,11 @@
 	--flair-laurel: oklch(0.78 0.14 125);
 	--flair-sunrise-1: oklch(0.86 0.15 80);
 	--flair-sunrise-2: oklch(0.76 0.17 10);
-	--flair-spectrum-1: oklch(0.831 0.139 72);
-	--flair-spectrum-2: oklch(0.75 0.2 352);
-	--flair-spectrum-3: oklch(0.76 0.2 320);
-	--flair-spectrum-4: oklch(0.78 0.14 276);
-	--flair-spectrum-5: oklch(0.878 0.138 202.9);
+	--flair-spectrum-1: var(--titan-accent-1);
+	--flair-spectrum-2: var(--titan-accent-2);
+	--flair-spectrum-3: var(--titan-accent-3);
+	--flair-spectrum-4: var(--titan-accent-4);
+	--flair-spectrum-5: var(--titan-accent-5);
 	--flair-glow-fill: oklch(0.94 0.05 216);
 	--flair-glow-shadow: oklch(0.84 0.13 216 / 0.8);
 	--flair-sparkle: oklch(0.97 0.04 95);
@@ -126,11 +120,7 @@
 		color: var(--flair-laurel);
 	}
 	.flair-frame--spectrum {
-		background: conic-gradient(
-			from 0deg in oklch,
-			var(--flair-2026-stops),
-			oklch(0.831 0.139 72)
-		);
+		background: conic-gradient(from 0deg, var(--titan-accent-ring));
 		border-radius: 50%;
 		mask-image: radial-gradient(
 			farthest-side,
@@ -199,11 +189,7 @@
 		position: absolute;
 		inset: -25%;
 		content: "";
-		background: conic-gradient(
-			from 0deg in oklch,
-			var(--flair-2026-stops),
-			oklch(0.831 0.139 72)
-		);
+		background: conic-gradient(from 0deg, var(--titan-accent-ring));
 	}
 	.flair-backdrop--spectrum.flair-anim::before {
 		animation: flair-spin 16s linear infinite;
@@ -324,11 +310,7 @@
 		inset: 0;
 		width: 400%;
 		content: "";
-		background: linear-gradient(
-			90deg in oklch,
-			var(--flair-2026-stops),
-			oklch(0.831 0.139 72)
-		);
+		background: var(--titan-accent);
 		opacity: 0.34;
 		animation: flair-drift 18s linear infinite alternate;
 	}
@@ -443,7 +425,7 @@
 		);
 	}
 	.flair-banner--spectrum {
-		background: linear-gradient(100deg in oklch, var(--flair-2026-stops));
+		background: var(--titan-accent);
 	}
 	/* Moving: a strip four banners wide drifts slowly underneath. */
 	.flair-banner--spectrum.flair-anim::before {
@@ -451,11 +433,7 @@
 		inset: 0;
 		width: 400%;
 		content: "";
-		background: linear-gradient(
-			100deg in oklch,
-			var(--flair-2026-stops),
-			oklch(0.831 0.139 72)
-		);
+		background: var(--titan-accent);
 		animation: flair-drift 40s linear infinite alternate;
 	}
 	/* Two searchlight beams sweep a night sky from below. */
