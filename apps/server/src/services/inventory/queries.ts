@@ -1,6 +1,7 @@
 // Read side of the inventory package (inventory grid, inspect, chests, cards).
 // The collection book lives in ./collection-book.ts, the loadout view in
 // ./loadout.ts.
+import type { ItemWrapView } from "@hype/contracts/gift-wrap";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
 import {
 	itemTypeSearchTexts,
@@ -51,6 +52,7 @@ export interface InventoryRow extends ItemDefView {
 	id: string;
 	/** This copy's level (absent when grouped or the item has no level). */
 	level?: number | null;
+	wrap?: ItemWrapView | null; // A Gift Wrap present (#1351); single copies.
 }
 
 export interface ListInventoryInput {
