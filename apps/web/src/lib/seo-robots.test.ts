@@ -3,13 +3,11 @@
 // noindex pages stay crawlable, and the sitemap line points at the index.
 import { describe, expect, test } from "bun:test";
 
-import robots from "@/app/robots";
-
-import { isDisallowed, ROBOTS_DISALLOW } from "./seo-robots";
+import { isDisallowed, ROBOTS_DISALLOW, robotsFor } from "./seo-robots";
 
 describe("robots.txt", () => {
 	test("keeps the old rules and adds the new ones", () => {
-		const { rules, sitemap } = robots();
+		const { rules, sitemap } = robotsFor("https://titan.tf/");
 		const rule = Array.isArray(rules) ? rules[0] : rules;
 		expect(rule?.userAgent).toBe("*");
 		expect(rule?.allow).toBe("/");
@@ -29,7 +27,7 @@ describe("robots.txt", () => {
 			expect(rule?.disallow).toContain(path);
 		}
 		expect(rule?.disallow).toEqual([...ROBOTS_DISALLOW]);
-		expect(String(sitemap)).toMatch(/^https?:\/\/[^/]+\/sitemap\.xml$/);
+		expect(sitemap).toBe("https://titan.tf/sitemap.xml");
 	});
 
 	test("matches paths the way crawlers read the patterns", () => {

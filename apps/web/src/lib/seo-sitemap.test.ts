@@ -42,7 +42,7 @@ describe("sitemap files", () => {
 			page: 1,
 			type: "workshop-collections",
 		});
-		for (const name of ["sections", "docs", "updates"]) {
+		for (const name of ["sections", "docs", "updates"] as const) {
 			expect(parseSitemapFile(`${name}.xml`)).toEqual({ kind: "static", name });
 		}
 	});

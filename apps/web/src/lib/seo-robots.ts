@@ -3,6 +3,7 @@
 // carry a noindex tag (search, a player's inventory, the checkout's return
 // page) stay crawlable on purpose: a crawler must fetch a page to read its
 // noindex, and a blocked URL can still be listed from links to it.
+import type { MetadataRoute } from "next";
 
 /**
  * Disallowed path patterns, in robots.txt syntax: a prefix of the path and
@@ -41,3 +42,19 @@ const RULES = ROBOTS_DISALLOW.map(toRegExp);
 /** True when robots.txt asks crawlers not to fetch `path` (path and query). */
 export const isDisallowed = (path: string): boolean =>
 	RULES.some((rule) => rule.test(path));
+
+const TRAILING_SLASH = /\/$/;
+
+/** robots.txt for the site at `appUrl` (app/robots.ts passes the app URL). */
+export function robotsFor(appUrl: string): MetadataRoute.Robots {
+	const base = appUrl.replace(TRAILING_SLASH, "");
+	return {
+		rules: {
+			allow: "/",
+			disallow: [...ROBOTS_DISALLOW],
+			userAgent: "*",
+		},
+		// The sitemap index: sections, docs, updates and every public detail page.
+		sitemap: `${base}/sitemap.xml`,
+	};
+}
