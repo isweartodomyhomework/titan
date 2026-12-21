@@ -115,7 +115,7 @@ describe("where a feed posts", () => {
 			DISCORD_FEED_CHANNELS: `tickets=${CHANNEL}`,
 			SUPPORT_DISCORD_WEBHOOK_URL: WEBHOOK,
 		};
-		const webhook = { kind: "webhook", url: WEBHOOK };
+		const webhook = { kind: "webhook" as const, url: WEBHOOK };
 		const malformed = { ...env, DISCORD_FEED_CHANNELS: "tickets=#staff" };
 		expect(feedTarget("tickets", env, null)).toEqual(webhook);
 		expect(feedTarget("tickets", malformed, "t")).toEqual(webhook);
