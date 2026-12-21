@@ -18,6 +18,23 @@ export const RENOWN_PROMO_COPY = {
 
 export const RENOWN_URL = "https://renown.tf/";
 
+/**
+ * Renown's playlists and how long a run takes, as Renown's own share card
+ * (renown.tf/opengraph-image) lists them. Shown on the home Renown widget.
+ */
+export const RENOWN_PLAYLISTS: readonly {
+	readonly length: string;
+	readonly name: string;
+}[] = [
+	{ length: "35-50 min", name: "Missions" },
+	{ length: "Drop in, drop out", name: "Expeditions" },
+	{ length: "8-12 min", name: "Blitz" },
+	{ length: "40-60 min", name: "Elite Ops" },
+];
+
+/** The widget's banner: a Mann vs. Machine robot from Renown's share card. */
+export const RENOWN_BANNER = "/art/banners/renown.webp";
+
 /** Campaign parameters, in the order they appear in the link. */
 export const RENOWN_UTM: readonly (readonly [string, string])[] = [
 	["utm_source", "titan"],
