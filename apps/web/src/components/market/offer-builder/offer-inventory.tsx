@@ -109,7 +109,6 @@ export function OfferInventory({
 			<div className="p-2">
 				<PagePicker
 					className="h-[32rem]"
-					defaultSort="name"
 					empty={<p className="text-muted-foreground text-sm">{emptyText}</p>}
 					error={source.error}
 					footer={sideCount(selected.length)}
