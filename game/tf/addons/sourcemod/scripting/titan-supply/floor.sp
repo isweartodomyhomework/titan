@@ -168,6 +168,32 @@ public Action Hook_GemTouch(int entity, int client)
 }
 
 // ---- XP badges (legacy SpawnBadges / Hook_BadgeTouch) ----
+// The stock Casual rank badge (MDL_BADGEDROP), drawn as a round tiered medal
+// like the shop art (#1067, #1130): no bullets, plates or banner (the wings),
+// only the stars. Skin = TF2's (level - 1) / 25 over 8 prestiges of 6 steps:
+// the prestige sets the metal (0 bronze, 30 silver, 42 gold), the step the
+// logo colour. Bodygroup bases in the model: bullets 1, plates 5, banner 20,
+// stars 40, logo 240 (body 0 = TF2 logo, all extras blank).
+
+#define BADGE_BODY_STARS 40
+
+static const int g_iBadgeTierSkin[5] = { 0, 31, 44, 46, 47 }; // bronze, silver, gold, gold violet, gold red
+static const int g_iBadgeTierWeight[5] = { 40, 27, 18, 10, 5 }; // per cent; stars = tier + 1
+
+/** A random medal tier (0 = bronze), higher tiers rarer; cosmetic only. */
+static int Floor_BadgeTier()
+{
+	int roll = GetRandomInt(1, 100);
+	for (int tier = 0; tier < sizeof(g_iBadgeTierWeight); tier++)
+	{
+		roll -= g_iBadgeTierWeight[tier];
+		if (roll <= 0)
+		{
+			return tier;
+		}
+	}
+	return 0;
+}
 
 void Floor_SpawnBadges(const float origin[3], int count, int source)
 {
@@ -186,7 +212,9 @@ void Floor_SpawnBadges(const float origin[3], int count, int source)
 		{
 			continue;
 		}
-		SetEntProp(entity, Prop_Data, "m_nSkin", GetRandomInt(0, 48));
+		int tier = Floor_BadgeTier();
+		SetEntProp(entity, Prop_Send, "m_nSkin", g_iBadgeTierSkin[tier]);
+		SetEntProp(entity, Prop_Send, "m_nBody", (tier + 1) * BADGE_BODY_STARS);
 		SDKHook(entity, SDKHook_Touch, Hook_BadgeTouch);
 		Floor_KillOnPickup(entity, 30.0);
 	}
