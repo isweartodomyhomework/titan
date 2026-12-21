@@ -184,14 +184,14 @@ export async function seedUsers(s: Seeder): Promise<void> {
 		}
 	}
 
-	// Balances: root grants credits/gems/lucky coins/tokens (ledger + audit log).
+	// Balances: root grants credits/gems/lucky coins (ledger + audit log; daily
+	// tokens are retired, #1000, and the admin balance API rejects them).
 	const rootUser = s.user("root");
 	for (const [i, person] of DEMO_PEOPLE.entries()) {
 		const u = s.user(person.key);
 		const credits = 2000 + ((i * 7919) % 120_000);
 		const gems = 500 + ((i * 3571) % 40_000);
 		const lucky = (i * 13) % 200;
-		const tokens = (i * 7) % 60;
 		if (u.key === "root") {
 			const opts = { reason: "seed.demo", ref: { type: "Seed" } };
 			await credit(u.id, "credits", 500_000, opts);
@@ -202,7 +202,6 @@ export async function seedUsers(s: Seeder): Promise<void> {
 			["credits", credits],
 			["gems", gems],
 			["luckycoins", lucky],
-			["tokens", tokens],
 		] as const) {
 			if (amount > 0) {
 				await s.call(rootUser, "POST", `/admin/users/${u.id}/balance`, {
