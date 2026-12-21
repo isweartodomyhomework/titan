@@ -74,7 +74,29 @@ describe("gift validation", () => {
 		).toBe(true);
 	});
 
-	test("ownership, favourites and currency stand-ins", async () => {
+	test("Gift Shop items go in a gift, gem prices at the sell rate (#1350)", async () => {
+		const { players } = await openEvent(3);
+		const [santa] = players as [SantaActor];
+		const [card] = await give(
+			santa,
+			await makeItem({ fn: "Item_Gift25", price: 2500 })
+		);
+		const [plus] = await give(
+			santa,
+			await makeItem({ fn: "Item_GiftPlus", price: 300 })
+		);
+		const [exp] = await give(
+			santa,
+			await makeItem({ fn: "Item_EXPPack1000", price: 100 })
+		);
+		const ids = [card, plus, exp] as string[];
+		expect(await codeOf(() => wrap(santa, ids))).toBe("OK");
+		const [parcel] = await liveParcels();
+		const values = (parcel?.items ?? []).map((i) => i.valueCents);
+		expect(values.sort((a, b) => a - b)).toEqual([2500, 3000, 9000]);
+	});
+
+	test("ownership, favourites and refund tickets", async () => {
 		const { players } = await openEvent(3);
 		const [santa, other] = players as [SantaActor, SantaActor];
 		const trail = await makeItem({ price: 2000 });
@@ -84,14 +106,12 @@ describe("gift validation", () => {
 			"ITEM_UNAVAILABLE"
 		);
 		expect(await codeOf(() => wrap(santa, [fav as string]))).toBe("FAVOURITE");
-		await inOrder(
-			["Item_Gift25", "Item_GiftPlus", "Item_EXPPack1000", "Item_Refund"],
-			async (fn) => {
-				const [row] = await give(santa, await makeItem({ fn, price: 5000 }));
-				expect(await codeOf(() => wrap(santa, [row as string]))).toBe(
-					"ITEM_NOT_GIFTABLE"
-				);
-			}
+		const [ticket] = await give(
+			santa,
+			await makeItem({ fn: "Item_Refund", price: 5000 })
+		);
+		expect(await codeOf(() => wrap(santa, [ticket as string]))).toBe(
+			"ITEM_NOT_GIFTABLE"
 		);
 		expect(await liveParcels()).toHaveLength(0);
 		expect(

@@ -63,7 +63,9 @@ describe("gift picker list", () => {
 			expect(byId.get(id)?.valueCents).toBe(900);
 		}
 		expect(byId.get(cheap as string)?.blocked).toContain("more than $5.00");
-		expect(byId.get(card as string)?.blocked).toContain("Gift cards");
+		// Gift Shop items can be given (#1350).
+		expect(byId.get(card as string)?.blocked).toBeNull();
+		expect(byId.get(card as string)?.valueCents).toBe(1000);
 		expect(byId.get(fav as string)?.blocked).toContain("Favourited");
 		// Newest first.
 		expect(list.items[0]?.id).toBe(fav as string);

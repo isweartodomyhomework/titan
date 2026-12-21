@@ -4,8 +4,10 @@
 // catalogue flags isTradable / isGiftable are not enforced anywhere on the
 // site (authz/targeted.test.ts pins that), so they are not used here either.
 // On top of ownership a gift refuses favourites (like listings and the shop
-// buy-back), currency stand-ins (SANTA_BLOCKED_FUNCTION_RE) and any item
-// whose shop value is not above the event's minimum.
+// buy-back), refund tickets and any item whose shop value is not above the
+// event's minimum. Everything the Gift Shop sells (gift cards, Titan+ passes,
+// EXP packs) can go into a Secret Santa gift, including copies the player
+// got as a gift themselves (#1350).
 //
 // The gift picker lists the WHOLE inventory (#937): a copy that cannot go
 // is listed with its reason and shows greyed out, never silently missing.
@@ -29,17 +31,12 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 
+import { SELL_GEM_CREDIT_CENTS } from "../commerce/constants";
 import { cleanItemName } from "../commerce/items";
 import { dollars } from "../market/common";
 import { MEDAL_LOCKED_MESSAGE } from "../medals/locked";
 
-import {
-	type Id,
-	type ObjectId,
-	type ParcelItemDoc,
-	SANTA_BLOCKED_FUNCTION_RE,
-	type Session,
-} from "./common";
+import type { Id, ObjectId, ParcelItemDoc, Session } from "./common";
 
 export interface GiftDef {
 	_id: ObjectId;
@@ -63,9 +60,13 @@ const DEF_FIELDS = {
 	type: 1,
 } as const;
 
-/** Gift cards, Titan+ passes, EXP packs, refund tickets: never giftable. */
-export const isCurrencyLike = (def: Pick<GiftDef, "function">): boolean =>
-	SANTA_BLOCKED_FUNCTION_RE.test(def.function ?? "");
+const REFUND_TICKET_RE = /refund/i;
+/** Priced in gems in the shop (commerce/items.ts): Titan+ passes, EXP packs, cheat codes. */
+const GEM_PRICED_RE = /plus|exppack|^Item_CheatCode_/i;
+
+/** Refund tickets (`Item_Refund`, staff compensation): never giftable. */
+export const isRefundTicket = (def: Pick<GiftDef, "function">): boolean =>
+	REFUND_TICKET_RE.test(def.function ?? "");
 
 const opts = (session?: Session | null) => (session ? { session } : {});
 
@@ -155,7 +156,10 @@ function defValue(
 ): number {
 	const own = Math.max(0, Math.round(def.price ?? 0));
 	if (own > 0) {
-		return own;
+		// Gem prices count at the gem sell rate, like the Sell Gems page.
+		return GEM_PRICED_RE.test(def.function ?? "")
+			? own * SELL_GEM_CREDIT_CENTS
+			: own;
 	}
 	if (def.type === CHEMISTRY_SET_TYPE) {
 		return isCraftedQuality(def.quality)
@@ -205,8 +209,8 @@ export function giftRefusal(
 	if (isMedalItemType(def.type)) {
 		return MEDAL_LOCKED_MESSAGE;
 	}
-	if (isCurrencyLike(def)) {
-		return "Gift cards, Titan+ passes, EXP packs and refund tickets cannot be given.";
+	if (isRefundTicket(def)) {
+		return "Refund tickets cannot be given.";
 	}
 	if (copy.favourite) {
 		return "Favourited. Unfavourite it in your inventory to give it.";

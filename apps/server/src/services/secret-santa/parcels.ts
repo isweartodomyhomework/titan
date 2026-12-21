@@ -48,7 +48,7 @@ import {
 import {
 	type GiftDef,
 	giftValues,
-	isCurrencyLike,
+	isRefundTicket,
 	loadGiftDefs,
 } from "./gift-rules";
 import { requireEvent, stageOf } from "./schedule";
@@ -140,18 +140,21 @@ const liveParcel = (event: EventDoc, actor: SantaActor, session: Session) =>
 		{ session }
 	).lean<ParcelDoc>();
 
-/** One item of a gift: not a currency stand-in, and worth MORE than the minimum. */
+/**
+ * One item of a gift: not a refund ticket, and worth MORE than the minimum.
+ * Gift Shop items (gift cards, Titan+ passes, EXP packs) are gifts (#1350).
+ */
 function assertGiftable(
 	def: GiftDef | undefined,
 	valueCents: number,
 	minCents: number
 ): void {
 	const name = def ? cleanItemName(def.name) : "This item";
-	if (!def || isCurrencyLike(def)) {
+	if (!def || isRefundTicket(def)) {
 		throw new SantaError(
 			400,
 			"ITEM_NOT_GIFTABLE",
-			`${name} cannot be given: gift cards, Titan+ passes, EXP packs and refund tickets are not gifts.`
+			`${name} cannot be given: refund tickets are not gifts.`
 		);
 	}
 	if (valueCents <= minCents) {
