@@ -7,7 +7,8 @@
  * Everything goes by the rebirth count, so rebirths done before the perks
  * existed count in full. Season XP is never touched. The API applies the
  * perks (game/core/rewards.ts, game/economy/levelup.ts); the site, the docs
- * and the game's !rebirth panel show these same numbers. Import free.
+ * and the game's !rebirth panel show these same numbers. Imports only
+ * ./rebirth (import free): the perk types live there, for RebirthStatus.
  *
  * The numbers, against level-up income: a level-up pays 1.00 to 50.00
  * credits (25.50 on average) and a chest. From R5 a level needs 20,000 XP,
@@ -15,6 +16,17 @@
  * credits. The full credit bonus (+20%) adds about 10 to 25 credits a day,
  * the R25 floor about 4.50 more per level-up.
  */
+import {
+	CHEST_RARITIES,
+	type ChestRarityName,
+	type RebirthPerks,
+} from "./rebirth";
+
+export {
+	CHEST_RARITIES,
+	type ChestRarityName,
+	type RebirthPerks,
+} from "./rebirth";
 
 /** The first rebirth that adds to the perks below. */
 export const REBIRTH_PERK_FROM = 5;
@@ -43,16 +55,6 @@ export const REBIRTH_CREDIT_REASONS: readonly string[] = [
 	"challenges.quick.win",
 ];
 
-/** Level-up chest rarities, lowest first (game/economy/levelup.ts). */
-export const CHEST_RARITIES = [
-	"Common",
-	"Uncommon",
-	"Rare",
-	"Epic",
-	"Legendary",
-] as const;
-export type ChestRarityName = (typeof CHEST_RARITIES)[number];
-
 /**
  * `chestFloor`: every level-up chest is at least `rarity`.
  * `levelUpCredits`: level-up credits are rolled from `minCents` up.
@@ -71,20 +73,6 @@ export const REBIRTH_MILESTONES: readonly RebirthMilestone[] = [
 	{ at: 40, kind: "chestFloor", rarity: "Epic" },
 	{ at: 50, kind: "levelUpCredits", minCents: 2000 },
 ];
-
-/** What a player's rebirths give them now. */
-export interface RebirthPerks {
-	/** Lowest rarity of a level-up chest ("Common": no floor). */
-	chestFloor: ChestRarityName;
-	/** Percent chance a level-up chest comes one rarity higher. */
-	chestLuckPct: number;
-	/** Percent more credits from level-ups and challenges. */
-	creditPct: number;
-	/** Lowest level-up credits, in cents. */
-	levelUpMinCents: number;
-	/** Milestones reached, by their rebirth number. */
-	milestones: number[];
-}
 
 const whole = (count: number | null | undefined): number =>
 	Number.isFinite(count) ? Math.max(0, Math.floor(count as number)) : 0;

@@ -65,9 +65,7 @@ export function RebirthPerksPanel({ count }: { count?: number }) {
 							key={m.at}
 						>
 							<RebirthMark count={m.at} size="md" />
-							<span className="min-w-0 flex-1">
-								{rebirthMilestoneText(m)}
-							</span>
+							<span className="min-w-0 flex-1">{rebirthMilestoneText(m)}</span>
 							{reached.includes(m.at) ? (
 								<span className="inline-flex shrink-0 items-center gap-1 font-semibold text-emerald-700 text-xs dark:text-emerald-400">
 									<CheckIcon aria-hidden="true" className="size-3" />

@@ -3,9 +3,32 @@
  * XP boost, a badge and an R mark on their level tag. Lifetime XP never
  * resets. The rules below are the only copy: the server, the site and the docs
  * page read them from here. Import free, so a client component can use it.
- * The perks past the boost (#756) are ./rebirth-perks.
+ * The perks past the boost (#756) are ./rebirth-perks; their types are here.
  */
-import type { RebirthPerks } from "./rebirth-perks";
+
+/** Level-up chest rarities, lowest first (game/economy/levelup.ts). */
+export const CHEST_RARITIES = [
+	"Common",
+	"Uncommon",
+	"Rare",
+	"Epic",
+	"Legendary",
+] as const;
+export type ChestRarityName = (typeof CHEST_RARITIES)[number];
+
+/** What a player's rebirths give them now. */
+export interface RebirthPerks {
+	/** Lowest rarity of a level-up chest ("Common": no floor). */
+	chestFloor: ChestRarityName;
+	/** Percent chance a level-up chest comes one rarity higher. */
+	chestLuckPct: number;
+	/** Percent more credits from level-ups and challenges. */
+	creditPct: number;
+	/** Lowest level-up credits, in cents. */
+	levelUpMinCents: number;
+	/** Milestones reached, by their rebirth number. */
+	milestones: number[];
+}
 
 export interface RebirthRule {
 	/** Career XP multiplier once this rebirth is done. */

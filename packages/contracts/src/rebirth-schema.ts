@@ -1,13 +1,13 @@
 /** Zod schemas of `GET` and `POST /api/me/rebirth` (types: ./rebirth). */
 import { z } from "zod";
 
-import type {
-	RebirthInput,
-	RebirthRecord,
-	RebirthResult,
-	RebirthStatus,
+import {
+	CHEST_RARITIES,
+	type RebirthInput,
+	type RebirthRecord,
+	type RebirthResult,
+	type RebirthStatus,
 } from "./rebirth";
-import { CHEST_RARITIES } from "./rebirth-perks";
 
 const count = z.number().int().min(0);
 const level = z.number().int().min(1);
@@ -50,17 +50,15 @@ export const rebirthStatusSchema = z.object({
 		number: z.number().int().min(1),
 		xp: count,
 	}),
-	perks: z
-		.object({
-			chestFloor: z.enum(CHEST_RARITIES),
-			chestLuckPct: count,
-			creditPct: count,
-			levelUpMinCents: count,
-			milestones: z.array(z.number().int().min(1)),
-		})
-		.describe(
-			"Rebirth perks now: credit bonus, level-up chest luck and floor, level-up credit floor, milestones reached"
-		),
+	// Rebirth perks now (#756): credit bonus, chest luck and floor, level-up
+	// credit floor, milestones reached.
+	perks: z.object({
+		chestFloor: z.enum(CHEST_RARITIES),
+		chestLuckPct: count,
+		creditPct: count,
+		levelUpMinCents: count,
+		milestones: z.array(z.number().int().min(1)),
+	}),
 	plan: z
 		.object({
 			boost,
