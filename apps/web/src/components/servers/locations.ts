@@ -1,6 +1,6 @@
 /**
  * Where the server machines are, by the registry's `countryId` (the legacy
- * codes: SG, FR, DE, FI, NY, VA, and more). A code missing here still lists
+ * codes: SG, FR, DE, FI, NY, VA, and more; US servers are "US" since #1197). A code missing here still lists
  * its servers; it only has no pin on the ping map.
  */
 export interface ServerLocation {
@@ -41,7 +41,8 @@ const LOCATIONS: Readonly<Record<string, ServerLocation>> = {
 	SG: at("Singapore", 1.35, 103.82),
 	TX: at("Dallas", 32.78, -96.8, "left"),
 	UK: at("London", 51.51, -0.13, "left"),
-	US: at("United States", 39.1, -94.58, "left"),
+	// Every US server runs in Azure East US (Virginia): "Virginia, US" (#1197).
+	US: at("Virginia", 37.43, -78.66, "left"),
 	VA: at("Virginia", 37.43, -78.66, "left"),
 	WA: at("Seattle", 47.61, -122.33, "left"),
 	ZA: at("Johannesburg", -26.2, 28.05),

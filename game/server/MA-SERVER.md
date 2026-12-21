@@ -8,7 +8,7 @@ HK 2 MvM ([MvM x1000 server](README.md#mvm-x1000-server)), with the same `TITAN_
 searches; they are the same builds as HK 2's `plugins/disabled/hub/`. These lines of `server.env` differ:
 
 ```bash
-TITAN_HOSTNAME="titan.tf DE | Machine Attacks"   # "titan.tf VA | Machine Attacks" on titan-mm-us-1
+TITAN_HOSTNAME="titan.tf DE | Machine Attacks"   # "titan.tf US | Machine Attacks" on titan-mm-us-1
 TITAN_MAP=mvm_ma_ep1_3_v4
 TITAN_GAMEMODES=mvm
 TITAN_MVM_DEFENDERS=10

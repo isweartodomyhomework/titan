@@ -150,7 +150,7 @@ TITAN_HUB_PLUGINS=
 TITAN_MVM_DEFENDERS=6
 # Steam server browser region (sv_region): 0 US East, 1 US West, 3 Europe, 4 Asia, 255 world.
 TITAN_SV_REGION=4
-# Where the machine runs, in the server name and the hop list (VA, DE, HK: game/server/places.tsv). Empty = from Azure's location.
+# Where the machine runs, in the server name and the hop list (US, DE, HK: game/server/places.tsv). Empty = from Azure's location.
 TITAN_PLACE=
 EOF
 }
