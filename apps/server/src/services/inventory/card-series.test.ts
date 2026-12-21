@@ -288,7 +288,7 @@ describe("trading card series 4: titan ex (#1053)", () => {
 		await ensureCardSeries();
 		const s4 = (await listCardSeries(owner.userId)).find((s) => s.id === 4);
 		expect(s4?.title).toBe("Series 4: Titan EX");
-		expect(s4?.total).toBe(5);
+		expect(s4?.total).toBe(29);
 		expect(
 			s4?.cards.find((c) => c.name.endsWith("Series 4: Titan HQ"))?.fullImage
 		).toBe("https://titan.tf/art/cards/series4/titan-hq_full.jpg");
@@ -296,7 +296,7 @@ describe("trading card series 4: titan ex (#1053)", () => {
 		const book = await collectionBook(owner.userId, "book", true);
 		expect(
 			book.sections.find((s) => s.title === "Series 4: Titan EX")
-		).toMatchObject({ subtitle: "Trading Cards · SFM art by Sarah", total: 5 });
+		).toMatchObject({ subtitle: "Trading Cards · SFM art by Sarah", total: 29 });
 	});
 });
 
