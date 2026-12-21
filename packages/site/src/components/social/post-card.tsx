@@ -28,6 +28,7 @@ import {
 import { AuthorAvatar, AuthorLine } from "./author";
 import { DoubleTapLike } from "./double-tap-like";
 import { LikeButton, type LikeControl } from "./like-button";
+import { LinkCard } from "./link-card";
 import { BotAvatarLink, BotLine } from "./news/bot-mark";
 import { NewsClipping } from "./news/news-clipping";
 import { POST_COMMENTS_ID, postHref } from "./post-href";
@@ -449,6 +450,9 @@ function PlainPostCard(props: PostCardProps) {
 					) : null}
 					{!visible && post.html ? (
 						<Prose className="mt-0.5 text-[15px]" html={post.html} />
+					) : null}
+					{visible && post.linkCard ? (
+						<LinkCard className="mt-2" url={post.linkCard} />
 					) : null}
 					{post.news && visible ? (
 						<NewsClipping

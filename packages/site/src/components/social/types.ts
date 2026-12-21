@@ -96,6 +96,11 @@ export interface FeedPost {
 	kind: string;
 	likeCount: number;
 	liked: boolean;
+	/**
+	 * The link that gets a preview card under the text (#237), null without
+	 * one. Absent from older answers.
+	 */
+	linkCard?: string | null;
 	message: string;
 	/** A news bot's item (kind "news"), else null. */
 	news: NewsItem | null;

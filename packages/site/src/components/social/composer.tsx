@@ -15,6 +15,7 @@ import { toast } from "@/lib/toast";
 import { AuthorAvatar } from "./author";
 import { errorToast, rewardToast } from "./feedback";
 import { useViewerGuild } from "./guild-feed";
+import { useDraftLinkCard } from "./link-card";
 import { MarkdownEditor } from "./markdown-editor";
 import type { PostOptionsButton as PostOptionsButtonType } from "./post-options";
 import {
@@ -66,6 +67,8 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 	const [text, setText] = useState("");
 	const pictures = usePictureAttachments();
 	const content = withPictures(text, pictures.urls);
+	// The card of the draft's first link (#237), which the author may remove.
+	const linkCard = useDraftLinkCard(text);
 	const [editorKey, setEditorKey] = useState(0);
 	const [rulesOpen, setRulesOpen] = useState(false);
 	const [rulesMounted, setRulesMounted] = useState(false);
@@ -94,8 +97,13 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 	};
 	const body =
 		audience === "public"
-			? { content, ...replyOptions }
-			: { content, guildOnly: audience === "guild", ...replyOptions };
+			? { content, ...replyOptions, ...linkCard.choice }
+			: {
+					content,
+					guildOnly: audience === "guild",
+					...replyOptions,
+					...linkCard.choice,
+				};
 	const audienceChoice: AudienceChoice<PostAudience> | null = guild
 		? {
 				onChange: setAudience,
@@ -119,6 +127,7 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 						audience,
 						content,
 						...replyOptions,
+						...linkCard.choice,
 					}),
 				}
 			),
@@ -133,6 +142,7 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 			setText("");
 			setEditorKey((k) => k + 1);
 			setSettings(DEFAULT_REPLY_SETTINGS);
+			linkCard.reset();
 			onPosted(post);
 			toast.success("Posted");
 			if (guild && audience !== "public") {
@@ -199,6 +209,7 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 									onClick={() => {
 										pictures.store.clear();
 										setText("");
+										linkCard.reset();
 										setEditorKey((k) => k + 1);
 									}}
 									size="sm"
@@ -225,12 +236,17 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 					onChange={setText}
 					onPictures={pictures.add}
 					pictures={
-						pictures.has ? (
-							<PictureStrip
-								className="pt-1"
-								locked={create.isPending}
-								pictures={pictures}
-							/>
+						pictures.has || linkCard.preview ? (
+							<>
+								{pictures.has ? (
+									<PictureStrip
+										className="pt-1"
+										locked={create.isPending}
+										pictures={pictures}
+									/>
+								) : null}
+								{linkCard.preview}
+							</>
 						) : null
 					}
 					placeholder="What's happening? Type @ to mention a player"

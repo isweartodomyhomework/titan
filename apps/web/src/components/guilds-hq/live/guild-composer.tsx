@@ -8,6 +8,7 @@ import { useState } from "react";
 import { AuthorAvatar } from "@/components/social/author";
 import { POST_MAX_LENGTH } from "@/components/social/composer";
 import { errorToast, rewardToast } from "@/components/social/feedback";
+import { useDraftLinkCard } from "@/components/social/link-card";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import type { PostOptionsButton as PostOptionsButtonType } from "@/components/social/post-options";
 import {
@@ -80,6 +81,8 @@ export function GuildComposer({
 		DEFAULT_REPLY_SETTINGS
 	);
 	const [optionsOpen, setOptionsOpen] = useState(false);
+	// The card of the draft's first link (#237), which the author may remove.
+	const linkCard = useDraftLinkCard(content);
 	const body = {
 		content,
 		guildOnly: audience === "guild",
@@ -87,9 +90,11 @@ export function GuildComposer({
 		...(settings.replyAudience === "anyone"
 			? {}
 			: { replyAudience: settings.replyAudience }),
+		...linkCard.choice,
 	};
 	const clear = () => {
 		setContent("");
+		linkCard.reset();
 		setEditorKey((k) => k + 1);
 	};
 	const create = useMutation({
@@ -169,6 +174,7 @@ export function GuildComposer({
 					maxLength={POST_MAX_LENGTH}
 					minimal
 					onChange={setContent}
+					pictures={linkCard.preview}
 					placeholder="Write to your guild. Type @ to mention a player"
 					rows={1}
 					value={content}
