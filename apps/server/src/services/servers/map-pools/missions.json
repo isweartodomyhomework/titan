@@ -70,7 +70,6 @@
   "mvm_faztown": "mvm_faztown_int_terminal_stupidity|intermediate|7|Terminal Stupidity",
   "mvm_fiori_b2": "mvm_fiori_b2_nor_default|normal|6|Default; mvm_fiori_b2_adv_advanced|advanced|5|Advanced",
   "mvm_flatground_day": "mvm_flatground_day_int_intermediate|intermediate|3|Intermediate; mvm_flatground_day_exp_expert|expert|1|Expert",
-  "mvm_flatground_night": "mvm_flatground_night_adv_advanced|advanced|1|Advanced",
   "mvm_frostwynd_rc1": "mvm_frostwynd_rc1_nor_default|normal|6|Default; mvm_frostwynd_rc1_int_intermediate|intermediate|7|Intermediate",
   "mvm_gateway_rc2": "mvm_gateway_rc2_int_default|intermediate|8|Default",
   "mvm_ghost_town": "mvm_ghost_town|666|0|Caliginous Caper; mvm_ghost_town_666|666|0|Ghost Town 666",

@@ -111,7 +111,6 @@ mvm_estate_rc1
 mvm_faza_rc4
 mvm_fiori_b2
 mvm_flatground_day
-mvm_flatground_night
 koth_brazil
 mvm_frostwynd_rc1
 mvm_gateway_rc2

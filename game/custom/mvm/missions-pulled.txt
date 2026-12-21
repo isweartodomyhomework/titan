@@ -58,3 +58,6 @@ mvm_silentsky_rc4_exp_the_beasts_return // the boss never leaves its spawn; each
 // in all four phases, every player timed out while the server ran on. Also out of the rotation
 // (game/server/rotations/mvm.txt), so titan-episodes plays the episode after it; its files stay for a fixed map.
 mvm_ma_ep12_3_v6 // players' games crash about 14 seconds after each Metalgen spawns
+
+// Maps with nothing to play on (titantf/titan#1304): out of the rotation (game/server/rotations/mvm.txt) and the votes.
+mvm_flatground_night_adv_advanced // empty flat land at night, no layout to defend

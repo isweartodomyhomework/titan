@@ -89,7 +89,6 @@ mvm_example
 mvm_faza_rc4
 mvm_fiori_b2
 mvm_flatground_day
-mvm_flatground_night
 mvm_frame_a1a
 mvm_frostwynd_rc1
 mvm_gateway_rc2

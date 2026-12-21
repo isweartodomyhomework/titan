@@ -19,6 +19,7 @@
 // map: mvm_derelict_rc2
 // map: mvm_downpour_rc3
 // map: mvm_eldorado_a5
+// map: mvm_flatground_night
 // map: mvm_grand_canyon
 // map: mvm_infuse_b1
 // map: mvm_itemtest_v1
