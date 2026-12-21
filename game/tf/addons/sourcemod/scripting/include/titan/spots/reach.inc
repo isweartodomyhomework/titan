@@ -6,8 +6,9 @@
 // walks the nav graph out from the team spawns (spawn room areas and
 // info_player_teamspawn; in MvM only RED's), and crosses each link only when a
 // hull trace from where it entered the area to the next area is clear of the
-// world, player clips and grates (doors, spawn visualizers, buildings and
-// physics props do not count, so setup gates do not cut the map in two). A
+// world, player clips and grates (entities such as doors, gates, spawn
+// visualizers, buildings and props do not count: they open, break or only
+// stop the robots, so setup gates do not cut the map in two). A
 // link that only a jump clears passes too. The areas it reaches are the
 // playable set; the picker and the point check use nothing else.
 //
@@ -15,7 +16,8 @@
 // root, keyed by map) and runs in small steps from a timer, so it never
 // stalls a frame. Until it is done the picker falls back to the nav's own
 // team reachability. The plugin whose step finishes it logs one line: areas,
-// reached, seeds and links the walls turned down.
+// reached, seeds, links the walls turned down and why (world, start = the
+// hull began in a wall, pass:<class> = entities it went through).
 #if defined _titan_spots_reach_included
  #endinput
 #endif
@@ -29,27 +31,25 @@ stock int g_iTitanSpotsReachTicks;
 // MASK: SOLID 1 | WINDOW 2 | GRATE 8 | MOVEABLE 0x4000 | PLAYERCLIP 0x10000 = 81931.
 // Directions: 0 north (-y), 1 east (+x), 2 south (+y), 3 west (-x).
 stock const char TITAN_SPOTS_REACH_SCRIPT[] =
-	"function TitanSpots_ReachPass(c) {\n"
-... "	foreach (p in [\"func_door\", \"prop_door\", \"func_respawnroomvisualizer\", \"obj_\", \"tf_\", \"prop_physics\", \"func_movelinear\", \"func_tracktrain\", \"func_physbox\"])\n"
-... "		if (c.find(p) == 0) return true\n"
-... "	return false\n"
+	"function TitanSpots_ReachWhy(f, k) {\n"
+... "	f.why[k] <- (k in f.why ? f.why[k] : 0) + 1\n"
 ... "}\n"
-... "function TitanSpots_ReachClear(s, e) {\n"
+... "function TitanSpots_ReachClear(f, s, e) {\n"
 ... "	local from = s, ign = null\n"
 ... "	for (local i = 0; i < 4; i++) {\n"
 ... "		local t = { start = from, end = e, hullmin = Vector(-12, -12, 0), hullmax = Vector(12, 12, 40), mask = 81931 }\n"
 ... "		if (ign != null) t.ignore <- ign\n"
 ... "		TraceHull(t)\n"
-... "		if (!(\"hit\" in t) || !t.hit) return true\n"
-... "		if (\"startsolid\" in t && t.startsolid && ign == null) return false\n"
-... "		local h = \"enthit\" in t ? t.enthit : null\n"
-... "		if (h == null || h.entindex() == 0 || !TitanSpots_ReachPass(h.GetClassname())) return false\n"
+... "		if (!(\"hit\" in t) || !t.hit) return null\n"
+... "		local h = \"enthit\" in t ? t.enthit : null, solid = (\"startsolid\" in t) && t.startsolid\n"
+... "		if (h == null || h.entindex() == 0) return solid ? \"start\" : \"world\"\n"
+... "		TitanSpots_ReachWhy(f, \"pass:\" + h.GetClassname())\n"
 ... "		ign = h\n"
-... "		if (\"endpos\" in t) from = t.endpos\n"
+... "		if (!solid && (\"endpos\" in t)) from = t.endpos\n"
 ... "	}\n"
-... "	return false\n"
+... "	return \"deep\"\n"
 ... "}\n"
-... "function TitanSpots_ReachCross(a, b, d, from) {\n"
+... "function TitanSpots_ReachCross(f, a, b, d, from) {\n"
 ... "	local p = a.ComputeClosestPointInPortal(b, d, from)\n"
 ... "	local q = Vector(p.x + (d == 1 ? 20 : (d == 3 ? -20 : 0)), p.y + (d == 2 ? 20 : (d == 0 ? -20 : 0)), 0)\n"
 ... "	local lo = b.GetCorner(0), hi = b.GetCorner(2)\n"
@@ -57,9 +57,10 @@ stock const char TITAN_SPOTS_REACH_SCRIPT[] =
 ... "	q.y = q.y < lo.y ? lo.y : (q.y > hi.y ? hi.y : q.y)\n"
 ... "	q.z = b.GetZ(q)\n"
 ... "	local top = from.z > q.z ? from.z : q.z\n"
-... "	if (TitanSpots_ReachClear(Vector(from.x, from.y, from.z + 20), Vector(q.x, q.y, (q.z > from.z ? q.z : from.z) + 20))\n"
-... "		|| TitanSpots_ReachClear(Vector(from.x, from.y, top + 56), Vector(q.x, q.y, top + 56)))\n"
+... "	local w = TitanSpots_ReachClear(f, Vector(from.x, from.y, from.z + 20), Vector(q.x, q.y, top + 20))\n"
+... "	if (w == null || TitanSpots_ReachClear(f, Vector(from.x, from.y, top + 56), Vector(q.x, q.y, top + 56)) == null)\n"
 ... "		return q\n"
+... "	TitanSpots_ReachWhy(f, w)\n"
 ... "	return null\n"
 ... "}\n"
 ... "function TitanSpots_ReachSeed(f, a, p) {\n"
@@ -73,7 +74,7 @@ stock const char TITAN_SPOTS_REACH_SCRIPT[] =
 ... "function TitanSpots_ReachInit() {\n"
 ... "	local all = {}\n"
 ... "	NavMesh.GetAllAreas(all)\n"
-... "	local f = { map = GetMapName(), areas = all.len(), done = false, ok = false, trusted = null, seen = {}, entry = {}, queue = [], qi = 0, seeds = 0, blocked = 0 }\n"
+... "	local f = { map = GetMapName(), areas = all.len(), done = false, ok = false, trusted = null, seen = {}, entry = {}, queue = [], qi = 0, seeds = 0, blocked = 0, why = {} }\n"
 ... "	local mvm = IsMannVsMachineMode()\n"
 ... "	foreach (k, a in all)\n"
 ... "		if (a.HasAttributeTF(mvm ? 2 : 6)) TitanSpots_ReachSeed(f, a, a.GetCenter())\n"
@@ -105,7 +106,7 @@ stock const char TITAN_SPOTS_REACH_SCRIPT[] =
 ... "				local id = b.GetID()\n"
 ... "				if (id in f.seen) continue\n"
 ... "				budget--\n"
-... "				local q = TitanSpots_ReachCross(a, b, d, from)\n"
+... "				local q = TitanSpots_ReachCross(f, a, b, d, from)\n"
 ... "				if (q == null) {\n"
 ... "					f.blocked += 1\n"
 ... "					continue\n"
@@ -123,11 +124,18 @@ stock const char TITAN_SPOTS_REACH_SCRIPT[] =
 ... "	return true\n"
 ... "}\n"
 ... "function TitanSpots_ReachStep(budget) {\n"
-... "	local fin = TitanSpots_ReachRun(budget), f = TitanSpots_ReachState()\n"
-... "	if (f == null)\n"
-... "		self.KeyValueFromString(\"targetname\", \"tsr 1 0 0 0 0 0 0\")\n"
-... "	else\n"
-... "		self.KeyValueFromString(\"targetname\", format(\"tsr %d %d %d %d %d %d %d\", f.done ? 1 : 0, f.ok ? 1 : 0, f.areas, f.queue.len(), f.seeds, f.blocked, fin ? 1 : 0))\n"
+... "	local fin = TitanSpots_ReachRun(budget), f = TitanSpots_ReachState(), w = \"-\"\n"
+... "	if (f == null) {\n"
+... "		self.KeyValueFromString(\"targetname\", \"tsr 1 0 0 0 0 0 0 -\")\n"
+... "		return\n"
+... "	}\n"
+... "	if (fin) {\n"
+... "		w = \"\"\n"
+... "		foreach (k, n in f.why)\n"
+... "			if (w.len() < 150) w += (w == \"\" ? \"\" : \",\") + k + \"=\" + n\n"
+... "		if (w == \"\") w = \"-\"\n"
+... "	}\n"
+... "	self.KeyValueFromString(\"targetname\", format(\"tsr %d %d %d %d %d %d %d %s\", f.done ? 1 : 0, f.ok ? 1 : 0, f.areas, f.queue.len(), f.seeds, f.blocked, fin ? 1 : 0, w))\n"
 ... "}\n";
 
 /** Map start: walk the nav from the spawns in small steps (shared by every plugin), after the map has settled. */
@@ -149,14 +157,14 @@ public Action TitanSpots_ReachTimer(Handle timer)
 		// No room for the script entity yet; try again, but not forever.
 		return g_iTitanSpotsReachTicks < 600 ? Plugin_Continue : Plugin_Stop;
 	}
-	char cmd[40], reply[64];
+	char cmd[40], reply[256];
 	DispatchKeyValue(ent, "targetname", "");
 	FormatEx(cmd, sizeof(cmd), "TitanSpots_ReachStep(%d)", TITAN_SPOTS_REACH_BUDGET);
 	SetVariantString(cmd);
 	AcceptEntityInput(ent, "RunScriptCode"); // runs now, in this frame
 	GetEntPropString(ent, Prop_Data, "m_iName", reply, sizeof(reply));
-	char part[8][12];
-	if (ExplodeString(reply, " ", part, sizeof(part), sizeof(part[])) != 8 || !StrEqual(part[0], "tsr"))
+	char part[9][192];
+	if (ExplodeString(reply, " ", part, sizeof(part), sizeof(part[])) != 9 || !StrEqual(part[0], "tsr"))
 	{
 		return Plugin_Stop; // VScript is off: the picker keeps the nav's own reachability
 	}
@@ -168,8 +176,8 @@ public Action TitanSpots_ReachTimer(Handle timer)
 	{
 		char map[64];
 		GetCurrentMap(map, sizeof(map));
-		LogMessage("spots reach map=%s navAreas=%s reached=%s seeds=%s blockedLinks=%s ok=%s (#1309)",
-			map, part[3], part[4], part[5], part[6], part[2]);
+		LogMessage("spots reach map=%s navAreas=%s reached=%s seeds=%s blockedLinks=%s ok=%s why=%s (#1309)",
+			map, part[3], part[4], part[5], part[6], part[2], part[8]);
 	}
 	return Plugin_Stop;
 }
