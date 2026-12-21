@@ -32,7 +32,7 @@ function Slider({
 		>
 			<SliderPrimitive.Control className="relative flex w-full touch-none select-none items-center data-vertical:h-full data-vertical:min-h-40 data-vertical:w-auto data-vertical:flex-col data-disabled:opacity-50">
 				<SliderPrimitive.Track
-					className="relative grow select-none overflow-hidden rounded-full bg-muted data-horizontal:h-1 data-vertical:h-full data-horizontal:w-full data-vertical:w-1"
+					className="relative grow select-none overflow-hidden rounded-full bg-foreground/12 data-horizontal:h-2 data-vertical:h-full data-horizontal:w-full data-vertical:w-2 dark:bg-foreground/16"
 					data-slot="slider-track"
 				>
 					<SliderPrimitive.Indicator
@@ -43,7 +43,7 @@ function Slider({
 				{Array.from({ length: _values.length }, (_, index) => (
 					<SliderPrimitive.Thumb
 						aria-label={thumbLabel}
-						className="relative block size-3 shrink-0 select-none rounded-full border border-ring bg-white ring-ring transition-[color,box-shadow] after:absolute after:-inset-2 hover:ring-3 focus-visible:outline-hidden focus-visible:ring-3 active:ring-3 disabled:pointer-events-none disabled:opacity-50"
+						className="relative block h-4 w-6 shrink-0 select-none rounded-full bg-white shadow-md ring-1 ring-black/10 transition-[color,box-shadow,background-color] after:absolute after:-inset-2 hover:ring-4 hover:ring-ring/30 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-ring/30 active:ring-4 active:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 data-vertical:h-6 data-vertical:w-4 dark:ring-2 dark:ring-background"
 						data-slot="slider-thumb"
 						key={index}
 					/>
