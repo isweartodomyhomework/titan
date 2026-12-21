@@ -201,8 +201,9 @@ describe("badges and summaries", () => {
 	});
 
 	test("the profile badge traces its XP per source", async () => {
-		const [mod, a, b, c] = [
+		const [mod, a, b, c, d] = [
 			await makeXpUser("mod"),
+			await makeXpUser(),
 			await makeXpUser(),
 			await makeXpUser(),
 			await makeXpUser(),
@@ -212,12 +213,14 @@ describe("badges and summaries", () => {
 		await ban(mod, c, new Date(at.getTime() + 2));
 		// Same target within 24 h: a row that pays 0 is not counted.
 		await ban(mod, a, new Date(at.getTime() + 3));
+		// Another player: the same-target rule spans sources, so an appeal by
+		// a player this staff member banned today pays 0.
 		await grantAdminXp({
 			at: new Date(at.getTime() + 4),
 			reason: "appeal",
 			source: "appeal",
 			sourceId: "profile-appeal",
-			target: { userId: a.userId },
+			target: { userId: d.userId },
 			userId: mod.userId,
 		});
 		// A lifted ban: the take-back cancels the XP and the count.
