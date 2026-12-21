@@ -229,8 +229,8 @@ fi
 [[ $RUNTIME == pending ]] || vendor install >>"$LOG" 2>&1 || { say "vendor install FAILED (see $LOG)"; exit 1; }
 # Metamod loads SourceMod through this file; vendor.sh copies only the metamod binaries, not it.
 printf '"Metamod Plugin"\n{\n\t"alias"\t\t"sourcemod"\n\t"file"\t\t"addons/sourcemod/bin/sourcemod_mm"\n}\n' | tf2_write "$TF/addons/metamod/sourcemod.vdf" 644
-# TITAN_MODE=x1000: tf2attributes 1.7.5.1 (FlaminSarge). The release build, pinned by sha256 like
-# lock.json: its source does not compile with the SourceMod 1.12 compiler. root downloads, tf2 installs.
+# Release downloads pinned by sha256 like lock.json (here and in setup-addons.sh). root downloads, tf2 installs.
+# TITAN_MODE=x1000: tf2attributes 1.7.5.1's gamedata; the plugin is built from game/server/plugins (#885).
 pinned() { # url sha256 -> verified file in the vendor cache
 	local f; f=$VENDOR_CACHE/x1000/$(basename "$1")
 	mkdir -p "$VENDOR_CACHE/x1000"
@@ -243,7 +243,6 @@ pinned() { # url sha256 -> verified file in the vendor cache
 }
 if [[ $TITAN_MODE == x1000 ]]; then
 	u=https://github.com/FlaminSarge/tf2attributes/releases/download/v1.7.5.1
-	X_SMX=$(pinned "$u/tf2attributes.smx" 4f0ceeaf8318c493a7430c3f8c707f5b98d6dfe931c3734262d1b2ffb88d1b4d) || exit 1
 	X_GD=$(pinned "$u/tf2.attributes.txt" be6c3c62b2bda83da2c33ecde00a111572591d3386fe51e59c7f2283078dda22) || exit 1
 fi
 # RTD 2.5.5 and WarioWare v6 (game/server/setup-addons.sh): downloads here, installs in step 4. Default Titan content (setup-defaults.sh, #53).
@@ -258,7 +257,7 @@ bash "$G/scripts/vendor.sh" fetch compiler "$BUILD.new/sm" >>"$LOG" 2>&1
 SPCOMP=$BUILD.new/sm/addons/sourcemod/scripting/spcomp64
 INC=$BUILD.new/sm/addons/sourcemod/scripting/include
 own=(titan-mapfetch titan-chattag); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-lock)
-[[ $TITAN_MODE == x1000 ]] && own+=(tf2x1000)
+[[ $TITAN_MODE == x1000 ]] && own+=(tf2x1000 tf2attributes)   # tf2attributes 1.7.5.1, unload fix (#885)
 [[ $TITAN_GAMEMODES != 0 ]] && own+=(titan-mapconfigs)
 # MvM (titantf/titan#603): the old titan MvM votes /voterestart, /wave <n> and /ready (+ !votespeed,
 # !voteskip, !voteready). They need NativeVotes, which the hub loop below installs.
@@ -267,7 +266,8 @@ own=(titan-mapfetch titan-chattag); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-l
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes titan-matalk)
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(map-downloads)   # per-map downloads of the Memes vs Machines missions (#962, setup-potato-memes.sh)
 # cash: Set Cash 1.1.1 (#829), the archive has 1.1.0, which errors when a player leaves right after spawning.
-for p in unrestricted_fov addcond pets_tf2 specialragdolls cash default-dance smugdance; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* ]]; then own+=("$p"); fi; done
+# buildinghats, tf2attributes: the archive's builds error on a removed building and on unload (#885).
+for p in unrestricted_fov addcond pets_tf2 specialragdolls cash buildinghats tf2attributes default-dance smugdance; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* && " ${own[*]} " != *" $p "* ]]; then own+=("$p"); fi; done
 [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)
 [[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware sandbox-noupdater)   # TF2Ware without sv_cheats (titantf/titan#636); Updater stand-in for Sandbox's /build (#970)
 for p in "${own[@]}"; do
@@ -315,7 +315,6 @@ for p in $TITAN_SM_STOCK; do
 	[[ -f $s ]] && { tf2_install "$s" "$SM/plugins/"; want+="$p.smx "; } || say "stock plugin $p not in SourceMod: skipped"
 done
 if [[ $TITAN_MODE == x1000 ]]; then
-	tf2_install "$X_SMX" "$SM/plugins/"; want+="tf2attributes.smx "
 	tf2_install "$X_GD" "$SM/gamedata/"
 	# weapon-config-pull.py (titan #60) keeps this file on the Weapon-Multipliers release: its copy wins over this one.
 	if [[ -f /var/lib/weapon-config-pull/installed.json && -f $SM/configs/x1000.default.txt ]]; then
