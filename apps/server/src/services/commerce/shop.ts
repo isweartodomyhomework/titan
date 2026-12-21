@@ -102,8 +102,7 @@ export const buyGiftCard = (
 	recipientId: string,
 	requestId: string,
 	offFeed = false
-) =>
-	giftPurchase("giftcard", userId, itemRef, recipientId, requestId, offFeed);
+) => giftPurchase("giftcard", userId, itemRef, recipientId, requestId, offFeed);
 
 /** buy_plus.php: Titan+ pass paid in gems, delivered to the recipient (may be self). */
 export const buyPlusGift = (
