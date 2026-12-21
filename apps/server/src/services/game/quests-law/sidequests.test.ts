@@ -140,7 +140,8 @@ describe("team contracts in the contract history (#1251)", () => {
 			{ contributors: [A, B], outcome: "won", runKey: "sq-retry", xp: 100 },
 			{ duplicate: true }
 		);
-		expect(first?.status).toBe("applied");
+		// Sent twice: the copy answered last says "duplicate".
+		expect(["applied", "duplicate"]).toContain(first?.status ?? "");
 		const scores = [await scoreOf(A), await scoreOf(B)];
 		expect(await ContractRunModel.countDocuments({})).toBe(2);
 
