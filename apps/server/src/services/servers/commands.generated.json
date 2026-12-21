@@ -630,6 +630,12 @@
 		"description": "Start a team mission (any argument forces the scoring mode). Staff only (admin flag z)."
 	},
 	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_setmission <key>",
+		"description": "Switch the team mission to the pool entry <key> now, replacing a running one. Without a key it lists this map's pool in the console. Staff only (admin flag z)."
+	},
+	{
 		"alias": "sm_sidequest",
 		"category": "Staff",
 		"command": "sm_forcecontract <escort/protect/…> [red/blue]",
