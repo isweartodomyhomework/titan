@@ -1182,6 +1182,12 @@
 		"description": "Vote to turn Chaos mode on or off (MvM Machine Attacks maps and Nightmare missions)"
 	},
 	{
+		"alias": "!machallenges",
+		"category": "Mann vs. Machine",
+		"command": "!mvmc",
+		"description": "This map's MvM challenges and how far the team is"
+	},
+	{
 		"alias": "",
 		"category": "Dodgeball",
 		"command": "!dtop",

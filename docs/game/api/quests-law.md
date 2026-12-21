@@ -1341,6 +1341,9 @@ Hot paths: `quests.items.*.progress`
                           "human"
                         ]
                       },
+                      "giant": {
+                        "type": "boolean"
+                      },
                       "name": {
                         "type": "object",
                         "properties": {

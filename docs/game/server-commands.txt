@@ -152,6 +152,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !missions||Open the mission menu of this MvM map|Mann vs. Machine
 !upgrades||Buy MvM upgrades from a menu while you stand in an upgrade station (custom upgrade lists, such as Machine Attacks)|Mann vs. Machine
 !chaos||Vote to turn Chaos mode on or off (MvM Machine Attacks maps and Nightmare missions)|Mann vs. Machine
+!mvmc|!machallenges|This map's MvM challenges and how far the team is|Mann vs. Machine
 !dtop||Dodgeball top players|Dodgeball
 !snow|!hidesnow, !togglesnow, !fog, !hidefog, !togglefog|Toggle snow and fog|Seasonal events
 !adminmenu||Admin menu|Seasonal events
