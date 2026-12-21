@@ -60,6 +60,8 @@ export interface LawPlayerFilter {
 
 export interface LawTargetFilter extends LawPlayerFilter {
 	distance?: Compare;
+	/** A giant robot (miniboss flag or giant size), not by name (#812). */
+	giant?: boolean;
 	kind?: "robot" | "human";
 	name?: { caseSensitive: boolean; match: "exact" | "contains"; value: string };
 	sameTeam?: boolean;
