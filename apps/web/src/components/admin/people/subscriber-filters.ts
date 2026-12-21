@@ -11,7 +11,6 @@ import {
 
 /** Address-bar filters; a value equal to its default is left out of the URL. */
 export const SUBSCRIBER_DEFAULTS = {
-	page: "1",
 	q: "",
 	renews: "",
 	sort: "ending",

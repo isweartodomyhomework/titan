@@ -180,9 +180,6 @@ export function TradeCasesTab() {
 				<AdminTable
 					columns={COLUMNS}
 					empty="No trades in this view."
-					onPage={() => undefined}
-					page={1}
-					pages={1}
 					rows={(cases.data?.cases ?? []).map((row) => (
 						<CaseRow key={row.id} row={row} />
 					))}

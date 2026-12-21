@@ -17,7 +17,11 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	useInfiniteQuery,
+	useQuery,
+} from "@tanstack/react-query";
 import { MessageSquareIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -28,6 +32,11 @@ import {
 } from "@/components/admin/bulk/bulk-bar";
 import { useBulkSelection } from "@/components/admin/bulk/use-bulk-selection";
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
 
 import { AuthorFilterChip, ListError, ListSkeleton } from "../content/parts";
@@ -36,12 +45,11 @@ import {
 	FilterBar,
 	FilterChips,
 	type FilterOption,
-	Pager,
 	SearchField,
 	SortSelect,
 } from "../kit/controls";
 import { EmptyState, Panel } from "../kit/surface";
-import { pageOf, useUrlFilters } from "../kit/use-url-filters";
+import { useUrlFilters } from "../kit/use-url-filters";
 import {
 	ForumBulkDialog,
 	type ForumBulkRequest,
@@ -130,7 +138,7 @@ function ThreadFilterChip({
 	);
 }
 
-// The kit's Pager and the bulk bar make the plural by adding "s":
+// The bulk bar makes the plural by adding "s":
 // "replie" + "s" reads right until they take a plural of their own.
 function replyNoun(count: number | undefined): string {
 	return count === 1 ? "reply" : "replie";
@@ -142,7 +150,6 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 	const [text, setText] = useSearchText(filters.q, (q) => setFilters({ q }));
 	const state = stateOf(filters.state);
 	const sort = sortOf(filters.sort);
-	const page = pageOf(filters.page);
 
 	const [detail, setDetail] = useState<StaffReplyRow | null>(null);
 	const [sheetOpen, setSheetOpen] = useState(false);
@@ -153,13 +160,15 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 	const [asking, setAsking] = useState(false);
 	const actions = useForumActions();
 
-	const { data, isPending, error, refetch, isFetching } = useQuery({
+	const query = useInfiniteQuery({
+		getNextPageParam: nextPageParam,
+		initialPageParam: 1,
 		placeholderData: keepPreviousData,
-		queryFn: () =>
+		queryFn: ({ pageParam }) =>
 			api.get<StaffReplyPage>(`${FORUM_STAFF_API}/replies`, {
 				author: filters.author || undefined,
 				limit: PAGE_SIZE,
-				page,
+				page: pageParam,
 				q: filters.q || undefined,
 				sort,
 				state,
@@ -170,7 +179,6 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 			"replies",
 			{
 				author: filters.author,
-				page,
 				q: filters.q,
 				sort,
 				state,
@@ -178,13 +186,19 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 			},
 		],
 	});
+	const { error, isFetching, isPending, refetch } = query;
+	const data = query.data?.pages[0];
+	const items = useMemo(
+		() => uniqueItems(query.data?.pages, (r) => r.id),
+		[query.data]
+	);
 
-	// Bulk (#1214): the selection starts over on another page or filter.
-	const pageIds = useMemo(() => (data?.items ?? []).map((r) => r.id), [data]);
+	// Bulk (#1214): the selection starts over on another filter.
+	const pageIds = useMemo(() => items.map((r) => r.id), [items]);
 	const selection = useBulkSelection(
 		pageIds,
 		data?.total ?? 0,
-		`${state}|${filters.thread}|${filters.author}|${filters.q}|${sort}|${page}`
+		`${state}|${filters.thread}|${filters.author}|${filters.q}|${sort}`
 	);
 	const [bulk, setBulk] = useState<ForumBulkRequest | null>(null);
 
@@ -205,8 +219,6 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 			value: "all",
 		},
 	];
-	const items = data?.items ?? [];
-	const pagerNoun = replyNoun(data?.total);
 	const bulkNoun = replyNoun(selection.count);
 	const words = reasonWords("reply", pending?.action ?? "remove");
 	const empty = emptyWords({
@@ -358,14 +370,11 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 					request={bulk}
 				/>
 			) : null}
-			{data ? (
-				<Pager
-					limit={data.limit}
-					noun={pagerNoun}
-					onPage={(next) => setFilters({ page: String(next) })}
-					page={data.page}
-					pages={data.pages}
-					total={data.total}
+			{data && items.length > 0 ? (
+				<InfiniteEnd
+					count={items.length}
+					noun={items.length === 1 ? "reply" : "replies"}
+					query={query}
 				/>
 			) : null}
 			<ReplySheet

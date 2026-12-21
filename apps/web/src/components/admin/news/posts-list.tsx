@@ -13,22 +13,25 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { FileTextIcon, SearchXIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
 
 import {
 	FilterBar,
 	FilterChips,
 	type FilterOption,
-	Pager,
 	SearchField,
 	SortSelect,
 } from "../kit/controls";
 import { EmptyState, Panel } from "../kit/surface";
-import { pageOf } from "../kit/use-url-filters";
 import { ListError, ListSkeleton } from "./list-state";
 import {
 	type NewsFilters,
@@ -58,7 +61,7 @@ const EMPTY: Record<StaffPostFilter, (noun: string) => string> = {
 	published: () => "Nothing is published",
 };
 
-/** One page of posts; the action column only for those who may manage. */
+/** The loaded posts; the action column only for those who may manage. */
 function PostsTable({
 	canManage,
 	items,
@@ -178,7 +181,6 @@ export function PostsList({
 	setFilters: SetNewsFilters;
 }) {
 	const state: StaffPostFilter = isState(filters.state) ? filters.state : "all";
-	const page = pageOf(filters.page);
 	const sort = postSortOf(kind, filters.sort);
 	const pinned = filters.pinned === "1";
 	const { q } = filters;
@@ -186,20 +188,23 @@ export function PostsList({
 		setFilters({ q: next })
 	);
 	const noun = postNoun(kind);
-	const query = useQuery({
+	const query = useInfiniteQuery({
+		getNextPageParam: nextPageParam,
+		initialPageParam: 1,
 		placeholderData: keepPreviousData,
-		queryFn: () =>
+		queryFn: ({ pageParam }) =>
 			api.get<StaffPostList>(`/api/social/staff/${kind}`, {
 				limit: LIMIT,
-				page,
+				page: pageParam,
 				pinned: pinned ? 1 : undefined,
 				q: q || undefined,
 				sort,
 				state,
 			}),
-		queryKey: [...postsKey(kind), state, q, sort, pinned, page],
+		queryKey: [...postsKey(kind), state, q, sort, pinned],
 	});
-	const { data } = query;
+	const data = query.data?.pages[0];
+	const items = uniqueItems(query.data?.pages, (row) => row.id);
 	const options: FilterOption<StaffPostFilter>[] = STATES.map((s) => ({
 		...s,
 		count: data?.counts[s.value],
@@ -217,7 +222,7 @@ export function PostsList({
 		) : (
 			<ListSkeleton />
 		);
-	} else if (data.items.length === 0 && narrowed) {
+	} else if (items.length === 0 && narrowed) {
 		body = (
 			<NoMatchingPosts
 				noun={noun}
@@ -229,7 +234,7 @@ export function PostsList({
 				q={q}
 			/>
 		);
-	} else if (data.items.length === 0) {
+	} else if (items.length === 0) {
 		body = (
 			<NoPosts
 				canManage={canManage}
@@ -241,14 +246,11 @@ export function PostsList({
 	} else {
 		body = (
 			<>
-				<PostsTable canManage={canManage} items={data.items} kind={kind} />
-				<Pager
-					limit={data.limit}
-					noun={noun}
-					onPage={(next) => setFilters({ page: String(next) })}
-					page={data.page}
-					pages={data.pages}
-					total={data.total}
+				<PostsTable canManage={canManage} items={items} kind={kind} />
+				<InfiniteEnd
+					count={items.length}
+					noun={`${noun}s`}
+					query={query}
 				/>
 			</>
 		);

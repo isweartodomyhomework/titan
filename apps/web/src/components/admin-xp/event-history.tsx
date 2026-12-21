@@ -4,7 +4,6 @@ import {
 	ADMIN_XP_SOURCE_NAMES,
 	type AdminXpEventRow,
 } from "@hype/contracts/admin-xp";
-import { Button } from "@hype/ui/components/button";
 import {
 	Table,
 	TableBody,
@@ -14,12 +13,16 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { cn } from "@hype/ui/lib/utils";
-import { ChevronLeftIcon, ChevronRightIcon, HistoryIcon } from "lucide-react";
+import { HistoryIcon } from "lucide-react";
 
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { Num } from "@/components/core/num";
+import {
+	InfiniteEnd,
+	type InfiniteState,
+} from "@/components/site/infinite-list";
 
 /** "+15 XP", "-15 XP": a take-back row is negative. */
 function XpAmount({ row }: { row: AdminXpEventRow }) {
@@ -37,65 +40,19 @@ function XpAmount({ row }: { row: AdminXpEventRow }) {
 	);
 }
 
-/** Previous and next through the history; the page number is in the URL. */
-function HistoryPager({
-	hasNext,
-	loading,
-	onPage,
-	page,
-}: {
-	hasNext: boolean;
-	loading: boolean;
-	onPage: (page: number) => void;
-	page: number;
-}) {
-	if (page <= 1 && !hasNext) {
-		return null;
-	}
-	return (
-		<div className="flex items-center justify-end gap-1 px-3 py-2 text-muted-foreground text-sm">
-			<Button
-				aria-label="Newer events"
-				disabled={page <= 1}
-				onClick={() => onPage(page - 1)}
-				size="icon-sm"
-				variant="secondary"
-			>
-				<ChevronLeftIcon />
-			</Button>
-			<span className="px-1 tabular-nums">Page {page}</span>
-			<Button
-				aria-label="Older events"
-				disabled={!hasNext || loading}
-				onClick={() => onPage(page + 1)}
-				size="icon-sm"
-				variant="secondary"
-			>
-				<ChevronRightIcon />
-			</Button>
-		</div>
-	);
-}
-
 /**
- * Every grant and take-back, newest first, one page at a time. A grant that
- * was later taken back (an overturned ban, a reopened report) is marked and
+ * Every grant and take-back, newest first, loading more as the end nears. A
+ * grant that was later taken back (an overturned ban, a reopened report) is marked and
  * struck through; the take-back is its own row with negative XP.
  */
 export function EventHistory({
 	events,
-	hasNext,
-	loading,
-	onPage,
-	page,
+	query,
 }: {
 	events: AdminXpEventRow[];
-	hasNext: boolean;
-	loading: boolean;
-	onPage: (page: number) => void;
-	page: number;
+	query: InfiniteState;
 }) {
-	if (events.length === 0 && page <= 1) {
+	if (events.length === 0) {
 		return (
 			<EmptyState
 				hint="No XP has been granted or taken back for this staff member."
@@ -160,11 +117,12 @@ export function EventHistory({
 					</TableBody>
 				</Table>
 			</div>
-			<HistoryPager
-				hasNext={hasNext}
-				loading={loading}
-				onPage={onPage}
-				page={page}
+			<InfiniteEnd
+				className="px-4 pb-4 md:px-5"
+				count={events.length}
+				noun="events"
+				query={query}
+				skeletonClassName="h-12 rounded-md"
 			/>
 		</Panel>
 	);

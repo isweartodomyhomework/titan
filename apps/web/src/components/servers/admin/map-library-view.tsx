@@ -7,17 +7,16 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { MapIcon, PlusIcon, SearchXIcon } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import {
 	FilterBar,
 	FilterChips,
-	Pager,
 	SearchField,
 	SortSelect,
 } from "@/components/admin/kit/controls";
 import { EmptyState } from "@/components/admin/kit/surface";
-import { pageOf } from "@/components/admin/kit/use-url-filters";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { RevealEnd, useReveal } from "@/components/site/reveal-end";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -36,13 +35,12 @@ import {
 	useUrlSearch,
 } from "./staff-list-parts";
 
-/** Cards per page: 12 rows of 4 on a desktop, a long but finite scroll on a phone. */
-const PER_PAGE = 48;
+/** Cards revealed at a time: 12 rows of 4 on a desktop. */
+const CHUNK = 48;
 
 type ThumbFilter = "all" | "none";
 
 interface LibraryFilters {
-	page: string;
 	q: string;
 	sort: string;
 	thumb: string;
@@ -195,17 +193,10 @@ export function MapLibraryView({
 		[named]
 	);
 	const shown = thumb === "none" ? withoutThumb : named;
-	const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
-	const page = Math.min(pageOf(filters.page), pages);
-	const visible = shown.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-
-	// A filter that shortens the list must not leave the address on a page past the end.
-	const pastEnd = all && pageOf(filters.page) > pages ? pages : null;
-	useEffect(() => {
-		if (pastEnd !== null) {
-			setFilters({ page: String(pastEnd) });
-		}
-	}, [pastEnd, setFilters]);
+	// The whole library is here already: reveal it chunk by chunk, starting
+	// over when the search, filter or order changes.
+	const reveal = useReveal(shown.length, CHUNK, `${needle}|${thumb}|${sort}`);
+	const visible = shown.slice(0, reveal.shown);
 
 	return (
 		<div className="space-y-4">
@@ -250,16 +241,7 @@ export function MapLibraryView({
 				query={search.trim()}
 				visible={visible}
 			/>
-			{all ? (
-				<Pager
-					limit={PER_PAGE}
-					noun="map"
-					onPage={(next) => setFilters({ page: String(next) })}
-					page={page}
-					pages={pages}
-					total={shown.length}
-				/>
-			) : null}
+			{all ? <RevealEnd noun="maps" reveal={reveal} /> : null}
 			{editing.target ? (
 				<EditMapDialog
 					key={editing.id}

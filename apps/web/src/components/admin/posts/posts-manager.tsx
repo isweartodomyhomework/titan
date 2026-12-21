@@ -8,20 +8,24 @@ import type {
 import { Button } from "@hype/ui/components/button";
 import {
 	keepPreviousData,
+	useInfiniteQuery,
 	useMutation,
-	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
 import { SquarePenIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { fail, ListError, ListSkeleton } from "../content/parts";
 import { useSearchText } from "../content/use-search-text";
-import { Pager } from "../kit/controls";
 import { EmptyState, Panel } from "../kit/surface";
 import { useUrlFilters } from "../kit/use-url-filters";
 import { type BulkResult, bulkSummary, removeInTurn } from "./bulk-remove";
@@ -136,7 +140,7 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 	const queryClient = useQueryClient();
 	const [filters, setFilters] = useUrlFilters(POSTS_FILTERS);
 	const [text, setText] = useSearchText(filters.q, (q) => setFilters({ q }));
-	const { from, kind, page, sort, state, to } = readPostsFilters(filters);
+	const { from, kind, sort, state, to } = readPostsFilters(filters);
 	const noun = KIND_NOUN[kind];
 
 	const [detail, setDetail] = useState<StaffContentRow | null>(null);
@@ -146,12 +150,11 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 	const [progress, setProgress] = useState<string | null>(null);
 
 	// A selection belongs to the list it was made on: another kind, state,
-	// page, search, author, order or date range starts with nothing selected.
+	// search, author, order or date range starts with nothing selected.
 	const query = {
 		author: filters.author || undefined,
 		from: from || undefined,
 		kind,
-		page,
 		q: filters.q || undefined,
 		sort,
 		state,
@@ -163,12 +166,20 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 	const setSelected = (ids: ReadonlySet<string>) =>
 		setSelection({ ids, scope });
 
-	const { data, isPending, error, refetch, isFetching } = useQuery({
+	const list = useInfiniteQuery({
+		getNextPageParam: nextPageParam,
+		initialPageParam: 1,
 		placeholderData: keepPreviousData,
-		queryFn: () =>
-			api.get<StaffContentPage>(BASE, { ...query, limit: PAGE_SIZE }),
+		queryFn: ({ pageParam }) =>
+			api.get<StaffContentPage>(BASE, {
+				...query,
+				limit: PAGE_SIZE,
+				page: pageParam,
+			}),
 		queryKey: [...POSTS_KEY, query],
 	});
+	const { error, isFetching, isPending, refetch } = list;
+	const data = list.data?.pages[0];
 	const refresh = () => queryClient.invalidateQueries({ queryKey: POSTS_KEY });
 
 	const actOne = useMutation({
@@ -226,7 +237,7 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 		}
 	};
 
-	const items = data?.items ?? [];
+	const items = uniqueItems(list.data?.pages, (r) => r.id);
 	const selectedIds = items
 		.filter((r) => r.can.remove && selected.has(r.id))
 		.map((r) => r.id);
@@ -311,14 +322,11 @@ export function PostsManager({ viewerId }: { viewerId: string }) {
 					/>
 				</Panel>
 			) : null}
-			{data ? (
-				<Pager
-					limit={data.limit}
-					noun={noun}
-					onPage={(next) => setFilters({ page: String(next) })}
-					page={data.page}
-					pages={data.pages}
-					total={data.total}
+			{data && items.length > 0 ? (
+				<InfiniteEnd
+					count={items.length}
+					noun={KIND_PLURAL[kind]}
+					query={list}
 				/>
 			) : null}
 			<PostSheet

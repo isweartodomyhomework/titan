@@ -19,14 +19,15 @@ import {
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { InvoiceTable } from "@/components/support/invoice-table";
-import { PageLinks, pageParam } from "@/components/support/page-links";
+import { AdminInvoiceList } from "@/components/support/admin-invoice-list";
+import { pageParam } from "@/components/support/page-links";
 import { load } from "@/components/support/server-api";
 import { StaffDenied } from "@/components/support/staff-denied";
 
 export const metadata: Metadata = { title: "Sponsored Invoices" };
 
 const PATH = "/admin/support/invoices";
+const LIMIT = 50;
 
 export default async function AdminInvoicesPage({
 	searchParams,
@@ -52,7 +53,7 @@ export default async function AdminInvoicesPage({
 	};
 	const res = await load<PageResult<InvoiceRow>>(
 		"/api/support/admin/startups/invoices",
-		{ ...view, limit: 50, page }
+		{ ...view, limit: LIMIT, page }
 	);
 	const narrowed = words.length > 0 || status !== undefined;
 	return (
@@ -108,19 +109,15 @@ export default async function AdminInvoicesPage({
 							what="invoices"
 						/>
 					) : (
-						<InvoiceTable
-							hrefFor={(n) => `${PATH}/${n}`}
-							items={res.data.items}
-							showOwner
-							words={words}
+						<AdminInvoiceList
+							first={res.data}
+							hrefQuery={view}
+							limit={LIMIT}
+							q={q}
+							sort={view.sort}
+							status={status}
 						/>
 					)}
-					<PageLinks
-						page={res.data.page}
-						pages={res.data.pages}
-						pathname={PATH}
-						query={view}
-					/>
 				</div>
 			) : (
 				<StaffDenied status={res.status} />

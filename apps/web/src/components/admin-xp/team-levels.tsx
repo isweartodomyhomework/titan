@@ -3,7 +3,7 @@
 import { Button } from "@hype/ui/components/button";
 import { ArrowLeftIcon, TrophyIcon, UserIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import { PanelTitle } from "@/components/admin/kit/surface";
 
@@ -14,8 +14,6 @@ import {
 	staffIdOf,
 	TEAM_LEVELS_ID,
 	teamLevelsHref,
-	XP_PAGE_PARAM,
-	xpPageOf,
 } from "./team-levels-href";
 
 const TITLE_ID = `${TEAM_LEVELS_ID}-title`;
@@ -23,23 +21,17 @@ const TITLE_ID = `${TEAM_LEVELS_ID}-title`;
 /**
  * Team levels (#1333, called Admin XP before, #1164), a section of the Team
  * page for every staff member: the leaderboard, or one staff member's level,
- * sources and XP history. The staff member (`?staff=`) and the history page
- * (`?xpPage=`) live in the address and every change is a new history entry,
+ * sources and XP history. The staff member (`?staff=`) lives in the address
+ * and every change is a new history entry,
  * so Back and Forward walk through what you looked at.
  */
 export function TeamLevelsSection({ viewerId }: { viewerId: string }) {
-	const router = useRouter();
 	const params = useSearchParams();
 	const query = params.toString();
 	const staff = staffIdOf(params.get(STAFF_PARAM));
-	const page = xpPageOf(params.get(XP_PAGE_PARAM));
 	const hrefOf = useCallback(
-		(id?: string, next = 1) => teamLevelsHref(id, next, query),
+		(id?: string) => teamLevelsHref(id, 1, query),
 		[query]
-	);
-	const goPage = useCallback(
-		(next: number) => router.push(hrefOf(staff, next), { scroll: false }),
-		[hrefOf, router, staff]
 	);
 
 	return (
@@ -81,8 +73,6 @@ export function TeamLevelsSection({ viewerId }: { viewerId: string }) {
 			{staff ? (
 				<StaffXpDetail
 					key={staff}
-					onPage={goPage}
-					page={page}
 					self={staff === viewerId}
 					userId={staff}
 				/>

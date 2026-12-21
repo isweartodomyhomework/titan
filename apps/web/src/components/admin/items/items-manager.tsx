@@ -9,17 +9,17 @@ import type {
 import { Button } from "@hype/ui/components/button";
 import {
 	keepPreviousData,
+	useInfiniteQuery,
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
 import { LayoutGridIcon, PackageIcon, PlusIcon, TableIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
 	FilterBar,
 	FilterChips,
-	Pager,
 	SearchField,
 	SortSelect,
 } from "@/components/admin/kit/controls";
@@ -29,9 +29,14 @@ import {
 	StaffPage,
 	StatTile,
 } from "@/components/admin/kit/surface";
-import { pageOf, useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { SimpleSelect } from "@/components/admin/simple-select";
 import { Num } from "@/components/core/num";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 import { BulkBar, BulkDialog } from "./bulk-actions";
@@ -291,19 +296,20 @@ function ItemFilterBar({
 	);
 }
 
-/** One page of items for the filters in the address. */
+/** The items for the filters in the address, page after page. */
 function useItemsPage(filters: ItemFilters) {
 	const sort = sortOf(filters.sort);
 	const state = stateOf(filters.state);
 	const kind = kindOf(filters.kind);
-	const page = pageOf(filters.page);
-	return useQuery({
+	return useInfiniteQuery({
+		getNextPageParam: nextPageParam,
+		initialPageParam: 1,
 		placeholderData: keepPreviousData,
-		queryFn: () =>
+		queryFn: ({ pageParam }) =>
 			api.get<StaffItemPage>(ITEMS_API, {
 				kind: kind === ANY ? undefined : kind,
 				limit: PAGE_SIZE,
-				page,
+				page: pageParam,
 				q: filters.q || undefined,
 				quality: filters.quality || undefined,
 				sort: sort === "name" ? undefined : sort,
@@ -313,7 +319,7 @@ function useItemsPage(filters: ItemFilters) {
 		queryKey: [
 			...ITEMS_KEY,
 			"list",
-			{ ...filters, page, q: filters.q, view: undefined },
+			{ ...filters, q: filters.q, view: undefined },
 		],
 	});
 }
@@ -341,8 +347,13 @@ export function ItemsManager({ viewerRole }: { viewerRole: string }) {
 		queryKey: META_KEY,
 		staleTime: Number.POSITIVE_INFINITY,
 	});
-	const { data, isPending, error, refetch, isFetching } = useItemsPage(filters);
-	const items = data?.items ?? [];
+	const query = useItemsPage(filters);
+	const { error, isFetching, isPending, refetch } = query;
+	const data = query.data?.pages[0];
+	const items = useMemo(
+		() => uniqueItems(query.data?.pages, (row) => row.id),
+		[query.data]
+	);
 	const selection = useItemSelection(items);
 	const { selected } = selection;
 	const clearFilters = () => {
@@ -372,7 +383,7 @@ export function ItemsManager({ viewerRole }: { viewerRole: string }) {
 					value={filters.quality}
 				/>
 				<ViewSwitch
-					onView={(next) => setFilters({ page: filters.page, view: next })}
+					onView={(next) => setFilters({ view: next })}
 					view={viewOf(filters.view)}
 				/>
 			</div>
@@ -395,15 +406,8 @@ export function ItemsManager({ viewerRole }: { viewerRole: string }) {
 					view={viewOf(filters.view)}
 				/>
 			) : null}
-			{data ? (
-				<Pager
-					limit={data.limit}
-					noun="item"
-					onPage={(next) => setFilters({ page: String(next) })}
-					page={data.page}
-					pages={data.pages}
-					total={data.total}
-				/>
+			{items.length > 0 ? (
+				<InfiniteEnd count={items.length} noun="items" query={query} />
 			) : null}
 			{isRoot && selected.size > 0 ? (
 				<BulkBar

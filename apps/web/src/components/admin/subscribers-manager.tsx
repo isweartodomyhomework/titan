@@ -11,13 +11,18 @@ import {
 import { Button } from "@hype/ui/components/button";
 import {
 	keepPreviousData,
-	useQuery,
+	useInfiniteQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
 import { CrownIcon, GiftIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 
@@ -25,12 +30,11 @@ import {
 	FilterBar,
 	FilterChips,
 	type FilterOption,
-	Pager,
 	SearchField,
 	SortSelect,
 } from "./kit/controls";
 import { EmptyState, Panel, StaffPage } from "./kit/surface";
-import { pageOf, useUrlFilters } from "./kit/use-url-filters";
+import { useUrlFilters } from "./kit/use-url-filters";
 import { LoadError, RowsSkeleton } from "./people/list-states";
 import {
 	EMPTY_STATE,
@@ -173,13 +177,14 @@ export function SubscribersManager({ viewerRole }: { viewerRole: string }) {
 	const source = sourceOf(filters.source);
 	const renews = renewsOf(filters.renews);
 	const sort = sortOf(filters.sort);
-	const page = pageOf(filters.page);
-	const { data, isPending, error, refetch, isFetching } = useQuery({
+	const query = useInfiniteQuery({
+		getNextPageParam: nextPageParam,
+		initialPageParam: 1,
 		placeholderData: keepPreviousData,
-		queryFn: () =>
+		queryFn: ({ pageParam }) =>
 			api.get<SubscriberPage>("/api/commerce/admin/subscribers", {
 				limit: PAGE_SIZE,
-				page,
+				page: pageParam,
 				q: filters.q || undefined,
 				renews: renews === "any" ? undefined : renews,
 				sort: sort === "ending" ? undefined : sort,
@@ -188,9 +193,12 @@ export function SubscribersManager({ viewerRole }: { viewerRole: string }) {
 			}),
 		queryKey: [
 			...SUBSCRIBERS_KEY,
-			{ page, q: filters.q, renews, sort, source, status },
+			{ q: filters.q, renews, sort, source, status },
 		],
 	});
+	const { error, isFetching, isPending, refetch } = query;
+	const data = query.data?.pages[0];
+	const items = uniqueItems(query.data?.pages, (row) => row.id);
 	const counts = data?.counts;
 	const narrowed = Boolean(filters.q) || source !== "any" || renews !== "any";
 
@@ -198,7 +206,7 @@ export function SubscribersManager({ viewerRole }: { viewerRole: string }) {
 		<StaffPage
 			actions={
 				<>
-					<CopySteamIds items={data?.items ?? []} />
+					<CopySteamIds items={items} />
 					{isRoot ? (
 						<Button
 							nativeButton={false}
@@ -232,7 +240,7 @@ export function SubscribersManager({ viewerRole }: { viewerRole: string }) {
 					title="Could not load the subscribers"
 				/>
 			) : null}
-			{data && data.items.length === 0 ? (
+			{data && items.length === 0 ? (
 				<NoSubscribers
 					narrowed={narrowed}
 					onClear={() => {
@@ -242,26 +250,23 @@ export function SubscribersManager({ viewerRole }: { viewerRole: string }) {
 					status={status}
 				/>
 			) : null}
-			{data && data.items.length > 0 ? (
+			{data && items.length > 0 ? (
 				<Panel
 					className="transition-opacity data-[stale=true]:opacity-60"
 					data-stale={isFetching}
 					flush
 				>
 					<SubscribersTable
-						items={data.items}
+						items={items}
 						onEnd={isRoot ? (row) => setEnding({ open: true, row }) : undefined}
 					/>
 				</Panel>
 			) : null}
-			{data ? (
-				<Pager
-					limit={data.limit}
-					noun="subscriber"
-					onPage={(next) => setFilters({ page: String(next) })}
-					page={data.page}
-					pages={data.pages}
-					total={data.total}
+			{data && items.length > 0 ? (
+				<InfiniteEnd
+					count={items.length}
+					noun="subscribers"
+					query={query}
 				/>
 			) : null}
 			{isRoot ? (

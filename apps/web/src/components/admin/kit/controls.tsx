@@ -1,14 +1,8 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	ChevronLeftIcon,
-	ChevronRightIcon,
-	SearchIcon,
-	XIcon,
-} from "lucide-react";
+import { SearchIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Num } from "@/components/core/num";
@@ -138,63 +132,6 @@ export function FilterBar({
 			className={cn("flex flex-wrap items-center gap-x-3 gap-y-2", className)}
 		>
 			{children}
-		</div>
-	);
-}
-
-/** "1 to 25 of 1,204 players" with previous and next. Hidden when there is one page and nothing to count. */
-export function Pager({
-	page,
-	pages,
-	total,
-	limit,
-	noun,
-	onPage,
-}: {
-	page: number;
-	pages: number;
-	total: number;
-	limit: number;
-	/** Singular noun: "player". */
-	noun: string;
-	onPage: (page: number) => void;
-}) {
-	if (total === 0) {
-		return null;
-	}
-	const from = (page - 1) * limit + 1;
-	const to = Math.min(total, page * limit);
-	return (
-		<div className="flex items-center justify-between gap-3 text-muted-foreground text-sm">
-			<span className="tabular-nums">
-				<Num value={from} /> to <Num value={to} /> of <Num value={total} />{" "}
-				{total === 1 ? noun : `${noun}s`}
-			</span>
-			{pages > 1 ? (
-				<div className="flex items-center gap-1">
-					<Button
-						aria-label="Previous page"
-						disabled={page <= 1}
-						onClick={() => onPage(Math.max(1, page - 1))}
-						size="icon-sm"
-						variant="secondary"
-					>
-						<ChevronLeftIcon />
-					</Button>
-					<span className="px-1 tabular-nums">
-						{page} / {pages}
-					</span>
-					<Button
-						aria-label="Next page"
-						disabled={page >= pages}
-						onClick={() => onPage(page + 1)}
-						size="icon-sm"
-						variant="secondary"
-					>
-						<ChevronRightIcon />
-					</Button>
-				</div>
-			) : null}
 		</div>
 	);
 }

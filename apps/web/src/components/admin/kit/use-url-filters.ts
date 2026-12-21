@@ -7,7 +7,8 @@ import { useCallback, useMemo } from "react";
 /**
  * Filters kept in the address bar, so a filtered staff list can be shared,
  * reloaded and reached with the back button. Values equal to the default are
- * left out of the address. Changing any filter except `page` returns to page 1.
+ * left out of the address. Changing any filter drops an old `page` param,
+ * as lists are endless now.
  */
 export function useUrlFilters<K extends string>(
 	defaults: Record<K, string>
@@ -54,7 +55,3 @@ export function useUrlFilters<K extends string>(
 
 	return [filters, setFilters];
 }
-
-/** Page number from a filter string, never below 1. */
-export const pageOf = (value: string | undefined): number =>
-	Math.max(1, Math.floor(Number(value)) || 1);

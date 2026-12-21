@@ -6,24 +6,26 @@ import type {
 } from "@hype/contracts/staff-maps-commands";
 import {
 	keepPreviousData,
+	useInfiniteQuery,
 	useMutation,
-	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
 import { InboxIcon, SearchXIcon } from "lucide-react";
-import { useEffect } from "react";
 import { STAFF_QUEUES_KEY } from "@/components/admin/admin-sidebar";
 import {
 	FilterBar,
 	FilterChips,
-	Pager,
 	SearchField,
 	SortSelect,
 } from "@/components/admin/kit/controls";
 import { EmptyState, Panel } from "@/components/admin/kit/surface";
-import { pageOf } from "@/components/admin/kit/use-url-filters";
 import { SimpleSelect } from "@/components/admin/simple-select";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -58,7 +60,6 @@ const DONE_TOAST: Record<RequestAction, string> = {
 };
 
 interface RequestFilters {
-	page: string;
 	q: string;
 	sort: string;
 	status: string;
@@ -80,21 +81,22 @@ export function MapRequestsView({
 	const status = statusOf(filters.status);
 	const type = typeOf(filters.type);
 	const sort = requestSortOf(filters.sort);
-	const page = pageOf(filters.page);
 	const [search, setSearch] = useUrlSearch(filters.q, (q) => setFilters({ q }));
 
-	const requests = useQuery({
+	const requests = useInfiniteQuery({
+		getNextPageParam: nextPageParam,
+		initialPageParam: 1,
 		placeholderData: keepPreviousData,
-		queryFn: () =>
+		queryFn: ({ pageParam }) =>
 			api.get<StaffMapRequestList>("/api/servers/admin/map-requests", {
 				limit: LIMIT,
-				page,
+				page: pageParam,
 				q: filters.q || undefined,
 				sort,
 				status,
 				type: typeParam(type),
 			}),
-		queryKey: [...MAP_REQUESTS_KEY, { page, q: filters.q, sort, status, type }],
+		queryKey: [...MAP_REQUESTS_KEY, { q: filters.q, sort, status, type }],
 	});
 
 	const decide = useDialogTarget<{
@@ -127,23 +129,16 @@ export function MapRequestsView({
 		}
 	};
 
-	const { data } = requests;
-	const counts = data?.counts;
-	// The last request of the last page was decided: step back to a page that exists.
-	const lastPage = data && data.page > data.pages ? data.pages : null;
-	useEffect(() => {
-		if (lastPage !== null) {
-			setFilters({ page: String(lastPage) });
-		}
-	}, [lastPage, setFilters]);
+	const data = requests.data?.pages[0];
+	const items = uniqueItems(requests.data?.pages, (request) => request.id);
 	const empty = emptyRequestsCopy(status, type, filters.q);
 
 	let list = <SkeletonRows className="h-36 rounded-xl" count={4} />;
-	if (data && data.items.length > 0) {
+	if (data && items.length > 0) {
 		list = (
 			<Panel flush>
 				<ul aria-label="Map requests">
-					{data.items.map((request) => (
+					{items.map((request) => (
 						<MapRequestRow
 							key={request.id}
 							onAction={(action) => onAction(request, action)}
@@ -204,14 +199,11 @@ export function MapRequestsView({
 				/>
 			</FilterBar>
 			{list}
-			{data ? (
-				<Pager
-					limit={data.limit}
-					noun="request"
-					onPage={(next) => setFilters({ page: String(next) })}
-					page={data.page}
-					pages={data.pages}
-					total={data.total}
+			{data && items.length > 0 ? (
+				<InfiniteEnd
+					count={items.length}
+					noun="requests"
+					query={requests}
 				/>
 			) : null}
 			{decide.target ? (

@@ -16,7 +16,11 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	useInfiniteQuery,
+	useQuery,
+} from "@tanstack/react-query";
 import { MessagesSquareIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -27,6 +31,11 @@ import {
 } from "@/components/admin/bulk/bulk-bar";
 import { useBulkSelection } from "@/components/admin/bulk/use-bulk-selection";
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
 
 import { AuthorFilterChip, ListError, ListSkeleton } from "../content/parts";
@@ -35,12 +44,11 @@ import {
 	FilterBar,
 	FilterChips,
 	type FilterOption,
-	Pager,
 	SearchField,
 	SortSelect,
 } from "../kit/controls";
 import { EmptyState, Panel } from "../kit/surface";
-import { pageOf, useUrlFilters } from "../kit/use-url-filters";
+import { useUrlFilters } from "../kit/use-url-filters";
 import { SimpleSelect } from "../simple-select";
 import {
 	ForumBulkDialog,
@@ -124,7 +132,6 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 	const [text, setText] = useSearchText(filters.q, (q) => setFilters({ q }));
 	const state = stateOf(filters.state);
 	const sort = sortOf(filters.sort);
-	const page = pageOf(filters.page);
 
 	const [detail, setDetail] = useState<StaffThreadRow | null>(null);
 	const [sheetOpen, setSheetOpen] = useState(false);
@@ -143,14 +150,16 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 		queryFn: fetchStaffCategories,
 		queryKey: CATEGORIES_KEY,
 	});
-	const { data, isPending, error, refetch, isFetching } = useQuery({
+	const query = useInfiniteQuery({
+		getNextPageParam: nextPageParam,
+		initialPageParam: 1,
 		placeholderData: keepPreviousData,
-		queryFn: () =>
+		queryFn: ({ pageParam }) =>
 			api.get<StaffThreadPage>(`${FORUM_STAFF_API}/threads`, {
 				author: filters.author || undefined,
 				category: filters.category || undefined,
 				limit: PAGE_SIZE,
-				page,
+				page: pageParam,
 				q: filters.q || undefined,
 				sort,
 				state,
@@ -161,20 +170,25 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 			{
 				author: filters.author,
 				category: filters.category,
-				page,
 				q: filters.q,
 				sort,
 				state,
 			},
 		],
 	});
+	const { error, isFetching, isPending, refetch } = query;
+	const data = query.data?.pages[0];
+	const items = useMemo(
+		() => uniqueItems(query.data?.pages, (t) => t.id),
+		[query.data]
+	);
 
-	// Bulk (#1214): the selection starts over on another page or filter.
-	const pageIds = useMemo(() => (data?.items ?? []).map((t) => t.id), [data]);
+	// Bulk (#1214): the selection starts over on another filter.
+	const pageIds = useMemo(() => items.map((t) => t.id), [items]);
 	const selection = useBulkSelection(
 		pageIds,
 		data?.total ?? 0,
-		`${state}|${filters.category}|${filters.author}|${filters.q}|${sort}|${page}`
+		`${state}|${filters.category}|${filters.author}|${filters.q}|${sort}`
 	);
 	const [bulk, setBulk] = useState<ForumBulkRequest | null>(null);
 
@@ -212,7 +226,6 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 			value: c.id,
 		})),
 	];
-	const items = data?.items ?? [];
 	const words = reasonWords("thread", pending?.action ?? "remove");
 	const bulkFilter = {
 		author: filters.author || undefined,
@@ -357,15 +370,8 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 					request={bulk}
 				/>
 			) : null}
-			{data ? (
-				<Pager
-					limit={data.limit}
-					noun="thread"
-					onPage={(next) => setFilters({ page: String(next) })}
-					page={data.page}
-					pages={data.pages}
-					total={data.total}
-				/>
+			{data && items.length > 0 ? (
+				<InfiniteEnd count={items.length} noun="threads" query={query} />
 			) : null}
 			<ThreadSheet
 				busy={actions.busy}

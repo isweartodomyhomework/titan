@@ -12,7 +12,6 @@ import {
 export type NewsView = "game" | StaffPostKind;
 
 export const NEWS_FILTER_DEFAULTS = {
-	page: "1",
 	pinned: "",
 	q: "",
 	sort: "",
@@ -23,7 +22,7 @@ export type NewsFilters = typeof NEWS_FILTER_DEFAULTS;
 export type SetNewsFilters = (patch: Partial<NewsFilters>) => void;
 
 /** What a view starts with (everything but the view itself). */
-export const VIEW_RESET = { page: "1", pinned: "", q: "", sort: "", state: "" };
+export const VIEW_RESET = { pinned: "", q: "", sort: "", state: "" };
 
 export const NEWS_SORT_OPTIONS: { label: string; value: StaffNewsSort }[] = [
 	{ label: "Ends soonest", value: "ending" },
