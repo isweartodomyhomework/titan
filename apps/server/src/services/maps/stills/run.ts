@@ -2,7 +2,13 @@
 // map, in the issue's order: the widest screen-shaped screenshot of its
 // Workshop page, else its TF2 Wiki picture. A map whose source version was
 // scraped before is not fetched again (unless forced). Without a dry run's
-// writes nothing touches the bucket or the database beyond reads.
+// writes nothing touches the bucket or the database beyond reads. A map
+// picked as "capture" takes titan's own in-game capture instead (#803).
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+
 import { STILL_PICKS } from "./picks";
 import {
 	bestShot,
@@ -154,6 +160,55 @@ async function fromWiki(
 	};
 }
 
+/** titan's own in-game captures, one `<map>.webp` each (scripts/game/mapshot). */
+export const CAPTURES_DIR = "scripts/game/mapshot/covers";
+export const CAPTURE_CREDIT = "In-game capture by titan.tf";
+const ROOT = resolve(import.meta.dir, "../../../../../..");
+const REPO_BLOB = "https://github.com/titantf/titan/blob/main";
+
+async function fromCapture(
+	ctx: Context,
+	ref: MapRef,
+	known: Set<string>
+): Promise<Found> {
+	const path = `${CAPTURES_DIR}/${ref.name}.webp`;
+	if (!existsSync(join(ROOT, path))) {
+		ctx.options.log(`  ${ref.name}: no ${path}`);
+		return null;
+	}
+	const source = new Uint8Array(await readFile(join(ROOT, path)));
+	const sha1 = createHash("sha1").update(source).digest("hex");
+	const version = `capture:${sha1}`;
+	if (known.has(version) && !ctx.options.force) {
+		return { unchanged: true };
+	}
+	return {
+		shot: {
+			caption: CAPTURE_CREDIT,
+			mapName: ref.name,
+			sourceUrl: `${REPO_BLOB}/${path}`,
+			sourceVersion: version,
+			still: await encodeStill(source),
+		},
+	};
+}
+
+/** The picture a pick asks for: the capture, else Workshop, else the Wiki. */
+async function findStill(
+	ctx: Context,
+	ref: MapRef,
+	pick: StillPick,
+	known: Set<string>
+): Promise<Found> {
+	if (pick.kind === "capture") {
+		return await fromCapture(ctx, ref, known);
+	}
+	return (
+		(pick.kind === "wiki" ? null : await fromWorkshop(ctx, ref, pick, known)) ??
+		(await fromWiki(ctx, ref, pick, known))
+	);
+}
+
 type Outcome = "saved" | "skipped" | "unchanged" | "missing";
 
 async function stillOf(ctx: Context, ref: MapRef): Promise<Outcome> {
@@ -162,9 +217,7 @@ async function stillOf(ctx: Context, ref: MapRef): Promise<Outcome> {
 		return "skipped";
 	}
 	const known = await scrapedVersions(ref.name);
-	const found =
-		(pick.kind === "wiki" ? null : await fromWorkshop(ctx, ref, pick, known)) ??
-		(await fromWiki(ctx, ref, pick, known));
+	const found = await findStill(ctx, ref, pick, known);
 	if (!found) {
 		return "missing";
 	}

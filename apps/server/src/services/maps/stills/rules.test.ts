@@ -18,6 +18,7 @@ describe("parsePick", () => {
 		expect(parsePick("m", undefined)).toEqual({ kind: "auto" });
 		expect(parsePick("m", 3)).toEqual({ kind: "shot", shot: 3 });
 		expect(parsePick("m", "skip")).toEqual({ kind: "skip" });
+		expect(parsePick("m", "capture")).toEqual({ kind: "capture" });
 		expect(parsePick("m", "workshop:123")).toEqual({
 			id: "123",
 			kind: "workshop",

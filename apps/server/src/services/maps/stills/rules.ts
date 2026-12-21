@@ -26,6 +26,8 @@ export type StillPick =
 	| { id: string; kind: "workshop"; shot: number | null }
 	/** A file of the TF2 Wiki, by its file name. */
 	| { file: string; kind: "wiki" }
+	/** The repo's own in-game capture (CAPTURES_DIR/<map>.webp, #803). */
+	| { kind: "capture" }
 	/** No scraped picture: every source shows a logo, text or the wrong map. */
 	| { kind: "skip" };
 
@@ -60,6 +62,9 @@ export function parsePick(
 	if (value === "skip") {
 		return { kind: "skip" };
 	}
+	if (value === "capture") {
+		return { kind: "capture" };
+	}
 	const workshop = WORKSHOP_PICK.exec(value);
 	if (workshop) {
 		const shot = workshop[2] ? Number(workshop[2]) : null;
@@ -76,7 +81,7 @@ export function parsePick(
 		return { file, kind: "wiki" };
 	}
 	throw new Error(
-		`${mapName}: a pick is a screenshot number, "workshop:<id>[#<n>]", "wiki:<file>" or "skip"`
+		`${mapName}: a pick is a screenshot number, "workshop:<id>[#<n>]", "wiki:<file>", "capture" or "skip"`
 	);
 }
 
