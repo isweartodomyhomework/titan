@@ -44,6 +44,8 @@ WORKDIR /repo/apps/web
 ARG HYPE_COMMIT=
 ARG HYPE_BUILD=
 ARG HYPE_SOURCE=
+# 1 = next build skips its TypeScript pass (release-images.yml: the CI type check gates the deploy, #991).
+ARG NEXT_SKIP_TYPECHECK=
 # public/build-info.json (read by GET /api/version) and the footer's
 # NEXT_PUBLIC_BUILD_* values, inlined by the build.
 RUN test -n "$NEXT_PUBLIC_APP_URL" && test -n "$NEXT_PUBLIC_DOCS_URL" \

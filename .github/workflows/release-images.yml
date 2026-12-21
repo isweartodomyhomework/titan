@@ -5,14 +5,15 @@ name: Release images
 # hype-<app>-<sha7> (docker save | zstd, 30 days). The titan.tf box only downloads and runs them; the deploy PC asks
 # GitHub for a short-lived download link and passes it on, so the box holds no GitHub token and nothing goes through
 # the PC. The PC autoship ships the newest main commit whose "CI OK" is green and whose three "Image ..." jobs passed.
-# Same build args and labels as the old Azure build (Shared/azure-build/images/hype.sh).
+# Same build args and labels as the old Azure build (Shared/azure-build/images/hype.sh), plus NEXT_SKIP_TYPECHECK=1:
+# next build skips its own TypeScript pass, as the CI type check (part of the release gate) covers it.
 # Rollback on the box (one command): titan-ops/hype-ship.sh --rollback (fetches the previous version's artifacts
 # when the box no longer has its images).
 on:
   push:
     branches: [main]
-  # The deploy PC dispatches a build for one main commit whose push run was dropped (only the newest waiting push
-  # builds), when that commit is the one the release gate passed.
+  # The deploy PC dispatches a build for one main commit that has no images (an older push run that was dropped
+  # before #991 made every push build), when that commit is the one the release gate passed.
   workflow_dispatch:
     inputs:
       sha:
@@ -23,9 +24,11 @@ on:
 permissions:
   contents: read
 
-# One build at a time, and only the newest waiting push builds next (the ship takes the newest green main anyway).
+# Every push builds its own images at once, side by side with CI (#991): no push waits behind the previous build
+# (up to 6 minutes) and none is dropped, so the commit the gate passes has its images without a dispatch. One build
+# per commit: a dispatch for a commit whose push build is running waits for it. Never cancelled.
 concurrency:
-  group: release-images${{ inputs.sha && format('-{0}', inputs.sha) || '' }}
+  group: release-images-${{ inputs.sha || github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -50,11 +53,13 @@ jobs:
               --build-arg DOCS_SERVER_URL=http://docs:4000
               --build-arg TRUSTED_PROXY_HOPS=0
               --build-arg TF2_ASSETS_DIR=/srv/hype-assets/tf2
+              --build-arg NEXT_SKIP_TYPECHECK=1
           - app: docs
             file: apps/fumadocs/Dockerfile
             args: >-
               --build-arg NEXT_PUBLIC_DOCS_URL=https://docs.titan.tf
               --build-arg NEXT_PUBLIC_SITE_URL=https://titan.tf
+              --build-arg NEXT_SKIP_TYPECHECK=1
     steps:
       # Full commit history without file trees: the build number (HYPE_BUILD) is the commit count, as on the pool.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

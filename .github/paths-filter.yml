@@ -1,5 +1,5 @@
-# Path filters for the conditional suites in ci.yml (job `changes`), for
-# pull requests and pushes to main. A full run (manual, or CI_FULL) runs
+# Path filters for the game and desktop suites in suites.yml (job `changes`),
+# for pull requests and pushes to main. A full run (manual, or CI_FULL) runs
 # every suite regardless.
 game:
   - "game/**"
@@ -26,7 +26,7 @@ game:
   - "docs/ops/staff-commands.md"
   - ".github/workflows/game.yml"
   - "scripts/ci/mongo-replset.sh"
-  - ".github/workflows/ci.yml"
+  - ".github/workflows/suites.yml"
   - ".github/paths-filter.yml"
 desktop:
   - "apps/desktop/**"
@@ -34,5 +34,5 @@ desktop:
   - "packages/config/**"
   - "bun.lock"
   - ".github/workflows/desktop-check.yml"
-  - ".github/workflows/ci.yml"
+  - ".github/workflows/suites.yml"
   - ".github/paths-filter.yml"

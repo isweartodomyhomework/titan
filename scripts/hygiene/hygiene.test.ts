@@ -297,9 +297,21 @@ describe("CI workflows", () => {
 		expect([...needs].sort()).toEqual(others.sort());
 	});
 
-	test("every reusable workflow suite is reachable from ci.yml", () => {
-		const ci = parse(read(".github/workflows/ci.yml"));
-		const called = Object.values(ci.jobs)
+	test("Suites OK needs every other suites.yml job and runs always", () => {
+		const suites = parse(read(".github/workflows/suites.yml"));
+		const gate = suites.jobs["suites-ok"];
+		expect(gate).toBeDefined();
+		expect(gate.if).toBe("always()");
+		const needs = new Set([gate.needs ?? []].flat());
+		const others = Object.keys(suites.jobs).filter((id) => id !== "suites-ok");
+		expect([...needs].sort()).toEqual(others.sort());
+	});
+
+	// The game and desktop suites run beside CI in suites.yml, so the CI run
+	// autoship reads ends with the gate jobs (#991).
+	test("every reusable workflow suite is reachable from ci.yml or suites.yml", () => {
+		const called = [".github/workflows/ci.yml", ".github/workflows/suites.yml"]
+			.flatMap((file) => Object.values(parse(read(file)).jobs))
 			.map((job) => job.uses)
 			.filter(Boolean);
 		expect(called.sort()).toEqual([

@@ -1,5 +1,5 @@
 {
-  ".github/workflows/ci.yml": 765,
+  ".github/workflows/ci.yml": 748,
   "apps/desktop/src-tauri/src/content/mod.rs": 865,
   "apps/desktop/src-tauri/src/custom/backup.rs": 772,
   "apps/server/scripts/game-probe/index.ts": 1210,

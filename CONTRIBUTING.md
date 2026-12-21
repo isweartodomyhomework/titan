@@ -9,7 +9,8 @@
 3. Before pushing: `bun run check`, `bun run check-types`,
    `bun run check:hygiene` and the tests of the packages you touched
    (`bun run test`, or `bun run test:e2e` for UI flows).
-4. The required check is **CI OK** (ci.yml). It must be green.
+4. The required checks are **CI OK** (ci.yml) and **Suites OK** (suites.yml:
+   the game and desktop suites). Both must be green.
    `bun install` sets up two Husky hooks: pre-commit (see "File length") and
    pre-push (`bun run check:push`: Biome on the changed files, file length and
    the type check of the touched packages, in seconds). Never push with

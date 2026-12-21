@@ -2,16 +2,16 @@ name: Desktop check
 
 # UI type check + build, clippy and the Rust tests (Linux; Windows and macOS
 # opt-in, see job `test`), cargo-deny (RustSec advisories, licenses, sources)
-# and the UI e2e (Playwright). Called from ci.yml (job `desktop`,
-# required via `CI OK`) when desktop paths change and on every push to main,
-# and from desktop.yml before a release build.
+# and the UI e2e (Playwright). Called from suites.yml (job `desktop`,
+# reported by `Suites OK`) when desktop paths change, and from desktop.yml
+# before a release build.
 on:
   workflow_call:
     inputs:
       # A launcher release gates on the build, type check and unit tests
       # (owner rule, #1179): desktop.yml sets this false, so a failing UI e2e
       # still runs and reports (a warning and the desktop-ui-e2e artifact) but
-      # doesn't stop the release. ci.yml keeps it blocking.
+      # doesn't stop the release. suites.yml keeps it blocking.
       ui-e2e-blocks:
         type: boolean
         default: true

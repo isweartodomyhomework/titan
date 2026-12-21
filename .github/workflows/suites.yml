@@ -1,0 +1,81 @@
+name: CI suites
+
+# The game and desktop suites (game.yml, desktop-check.yml), when their paths
+# changed (.github/paths-filter.yml), on pull requests and pushes to main. They
+# used to run inside ci.yml, so the CI run that autoship reads waited for
+# Game / backend (about 8 minutes) even though the deploy gate never looks at
+# it. Here they run side by side with CI and report as "Suites OK" (#991).
+#
+# Concurrency per suite (job-level): on main one run of a suite at a time and
+# only the newest waiting push runs next (older waiting ones are superseded,
+# a started one finishes); on a pull request a new push cancels the old one.
+# A manual run (`gh workflow run suites.yml`) or CI_FULL runs both suites.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Changed areas
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      game: ${{ steps.size.outputs.full == 'true' || steps.filter.outputs.game == 'true' }}
+      desktop: ${{ steps.size.outputs.full == 'true' || steps.filter.outputs.desktop == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Light or full run
+        id: size
+        env:
+          FULL: ${{ github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true' }}
+        run: echo "full=$FULL" >> "$GITHUB_OUTPUT"
+      # Pull requests: the files of the PR. Pushes to main: the pushed commits.
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        if: steps.size.outputs.full != 'true'
+        with:
+          filters: .github/paths-filter.yml
+
+  game:
+    name: Game
+    needs: changes
+    if: needs.changes.outputs.game == 'true'
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.job }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    uses: ./.github/workflows/game.yml
+
+  desktop:
+    name: Desktop
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.job }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    uses: ./.github/workflows/desktop-check.yml
+
+  # Fails when a suite failed; a suite skipped by path counts as passed, and so
+  # does one superseded by a newer push on main (its newest run reports).
+  suites-ok:
+    name: Suites OK
+    if: always()
+    needs: [changes, game, desktop]
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - name: Suites passed, were skipped or were superseded
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          MAIN: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          bad=$(echo "$RESULTS" | jq -r --arg main "$MAIN" '[to_entries[] | select(.value.result == "failure" or (.value.result == "cancelled" and $main != "true"))] | length')
+          test "$bad" -eq 0

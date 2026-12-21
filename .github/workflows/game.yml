@@ -1,10 +1,8 @@
 # Game API v1 + SourceMod plugins (docs/game/ARCHITECTURE.md §14.3).
 name: game
-# Manual runs only (workflow_dispatch): GitHub Actions is paid for this
-# private repository and every hosted job is refused for billing, so no
-# workflow starts by itself. Checks run with `bun run ci` on a developer PC
-# and in the server's capped builder before a deploy: docs/ops/ci.md.
-# Called by a manual ci.yml run (job `game`) or run on its own.
+# Called by suites.yml ("CI suites", job `game`) on pull requests and pushes
+# to main that touch the game paths (.github/paths-filter.yml), next to CI
+# rather than inside it (#991), or run on its own (workflow_dispatch).
 on:
   workflow_call:
   workflow_dispatch:

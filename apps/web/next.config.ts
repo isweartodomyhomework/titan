@@ -164,6 +164,10 @@ const nextConfig: NextConfig = {
 	},
 	transpilePackages: ["shiki"],
 	typedRoutes: true,
+	// CI and the release images build with NEXT_SKIP_TYPECHECK=1: the CI type
+	// check (`check-types`, part of the deploy gate) covers the same code, so
+	// next build skips its own pass (about a minute, #991).
+	typescript: { ignoreBuildErrors: process.env.NEXT_SKIP_TYPECHECK === "1" },
 };
 
 type ConfigFn = (

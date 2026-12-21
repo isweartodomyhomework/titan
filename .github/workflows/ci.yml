@@ -10,18 +10,22 @@ name: CI
 # hold no secrets and a read-only token; keep it that way (check:hygiene).
 #
 # Light (every pull request and push to main): lint, types, hygiene, secret
-# scan, audit, tests, build, and the game and desktop suites when their paths
-# changed. Full (every job): a manual run (`gh workflow run ci.yml --ref
-# <branch>`), or every run once the repository variable CI_FULL is `true`.
+# scan, audit, tests, build. Full (every job): a manual run (`gh workflow run
+# ci.yml --ref <branch>`), or every run once the repository variable CI_FULL
+# is `true`. The game and desktop suites run in suites.yml ("CI suites"), so
+# this run (what autoship reads) ends when the gate jobs end (#991).
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
 
+# main: every push gets its own run at once, never queued behind the previous
+# run (it used to wait up to a whole run) and never cancelled, so each commit
+# reaches Ship OK in one run's time. Pull requests: a new push cancels the old.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} # main: a started run finishes, so a ship always has a green commit
+  group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -48,26 +52,14 @@ jobs:
     name: Changed areas
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
     outputs:
       full: ${{ steps.size.outputs.full }}
-      game: ${{ steps.size.outputs.full == 'true' || steps.filter.outputs.game == 'true' }}
-      desktop: ${{ steps.size.outputs.full == 'true' || steps.filter.outputs.desktop == 'true' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Light or full run
         id: size
         env:
           FULL: ${{ github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true' }}
         run: echo "full=$FULL" >> "$GITHUB_OUTPUT"
-      # Pull requests: the files of the PR. Pushes to main: the pushed commits.
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
-        id: filter
-        if: steps.size.outputs.full != 'true'
-        with:
-          filters: .github/paths-filter.yml
 
   lint-types:
     name: Lint & types
@@ -174,7 +166,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [0, 1, 2, 3, 4] # scripts/ci/test-group.sh
+        group: [0, 1, 2, 3, 4, 5, 6] # scripts/ci/test-group.sh: 0 = plans, security, packages; 1-6 = 3 server shards of 18 each
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Start MongoDB replica set (in the background; test-group.sh waits)
@@ -192,7 +184,7 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      - name: Tests (${{ fromJSON('["plans, security, other packages","server 1-3 of 12","server 4-6 of 12","server 7-9 of 12","server 10-12 of 12"]')[matrix.group] }})
+      - name: Tests (${{ fromJSON('["plans, security, other packages","server 1-3 of 18","server 4-6 of 18","server 7-9 of 18","server 10-12 of 18","server 13-15 of 18","server 16-18 of 18"]')[matrix.group] }})
         run: bash scripts/ci/test-group.sh ${{ matrix.group }}
 
   game-probe:
@@ -297,6 +289,9 @@ jobs:
       - name: Build server, web, docs, the desktop UI and the extension
         env:
           NODE_ENV: production
+          # next build skips its own TypeScript pass (about a minute each for
+          # web and docs): job lint-types type-checks the same code (#991).
+          NEXT_SKIP_TYPECHECK: "1"
           # A production extension build refuses a missing / non-https origin.
           WXT_PUBLIC_SITE_URL: https://titan.tf
         run: bunx turbo run build --filter=server --filter=web --filter=fumadocs --filter=desktop --filter=extension
@@ -721,18 +716,6 @@ jobs:
           severity-cutoff: high
           output-format: table
 
-  game:
-    name: Game
-    needs: changes
-    if: needs.changes.outputs.game == 'true'
-    uses: ./.github/workflows/game.yml
-
-  desktop:
-    name: Desktop
-    needs: changes
-    if: needs.changes.outputs.desktop == 'true'
-    uses: ./.github/workflows/desktop-check.yml
-
   # The deploy signal (autoship, #991). Biome, scans, full-only suites: CI OK.
   ship-ok:
     name: Ship OK
@@ -747,12 +730,12 @@ jobs:
         run: echo "$RESULTS" && test "$RESULTS" = "success success success"
 
   # The one check to require on main (docs/ops/ci.md): fails when any job
-  # failed or was cancelled; suites skipped by path and the full-only jobs of
-  # a light run count as passed.
+  # failed or was cancelled; the full-only jobs of a light run count as
+  # passed. The game and desktop suites report as "Suites OK" (suites.yml).
   ci-ok:
     name: CI OK
     if: always()
-    needs: [changes, lint-types, secrets, audit, test, game-probe, chaos, build, native-bundle, extension-e2e, e2e, e2e-docs, native-e2e, ops-smoke, docker-images, game, desktop, ship-ok]
+    needs: [changes, lint-types, secrets, audit, test, game-probe, chaos, build, native-bundle, extension-e2e, e2e, e2e-docs, native-e2e, ops-smoke, docker-images, ship-ok]
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:

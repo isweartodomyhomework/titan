@@ -26,6 +26,8 @@ WORKDIR /repo/apps/fumadocs
 ARG HYPE_COMMIT=
 ARG HYPE_BUILD=
 ARG HYPE_SOURCE=
+# 1 = next build skips its TypeScript pass (release-images.yml: the CI type check gates the deploy, #991).
+ARG NEXT_SKIP_TYPECHECK=
 # public/build-info.json: read by GET /api/version.
 RUN test -n "$NEXT_PUBLIC_DOCS_URL" && test -n "$NEXT_PUBLIC_SITE_URL" \
  && bun ../../scripts/build-info/write.ts fumadocs public/build-info.json \

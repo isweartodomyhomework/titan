@@ -27,6 +27,9 @@ const config = {
 	// .next/node_modules by a hashed name, which fails where symlinks are not
 	// allowed (Windows without developer mode). Bundling it avoids the link.
 	transpilePackages: ["shiki"],
+	// CI and the release images build with NEXT_SKIP_TYPECHECK=1: the CI type
+	// check (`check-types`) covers the same code (#991).
+	typescript: { ignoreBuildErrors: process.env.NEXT_SKIP_TYPECHECK === "1" },
 };
 
 export default withMDX(config);

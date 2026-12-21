@@ -4,13 +4,15 @@
 #        docsExamined) and security regressions (rate-limit store cost, IPv6
 #        /64 buckets, staff grant expiry, atomic ban appeal, Discord relay
 #        escaping), each named on its own, then the other packages' tests;
-#   1-4  server shards 3g-2, 3g-1 and 3g of 12, side by side (each test
+#   1-6  server shards 3g-2, 3g-1 and 3g of 18, side by side (each test
 #        process has a database of its own, packages/db/src/testing.ts).
+#        SHARDS (default 18) must stay 3 x the server groups in ci.yml.
 # First waits for the MongoDB replica set ci.yml starts in the background
 # ($RUNNER_TEMP/mongo.rc). Each part's output is one log group; each failed
 # part is an ::error:: line, and the job fails when any part failed.
 set -uo pipefail
-group="${1:?usage: test-group.sh <0-4>}"
+group="${1:?usage: test-group.sh <0-6>}"
+shards="${SHARDS:-18}"
 tmp="${RUNNER_TEMP:-/tmp}"
 failed=()
 
@@ -39,13 +41,13 @@ if [ "$group" = 0 ]; then
 else
   pids=()
   for s in $((group * 3 - 2)) $((group * 3 - 1)) $((group * 3)); do
-    bun run --cwd apps/server test --shard="$s/12" > "$tmp/shard-$s.log" 2>&1 &
+    bun run --cwd apps/server test --shard="$s/$shards" > "$tmp/shard-$s.log" 2>&1 &
     pids+=("$s:$!")
   done
   for p in "${pids[@]}"; do
     s="${p%%:*}"
-    wait "${p#*:}" || failed+=("Server shard $s of 12")
-    echo "::group::Server shard $s of 12"
+    wait "${p#*:}" || failed+=("Server shard $s of $shards")
+    echo "::group::Server shard $s of $shards"
     cat "$tmp/shard-$s.log"
     echo "::endgroup::"
   done

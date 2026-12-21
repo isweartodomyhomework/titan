@@ -274,7 +274,7 @@ bun run test:e2e:extension     # apps/extension/e2e: wxt build --mode developmen
   and signed in, the badge poll backing off after a 401 and returning to once
   a minute, and that a service-worker restart keeps the alarm schedule.
 
-CI: `desktop-check.yml` job `ui-e2e` (called by `ci.yml` and `desktop.yml`), `ci.yml` job `extension-e2e`. Outputs
+CI: `desktop-check.yml` job `ui-e2e` (called by `suites.yml` and `desktop.yml`), `ci.yml` job `extension-e2e`. Outputs
 (`test-results`, `playwright-report`, `.output`) are gitignored.
 
 ## 5. Game API protocol probe — `bun run test:probe:game`

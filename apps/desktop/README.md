@@ -88,7 +88,7 @@ with a bare `cargo build`.
 | macOS | `macos/Titan Launcher.app`, `dmg/` |
 | Linux | `deb/`, `rpm/`, `appimage/` |
 
-CI: `.github/workflows/desktop-check.yml` (called by `ci.yml` on every PR
+CI: `.github/workflows/desktop-check.yml` (called by `suites.yml` on every PR
 touching the app) runs clippy and `cargo test` on Linux plus the UI e2e;
 `.github/workflows/desktop.yml` reruns it and releases (see Releasing below).
 
