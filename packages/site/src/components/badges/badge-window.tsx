@@ -123,7 +123,13 @@ function Standing({ family, holder }: { family: BadgeFamily; holder: Holder }) {
 	return (
 		<div className="flex items-center gap-3 rounded-2xl bg-muted px-3 py-2.5">
 			{current ? (
-				<StepBadge earned family={family} size={52} step={current} />
+				<StepBadge
+					earned
+					family={family}
+					interactive
+					size={64}
+					step={current}
+				/>
 			) : null}
 			<div className="min-w-0 text-sm">
 				<p className="font-bold">

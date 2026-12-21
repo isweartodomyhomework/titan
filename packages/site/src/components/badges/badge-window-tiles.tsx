@@ -4,8 +4,10 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-import { LevelBadge } from "@/components/progression/level-badge";
-import { RebirthBadgeArt } from "@/components/rebirth/rebirth-badge-art";
+import {
+	LevelBadge3D,
+	RebirthBadge3D,
+} from "@/components/badges-3d/badge-3d-kinds";
 import { formatNumberFull } from "@/lib/format";
 
 import { familyValue, type Holder } from "./badge-window-holders";
@@ -25,26 +27,39 @@ import {
 
 const fmt = formatNumberFull;
 
-/** One badge drawn at a size; not earned is greyed. */
+/**
+ * One badge drawn at a size, in 3D (#450) over its 2D drawing; not earned is
+ * greyed. `interactive`: the window's big badge, which a drag turns.
+ */
 export function StepBadge({
 	earned,
 	family,
+	interactive = false,
 	size,
 	step,
 }: {
 	earned: boolean;
 	family: BadgeFamily;
+	interactive?: boolean;
 	size: number;
 	step: BadgeStep;
 }) {
 	if (family === "rebirth") {
 		return (
-			<RebirthBadgeArt earned={earned} rebirths={step.sample} size={size} />
+			<RebirthBadge3D
+				calm={!interactive}
+				earned={earned}
+				interactive={interactive}
+				rebirths={step.sample}
+				size={size}
+			/>
 		);
 	}
 	return (
-		<LevelBadge
+		<LevelBadge3D
+			calm={!interactive}
 			className={cn(!earned && "opacity-35 grayscale")}
+			interactive={interactive}
 			kind={family}
 			level={step.sample}
 			showNumber={false}
@@ -171,7 +186,7 @@ function StepTile({
 			ref={ref}
 		>
 			<TileCorners earned={earned} viewerHere={viewerHere} />
-			<StepBadge earned={earned} family={family} size={44} step={step} />
+			<StepBadge earned={earned} family={family} size={48} step={step} />
 			<p
 				className={cn(
 					"mt-1.5 max-w-full truncate font-bold text-xs",
