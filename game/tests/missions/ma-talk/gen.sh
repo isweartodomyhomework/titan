@@ -17,7 +17,9 @@ maps=("$@")
 ((${#maps[@]})) || mapfile -t maps < <(grep -o '^mvm_ma_[a-z0-9_]*' "$ROT")
 for m in "${maps[@]}"; do
 	if [[ ! -s $W/dumps/$m.json ]]; then
-		curl -sfL "https://zeus.titan.tf/tf/maps/$m.bsp.bz2" -o "$W/$m.bsp.bz2" || { echo "fetch failed: $m" >&2; exit 1; }
+		# FastDL turns away clients that do not say they are the game (setup-potato-memes.sh does the same).
+		curl -sSfL --retry 3 -A "Half-Life 2" "https://zeus.titan.tf/tf/maps/$m.bsp.bz2" -o "$W/$m.bsp.bz2" ||
+			{ echo "fetch failed: $m" >&2; exit 1; }
 		nice -n 10 bunzip2 -f "$W/$m.bsp.bz2"
 		nice -n 10 python3 "$HERE/bspio.py" "$W/$m.bsp" > "$W/dumps/$m.json.tmp"
 		mv "$W/dumps/$m.json.tmp" "$W/dumps/$m.json"
