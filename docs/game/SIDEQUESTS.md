@@ -14,7 +14,7 @@ events of #670 are the same code (`titan_sidequests_random 1`).
 | `protect` | Keep 2 friendly Engineers (3 from 12 players) alive | the clock runs out with all standing | one dies |
 | `defend` | Keep the enemy off the marked spot | the clock runs out with the spot above 0% | it drains to 0% (fast with enemies on it and nobody guarding, slowly while empty) |
 | `destroy` | Kill N of the enemy team's most played class (4, scaled by players, 1 to 20) | N kills | the clock runs out |
-| `capture` | Hold the marked zone alone for 25 seconds | 25 s held (paused while contested, slips back slowly while empty) | the clock runs out |
+| `capture` | Capture the marked control point (#1277) | 100% captured, as on a TF2 control point: one player takes 25 s, more capture faster (1.5x with two, 1.83x with three, ... up to eight; a Scout counts twice), paused while contested, reverted by the enemy standing on it alone, slowly reverting (100% in 90 s) while empty | the clock runs out |
 | `extract` | Get every living teammate into the extraction point at once (90 s clock) | all living humans of the team stand in it together | the clock runs out |
 | `line` | Let no enemy over the marked line (60 s clock) | the clock runs out with fewer crossings than allowed | the allowed crossings are used up (3, 1 on MvM) |
 | `crits` | Kill N enemies inside a 30 s crit window (3, one more for every enemy past the first, 1 to 20) | N kills inside the window | the window closes first |
@@ -268,11 +268,12 @@ reach a zone fast.
   sound, to every player who has mission notices on.
 - Center HUD line under the top bar: `RED SIDE QUEST: DEFEND THE SPOT  3:12` and the status
   (`Spot 84%, under attack`, `Civilian 820/1100 HP, 40% of the way`, `Engineers 2/2, lowest
-  310/500 HP`, `Held 12/25 s`, `2/4 Heavies destroyed`, `3/5 at the extraction point`, `Line held, 0/3
+  310/500 HP`, `Capturing 45 percent, 2 on the point`, `2/4 Heavies destroyed`, `3/5 at the extraction point`, `Line held, 0/3
   crossed`, `Crit window: 4/8 kills`, `No upgrades bought, wave 3 running`), for every player of
   both teams who shows mission progress.
 - Boss bar (#1092): while the quest has something with health (the Civilian, the lowest
-  Engineer, the defended spot, the marked giant or Sentry Buster), every player of both teams sees it on TF2's own boss health bar
+  Engineer, the defended spot, the marked giant or Sentry Buster) or a control point being
+  captured (it fills up, with no low warning; #1277), every player of both teams sees it on TF2's own boss health bar
   at the top of the screen (the map's `monster_resource`, or one made when the map has none,
   server side only). TF2 has one bar: while a Tank, MONOCULUS, Horsemann or Merasmus is alive,
   or a titan legend (#1082) shows its health there, the quest leaves the bar alone and keeps its
@@ -291,7 +292,15 @@ reach a zone fast.
 - Markers: TF2 annotations over the Civilian, each Engineer, the zone, the extraction point,
   the line, the targets and (no upgrades round) the upgrade stations, with their health or
   progress; a beam ring on the zone and the
-  extraction point (red or blue, white while contested); the line as beams.
+  extraction point (red or blue, white while contested); the line as beams. Percent in a
+  marker or the side panel is spelt `percent` (TF2 reads `%` there as a key bind, #1283).
+- Zone looks (#1277, stock TF2 models and particles only, precached at map start, shown even
+  with markers off): `capture` is a TF2 control point (`cap_point_base` and its hologram,
+  neutral) with the quest team's teleporter swirl while it is being captured; `defend` the same
+  point in the quest team's colour; `hotzone` the point in the holding team's colour (neutral
+  while contested or empty); `extract` a portal (the MvM robot teleporter glow and MONOCULUS'
+  vortex); `defuse` a bomb site (a smoke column and a pulsing ring around the bomb). The
+  seasonal zombie horde opens the same way: a purple summoning circle under MONOCULUS' vortex.
   Annotations go only to players with mission progress on (the default), and none show while
   `titan_sidequests_markers` is 0.
 - The Civilian and the Engineers spawn with 8 seconds of Uber (the server log says

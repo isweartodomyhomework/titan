@@ -4,7 +4,7 @@
 //   protect  keep the friendly Engineers alive until the clock runs out
 //   defend   keep the enemy off the spot until the clock runs out
 //   destroy  kill enough of the enemy team's most played class
-//   capture  hold the zone alone for SQ_CAPTURE_HOLD seconds
+//   capture  capture the marked control point to 100 percent (sidequest-capture-rules.sp, #1277)
 //   extract  every living teammate in the extraction point at once
 //   line     let fewer enemies than allowed walk over the marked line
 //   crits    kill enough enemies inside a crit window (sidequest-crits.sp)
@@ -217,8 +217,10 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 			}
 			else
 			{
-				g_flSqGoal = SQ_CAPTURE_HOLD;
-				FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Hold the marked zone alone for %d seconds", RoundToFloor(SQ_CAPTURE_HOLD));
+				// Percent, as on a TF2 control point: one capper takes
+				// SQ_CAPTURE_HOLD seconds, more capture faster (#1277).
+				g_flSqGoal = 100.0;
+				strcopy(g_sSqGoal, sizeof(g_sSqGoal), "Capture the marked control point: stand on it, more teammates capture faster");
 			}
 		}
 		case SQ_KIND_EXTRACT:
@@ -399,9 +401,10 @@ void SideQuestKinds_OnMapStart()
 	SideQuestLastStand_OnMapStart();
 }
 
-/** The quest ended or its setup failed: the races, medic, nest and each batch 2 kind remove what they made (each returns at once when it made nothing). */
+/** The quest ended or its setup failed: the zone's look, the races, medic, nest and each batch 2 kind remove what they made (each returns at once when it made nothing). */
 void SideQuestKinds_End()
 {
+	SideQuestLook_End();
 	SideQuestRace_End();
 	SideQuestMedic_End();
 	SideQuestNest_End();

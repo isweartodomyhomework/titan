@@ -76,15 +76,7 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		}
 		case SQ_KIND_CAPTURE:
 		{
-			SideQuestZone_Count(owners, enemies);
-			g_flSqProgress = SideQuest_CaptureStep(g_flSqProgress, owners, enemies, SQ_TICK);
-			SideQuestZone_Ring(owners > 0 && enemies > 0);
-			FormatEx(status, maxlen, "Held %d/%d s%s", RoundToFloor(g_flSqProgress), RoundToFloor(g_flSqGoal),
-				owners > 0 && enemies > 0 ? ", contested" : "");
-			if (g_flSqProgress >= g_flSqGoal)
-			{
-				return 1;
-			}
+			return SideQuestCapture_Tick(timeUp, status, maxlen, why, whyLen);
 		}
 		case SQ_KIND_DESTROY:
 		{
@@ -295,8 +287,7 @@ void SideQuestKinds_Markers()
 		}
 		case SQ_KIND_CAPTURE:
 		{
-			FormatEx(text, sizeof(text), "Capture: %d/%d s", RoundToFloor(g_flSqProgress), RoundToFloor(g_flSqGoal));
-			SideQuestHud_Mark(SQ_ANNOTATION_ID + 3, 0, g_flSqZone, text);
+			SideQuestCapture_Markers();
 		}
 		case SQ_KIND_EXTRACT:
 		{

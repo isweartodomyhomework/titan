@@ -2,7 +2,8 @@
 // (#1092, Renown's objective_hud.inc), for every player of both teams: the
 // Civilian (escort), the lowest Engineer (protect), the spot (defend), the
 // marked giant robot or Sentry Buster on MvM (giant #1086, buster #1088), or
-// the revived Medic (medic, #1184).
+// the revived Medic (medic, #1184). The capture point (#1277) fills it up
+// instead, with no low warning.
 // Server side only: the map's monster_resource (m_iBossHealthPercentageByte
 // 0..255, 0 hides it), or one made when the map has none. TF2 has one bar:
 // while a Tank, MONOCULUS, Horsemann or Merasmus is alive, or something else
@@ -59,6 +60,10 @@ static bool SideQuestBar_Health(int &health, int &most, char[] name, int maxlen)
 			most = SideQuestMvM_TargetMost();
 			strcopy(name, maxlen, g_iSqKind == SQ_KIND_GIANT ? "The giant" : "The Sentry Buster");
 			return health > 0;
+		}
+		case SQ_KIND_CAPTURE:
+		{
+			return SideQuestCapture_BarHealth(health, most, name, maxlen);
 		}
 		case SQ_KIND_DEFUSE:
 		{
@@ -170,7 +175,10 @@ void SideQuestBar_Tick()
 	{
 		return;
 	}
-	SideQuestBar_Warn(health, most, name);
+	if (g_iSqKind != SQ_KIND_CAPTURE) // it rises from 0, nothing to warn about
+	{
+		SideQuestBar_Warn(health, most, name);
+	}
 	int resource = SideQuestBar_Resource(!SideQuestBar_ValveBoss());
 	if (resource == -1)
 	{

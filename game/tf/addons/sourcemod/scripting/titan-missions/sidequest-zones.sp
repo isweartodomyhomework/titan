@@ -1,9 +1,11 @@
 // titan-missions: side quest places (#865). Spots come from titan/spots.inc
 // (nav mesh, never a spawn room or the map's own objectives); the zone of
-// "defend the spot", "capture and hold" and "reach extraction" is a beam ring
-// on the ground, redrawn every tick, as in Renown's sidequest_zone.inc. The
-// extraction point and the hold line are in sidequest-extract.sp and
-// sidequest-line.sp. The races (hot zone, crate drop, #941) use the same ring.
+// "defend the spot", "capture the point" and "reach extraction" is a beam ring
+// on the ground, redrawn every tick, as in Renown's sidequest_zone.inc, and
+// each kind dresses it in its own stock TF2 look (a control point, a portal,
+// a bomb site; sidequest-look.sp, #1277). The extraction point and the hold
+// line are in sidequest-extract.sp and sidequest-line.sp. The races (hot zone,
+// crate drop, #941) use the same ring.
 
 #define SQ_BEAM "materials/sprites/laserbeam.vmt"
 #define SQ_HALO "materials/sprites/halo01.vmt"
@@ -16,6 +18,7 @@ void SideQuestZone_OnMapStart()
 {
 	g_iSqBeam = PrecacheModel(SQ_BEAM, true);
 	g_iSqHalo = PrecacheModel(SQ_HALO, true);
+	SideQuestLook_OnMapStart();
 	TitanSpots_OnMapStart();
 }
 
@@ -157,8 +160,19 @@ static bool SideQuestZone_Holds(int client)
  */
 void SideQuestZone_Count(int &owners, int &enemies)
 {
+	int cappers;
+	SideQuestZone_CountCappers(owners, enemies, cappers);
+}
+
+/**
+ * SideQuestZone_Count, and `cappers`: the owners counted as on a TF2 control
+ * point, a Scout as two (#1277).
+ */
+void SideQuestZone_CountCappers(int &owners, int &enemies, int &cappers)
+{
 	owners = 0;
 	enemies = 0;
+	cappers = 0;
 	int enemy = SideQuest_Enemy(g_iSqTeam);
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -174,6 +188,7 @@ void SideQuestZone_Count(int &owners, int &enemies)
 		if (team == g_iSqTeam)
 		{
 			owners++;
+			cappers += TF2_GetPlayerClass(client) == TFClass_Scout ? 2 : 1;
 			g_bSqContributor[client] = true;
 		}
 		else
@@ -247,6 +262,7 @@ void SideQuestZone_Ring(bool contested)
 /** The ring in `team`'s colour (0: gold), white while contested. */
 void SideQuestZone_RingFor(int team, bool contested)
 {
+	SideQuestLook_Tick(team, contested); // the objective itself shows even with markers off
 	if (!SideQuestHud_MarkersOn())
 	{
 		return;
