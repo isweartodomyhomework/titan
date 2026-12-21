@@ -108,14 +108,7 @@ public void Event_RoundStart(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
-public void OnEntityCreated(int entity, const char[] classname)
-{
-	if (g_bMaMap && StrEqual(classname, "tank_boss"))
-	{
-		g_iTanks++;
-		LogToGame("titan-matalk: tank spawned (%d this round)", g_iTanks);
-	}
-}
+#include "titan-matalk/tank.sp"
 
 // "#" and "*" in front of a sample are mixing marks, not part of its path.
 void Bare(const char[] sample, char[] bare, int maxlen)
