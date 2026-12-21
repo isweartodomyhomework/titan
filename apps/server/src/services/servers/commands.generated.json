@@ -1165,6 +1165,12 @@
 	},
 	{
 		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!chaos",
+		"description": "Vote to turn Chaos mode on or off (MvM Machine Attacks maps and Nightmare missions)"
+	},
+	{
+		"alias": "",
 		"category": "Dodgeball",
 		"command": "!dtop",
 		"description": "Dodgeball top players"
@@ -1264,5 +1270,161 @@
 		"category": "Staff",
 		"command": "sm_legends",
 		"description": "List the legends: pool health and who is awake. Staff only (admin flag z)."
+	},
+	{
+		"alias": "!dd",
+		"category": "More server plugins",
+		"command": "!defaultdance",
+		"description": "Does the Default Dance."
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!smug",
+		"description": "Does the Smug Dance."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_ragdoll",
+		"description": "Pick how the players you kill fall. Staff only (admin flag t)."
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!hide",
+		"description": "Hide other players' trails"
+	},
+	{
+		"alias": "!pads",
+		"category": "More server plugins",
+		"command": "!pad",
+		"description": "Pad menu"
+	},
+	{
+		"alias": "!pad_help",
+		"category": "More server plugins",
+		"command": "!padhelp",
+		"description": "Help"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!disconnections",
+		"description": "Recent disconnections"
+	},
+	{
+		"alias": "sm_tauntem_list, sm_tauntem_ulist",
+		"category": "Staff",
+		"command": "sm_tauntem",
+		"description": "Force a taunt / list taunt ids. Staff only (admin flag n)."
+	},
+	{
+		"alias": "!rerollhat",
+		"category": "More server plugins",
+		"command": "!buildinghats",
+		"description": "Turn building hats off / reroll"
+	},
+	{
+		"alias": "!spec_ex",
+		"category": "More server plugins",
+		"command": "!spec",
+		"description": "Spectate"
+	},
+	{
+		"alias": "!sound_menu",
+		"category": "More server plugins",
+		"command": "!sound_list",
+		"description": "Sound list / menu"
+	},
+	{
+		"alias": "!vehicle, !vehmenu, !delveh, !delvehall",
+		"category": "More server plugins",
+		"command": "!veh",
+		"description": "Spawn, menu, remove vehicles"
+	},
+	{
+		"alias": "sm_setplayerspawn, sm_clearspawn, sm_clearplayerspawn",
+		"category": "Staff",
+		"command": "sm_setspawn",
+		"description": "Save or clear a spawn point. Staff only."
+	},
+	{
+		"alias": "sm_body, sm_big, sm_resizemyhead, sm_head, sm_heads, sm_resizemytorso, sm_torso, sm_resizemyhands, sm_hands, sm_hand, sm_resetme",
+		"category": "Staff",
+		"command": "sm_resizeme",
+		"description": "Resize yourself. Staff only (admin flag t)."
+	},
+	{
+		"alias": "sm_resizehead, sm_resizetorso, sm_resizehands, sm_resizereset",
+		"category": "Staff",
+		"command": "sm_resize",
+		"description": "Resize another player. Staff only (admin flag b)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_footprints",
+		"description": "Footprints menu. Staff only (admin flag a)."
+	},
+	{
+		"alias": "sm_sheen",
+		"category": "Staff",
+		"command": "sm_sheens",
+		"description": "Sheens and killstreak effects. Staff only (admin flag k)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_trailgun",
+		"description": "Trail gun menu. Staff only (admin flag a)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_rainbowme",
+		"description": "Rainbow outline. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_nuke",
+		"description": "Place a nuke at your crosshair. Staff only (admin flag z)."
+	},
+	{
+		"alias": "sm_gi",
+		"category": "Staff",
+		"command": "sm_giveitem",
+		"description": "Give a custom item. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!togglechat",
+		"description": "Hide or show trade chat"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!listcmd",
+		"description": "Commands menu"
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!votemute",
+		"description": "Vote to mute"
+	},
+	{
+		"alias": "!tobor, !betherobot, !berobot",
+		"category": "More server plugins",
+		"command": "!robot",
+		"description": "Become a robot"
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_smite",
+		"description": "Slay with lightning. Staff only (admin flag f)."
 	}
 ]

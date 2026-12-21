@@ -29,7 +29,6 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { toPosix } from "../lib/posix-path";
-import { listedPlugins, ROOT, resolveInclude, SCRIPTING } from "./plugin-deps";
 import {
 	PLAYER_PREFIX,
 	renderServerCommands,
@@ -37,6 +36,7 @@ import {
 	sectionOf,
 } from "./commands-site";
 import { liveOnlyCommands } from "./live-commands";
+import { listedPlugins, ROOT, resolveInclude, SCRIPTING } from "./plugin-deps";
 
 /* --------------------------------- sources -------------------------------- */
 
