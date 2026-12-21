@@ -195,11 +195,7 @@ function signalsFor(
 	return new Map(
 		profiles.map((p) => [
 			String(p.userId),
-			signalOf(
-				byId.get(String(p.userId)),
-				isOnline(p, inGame, now),
-				now
-			),
+			signalOf(byId.get(String(p.userId)), isOnline(p, inGame, now), now),
 		])
 	);
 }

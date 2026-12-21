@@ -174,7 +174,7 @@ export async function saveScraped(
 				width: shot.still.width,
 			},
 		},
-		{ new: true, projection: { _id: 1 }, upsert: true }
+		{ projection: { _id: 1 }, returnDocument: "after", upsert: true }
 	).lean<{ _id: Types.ObjectId }>();
 	if (!saved) {
 		throw new Error(`${shot.mapName}: the MapShot was not saved`);

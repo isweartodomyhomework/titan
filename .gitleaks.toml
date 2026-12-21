@@ -95,6 +95,9 @@ regexes = [
   # The IndexNow key is public by design: it is served at /<key>.txt for the
   # search engines to fetch (apps/web/src/lib/indexnow.ts).
   '''export const INDEXNOW_KEY = "[0-9a-f]{32}";''',
+  # The titan-partner selftest vector: the sha256 of the made-up secret
+  # "test-secret" (game/.../titan-partner/events.sp, partner-xp.test.ts).
+  '''StrEqual\(keyHash, "9caf06bb4436cdbfa20af9121a626bc1093c4f54b31c0fa937957856135345b6"\)''',
 ]
 
 [[allowlists]]

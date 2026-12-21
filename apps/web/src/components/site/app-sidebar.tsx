@@ -9,13 +9,13 @@ import { usePathname } from "next/navigation";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { ModeToggle } from "@/components/mode-toggle";
+import { Logo, LogoMark } from "@/components/site/logo";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";
 import { useCustomising } from "@/hooks/use-nav-layout";
 import { useRailKeptOpen } from "@/hooks/use-rail-kept-open";
 import { IntentLink } from "./intent-link";
-import { Logo, LogoMark } from "./logo";
 import { NavList } from "./nav-list";
 import { RailPlay } from "./rail-play";
 import { TeamPicker } from "./team-picker";

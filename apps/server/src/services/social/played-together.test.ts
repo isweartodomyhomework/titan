@@ -107,9 +107,7 @@ describe("togetherInteractions", () => {
 			NOW,
 			"me"
 		);
-		expect(signalOf(contact, false, NOW).reason).toBe(
-			"Played together 2h ago"
-		);
+		expect(signalOf(contact, false, NOW).reason).toBe("Played together 2h ago");
 		// Standing ties carry no time.
 		expect(
 			signalOf(

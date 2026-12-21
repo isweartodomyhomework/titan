@@ -122,9 +122,9 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ -n "$BASE_SHA" ]; then
-            ./gitleaks git --no-banner --redact -c .gitleaks.toml --log-opts="$BASE_SHA..HEAD" .
+            ./gitleaks git --no-banner --redact --verbose -c .gitleaks.toml --log-opts="$BASE_SHA..HEAD" .
           else
-            ./gitleaks git --no-banner --redact -c .gitleaks.toml .
+            ./gitleaks git --no-banner --redact --verbose -c .gitleaks.toml .
           fi
 
   audit:

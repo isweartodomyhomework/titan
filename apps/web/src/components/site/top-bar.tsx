@@ -4,12 +4,12 @@ import { useSidebar } from "@hype/ui/components/sidebar";
 import dynamic from "next/dynamic";
 
 import { ModeToggle } from "@/components/mode-toggle";
+import { LogoMark } from "@/components/site/logo";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";
 import { CommandMenu } from "./command-menu";
 import { IntentLink } from "./intent-link";
-import { LogoMark } from "./logo";
 
 /** The account widgets' place while the viewer or their chunk loads. */
 function ActionsLoading() {

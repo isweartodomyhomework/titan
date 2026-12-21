@@ -295,7 +295,7 @@ export function fromContract(
 	const has = (list: readonly string[]) => (v: string) => list.includes(v);
 	const servers = options.servers.map((s) => s.id);
 	const tasks = pc.tasks.flatMap((t): TaskDraft[] => {
-		const code = t.code;
+		const { code } = t;
 		if (
 			!(
 				isPlayerContractLawCode(code) &&

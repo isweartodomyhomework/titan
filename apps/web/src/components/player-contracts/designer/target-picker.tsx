@@ -116,7 +116,7 @@ export function TargetPicker({
 		summary = `${picked[0]} +${picked.length - 1}`;
 	}
 	const count = sections.reduce((n, s) => n + s.options.length, 0);
-	const first = sections[0];
+	const [first] = sections;
 	return (
 		<>
 			<button

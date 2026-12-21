@@ -2,7 +2,8 @@
 // the same game server as the viewer at the same time lately, from the game
 // sessions (`game_presences`, kept 90 days). Two indexed reads: the viewer's
 // last sessions, then the other sessions on those servers that overlap them.
-import { GamePresenceModel, ProfileModel } from "@hype/db";
+import { type GamePresence, GamePresenceModel, ProfileModel } from "@hype/db";
+import type { QueryFilter } from "mongoose";
 
 import type { Interaction } from "./contacts";
 
@@ -69,10 +70,7 @@ export function togetherInteractions(
 			if (!shared || shared.ms < MIN_TOGETHER_MS) {
 				continue;
 			}
-			const factor = Math.min(
-				MAX_LENGTH_FACTOR,
-				1 + shared.ms / (2 * HOUR_MS)
-			);
+			const factor = Math.min(MAX_LENGTH_FACTOR, 1 + shared.ms / (2 * HOUR_MS));
 			out.push({
 				at: shared.end,
 				dated: true,
@@ -117,8 +115,14 @@ export async function playedTogetherInteractions(
 		},
 		{ endedAt: null, serverId: s.serverId, startedAt: { $lte: endOf(s) } },
 	]);
+	// The branches carry the sessions' lean ids, which Mongoose's typed filter
+	// keys do not take; the filter meets those types here, once.
+	const filter: Record<string, unknown> = {
+		$or: branches,
+		steamId: { $ne: me.steamId },
+	};
 	const others = await GamePresenceModel.find(
-		{ $or: branches, steamId: { $ne: me.steamId } },
+		filter as QueryFilter<GamePresence>,
 		"serverId userId startedAt endedAt lastSeenAt"
 	)
 		.limit(OTHERS_READ)

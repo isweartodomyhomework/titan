@@ -6,6 +6,7 @@ import type { Route } from "next";
 
 import type { MentionCandidate } from "@/components/core/mention-picker/use-mention-search";
 import { PlayerName } from "@/components/flair/player-name";
+import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { api } from "@/lib/api-client";
 
@@ -58,6 +59,7 @@ export function CommandRecentPlayers({
 							>
 								{p.name}
 							</PlayerName>
+							<PlayerLevel steamId={p.steamId} />
 							{p.online ? (
 								<span
 									aria-label="Online now"

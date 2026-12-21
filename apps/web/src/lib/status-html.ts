@@ -11,8 +11,8 @@
  * where to follow along (Discord, Steam group) and the footer's help and
  * rules links, so the chrome stays usable while the API is down.
  */
+import { markSvg } from "@/lib/brand-mark";
 import { FOLLOW_LINKS } from "./api-down-copy";
-import { markSvg } from "./brand-mark";
 import { statusPageScript, THEME_SCRIPT } from "./status-page-script";
 
 const HTML_ESCAPES: Record<string, string> = {

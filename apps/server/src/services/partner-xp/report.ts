@@ -64,8 +64,8 @@ interface PartnerServerRow {
 
 const denied = () =>
 	new DomainError(401, "UNAUTHORIZED", "Invalid partner signature");
-const invalid = (message: string) =>
-	new DomainError(400, "INVALID_REPORT", message);
+const invalid = (message: string, cause?: unknown) =>
+	new DomainError(400, "INVALID_REPORT", message, undefined, { cause });
 
 /** Cheap header check, before the body is read (no key or a stale clock). */
 export function partnerHeadersUsable(
@@ -114,8 +114,8 @@ function parseReport(payload: string, nowS: number): PartnerReport {
 	let json: unknown;
 	try {
 		json = JSON.parse(payload);
-	} catch {
-		throw invalid("Payload is not JSON");
+	} catch (error) {
+		throw invalid("Payload is not JSON", error);
 	}
 	const parsed = partnerReportSchema.safeParse(json);
 	if (!parsed.success) {
