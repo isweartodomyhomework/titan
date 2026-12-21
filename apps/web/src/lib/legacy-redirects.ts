@@ -68,7 +68,14 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// The HUD builder is a tab of Studio (18 Dec 2026, #742). Only the page
 	// itself: /hud/tf2/* are the builder's pictures (public/hud). Next keeps
 	// the query string.
-	["/hud", "/sfm/hud"],
+	["/hud", "/studio/hud"],
+	// Studio's tools moved from /sfm to /studio/<tool> (21 Dec 2026, #1293).
+	// Next keeps the query string: a film link carries its loadout in it
+	// (components/tf2/loadout-link.ts).
+	["/sfm", "/studio/film"],
+	["/sfm/hud", "/studio/hud"],
+	["/sfm/missions", "/studio/missions"],
+	["/sfm/:path+", "/studio/film"],
 	// The community picture wall (the old weare.titan.tf).
 	["/gallery", "/weare"],
 	["/we-are-titan", "/weare"],

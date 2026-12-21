@@ -95,6 +95,10 @@ const nextConfig: NextConfig = {
 			// The running build lives at /version.json (GET /api/version);
 			// /version without the extension goes there instead of a 404.
 			{ destination: "/version.json", permanent: false, source: "/version" },
+			// Studio is its tabs (/studio/film, /hud, /missions, #1293); the
+			// bare /studio opens the first. Temporary, so /studio stays free
+			// for a page of its own.
+			{ destination: "/studio/film", permanent: false, source: "/studio" },
 			// Trade URLs (trade?partner=<id>&secret=<key>); the query is kept.
 			{
 				destination: "/trading/new",

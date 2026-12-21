@@ -85,7 +85,7 @@ export const MORE: readonly MoreTile[] = [
 	},
 	{
 		group: "play",
-		href: "/sfm",
+		href: "/studio/film",
 		line: "Pick a set, a class, a taunt and a look, then render a poster, GIF or clip",
 		name: "Easy SFM",
 	},

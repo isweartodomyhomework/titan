@@ -11,7 +11,8 @@ const OFF_TARGET = "/downloads";
  * while it is off (no HUD files on the server), so the page never shows a
  * builder that cannot build and an old link never ends on a 404. Temporary on
  * purpose: the same link opens the builder once the flag is on. (The old
- * /hud is a permanent redirect to here: this is the builder's home now.)
+ * /hud and /sfm/hud are permanent redirects to here: this is the builder's
+ * home now.)
  */
 export default async function HudLayout({ children }: { children: ReactNode }) {
 	if (!(await getFeatureFlags()).hudBuilder) {
