@@ -15,6 +15,7 @@ import {
 	XIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { SnowCap } from "@/components/seasonal/snow-cap";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { DateTile } from "./date-tile";
 import { EventBanner, LiveBadge } from "./event-banner";
@@ -122,10 +123,11 @@ export function EventCard({
 	return (
 		<article
 			className={cn(
-				"group flex flex-col overflow-hidden rounded-2xl bg-card transition-colors hover:bg-tint",
+				"group relative flex flex-col overflow-hidden rounded-2xl bg-card transition-colors hover:bg-tint",
 				className
 			)}
 		>
+			<SnowCap />
 			<Link href={href} prefetch={false} tabIndex={-1}>
 				<EventBanner className="aspect-[2/1] w-full" event={event}>
 					<DateTile

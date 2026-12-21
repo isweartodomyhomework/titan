@@ -301,7 +301,7 @@ export function ThreadView({
 	return (
 		<div className="space-y-6">
 			<article className="space-y-4">
-				<BackLink className="-mb-1" href={"/forum" as Route}>
+				<BackLink className="mb-5" href={"/forum" as Route}>
 					Forum
 				</BackLink>
 				<h1 className="flex items-start gap-2 text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">

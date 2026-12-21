@@ -20,6 +20,7 @@ import { replyPrompt } from "@/components/composer/composer-state";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { Num } from "@/components/core/num";
+import { SnowCap } from "@/components/seasonal/snow-cap";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SIDE_TITLE } from "@/components/site/section-title";
@@ -443,7 +444,8 @@ export function ThreadComments({
 			{items.length > 0 ? (
 				<div className="space-y-2">
 					{items.map((c) => (
-						<div className="rounded-2xl bg-card px-4" key={c.id}>
+						<div className="relative rounded-2xl bg-card px-4" key={c.id}>
+							<SnowCap />
 							<CommentCard
 								comment={c}
 								onChanged={refresh}

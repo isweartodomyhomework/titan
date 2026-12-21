@@ -9,6 +9,7 @@ import {
 } from "@hype/ui/components/empty";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { SnowCap } from "@/components/seasonal/snow-cap";
 import { MoreSkeleton } from "@/components/site/load-more";
 
 import { QueryError } from "@/components/site/query-state";
@@ -46,7 +47,8 @@ export function ThreadRows({
 	search?: boolean;
 }) {
 	return (
-		<div className="overflow-hidden rounded-xl border bg-card">
+		<div className="relative overflow-hidden rounded-xl border bg-card">
+			<SnowCap />
 			{threads.map((thread) => (
 				<ThreadCard
 					fresh={fresh?.has(thread.id) ?? false}

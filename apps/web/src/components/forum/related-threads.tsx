@@ -1,6 +1,7 @@
 import { MessageSquareIcon } from "lucide-react";
 import Link from "next/link";
 import { Num } from "@/components/core/num";
+import { SnowCap } from "@/components/seasonal/snow-cap";
 import { RelativeTime } from "@/components/site/relative-time";
 import { TagPill } from "./tag-pill";
 import { threadHref } from "./thread-card";
@@ -11,6 +12,7 @@ function RelatedThreadCard({ thread }: { thread: ThreadListItem }) {
 	const [category] = thread.tags;
 	return (
 		<article className="relative space-y-1 rounded-lg border bg-card px-3 py-2.5 transition-colors hover:bg-muted/50">
+			<SnowCap />
 			<h3 className="line-clamp-2 font-medium text-sm leading-snug">
 				<Link
 					className="after:absolute after:inset-0 after:rounded-lg"

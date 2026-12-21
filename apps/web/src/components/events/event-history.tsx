@@ -8,6 +8,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRef } from "react";
 
+import { SnowCap } from "@/components/seasonal/snow-cap";
 import { QueryError } from "@/components/site/query-state";
 import { joinPages, nextPageOf } from "@/components/updates/hub-feed";
 import { hubHref } from "@/components/updates/hub-params";
@@ -56,7 +57,8 @@ export function byYear(items: readonly UpdateCard[]): YearGroup[] {
 export function PastEventCard({ item }: { item: UpdateCard }) {
 	const href = updatePath(item.slug) as Route;
 	return (
-		<article className="group flex w-full flex-col overflow-hidden rounded-2xl bg-card transition-colors hover:bg-tint">
+		<article className="group relative flex w-full flex-col overflow-hidden rounded-2xl bg-card transition-colors hover:bg-tint">
+			<SnowCap />
 			<Link href={href} prefetch={false} tabIndex={-1}>
 				<EventBanner
 					className="aspect-[2/1] w-full"

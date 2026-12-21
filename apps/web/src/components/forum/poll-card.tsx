@@ -6,6 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { CheckIcon, LockIcon } from "lucide-react";
 import { useState } from "react";
 import { Num } from "@/components/core/num";
+import { SnowCap } from "@/components/seasonal/snow-cap";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
@@ -81,7 +82,8 @@ export function PollCard({
 	const showResults = !signedIn || poll.myVote !== null || poll.expired;
 
 	return (
-		<section className="space-y-3 rounded-2xl bg-card p-4">
+		<section className="relative space-y-3 rounded-2xl bg-card p-4">
+			<SnowCap />
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
 				<h2 className="inline-flex items-center gap-1.5 font-medium">
 					{poll.expired ? <LockIcon className="size-4" /> : null}

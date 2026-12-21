@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Num } from "@/components/core/num";
+import { SnowCap } from "@/components/seasonal/snow-cap";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { AuthorAvatar, profileHref } from "./author-chip";
 import { EmoteImage } from "./emote-image";
@@ -79,7 +80,8 @@ export function Stats({ detail }: { detail: ThreadDetail }) {
 		{ icon: UsersIcon, label: "Commenters", value: stats.users },
 	];
 	return (
-		<section className="space-y-3 rounded-2xl bg-card p-4">
+		<section className="relative space-y-3 rounded-2xl bg-card p-4">
+			<SnowCap />
 			<dl className="grid grid-cols-4 gap-2 text-center">
 				{items.map(({ icon: Icon, label, value }) => (
 					<div key={label}>
