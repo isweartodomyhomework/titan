@@ -319,9 +319,10 @@ describe("seedRankContracts", () => {
 		const rewards = await GameContractRewardModel.find({
 			contractId: hunt?._id,
 		}).lean();
-		// Credits, XP, gems, 3 Legendary chests and the Centurion name tag.
+		// Credits, XP, gems, 3 Legendary chests, and the contract's own title and
+		// name tag (Centurion) since #749 v2.
 		expect(rewards.map((r) => r.quantity).sort((a, b) => a - b)).toEqual([
-			1, 3, 12_000, 35_000, 2_000_000,
+			1, 1, 3, 12_000, 35_000, 2_000_000,
 		]);
 		const nine = await ContractModel.findOne({
 			name: "The Nine Disciplines",
