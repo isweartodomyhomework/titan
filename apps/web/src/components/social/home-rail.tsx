@@ -4,7 +4,7 @@ import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { SiteAlertRail } from "@/components/admin/site-alert-deck";
+import { SiteAlertRail } from "@/components/admin/site-alert-rail";
 import { DOCS_URL } from "@/components/core/docs-link";
 import { Num } from "@/components/core/num";
 import type { HomeResponse } from "@/components/core/types";

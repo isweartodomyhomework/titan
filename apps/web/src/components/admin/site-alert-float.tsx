@@ -54,7 +54,7 @@ const AnnouncementDeck = dynamic(
  * none (FULL_WINDOW): the pill would sit on chat's composer, the farm's toolbelt or Fort Fortune's SPIN button.
  * On phones a page with the floating reply bar (posts, forum threads) lifts the
  * pill above the bar, and hides it while the bar is open, so it never covers it.
- * The right column's own slot is SiteAlertRail (site-alert-deck.tsx).
+ * The right column's own slot is SiteAlertRail (site-alert-rail.tsx).
  */
 export function SiteAlertFloat({ initial }: { initial?: SiteAlerts | null }) {
 	const pathname = usePathname();
