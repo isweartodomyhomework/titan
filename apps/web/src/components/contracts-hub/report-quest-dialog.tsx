@@ -17,6 +17,7 @@ import { useState } from "react";
 
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { countLabel } from "@/lib/format";
+import { DAILY_POOL_HREF } from "./hub-tabs";
 
 import type { HubActions, HubContract } from "./types";
 

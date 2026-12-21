@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { formatNumber } from "@/lib/format";
 
+import { LAW_MODULES_HREF } from "./hub-tabs";
 import { describeRule } from "./law-words";
 import type { HubContract } from "./types";
 

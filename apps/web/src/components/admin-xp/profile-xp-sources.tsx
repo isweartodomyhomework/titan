@@ -13,9 +13,9 @@ import {
 } from "@hype/ui/components/popover";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { useState } from "react";
+import { AdminRankBadge } from "@/components/admin-xp/rank-badge";
 import { Num } from "@/components/core/num";
 
-import { AdminRankBadge } from "./rank-badge";
 
 const TITLE = "Where the admin XP came from";
 

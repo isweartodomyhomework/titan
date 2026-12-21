@@ -52,11 +52,7 @@ export async function HubTab({
 	const fromUrl = asked !== "saved" && hasViewParams(params);
 	const urlView = viewFromQuery(params);
 	const [hub, sideObjectives] = await Promise.all([
-		readHub(
-			fromUrl && asked !== "saved"
-				? viewToQuery(savedView(urlView, asked))
-				: "use=saved"
-		),
+		readHub(fromUrl ? viewToQuery(savedView(urlView, asked)) : "use=saved"),
 		asked === "daily" || asked === "campaign" ? null : runningSideObjectives(),
 	]);
 	const saved = fromUrl ? null : (hub.view?.filter ?? null);
