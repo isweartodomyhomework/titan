@@ -168,18 +168,16 @@ export function UserMenu({
 				/>
 			</span>
 			{variant === "row" ? (
-				<>
-					<span className="rail-label min-w-0 flex-1 pr-3 pl-1 text-left">
-						<span className="block truncate font-bold text-sm leading-5">
-							{me.user.name}
-						</span>
-						<span className="block truncate font-normal text-muted-foreground text-xs">
-							<RebirthMark className="mr-1" count={me.rebirths} />
-							Level <LevelNum value={me.level} />
-							{me.plus ? " · Titan+" : ""}
-						</span>
+				<span className="rail-label min-w-0 flex-1 pr-3 pl-1 text-left">
+					<span className="block truncate font-bold text-sm leading-5">
+						{me.user.name}
 					</span>
-				</>
+					<span className="block truncate font-normal text-muted-foreground text-xs">
+						<RebirthMark className="mr-1" count={me.rebirths} />
+						Level <LevelNum value={me.level} />
+						{me.plus ? " · Titan+" : ""}
+					</span>
+				</span>
 			) : null}
 		</>
 	);

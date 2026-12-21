@@ -268,7 +268,7 @@ bool SideQuestNpc_ObjectiveSpot(float spot[3])
 		{
 			// The first standing NPC, below.
 		}
-		case SQ_KIND_DEFEND, SQ_KIND_CAPTURE, SQ_KIND_EXTRACT, SQ_KIND_LINE:
+		case SQ_KIND_DEFEND, SQ_KIND_CAPTURE, SQ_KIND_EXTRACT, SQ_KIND_LINE, SQ_KIND_DEFUSE, SQ_KIND_TANK, SQ_KIND_SUPPLY:
 		{
 			spot[0] = g_flSqZone[0];
 			spot[1] = g_flSqZone[1];

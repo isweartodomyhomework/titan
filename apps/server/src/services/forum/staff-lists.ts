@@ -69,6 +69,7 @@ export async function toStaffThreadRows(
 	const byId = new Map(categories.map((c) => [String(c._id), c]));
 	return threads.map((t) => ({
 		...removalFields(t, people, actor),
+		archivedAt: t.archivedAt ? new Date(t.archivedAt).toISOString() : null,
 		author: toAuthor(people, t.authorId),
 		categories: (t.tagIds ?? [])
 			.map((id) => byId.get(String(id)))
@@ -99,7 +100,13 @@ export interface StaffThreadQuery {
 	state: StaffThreadStateFilter;
 }
 
-const NO_THREAD_COUNTS = { all: 0, locked: 0, pinned: 0, removed: 0 };
+const NO_THREAD_COUNTS = {
+	all: 0,
+	archived: 0,
+	locked: 0,
+	pinned: 0,
+	removed: 0,
+};
 
 type SortSpec = Record<string, 1 | -1>;
 
@@ -125,8 +132,8 @@ const countThreads = (filter: Filter) =>
 
 /**
  * `GET /api/forum/staff/threads`, most recent activity first unless another
- * `sort` is asked. `all` leaves removed threads out; `pinned` and `locked`
- * are visible threads only (few rows, sorted after they are read). The
+ * `sort` is asked. `all` leaves removed threads out; `pinned`, `locked` and
+ * `archived` are visible threads only (few rows, sorted after they are read). The
  * title search is an escaped, case-insensitive substring match (threads are
  * few enough to read; the query still stops after STAFF_QUERY_MAX_MS). The
  * counts follow the category, search and author, so the chips add up.
@@ -160,17 +167,19 @@ export async function listStaffThreads(
 	const visible = { ...base, deleted: FORUM_DELETED.none };
 	const filters: Record<StaffThreadStateFilter, Filter> = {
 		all: visible,
+		archived: { ...visible, archivedAt: { $exists: true } },
 		locked: { ...visible, locked: true },
 		pinned: { ...visible, pinned: true },
 		removed: { ...base, deleted: REMOVED },
 	};
-	const [all, locked, pinned, removed] = await Promise.all([
+	const [all, archived, locked, pinned, removed] = await Promise.all([
 		countThreads(filters.all),
+		countThreads(filters.archived),
 		countThreads(filters.locked),
 		countThreads(filters.pinned),
 		countThreads(filters.removed),
 	]);
-	const counts = { all, locked, pinned, removed };
+	const counts = { all, archived, locked, pinned, removed };
 	const total = counts[query.state];
 	const docs =
 		total === 0

@@ -109,6 +109,19 @@ function HeaderTitle({ category }: { category: Category | null }) {
 	);
 }
 
+/** What the Archive tab holds (#451); nothing on the other feeds. */
+function ArchiveNote({ feed }: { feed: Feed }) {
+	if (feed !== "archive") {
+		return null;
+	}
+	return (
+		<p className="text-muted-foreground text-sm">
+			Threads with no replies for 90 days move here. They stay readable and
+			searchable, but are read-only.
+		</p>
+	);
+}
+
 /** Legacy forum.php list view (overview / feeds / tag pages / search). */
 export async function ForumListPage({
 	searchParams,
@@ -193,6 +206,7 @@ export async function ForumListPage({
 						<h2 className="font-medium text-sm">{FEED_LABELS[activeFeed]}</h2>
 						{live ? <LiveBadge /> : null}
 					</div>
+					<ArchiveNote feed={feed} />
 					{feed === "search" ? (
 						<ForumSearch category={activeCategory} initial={q} />
 					) : null}

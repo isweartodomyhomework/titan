@@ -2,13 +2,15 @@ import { htmlToPlainText } from "@hype/contracts/html-text";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ComposerRoot } from "@/components/composer/composer-root";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { PostDetail } from "@/components/social/post-detail";
-import type { PostDetailResponse } from "@/components/social/types";
+import type { FeedPost, PostDetailResponse } from "@/components/social/types";
 import { apiGetOrNull } from "@/lib/api";
 import { redirectLegacyId } from "@/lib/legacy-links";
 import { describe, pageMetadata } from "@/lib/seo";
+import { postTitle, socialPostingNode } from "@/lib/seo-schema-social";
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 
@@ -24,6 +26,10 @@ async function load(id: string) {
 	return apiGetOrNull<PostDetailResponse>(`/api/social/posts/${id}`);
 }
 
+/** The rendered text: no Markdown marks, legacy escapes or spoiler content. */
+const postText = (post: FeedPost) =>
+	htmlToPlainText(post.html) || post.news?.excerpt || post.event?.title || "";
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const data = await load((await params).id);
 	if (!data) {
@@ -32,11 +38,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { post } = data;
 	const name = post.author?.name;
 	const title = name ? `${name}'s Post` : "Post";
-	// The rendered text: no Markdown marks, legacy escapes or spoiler content.
-	const text = describe(htmlToPlainText(post.html) || post.event?.title || "");
+	const text = describe(postText(post));
 	// The default share card: an avatar is too small for a large card.
 	return pageMetadata({
 		description: text || `${title} on titan.tf.`,
+		// A removed post staff still open, or one for guild members only.
+		noindex: post.deleted !== 0 || Boolean(post.guild?.only),
 		path: `/activity/${(await params).id}`,
 		title,
 		type: "article",
@@ -58,8 +65,18 @@ export default async function PostPage({ params, searchParams }: Props) {
 	} else if (source) {
 		mode = "source";
 	}
+	const path = `/activity/${data.post.id}`;
+	const posting =
+		data.post.deleted === 0 && !data.post.guild?.only
+			? socialPostingNode(data.post, postText(data.post), path)
+			: null;
+	const crumbs = breadcrumbList([
+		{ name: "Activity", path: "/activity" },
+		{ name: postTitle(data.post), path },
+	]);
 	return (
 		<PageContainer className="max-w-5xl">
+			<JsonLd data={posting ? [posting, crumbs] : [crumbs]} />
 			<h1 className="sr-only">
 				{data.post.author ? `Post by ${data.post.author.name}` : "Post"}
 			</h1>

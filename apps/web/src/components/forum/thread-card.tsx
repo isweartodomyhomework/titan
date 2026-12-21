@@ -1,5 +1,6 @@
 import { cn } from "@hype/ui/lib/utils";
 import {
+	ArchiveIcon,
 	BookmarkIcon,
 	EyeIcon,
 	ListChecksIcon,
@@ -43,6 +44,12 @@ function StateIcons({ thread }: { thread: ThreadListItem }) {
 			) : null}
 			{thread.locked ? (
 				<LockIcon aria-label="Locked" className="size-3.5 shrink-0" />
+			) : null}
+			{thread.archived ? (
+				<ArchiveIcon
+					aria-label="Archived: read-only"
+					className="size-3.5 shrink-0"
+				/>
 			) : null}
 			{thread.hasPoll ? (
 				<ListChecksIcon

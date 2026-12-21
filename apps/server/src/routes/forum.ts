@@ -63,7 +63,6 @@ import {
 	listThreads,
 	newThreadsAfter,
 	pinnedThreads,
-	relatedThreads,
 } from "../services/forum/feeds";
 import {
 	buildRenderContext,
@@ -72,6 +71,7 @@ import {
 import { searchMentions } from "../services/forum/mentions";
 import { votePoll } from "../services/forum/polls";
 import { toggleReaction } from "../services/forum/reactions";
+import { relatedThreads } from "../services/forum/related";
 import type { Viewer } from "../services/forum/shared";
 import {
 	createThread,

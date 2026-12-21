@@ -19,6 +19,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { newlyMentionedUserIds } from "../core/mention-links";
+import { assertNotArchived } from "./archive";
 import { authorOf, loadAuthors } from "./authors";
 import { ForumError, isDuplicateKey, threadNotFound } from "./errors";
 import { type ClientSession, type ObjectId, Types } from "./mongo";
@@ -196,6 +197,7 @@ export async function editThread(
 	staff?: StaffActor
 ): Promise<{ id: string }> {
 	const thread = await findThread(param);
+	assertNotArchived(thread);
 	const admin = isAdmin(viewer);
 	const own = String(thread.authorId) === viewer.id;
 	// Admins edit any thread from its page (#1172); the staff log records it.

@@ -47,7 +47,7 @@ const seriesText = (s: CardSeries) =>
 		" "
 	);
 
-/** Under a Series 5 SFM card (#904): the card it is an edition of, opening its art. */
+/** Under a Series 5 card (#904): the card it is based on, opening its art (#1222: no "SFM edition" text). */
 function SfmBaseChip({ base }: { base: CardBaseView }) {
 	return (
 		<a
@@ -55,7 +55,7 @@ function SfmBaseChip({ base }: { base: CardBaseView }) {
 			href={base.fullImage}
 			{...linkTargetProps(base.fullImage)}
 		>
-			SFM edition of {base.name}
+			Based on {base.name}
 		</a>
 	);
 }

@@ -17,6 +17,11 @@ export const SIDE_QUEST_KINDS = [
 	"giant",
 	"money",
 	"buster",
+	"defuse",
+	"tank",
+	"sniper",
+	"supply",
+	"laststand",
 ] as const;
 
 export const runningSideQuestSchema = z.object({
@@ -47,12 +52,17 @@ export const SIDE_QUEST_NAMES: Record<SideQuestKindName, string> = {
 	capture: "Capture and hold",
 	crits: "Crit window",
 	defend: "Defend the spot",
+	defuse: "Defuse the bomb",
 	destroy: "Destroy",
 	escort: "Civilian escort",
 	extract: "Reach extraction",
 	giant: "Giant hunt",
+	laststand: "Last stand",
 	line: "Hold the line",
 	money: "Money magnet",
 	noupgrades: "No upgrades round",
 	protect: "Protect the Engineers",
+	sniper: "Sniper nest",
+	supply: "Supply run",
+	tank: "Stop the rogue Tank",
 };

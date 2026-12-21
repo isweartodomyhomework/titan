@@ -9,7 +9,7 @@ import {
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { FlagIcon, LockIcon, ReplyIcon, Trash2Icon, XIcon } from "lucide-react";
+import { FlagIcon, ReplyIcon, Trash2Icon, XIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import {
 	ComposerReply,
@@ -40,6 +40,7 @@ import { useAttemptKey } from "@/lib/attempt-keys";
 import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
 import { AuthorChip } from "./author-chip";
+import { ClosedNote } from "./closed-note";
 import { ForumMarkdown } from "./forum-markdown";
 import { MarkdownEditor } from "./markdown-editor";
 import {
@@ -360,6 +361,7 @@ export function ThreadComments({
 	initial,
 	signedIn,
 	canComment,
+	archived = false,
 	locked,
 	onChanged,
 }: {
@@ -367,6 +369,8 @@ export function ThreadComments({
 	initial: CommentsData;
 	signedIn: boolean;
 	canComment: boolean;
+	/** Archived (#451): read-only, says so instead of the lock line. */
+	archived?: boolean;
 	locked: boolean;
 	onChanged: () => void;
 }) {
@@ -469,13 +473,8 @@ export function ThreadComments({
 						/>
 					)
 				: null}
-			{locked ? (
-				<p className="flex items-center gap-2 rounded-2xl bg-card p-4 text-muted-foreground text-sm">
-					<LockIcon className="size-4" />
-					This thread is locked. No further replies allowed.
-				</p>
-			) : null}
-			{signedIn || locked
+			<ClosedNote archived={archived} locked={locked} />
+			{signedIn || locked || archived
 				? null
 				: inComposer(
 						<SignInRequired

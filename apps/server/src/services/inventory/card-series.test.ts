@@ -309,8 +309,11 @@ describe("trading card series 5: return of the legends, SFM editions (#904)", ()
 				`Trading Card Series 5: ${base?.name.replace(SERIES_PREFIX, "")}`
 			);
 			expect(card.image).toMatch(S5_ART_URL);
-			expect(card.description).toContain("SFM edition of Series ");
-			expect(card.description).toContain("Easy SFM");
+			expect(card.description).toContain(
+				`Based on ${base?.name.replace("Trading Card ", "")}.`
+			);
+			// no "SFM edition" text anywhere on Series 5 (#1222)
+			expect(`${card.name} ${card.description}`).not.toContain("SFM");
 			expect<string>(card.quality).toBe(up[base?.quality ?? ""] ?? "");
 		}
 		// the Legendary legends' SFM editions are Mythic

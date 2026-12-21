@@ -55,6 +55,10 @@ const ALL_CATEGORIES = "all";
 
 const EMPTY: Record<StaffThreadStateFilter, { hint: string; title: string }> = {
 	all: { hint: "Nobody has started a thread yet.", title: "No threads" },
+	archived: {
+		hint: "Threads with no replies for 90 days, or archived from their menu, show up here.",
+		title: "No archived threads",
+	},
 	locked: {
 		hint: "Lock a thread from its menu to stop new replies.",
 		title: "No locked threads",
@@ -157,6 +161,8 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 			actions.setFlag(row.id, "pinned", action === "pin");
 		} else if (action === "lock" || action === "unlock") {
 			actions.setFlag(row.id, "locked", action === "lock");
+		} else if (action === "archive" || action === "unarchive") {
+			actions.setFlag(row.id, "archived", action === "archive");
 		} else if (action === "categories") {
 			// One dialog at a time: the detail panel closes first.
 			setSheetOpen(false);
@@ -174,6 +180,7 @@ export function ThreadsView({ viewerId }: { viewerId: string }) {
 		{ count: counts?.all, label: "All", value: "all" },
 		{ count: counts?.pinned, label: "Pinned", value: "pinned" },
 		{ count: counts?.locked, label: "Locked", value: "locked" },
+		{ count: counts?.archived, label: "Archived", value: "archived" },
 		{ count: counts?.removed, label: "Removed", value: "removed" },
 	];
 	const categoryOptions = [

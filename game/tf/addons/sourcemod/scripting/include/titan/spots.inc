@@ -116,23 +116,31 @@ stock bool g_bTitanSpotsSpawn[2];
 // skipped (stairs, ledges); the hull check below has the last word. Areas no
 // team can walk to from its spawn are skipped too (closed-off rooms, roofs and
 // ledges out of bounds: titantf/titan#971), unless the map's nav has no
-// reachability at all.
+// reachability at all. In MvM only RED (the players) counts, so areas only the
+// robots reach (robot spawn ledges, drop-downs, behind robot-only doors) are
+// skipped too, unless the nav has no RED reachability.
 stock const char TITAN_SPOTS_SCRIPT[] =
 	"tsBad <- 1 | 2 | 4 | 8 | 64 | 2048 | 4096 | 33554432\n"
 ... "tsCache <- null\n"
 ... "function TitanSpots_Build() {\n"
 ... "	local all = {}\n"
 ... "	NavMesh.GetAllAreas(all)\n"
-... "	local list = [], cw = [], total = 0.0, reach = false\n"
+... "	local list = [], cw = [], total = 0.0, red = false, reach = false\n"
 ... "	foreach (k, a in all) {\n"
-... "		if (a.IsReachableByTeam(2) || a.IsReachableByTeam(3)) {\n"
-... "			reach = true\n"
+... "		if (a.IsReachableByTeam(2)) {\n"
+... "			red = true\n"
 ... "			break\n"
 ... "		}\n"
+... "		if (a.IsReachableByTeam(3))\n"
+... "			reach = true\n"
 ... "	}\n"
+... "	reach = reach || red\n"
+... "	local redOnly = red && IsMannVsMachineMode()\n"
 ... "	foreach (k, a in all) {\n"
 ... "		local x = a.GetSizeX(), y = a.GetSizeY()\n"
 ... "		if (x < 40 || y < 40 || a.HasAttributeTF(tsBad) || a.IsDamaging() || a.IsUnderwater())\n"
+... "			continue\n"
+... "		if (redOnly && !a.IsReachableByTeam(2))\n"
 ... "			continue\n"
 ... "		if (reach && !a.IsReachableByTeam(2) && !a.IsReachableByTeam(3))\n"
 ... "			continue\n"

@@ -67371,6 +67371,154 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/medals/players/{steamId}": {
+			"get": {
+				"operationId": "get_api_medals_players_steamId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"flair": {
+											"type": "object",
+											"properties": {
+												"badgeYear": {
+													"anyOf": [
+														{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														{"type":"null"}
+													]
+												},
+												"owned": {"type":"array","items":{"type":"string"}}
+											},
+											"required": ["badgeYear","owned"],
+											"additionalProperties": false
+										},
+										"progress": {
+											"type": "object",
+											"properties": {
+												"advent": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"doors": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"required": ["doors","year"],
+														"additionalProperties": false
+													}
+												},
+												"challengeSets": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"commits": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"contractRanks": {
+													"type": "array",
+													"items": {"type":"string","enum":["s","ss","sss","grand","year10","year100"]}
+												},
+												"donatedCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"memberSince": {"type":["string","null"]},
+												"santa": {
+													"type": "object",
+													"properties": {
+														"gave": {
+															"anyOf": [
+																{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																{"type":"null"}
+															]
+														},
+														"joined": {
+															"anyOf": [
+																{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																{"type":"null"}
+															]
+														},
+														"opened": {
+															"anyOf": [
+																{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																{"type":"null"}
+															]
+														}
+													},
+													"required": ["gave","joined","opened"],
+													"additionalProperties": false
+												}
+											},
+											"required": ["advent","challengeSets","commits","contractRanks","donatedCents","memberSince","santa"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["flair","progress"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["medals"],
+				"summary": "A player's medals for their profile: progress toward the family medals (the donor total as its tier only, the join date as its day) and the legacy medal they hold. A private profile answers only its owner and staff.",
+				"parameters": [
+					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}
+				]
+			}
+		},
 		"/api/medals/progress": {
 			"get": {
 				"operationId": "get_api_medals_progress",
@@ -71973,73 +72121,6 @@
 						"schema": {"format":"uuid","type":"string"}
 					}
 				],
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/progression/dailies/playtime": {
-			"post": {
-				"operationId": "post_api_progression_dailies_playtime",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"credited": {"type":"boolean"},
-										"granted": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"hours": {"type":"number"},
-													"items": {
-														"type": "array",
-														"items": {
-															"type": "object",
-															"properties": {"name":{"type":"string"},"quality":{"type":"string"},"qty":{"type":"number"}},
-															"required": ["name","quality","qty"],
-															"additionalProperties": false
-														}
-													},
-													"label": {"type":"string"},
-													"tier": {"type":"string"}
-												},
-												"required": ["hours","items","label","tier"],
-												"additionalProperties": false
-											}
-										},
-										"weeklyHours": {"type":"number"}
-									},
-									"required": ["credited","granted","weeklyHours"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
-											"required": ["code","message"],
-											"type": "object"
-										}
-									},
-									"required": ["error"],
-									"type": "object"
-								}
-							}
-						},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["progression"],
-				"summary": "Active-time heartbeat: one minute on titan.tf or in the launcher toward the weekly playtime rewards",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -90449,6 +90530,95 @@
 				"summary": "A player's levels: career, season, item and card collector, battle pass (null: none; a private profile shows only the career level, except to its owner and staff)",
 				"parameters": [
 					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}
+				]
+			}
+		},
+		"/api/social/profiles/{steamId}/replies": {
+			"get": {
+				"operationId": "get_api_social_profiles_steamId_replies",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"post": {
+														"type": "object",
+														"properties": {
+															"createdAt": {"type":"string"},
+															"html": {"type":"string"},
+															"id": {"type":"string"},
+															"likeCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"liked": {"type":"boolean"},
+															"commentCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"required": ["createdAt","html","id","likeCount","liked","commentCount"],
+														"additionalProperties": {}
+													},
+													"reply": {
+														"type": "object",
+														"properties": {
+															"createdAt": {"type":"string"},
+															"html": {"type":"string"},
+															"id": {"type":"string"},
+															"likeCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"liked": {"type":"boolean"},
+															"postId": {"type":"string"},
+															"replyTo": {"type":["string","null"]}
+														},
+														"required": ["createdAt","html","id","likeCount","liked","postId","replyTo"],
+														"additionalProperties": {}
+													}
+												},
+												"required": ["post","reply"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "A player's replies on other people's feed and guild posts, newest first, each with the post it answers (removed posts and guild-only posts of other guilds left out)",
+				"parameters": [
+					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},
+					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {"default":20,"type":"integer","minimum":1,"maximum":100}
+					}
 				]
 			}
 		},

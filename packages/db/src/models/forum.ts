@@ -141,6 +141,13 @@ export type PollVote = InferSchemaType<typeof pollVoteSchema>;
 const forumThreadSchema = new Schema(
 	{
 		...legacyField, // id (old links /forum/thread/<int> resolve via legacyId)
+		/**
+		 * Archived (#451): read-only, out of the main feeds, listed under the
+		 * Archive tab and still found by search. Unset while active.
+		 */
+		archivedAt: { type: Date },
+		/** Staff member who archived it; unset when the age rule did. */
+		archivedById: { ref: "User", type: ObjectId },
 		authorId: { ref: "User", required: true, type: ObjectId }, // steamid → User
 		/** Top-level, non-deleted comments (legacy "comments" count). Cache. */
 		commentCount: { default: 0, min: 0, type: Number },
@@ -204,6 +211,14 @@ forumThreadSchema.index({ score: 1 });
 forumThreadSchema.index(
 	{ lastActivityAt: -1 },
 	{ name: "forum_thread_locked", partialFilterExpression: { locked: true } }
+);
+// Archive tab (#451) and the staff "Archived" filter: only archived threads.
+forumThreadSchema.index(
+	{ lastActivityAt: -1, _id: -1, deleted: 1 },
+	{
+		name: "forum_thread_archived",
+		partialFilterExpression: { archivedAt: { $exists: true } },
+	}
 );
 
 export const ForumThreadModel = defineModel("ForumThread", forumThreadSchema);

@@ -41,6 +41,8 @@ export interface ForumCategoryDto extends CategoryLite {
 }
 
 export interface ThreadListItem {
+	/** Archived (#451): read-only, listed under the Archive tab. */
+	archived: boolean;
 	author: ForumAuthor;
 	comments: number;
 	createdAt: string;
@@ -64,6 +66,7 @@ export const THREAD_FEEDS = [
 	"top",
 	"subscribed",
 	"search",
+	"archive",
 ] as const;
 export type ThreadFeed = (typeof THREAD_FEEDS)[number];
 
