@@ -83,6 +83,7 @@ export function AuthorLine({
 						nameColor={author.nameColor}
 						steamId={author.steamId}
 						tags={author.tags}
+						title={author.title}
 					>
 						{author.name}
 					</PlayerName>
