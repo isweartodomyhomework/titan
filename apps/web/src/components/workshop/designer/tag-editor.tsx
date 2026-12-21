@@ -15,6 +15,7 @@ import { useId, useState } from "react";
 
 import { ColorField, SwatchRow } from "./color-field";
 import type { DesignState } from "./designer-state";
+import { TagGradient } from "./tag-gradient";
 import { applyTextEdit, colorRange, encodeTag } from "./tag-model";
 
 type Update = (patch: Partial<DesignState>) => void;
@@ -158,6 +159,8 @@ export function TagEditor({
 					</>
 				) : null}
 			</fieldset>
+
+			<TagGradient range={range} state={state} update={update} />
 
 			<div className="flex items-start gap-2">
 				<Switch

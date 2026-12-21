@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { TITLE_FUNCTION_FORMAT } from "./staff-item-kind-title";
+import { composeItemFunction, parseItemFunction } from "./staff-item-kinds";
 import { contrastOnBlack, GAME_MIN_CONTRAST } from "./title-colour";
 import {
 	blendTitleGradient,
@@ -150,5 +152,36 @@ describe("colours", () => {
 			"linear-gradient(90deg, #9EFFEF, #D1FFD6, #FFF8AD, #A3EDFF, #BDBDFF, #FFB8EB, #FFDDA3, #9EFFEF)"
 		);
 		expect(style["--title-gradient-period"]).toBe("7s");
+	});
+});
+describe("title items in the Item Editor (#1343)", () => {
+	test("a title function is one colour or a gradient spec", () => {
+		for (const ok of [
+			"E7B53B",
+			"sweep 7 FF0000 0000FF",
+			"pulse 12.5 FF0000 00FF00 0000FF",
+			formatTitleGradient(TITAN_PLUS_GRADIENT),
+		]) {
+			expect(TITLE_FUNCTION_FORMAT.test(ok)).toBe(true);
+		}
+		for (const bad of [
+			"#E7B53B",
+			"sweep FF0000 0000FF",
+			"sweep 7 FF0000",
+			`sweep 7 ${"FF0000 ".repeat(9).trim()}`,
+			"spin 7 FF0000 0000FF",
+		]) {
+			expect(TITLE_FUNCTION_FORMAT.test(bad)).toBe(false);
+		}
+	});
+
+	test("the editor keeps a spec as written and still upper-cases a colour", () => {
+		const spec = "sweep 7 FF0000 0000FF";
+		expect(composeItemFunction("title", { color: spec })).toBe(spec);
+		expect(parseItemFunction("title", spec)).toEqual({ color: spec });
+		expect(composeItemFunction("title", { color: "#e7b53b" })).toBe("E7B53B");
+		expect(parseItemFunction("title", "e7b53b")).toEqual({ color: "E7B53B" });
+		// Name tags take one colour only.
+		expect(parseItemFunction("nameTag", spec)).toEqual({ color: "" });
 	});
 });

@@ -4,11 +4,14 @@
  * to a selection of the text; the `#rrggbb` codes the game reads are
  * written from this model, never typed. Pure functions.
  */
+import { mixTitleColours } from "@hype/contracts/title-gradient";
 import {
 	decodeTagText,
 	encodeTagText,
 	hex6,
+	TAG_MAX_BYTES,
 	type TagSegment,
+	tagByteLength,
 } from "@hype/contracts/workshop-tags";
 
 /** One entry per character of the text: a 6 digit hex, or null for the tag's colour. */
@@ -101,6 +104,103 @@ export function decodeTag(
 		colors.push(...Array.from({ length: segment.text.length }, () => color));
 	}
 	return { colors, text };
+}
+
+/**
+ * `count` colours from the first pick to the last, through the ones between,
+ * mixed in OKLab like the title gradients (#1343). One pick (or count 1)
+ * gives the first pick.
+ */
+export function tagGradientStops(
+	picks: readonly string[],
+	count: number
+): string[] {
+	const colours = picks
+		.map((pick) => hex6(pick))
+		.filter((hex): hex is string => hex !== null);
+	const n = Math.max(0, Math.floor(count));
+	const first = colours[0];
+	if (!first || n === 0) {
+		return [];
+	}
+	if (colours.length === 1 || n === 1) {
+		return Array.from({ length: n }, () => first);
+	}
+	const last = colours.length - 1;
+	return Array.from({ length: n }, (_, i) => {
+		const pos = (i / (n - 1)) * last;
+		const index = Math.min(last - 1, Math.floor(pos));
+		const from = colours[index] as string;
+		const to = colours[index + 1] as string;
+		const part = pos - index;
+		if (part <= 0 || part >= 1) {
+			// The picks themselves, exactly as picked.
+			return part <= 0 ? from : to;
+		}
+		return mixTitleColours(from, to, part).toLowerCase();
+	});
+}
+
+/** A gradient laid over the tag's letters, as the game can store it. */
+export interface TagGradient {
+	/** The tag's own colour: the gradient's first step when it covers the whole tag. */
+	base: string;
+	colors: CharColors;
+	/** Colour steps that fit the game's 63 bytes (1 = one solid colour). */
+	steps: number;
+}
+
+/**
+ * Lay a gradient through `picks` over the characters `start`..`end` (the
+ * whole tag when they are equal): as many colour steps as the game's byte
+ * limit leaves room for, up to one per letter. Letters share a step evenly
+ * from left to right; spaces keep the colour before them, so they cost no
+ * code. Covering the whole tag makes the first step the tag's own colour,
+ * which needs no code either. Null when not even one colour fits.
+ */
+export function applyTagGradient(input: {
+	base: string;
+	colors: CharColors;
+	end: number;
+	picks: readonly string[];
+	start: number;
+	text: string;
+}): TagGradient | null {
+	const { colors, picks, text } = input;
+	const whole = input.start === input.end;
+	const from = whole ? 0 : Math.max(0, Math.min(input.start, input.end));
+	const to = whole
+		? text.length
+		: Math.min(text.length, Math.max(input.start, input.end));
+	const letters: number[] = [];
+	for (let i = from; i < to; i += 1) {
+		if (!/\s/u.test(text[i] ?? "")) {
+			letters.push(i);
+		}
+	}
+	if (letters.length === 0 || tagGradientStops(picks, 1).length === 0) {
+		return null;
+	}
+	for (let steps = letters.length; steps >= 1; steps -= 1) {
+		const stops = tagGradientStops(picks, steps);
+		const next = [...colors];
+		let current: string | null = null;
+		for (let i = from; i < to; i += 1) {
+			const letter = letters.indexOf(i);
+			if (letter >= 0) {
+				current = stops[
+					Math.floor((letter * steps) / letters.length)
+				] as string;
+			}
+			next[i] = current ?? (stops[0] as string);
+		}
+		const base = whole ? (stops[0] as string) : input.base;
+		const laid = whole ? next.map((c) => (c === base ? null : c)) : next;
+		if (tagByteLength(encodeTag(text, laid, base)) <= TAG_MAX_BYTES) {
+			return { base, colors: laid, steps };
+		}
+	}
+	return null;
 }
 
 /** How many colour changes the tag has (each costs 7 bytes of the limit). */

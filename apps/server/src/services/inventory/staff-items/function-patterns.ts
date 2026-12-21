@@ -102,7 +102,7 @@ function valuesOf(kind: ItemKindId): readonly string[] | null {
 export const ITEM_FUNCTION_PATTERNS: readonly ItemFunctionPattern[] =
 	ITEM_KINDS.map((kind) => ({
 		example: SOURCES[kind.id].example,
-		format: ITEM_FUNCTION_FORMATS[kind.input],
+		format: kind.functionFormat ?? ITEM_FUNCTION_FORMATS[kind.input],
 		kind: kind.id,
 		label: kind.label,
 		source: SOURCES[kind.id].source,

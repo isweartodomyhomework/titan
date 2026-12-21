@@ -78,6 +78,11 @@ export type ItemKindInput =
 	| "special";
 
 export interface ItemKindDef {
+	/**
+	 * The function format of this kind when it differs from its input's
+	 * (ITEM_FUNCTION_FORMATS): a title also takes a gradient spec (#1343).
+	 */
+	functionFormat?: RegExp;
 	group: ItemKindGroup;
 	/** One plain sentence: what the game does with the function. */
 	hint: string;
@@ -406,7 +411,10 @@ export function composeItemFunction(
 ): string {
 	switch (ITEM_KIND_BY_ID[kind].input) {
 		case "color":
-			return hex(parts.color);
+			// A gradient spec ("sweep 7 RRGGBB ...") is kept as written.
+			return (parts.color ?? "").includes(" ")
+				? (parts.color ?? "").trim()
+				: hex(parts.color);
 		case "twoColors":
 			// The game reads RED first, then BLU.
 			return parts.red || parts.blu
@@ -425,16 +433,22 @@ export function composeItemFunction(
 	}
 }
 
+/** The function format the Item Editor accepts for a kind. */
+export const itemFunctionFormat = (kind: ItemKindId): RegExp | null => {
+	const def = ITEM_KIND_BY_ID[kind];
+	return def.functionFormat ?? ITEM_FUNCTION_FORMATS[def.input];
+};
+
 /** Read a function string back into the editor's inputs (best effort). */
 export function parseItemFunction(
 	kind: ItemKindId,
 	fn: string
 ): ItemFunctionParts {
 	const { input } = ITEM_KIND_BY_ID[kind];
-	const match = ITEM_FUNCTION_FORMATS[input]?.exec(fn) ?? null;
+	const match = itemFunctionFormat(kind)?.exec(fn) ?? null;
 	switch (input) {
 		case "color":
-			return { color: match ? fn.toUpperCase() : "" };
+			return { color: match ? (fn.includes(" ") ? fn : fn.toUpperCase()) : "" };
 		case "twoColors":
 			return {
 				blu: match?.[2]?.toUpperCase() ?? "",
