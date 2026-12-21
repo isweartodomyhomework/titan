@@ -36,7 +36,10 @@ void Inspect_Open(int client, const char[] inventoryId)
 	Items_RequestData(client); // a panel still awaited from the API no longer opens
 	Titan_ResetLoading(client);
 	g_Selected[client] = item;
-	Preview_Show(client);
+	if (item.detailed)
+	{
+		Preview_Show(client); // a backpack row has no description yet: previewed when the detail lands (#1149)
+	}
 	Inspect_Panel(client);
 	TitanPerf_Log("inspect", "cache", startedAt);
 	if (!fresh)
@@ -293,7 +296,12 @@ static void Inspect_OnBehind(int client, int mode, int status, JSON body, int ep
 	SelectedItem item;
 	Inspect_Fill(view_as<JSONObject>(body), item);
 	bool changed = Inspect_Sig(item) != Inspect_Sig(g_Selected[client]);
+	bool previewDue = !g_Selected[client].detailed;
 	g_Selected[client] = item; // sell price, level, description
+	if (shown && previewDue)
+	{
+		Preview_Show(client);
+	}
 	if (shown && changed)
 	{
 		Inspect_Panel(client);
