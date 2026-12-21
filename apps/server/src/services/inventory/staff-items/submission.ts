@@ -23,6 +23,7 @@ import type {
 	StaffSubmissionPick,
 } from "@hype/contracts/staff-items";
 import { isWorkshopItemCategory } from "@hype/contracts/workshop-destinations";
+import { workshopItemImage } from "@hype/contracts/workshop-item-image";
 import {
 	type mongoose,
 	ProfileModel,
@@ -209,6 +210,11 @@ export function draftValues(doc: SubmissionDoc): {
 	if (!quality) {
 		notes.push("The submission has no valid rarity. Pick the quality.");
 	}
+	// The item's own picture, never the Workshop thumbnail (#1364).
+	const picture = workshopItemImage(type, doc.itemImage);
+	if (picture.problem) {
+		notes.push(`${picture.problem} Add the item's picture.`);
+	}
 	const suggested = Math.trunc(doc.itemPrice ?? 0);
 	const price = Math.min(Math.max(suggested, 0), STAFF_ITEM_PRICE_MAX);
 	if (price > 0) {
@@ -223,10 +229,7 @@ export function draftValues(doc: SubmissionDoc): {
 				.slice(0, STAFF_ITEM_FIELD_BY_KEY.description.max)
 				.trim(),
 			function: functionFromSubmission(type, doc.itemFunction ?? "", notes),
-			image: (doc.itemImage || doc.thumbnail || "").slice(
-				0,
-				STAFF_ITEM_FIELD_BY_KEY.image.max
-			),
+			image: (picture.image ?? "").slice(0, STAFF_ITEM_FIELD_BY_KEY.image.max),
 			loadoutSlot: slotsForType(type)[0]?.slot ?? 0,
 			name: (doc.itemName || doc.title).slice(
 				0,
@@ -368,6 +371,12 @@ export function workshopListing(doc: SubmissionDoc): WorkshopListing {
 		);
 	}
 	const { values } = draftValues(doc);
+	// Its picture is generated on accept; one that cannot be is refused, so
+	// staff are told instead of the thumbnail standing in (#1364).
+	const picture = workshopItemImage(values.type, doc.itemImage);
+	if (picture.problem) {
+		return notListable(picture.problem);
+	}
 	const fn = listingFunction(values.type, doc.itemFunction ?? "");
 	const { input } = ITEM_KIND_BY_ID[itemKindOf(values.type, fn)];
 	if (fn === "" && NEEDS_FUNCTION.has(input)) {
