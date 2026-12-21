@@ -277,7 +277,7 @@ export function ServerRow({
 						) : null}
 						{onPick ? (
 							<button
-								className="min-w-0 max-w-full truncate rounded-sm text-left font-medium text-[15px] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+								className="min-h-6 min-w-0 max-w-full truncate rounded-sm text-left font-medium text-[15px] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 								onClick={() => onPick(row)}
 								type="button"
 							>

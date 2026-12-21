@@ -90,13 +90,17 @@
 
 /*
  * The streak chip: a flame and the day count in the tier colour, on a fill of
- * it. Text uses the tier colour itself on a dark page and a deeper cut of it
- * on a light one, so it keeps its contrast (yellow on white would not).
+ * it. Text uses a lighter cut of the tier colour on a dark page (blue and
+ * purple themselves fall under 4.5:1 on their fill at 12px) and a deeper cut
+ * on a light one (yellow on white would not do either).
  */
 .streak-chip {
 	--streak-ink: var(--streak-color);
 	color: var(--streak-ink);
 	background: color-mix(in oklab, var(--streak-color) 16%, transparent);
+}
+.dark .streak-chip {
+	--streak-ink: color-mix(in oklab, var(--streak-color) 78%, white);
 }
 :root:not(.dark) .streak-chip {
 	--streak-ink: color-mix(in oklab, var(--streak-color) 62%, black);

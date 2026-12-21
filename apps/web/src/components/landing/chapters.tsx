@@ -215,9 +215,7 @@ export function ChapterIndex({ chapters }: { chapters: Chapters }) {
 					key={chapter.id}
 				>
 					<span>
-						<span className={cn(KICKER, "block text-xs opacity-80")}>
-							0{index + 1}
-						</span>
+						<span className={cn(KICKER, "block text-xs")}>0{index + 1}</span>
 						{/* Sized by the tile (16cqw), so "Belong" fits two tiles a row on a
 						    phone and four on a tablet; 36px at most. */}
 						<span

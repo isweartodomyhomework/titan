@@ -114,11 +114,14 @@ export function Hero({
 				) : null}
 			</div>
 			<figure className="relative @2xl:mx-10 mx-3 mt-9">
+				{/* The page's LCP element. Next 16's `priority` only adds a preload
+				    link; the <img> needs fetchpriority="high" itself. */}
 				<Image
 					alt="A cinema full of Team Fortress 2 mercenaries in 3D glasses, with popcorn and drinks, watching a film together."
 					className="h-auto w-full rounded-t-[26px]"
+					fetchPriority="high"
 					height={1013}
-					priority
+					loading="eager"
 					sizes="(min-width: 1280px) 1050px, 100vw"
 					src="/landing/movie-night.webp"
 					width={1800}

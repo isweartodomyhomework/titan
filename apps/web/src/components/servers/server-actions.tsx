@@ -28,12 +28,15 @@ export function ConnectButton({
 	/** The word on the button when `size` is "sm". */
 	text?: string;
 }) {
+	// With a word on the button the name starts with that word (WCAG 2.5.3
+	// label in name): "Join, titan.tf HK | x1000".
+	const name = size === "sm" ? `${text}, ${label}` : `Connect to ${label}`;
 	return (
 		<Tooltip>
 			<TooltipTrigger
 				render={
 					<Button
-						aria-label={`Connect to ${label}`}
+						aria-label={name}
 						nativeButton={false}
 						onClick={announceJoin}
 						render={<a href={href} />}

@@ -1,5 +1,6 @@
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import { cn } from "@hype/ui/lib/utils";
+import { preload as preloadImage } from "react-dom";
 
 import { BannerArt } from "@/components/flair/art";
 import { ownerAttr, wornId } from "@/components/flair/flair-model";
@@ -23,15 +24,25 @@ export function ProfileBanner({
 	background,
 	className,
 	flair,
+	preload = false,
 	steamId,
 }: {
 	background?: string | null;
 	className?: string;
 	flair?: FlairLoadout | null;
+	/**
+	 * The banner is the page's LCP (a profile's header). A CSS background is
+	 * invisible to the preload scanner: announce it so it loads with the HTML.
+	 */
+	preload?: boolean;
 	steamId?: string | null;
 }) {
 	const banner = wornId(flair, "banner");
 	const effect = wornId(flair, "effect");
+	const src = background || DEFAULT_BANNER;
+	if (preload) {
+		preloadImage(src, { as: "image", fetchPriority: "high" });
+	}
 	return (
 		<div
 			className={cn(
@@ -41,7 +52,7 @@ export function ProfileBanner({
 			data-flair-context={banner || effect ? "profile" : undefined}
 			data-flair-owner={banner || effect ? ownerAttr(steamId) : undefined}
 			style={{
-				backgroundImage: `url(${JSON.stringify(background || DEFAULT_BANNER)})`,
+				backgroundImage: `url(${JSON.stringify(src)})`,
 			}}
 		>
 			{banner ? <BannerArt id={banner} /> : null}

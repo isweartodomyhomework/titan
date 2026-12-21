@@ -164,6 +164,7 @@ export function ProfileHeader({
 				background={view?.background}
 				className="h-32 sm:h-44 md:h-56 md:rounded-xl"
 				flair={user.flair}
+				preload
 				steamId={user.steamId}
 			/>
 			{/* From md up the banner has round corners: the header's content sits
