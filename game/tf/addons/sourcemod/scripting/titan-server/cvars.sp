@@ -367,6 +367,7 @@ void Cvars_OnConfigsExecuted()
 		Cvars_SetInt("mp_stalemate_timelimit", 0);
 	}
 	Cvars_SetInt("mp_maxrounds", 0);
+	Cvars_MvMTimeLimit(true);
 	Cvars_SetInt("mp_stalemate_enable", 0);
 	Cvars_SetInt("mp_tournament", 0);
 	Cvars_SetInt("tf_arena_use_queue", 0);
@@ -412,6 +413,16 @@ void Cvars_OnConfigsExecuted()
 	}
 }
 
+// No time limit on MvM and Attack on Teufort, as in official MvM (#984): a lost wave ends a round, which
+// changed the map mid-mission. Re-set every minute; server.cfg restores the limit on the next non-MvM map.
+static void Cvars_MvMTimeLimit(bool notify)
+{
+	if (Server_IsMvM())
+	{
+		Cvars_SetInt("mp_timelimit", 0, notify);
+	}
+}
+
 void Cvars_OnMapStart()
 {
 	CreateTimer(60.0, Timer_UpdateConVars, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -431,6 +442,7 @@ public Action Timer_UpdateConVars(Handle timer)
 	// tests (docs/game/LIVE-TESTS.md) drive their local server over RCON.
 	Cvars_SetString("rcon_password", "");
 #endif
+	Cvars_MvMTimeLimit(false);
 	if (Server_IsMvM())
 	{
 		Cvars_SetInt("tf_mvm_min_players_to_start", 1);
