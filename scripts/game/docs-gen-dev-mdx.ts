@@ -52,11 +52,7 @@ export function sourceLink(where: string): string {
 }
 
 /** A Markdown table; throws when it has no rows (no empty sections ship). */
-export function table(
-	what: string,
-	head: string[],
-	rows: string[][]
-): string {
+export function table(what: string, head: string[], rows: string[][]): string {
 	if (rows.length === 0) {
 		throw new Error(`docs-gen-dev: ${what} has no rows`);
 	}
@@ -94,10 +90,13 @@ export function renderPage(page: Page, generator: string): string {
 	].join("\n")}\n`;
 }
 
-/** The folder's meta.json: its title and pages, index first. */
+/**
+ * The folder's meta.json: its title and pages, index first. Two-space
+ * indent, as Biome formats JSON, so `ultracite fix` leaves it unchanged.
+ */
 export function renderMeta(title: string, pages: Page[]): string {
 	const meta = { pages: pages.map((p) => p.slug), title };
-	return `${JSON.stringify(meta, null, "\t")}\n`;
+	return `${JSON.stringify(meta, null, 2)}\n`;
 }
 
 /** Rows grouped by the section of their plugin, in plugin order. */
