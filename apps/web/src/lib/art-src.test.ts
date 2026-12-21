@@ -54,6 +54,20 @@ describe("art URLs", () => {
 		expect(artSources("/brand/x.png", 96)).toBeNull();
 	});
 
+	test("painted shop pictures use their 256px copy in tiles (#475)", () => {
+		expect(artSources("/art/items/legend-egg-1.webp", 128, "45vw")).toEqual({
+			src: "/art/items-256/legend-egg-1.webp",
+		});
+		expect(artSources("/art/items/pinata.webp", 96)).toEqual({
+			src: "/art/items-256/pinata.webp",
+		});
+		expect(artSources("/art/items/pinata.webp", 300)).toBeNull();
+		expect(itemThumbSrc("/art/items/pinata.webp?v=2")).toBeNull();
+		expect(itemThumbSrc("/art/items/../x.webp")).toBeNull();
+		expect(itemThumbSrc("/art/items/sub/x.webp")).toBeNull();
+		expect(itemThumbSrc("/art/currency/credits.webp")).toBeNull();
+	});
+
 	test("other legacy art: srcset runs from the 1x width to 512", () => {
 		const s = artSources("https://media.titan.tf/legacy/d/a.png", 96);
 		expect(s?.sizes).toBe("192px");

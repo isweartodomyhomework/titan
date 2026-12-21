@@ -3,7 +3,8 @@
 // Dud Nuke, #1064 Weather Machine, #1065 Party Pack, #1066 Contract Booster,
 // #935 Medal Shower, Pinata, Chat Megaphone, Hot Potato, #1074 MvM Cash
 // Pack and MvM Tour Ticket, and #1075 Legend Eggs legend-egg-1 to 7) into
-// public/art/items/<name>.webp:
+// public/art/items/<name>.webp, with a 256px copy for shop tiles in
+// public/art/items-256 (titan#475):
 //
 //   bun apps/web/scripts/item-art/render-item-art.ts [--out dir] [name ...]
 //
@@ -19,18 +20,16 @@
 // page fetches them through /remote/<host>/<path> here (only the hosts in
 // REMOTE), so those two need the network. On GitHub Actions:
 //   gh workflow run item-art.yml -f items="medal-shower mvm-cash-pack"
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
 import { build, serve } from "bun";
+import { reviewDir, writeItemPictures } from "./item-art-write";
 
 const args = process.argv.slice(2);
+const review = reviewDir(args);
 const at = args.indexOf("--out");
-const review = at >= 0;
-const out = review
-	? (args[at + 1] ?? "")
-	: join(import.meta.dir, "../../public/art/items");
-const names = args.filter((a, i) => a !== "--out" && (!review || i !== at + 1));
+const names = args.filter((a, i) => a !== "--out" && (at < 0 || i !== at + 1));
 
 const built = await build({
 	entrypoints: [join(import.meta.dir, "render-item-art-page.ts")],
@@ -116,15 +115,7 @@ try {
 		string,
 		string
 	>;
-	mkdirSync(out, { recursive: true });
-	for (const [name, url] of Object.entries(pictures)) {
-		if (!review && name.endsWith(".png")) {
-			continue;
-		}
-		const bytes = Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
-		writeFileSync(join(out, name), bytes);
-		console.log(`${name}  ${(bytes.length / 1024).toFixed(1)} KB`);
-	}
+	writeItemPictures(pictures, review);
 } finally {
 	await browser.close();
 	server.stop();

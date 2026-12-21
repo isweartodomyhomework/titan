@@ -7,16 +7,13 @@
 // picture can be redrawn after a change to the look. The lettering uses the
 // site's display font (public/fonts/og/MonaSans-ExtraBold-Wide.ttf). With
 // --out, a PNG copy is written too, for review.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
 import { build, serve } from "bun";
+import { reviewDir, writeItemPictures } from "./item-art-write";
 
-const at = process.argv.indexOf("--out");
-const review = at > 0;
-const out = review
-	? (process.argv[at + 1] ?? "")
-	: join(import.meta.dir, "../../public/art/items");
+const review = reviewDir(process.argv.slice(2));
 
 const built = await build({
 	entrypoints: [join(import.meta.dir, "render-encore-ticket-page.ts")],
@@ -65,15 +62,7 @@ try {
 		string,
 		string
 	>;
-	mkdirSync(out, { recursive: true });
-	for (const [name, url] of Object.entries(pictures)) {
-		if (!review && name.endsWith(".png")) {
-			continue;
-		}
-		const bytes = Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
-		writeFileSync(join(out, name), bytes);
-		console.log(`${name}  ${(bytes.length / 1024).toFixed(1)} KB`);
-	}
+	writeItemPictures(pictures, review);
 } finally {
 	await browser.close();
 	server.stop();

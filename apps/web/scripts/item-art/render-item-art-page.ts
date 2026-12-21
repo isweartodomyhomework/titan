@@ -1,6 +1,7 @@
 // Runs in the browser for render-item-art.ts: loads the site's display font,
 // draws each item named in ?items= and hands them back as WebP (the item
-// picture) and PNG (for review), or an error message. An item with load()
+// picture and its 256px shop tile copy) and PNG (for review), or an error
+// message. An item with load()
 // fetches its real model or renders first (titan#1130); one with draw() is
 // made of finished 2D renders and goes through composeItem().
 import { chatMegaphone } from "./chat-megaphone-scene.js";
@@ -11,6 +12,7 @@ import { goldenKey } from "./golden-key-scene.js";
 import { horsemannEgg } from "./horsemann-egg-scene.js";
 import { hotPotato } from "./hot-potato-scene.js";
 import { composeItem, renderItem } from "./item-art-stage.js";
+import { itemStills } from "./item-art-stills";
 import {
 	legendEgg1,
 	legendEgg2,
@@ -84,8 +86,7 @@ try {
 		const still = item.draw
 			? composeItem(512, item)
 			: renderItem(512, "ItemDisplay", item);
-		pictures[`${name}.png`] = still.toDataURL("image/png");
-		pictures[`${name}.webp`] = still.toDataURL("image/webp", 0.9);
+		Object.assign(pictures, itemStills(name, still));
 	}
 	result.itemPictures = pictures;
 } catch (e) {

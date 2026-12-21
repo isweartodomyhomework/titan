@@ -190,7 +190,7 @@ function useItemArt({
 			</span>
 		);
 	}
-	if (tries >= (artSources(src, size) ? 2 : 1)) {
+	if (tries >= (artSources(src, size, sizes) ? 2 : 1)) {
 		return (
 			<PackageIcon
 				aria-label={alt}

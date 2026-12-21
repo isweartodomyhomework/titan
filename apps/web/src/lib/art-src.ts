@@ -62,16 +62,28 @@ export function artSrc(
 const ITEMS_PREFIX = `${ART_PREFIX}items/`;
 const THUMB_PREFIX = `${ART_PREFIX}items-256/`;
 const THUMB_SOURCE = /\.(?:png|jpe?g)$/i;
+/**
+ * The painted shop pictures (public/art/items, 512px WebP of 25-95 KB) have
+ * 256px copies of 9-29 KB in public/art/items-256 for tiles (titan#475).
+ * scripts/item-art writes both; art-thumbs.test.ts fails when a picture has
+ * no copy, so one added by hand needs its copy too.
+ */
+const PAINTED_PREFIX = "/art/items/";
+export const PAINTED_THUMB_PREFIX = "/art/items-256/";
+const PAINTED_SOURCE = /^[\w-]+\.webp$/;
 /** Drawn at up to this many CSS pixels, item art uses the 256px thumb. */
 export const THUMB_MAX_CSS = 160;
 
 /** The pre-built 256px WebP of item art at `url`, or null when there is none. */
 export function itemThumbSrc(url: string | null | undefined): string | null {
-	if (
-		!url?.startsWith(ITEMS_PREFIX) ||
-		QUERY_OR_HASH.test(url) ||
-		!THUMB_SOURCE.test(url)
-	) {
+	if (!url || QUERY_OR_HASH.test(url)) {
+		return null;
+	}
+	if (url.startsWith(PAINTED_PREFIX)) {
+		const file = url.slice(PAINTED_PREFIX.length);
+		return PAINTED_SOURCE.test(file) ? `${PAINTED_THUMB_PREFIX}${file}` : null;
+	}
+	if (!(url.startsWith(ITEMS_PREFIX) && THUMB_SOURCE.test(url))) {
 		return null;
 	}
 	return `${THUMB_PREFIX}${url.slice(ITEMS_PREFIX.length).replace(THUMB_SOURCE, ".webp")}`;
