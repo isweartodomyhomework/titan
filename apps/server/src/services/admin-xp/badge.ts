@@ -66,7 +66,9 @@ export async function profileAdminBadge(
 	}
 	const totals = await adminXpTotals([new ObjectId(userId)]);
 	const xp = totals.get(userId) ?? 0;
-	return xp > 0 ? { ...adminBadgeForXp(xp, { viewerIsStaff: true }), xp } : null;
+	return xp > 0
+		? { ...adminBadgeForXp(xp, { viewerIsStaff: true }), xp }
+		: null;
 }
 
 /** Badges by SteamID64 (game servers), for current staff with XP above 0. */

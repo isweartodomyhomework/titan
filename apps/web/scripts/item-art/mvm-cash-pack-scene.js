@@ -4,10 +4,12 @@
 // it through render-item-art.ts (/remote/<host>/<path>); the shared item
 // stage (item-art-stage.js) lights and frames it like the other items.
 //
-// The served texture lost its alpha in conversion, so the torn bill edges
-// (transparent in game) show as orange specks. load() paints them out of
-// the texture before rendering: orange pixels are found by hue and filled
-// from their nearest non-orange neighbours, leaning along the bill stack.
+// The orange specks on the bill edges are in the game too: cash_bundle.vmt
+// has $selfillum, so the texture's alpha marks where they glow, not a
+// cut-out (#1188). The shop picture is a cleaner look by choice: load()
+// paints them out of the texture before rendering: orange pixels are found
+// by hue and filled from their nearest non-orange neighbours, leaning along
+// the bill stack.
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { canvas2d } from "./item-art-stage.js";
 

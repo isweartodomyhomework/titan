@@ -74,7 +74,10 @@ function AdminLevelChip({
 				strokeWidth={2.25}
 				style={{ color: look.color }}
 			/>
-			<span aria-hidden="true" className="whitespace-nowrap text-muted-foreground">
+			<span
+				aria-hidden="true"
+				className="whitespace-nowrap text-muted-foreground"
+			>
 				Admin
 			</span>
 			<span
