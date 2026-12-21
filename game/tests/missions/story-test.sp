@@ -14,6 +14,7 @@
 #define PUP 9
 int g_iBot[PUP], g_iT, g_iPhase, g_iWaveAt, g_iTour, g_iBtn, g_iStay, g_iWalk, g_iSpawned, g_iKilled, g_iNew, g_iDone, g_iFails;
 char g_sTarget[96], g_sMap[96];
+float g_fWave, g_fFirst; // game time of the wave start and of the first robot (#715 pacing)
 bool g_bDoor; bool g_bTrack[MAXPLAYERS + 1]; float g_vS[MAXPLAYERS + 1][3], g_vW[MAXPLAYERS + 1][3], g_fPath[MAXPLAYERS + 1], g_fNet[MAXPLAYERS + 1], g_fBorn[MAXPLAYERS + 1], g_fBest;
 StringMap g_Seen;
 void L(const char[] f, any ...) { char b[1024]; VFormat(b, sizeof(b), f, 2); PrintToServer("FULL643 %s", b); }
@@ -40,18 +41,18 @@ void Out(const char[] o, int e, int a, float d)
 }
 void Ev(Event e, const char[] n, bool d)
 {
-	if (g_iPhase != 1) return; if (StrEqual(n, "mvm_begin_wave") && !g_iWaveAt) g_iWaveAt = g_iT;
+	if (g_iPhase != 1) return; if (StrEqual(n, "mvm_begin_wave") && !g_iWaveAt) { g_iWaveAt = g_iT; g_fWave = GetGameTime(); }
 	L("EVENT t=%d %s team=%d wave=%d/%d", g_iT, n, StrEqual(n, "teamplay_round_win") ? e.GetInt("team") : 0, Wave(), Waves());
 	if (StrEqual(n, "mvm_wave_complete")) { g_iDone |= 1; g_iNew = g_iT; } if (StrEqual(n, "mvm_mission_complete")) g_iDone |= 4; if (StrEqual(n, "mvm_wave_failed") && g_iWaveAt) g_iFails++;
 }
 bool Pup(int c) { for (int i = 0; i < PUP; i++) if (g_iBot[i] == c) return true; return false; }
-void Sp(Event e, const char[] n, bool d) { int c = GetClientOfUserId(e.GetInt("userid")); if (c && !Pup(c) && GetClientTeam(c) == 3) { g_iSpawned++; g_bTrack[c] = false; } }
+void Sp(Event e, const char[] n, bool d) { int c = GetClientOfUserId(e.GetInt("userid")); if (c && !Pup(c) && GetClientTeam(c) == 3) { if (g_fWave > 0.0 && g_fFirst == 0.0) g_fFirst = GetGameTime(); g_iSpawned++; g_bTrack[c] = false; } }
 int Res() { return FindEntityByClassname(-1, "tf_objective_resource"); }
 int Wave() { int e = Res(); return e == -1 ? -1 : GetEntProp(e, Prop_Send, "m_nMannVsMachineWaveCount"); }
 int Waves() { int e = Res(); return e == -1 ? -1 : GetEntProp(e, Prop_Send, "m_nMannVsMachineMaxWaveCount"); }
 public void OnMapStart()
 {
-	GetCurrentMap(g_sMap, sizeof(g_sMap)); g_iT = g_iWaveAt = g_iTour = g_iBtn = g_iStay = g_iWalk = g_iSpawned = g_iKilled = g_iNew = g_iDone = g_iFails = 0; g_fBest = 0.0; for (int i = 0; i < PUP; i++) g_iBot[i] = -1; for (int i = 1; i <= MaxClients; i++) g_bTrack[i] = false;
+	GetCurrentMap(g_sMap, sizeof(g_sMap)); g_iT = g_iWaveAt = g_iTour = g_iBtn = g_iStay = g_iWalk = g_iSpawned = g_iKilled = g_iNew = g_iDone = g_iFails = 0; g_fBest = g_fWave = g_fFirst = 0.0; for (int i = 0; i < PUP; i++) g_iBot[i] = -1; for (int i = 1; i <= MaxClients; i++) g_bTrack[i] = false;
 	delete g_Seen; g_Seen = new StringMap(); g_iPhase = g_sTarget[0] && StrEqual(g_sMap, g_sTarget) ? 1 : 0; L("START %s", g_sMap);
 	CreateTimer(1.0, Tick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE); CreateTimer(0.2, Walk, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	ServerCommand("sm plugins unload titan-lock"); ServerCommand("sv_hibernate_when_empty 0; tf_allow_server_hibernation 0; mp_timelimit 0");
@@ -130,6 +131,8 @@ void Fight()
 void Finish(const char[] r)
 {
 	L("WALKED %s robots=%d farthest=%.0f", g_sMap, g_iWalk, g_fBest);
+	// game seconds from the wave start to the first robot and to the end (the story's pace, #715)
+	if (g_fWave > 0.0) L("PACE %s first_robot=%.1f total=%.1f", g_sMap, g_fFirst > 0.0 ? g_fFirst - g_fWave : -1.0, GetGameTime() - g_fWave);
 	L("RESULT %s %s mission=- waveat=%d walked=%d spawned=%d killed=%d done=%d fails=%d wave=%d/%d ents=%d t=%d lastnew=%d", g_sMap, r, g_iWaveAt, g_iWalk, g_iSpawned, g_iKilled, g_iDone, g_iFails, Wave(), Waves(), GetEntityCount(), g_iT, g_iNew); L("DONE %s", g_sMap); g_iPhase = 3; Speed(1.0);
 }
 public Action Tick(Handle t)

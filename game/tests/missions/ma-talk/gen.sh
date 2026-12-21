@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Machine Attacks talk timing (titantf/titan#715): fetch each map of the MvM rotation from FastDL, dump its
-# entities, and write the titan-matalk edits and a report per map. Run it on a build VM, not on a PC.
+# entities, and write the titan-matalk edits and a report per map. Runs on GitHub Actions (.github/workflows/ma-talk.yml).
 #
 #   gen.sh <work dir> [map ...]        (no maps: every mvm_ma_ map of game/server/rotations/mvm.txt)
 #
 # Writes <work dir>/out/<map>.cfg (copy the ones whose bot run passed to game/custom/mvm/ma-talk/),
-# <work dir>/out/<map>.json and <work dir>/table.md. Dumps are kept in <work dir>/dumps, so a rerun is fast.
+# <work dir>/out/<map>.json and <work dir>/table.md; the second pass (pace.py: shorter text and waits, replacing
+# the first) writes <work dir>/pace/<map>.cfg and .json. Dumps are kept in <work dir>/dumps, so a rerun is fast.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 G="$(cd "$HERE/../../.." && pwd)"
@@ -25,5 +26,9 @@ for m in "${maps[@]}"; do
 	python3 "$HERE/matalk.py" "$W/dumps/$m.json" "$m" "$G/custom/mvm/maps_translation/$m.cfg" \
 		"$G/custom/mvm/population/$m.pop" "$W/out" > /dev/null
 	echo "$m: $(grep -c '^	"[0-9]*" {' "$W/out/$m.cfg") edits"
+	live="$G/custom/mvm/ma-talk/$m.cfg"
+	python3 "$HERE/pace.py" "$W/dumps/$m.json" "$m" "$G/custom/mvm/maps_translation/$m.cfg" \
+		"$G/custom/mvm/population/$m.pop" "$W/pace" "$live"
 done
 python3 "$HERE/table.py" "$W/out" "$ROT" > "$W/table.md"
+{ echo; echo "## Second pass (pace.py)"; echo; python3 "$HERE/pace.py" --table "$W/pace"; } >> "$W/table.md"

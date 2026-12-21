@@ -8,6 +8,8 @@ rows, tot = [], collections.Counter()
 print("| Map | Talk scenes | Lines | Waits: talk only | Waits: tied to gameplay (why) | Delayed outputs: talk / robots / doors / bosses / objectives / other | Time saved | Wave 1 start sooner by |")
 print("|---|---|---|---|---|---|---|---|")
 for m in maps:
+    if not os.path.exists(os.path.join(out, m + ".json")):  # a run for some maps only
+        continue
     r = json.load(open(os.path.join(out, m + ".json")))
     sc = [s for s in r["scenes"]]
     gaps = [g for s in sc for g in s["gaps"]]
