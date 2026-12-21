@@ -106,7 +106,7 @@ bool Hold_Take(int client, const RobotWeaponItem item)
 	EmitSoundToAll(ROBOTHOLD_SOUND_TAKE, client);
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name), "\x05");
-	Titan_PrintNamed(0, "%s\x01 picked up \x05%s\x01!", name, item.title);
+	Titan_PrintNamed(0, "\x01%s\x01 picked up \x05%s\x01!", name, item.title);
 	PrintHintText(client, "%s: yours for this map until it wears out.\nShots, hits and time held wear it down.", item.title);
 	Hold_Panel(client);
 	return true;
@@ -193,7 +193,7 @@ static void Hold_Break(int client)
 	EmitSoundToAll(ROBOTHOLD_SOUND_BREAK, client);
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name), "\x05");
-	Titan_PrintNamed(0, "%s\x01's \x05%s\x01 wore out and broke.", name, title);
+	Titan_PrintNamed(0, "\x01%s\x01's \x05%s\x01 wore out and broke.", name, title);
 	PrintHintText(client, "%s broke. Pick up another from a robot!", title);
 	Hold_Restore(client, weapon);
 }
