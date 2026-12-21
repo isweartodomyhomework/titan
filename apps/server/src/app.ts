@@ -166,6 +166,25 @@ const EMAIL_PICTURE_PATH = "/api/core/email/hat/";
 const AVATAR_PORTRAIT_PATH = "/api/core/avatar/class/";
 
 /** Build the Hono app (no side effects besides logger init). */
+/**
+ * Why a signed-in session may not use this auth route, or null: a ban locks
+ * the account out of linking and every other auth action but sign-out (#835,
+ * lib/ban-gate.ts); an in-game MOTD session may not link or change anything.
+ */
+async function authRefusal(
+	path: string,
+	user: Parameters<typeof banLockoutOf>[0],
+	scope: string | null | undefined
+): Promise<{ code: string; message: string } | null> {
+	if (!banAllowsAuth(path) && (await banLockoutOf(user))) {
+		return bannedError();
+	}
+	if (scope === MOTD_SCOPE && !scopeAllowsAuth(path)) {
+		return { code: "SCOPE", message: "Sign in with Steam for full access" };
+	}
+	return null;
+}
+
 export function createApp() {
 	assertProductionConfig(ENV);
 	logDrain ??= createLogDrain(ENV);
@@ -313,21 +332,9 @@ export function createApp() {
 					return c.json(result);
 				}
 			}
-			// A ban locks the account out of linking and every other auth
-			// action but sign-out (#835, lib/ban-gate.ts).
-			if (
-				result &&
-				!banAllowsAuth(c.req.path) &&
-				(await banLockoutOf(result.user))
-			) {
-				const err = bannedError();
-				return c.json(errorBody(err.code, err.message), 403);
-			}
-			if (scope === MOTD_SCOPE && !scopeAllowsAuth(c.req.path)) {
-				return c.json(
-					errorBody("SCOPE", "Sign in with Steam for full access"),
-					403
-				);
+			const refusal = await authRefusal(c.req.path, result?.user, scope);
+			if (refusal) {
+				return c.json(errorBody(refusal.code, refusal.message), 403);
 			}
 		}
 		// A Discord/GitHub link approved in another browser (Titan Desktop opens

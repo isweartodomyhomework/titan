@@ -305,11 +305,14 @@ export const homeRoutes = new Hono<AppEnv>()
 				steamId === own || steamId === proven || hasRole(user?.role, "mod");
 			// The appeal so far, for the banned player themself (the ban token,
 			// or their own session while the ban locks it out, #835).
-			const banned = proven
-				? await UserModel.findOne({ steamId: proven }).select({ _id: 1 }).lean()
-				: steamId === own && user
-					? { _id: user.id }
-					: null;
+			let banned: { _id?: unknown } | null = null;
+			if (proven) {
+				banned = await UserModel.findOne({ steamId: proven })
+					.select({ _id: 1 })
+					.lean();
+			} else if (steamId === own && user) {
+				banned = { _id: user.id };
+			}
 			return c.json({
 				appeal: banned?._id ? await latestBanAppeal(String(banned._id)) : null,
 				ban: {
@@ -356,11 +359,10 @@ export const homeRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { message, token } = c.req.valid("json");
 			const own = c.get("user")?.steamId;
+			const ownId = typeof own === "string" && own ? own : null;
 			const steamId = token
 				? verifyBanToken(ENV.BETTER_AUTH_SECRET, token)
-				: typeof own === "string" && own
-					? own
-					: null;
+				: ownId;
 			if (!steamId) {
 				throw new HttpError(
 					401,

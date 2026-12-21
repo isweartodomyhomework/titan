@@ -70,9 +70,8 @@ export default async function BannedPage({
 					</p>
 					{ownBan ? (
 						<p>
-							While the ban lasts, your account can't use titan.tf, the
-							launcher or the API. You can still read the rules and appeal
-							here.
+							While the ban lasts, your account can't use titan.tf, the launcher
+							or the API. You can still read the rules and appeal here.
 						</p>
 					) : null}
 					<p>
