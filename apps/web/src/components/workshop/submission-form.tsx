@@ -189,7 +189,13 @@ function ItemSections({
 	set,
 	itemTypes,
 	designed,
-}: SectionProps & { designed: boolean; itemTypes: string[] }) {
+	placed,
+}: SectionProps & {
+	designed: boolean;
+	itemTypes: string[];
+	/** A new item: its price is set under Where it goes (#1352). */
+	placed: boolean;
+}) {
 	return (
 		<>
 			<FormSection step={4} title="Item Details">
@@ -223,17 +229,19 @@ function ItemSections({
 								value={form.itemName}
 							/>
 						</Field>
-						<Field htmlFor="ws-iprice" label="Suggested Price ($)">
-							<Input
-								id="ws-iprice"
-								max="999999999.99"
-								min="0"
-								onChange={(e) => set("itemPrice", e.target.value)}
-								step="0.01"
-								type="number"
-								value={form.itemPrice}
-							/>
-						</Field>
+						{placed ? null : (
+							<Field htmlFor="ws-iprice" label="Suggested Price ($)">
+								<Input
+									id="ws-iprice"
+									max="999999999.99"
+									min="0"
+									onChange={(e) => set("itemPrice", e.target.value)}
+									step="0.01"
+									type="number"
+									value={form.itemPrice}
+								/>
+							</Field>
+						)}
 						<Field htmlFor="ws-iimage" label="Image">
 							<PictureField
 								id="ws-iimage"
@@ -273,9 +281,11 @@ function TypeSections({
 	set,
 	filters,
 	designed,
+	placed,
 }: SectionProps & {
 	designed: boolean;
 	filters: WorkshopFilters | undefined;
+	placed: boolean;
 }) {
 	switch (form.type) {
 		case "Weapon":
@@ -286,6 +296,7 @@ function TypeSections({
 					designed={designed}
 					form={form}
 					itemTypes={names(filters?.item)}
+					placed={placed}
 					set={set}
 				/>
 			);
@@ -443,6 +454,7 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 				designed={designed}
 				filters={filters.data}
 				form={form}
+				placed={placed}
 				set={set}
 			/>
 			{placed ? (
