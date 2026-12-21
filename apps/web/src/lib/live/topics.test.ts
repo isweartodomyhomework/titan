@@ -22,6 +22,7 @@ const CONVERTED = [
 	"components/casino/giveaway-detail.tsx",
 	"components/casino/giveaways-lobby.tsx",
 	"components/casino/lottery-game.tsx",
+	"components/casino/lottery-participants.tsx",
 	"components/casino/safe-game.tsx",
 	"components/challenges/challenges-hub.tsx",
 	"components/challenges/leaderboard-dialog.tsx",
