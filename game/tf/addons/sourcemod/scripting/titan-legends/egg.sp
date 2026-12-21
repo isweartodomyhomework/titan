@@ -18,6 +18,8 @@
 //   no titan-modes, or no mode detected yet, is a refusal) and the map is not
 //   in titan_legends_egg_blocked_maps (Gun Game, Deathrun, FF2, VSH, TF2Ware,
 //   minigames and the like, a second net that needs no titan-modes).
+// - Story-boss maps (#1155): no egg hatches on a Machine Attacks map
+//   (titan_legends_story_maps), where the story brings its own boss.
 // - Every refusal leaves the egg unspent: titan-consumables asks
 //   TitanLegends_CanSpawnFromEgg before it spends. A neutral legend whose bot
 //   never comes calls TitanLegends_OnEggFailed so the egg is given back, and
@@ -147,7 +149,12 @@ static TitanLegendsEgg Egg_Check(int client, int slot, bool dryRun, int &index, 
 
 	LegendEggGate gate;
 	gate.enabled = s_cvEggs.BoolValue;
-	gate.wrongMode = gate.enabled && !g_bRobotServer && !Egg_ModeAllows(reason, maxlen);
+	gate.storyMap = gate.enabled && !Legends_StoryAllows(g_bStoryMap, false);
+	if (gate.storyMap)
+	{
+		strcopy(reason, maxlen, "a story-boss map (titan_legends_story_maps, #1155)");
+	}
+	gate.wrongMode = gate.enabled && !gate.storyMap && !g_bRobotServer && !Egg_ModeAllows(reason, maxlen);
 	gate.ready = Poll_IsLive() && g_bAttrib && client > 0 && IsClientInGame(client) && IsPlayerAlive(client);
 	gate.capReached = Legends_ActiveCount() + Neutral_ComingCount() >= Legends_MaxActive();
 	gate.cooldownLeft = seconds;

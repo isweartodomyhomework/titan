@@ -288,6 +288,14 @@ static void Fight_OpenWindow()
 	g_fWindowOpenedAt = GetEngineTime();
 	g_bSpawnedThisWindow = false;
 	g_bWaveLostSent = false;
+	if (!Legends_StoryAllows(g_bStoryMap, false))
+	{
+		// #1155: the story's own boss takes this wave; the log line is the proof.
+		char path[PLATFORM_MAX_PATH], map[PLATFORM_MAX_PATH];
+		GetCurrentMap(path, sizeof(path));
+		GetMapDisplayName(path, map, sizeof(map));
+		LogMessage("Legends: wave legend skipped on %s: a story-boss map (titan_legends_story_maps, #1155), only sm_spawnlegend brings one", map);
+	}
 }
 
 static void Fight_CloseWindow()

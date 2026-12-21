@@ -52,6 +52,10 @@ enum struct Legend
 bool g_bApi;
 /** This map is a robot fight (Legends_IsRobotServer, set on configs executed). */
 bool g_bRobotServer;
+/** This map's story has its own boss (#1155, Legends_IsStoryMap): only an admin brings a legend. */
+bool g_bStoryMap;
+/** titan_legends_story_maps: the map prefixes of g_bStoryMap. */
+ConVar g_cvStoryMaps;
 bool g_bLaw;
 bool g_bAttrib;
 bool g_bEcon;
@@ -284,6 +288,16 @@ bool Legends_IsRobotServer()
 	char type[64];
 	serverType.GetString(type, sizeof(type));
 	return StrContains(type, "Attack on Teufort", false) != -1;
+}
+
+/** This map's story has its own boss (titan_legends_story_maps, #1155): no wave, cadence or egg legend. */
+bool Legends_IsStoryMap()
+{
+	char path[PLATFORM_MAX_PATH], map[PLATFORM_MAX_PATH], prefixes[256];
+	GetCurrentMap(path, sizeof(path));
+	GetMapDisplayName(path, map, sizeof(map)); // workshop maps: the name alone
+	g_cvStoryMaps.GetString(prefixes, sizeof(prefixes));
+	return Legends_StoryMap(map, prefixes);
 }
 
 bool Legends_IsMvM()

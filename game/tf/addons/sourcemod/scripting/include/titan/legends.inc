@@ -36,7 +36,13 @@ enum TitanLegendsEgg
 	 * FF2, VSH, TF2Ware and every mode not in titan_legends_normal_modes, or a
 	 * map in titan_legends_egg_blocked_maps. Added last, so the values above stay.
 	 */
-	TitanLegendsEgg_WrongMode
+	TitanLegendsEgg_WrongMode,
+	/**
+	 * This map's story has its own boss (#1155): a Machine Attacks map
+	 * (titan_legends_story_maps), where no legend may stand in for the Titan
+	 * Robot. Added last, so the values above stay.
+	 */
+	TitanLegendsEgg_StoryMap
 };
 
 /**

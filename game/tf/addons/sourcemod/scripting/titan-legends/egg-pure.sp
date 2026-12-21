@@ -124,6 +124,8 @@ enum struct LegendEggGate
 	bool enabled;
 	/** This map's game mode has no legends (#1125: Legends_EggModeAllowed, Legends_EggMapBlocked). */
 	bool wrongMode;
+	/** This map's story has its own boss (#1155, Legends_StoryMap): no egg legend, on any server. */
+	bool storyMap;
 	/** A fresh poll, tf2attributes, the player alive. */
 	bool ready;
 	/** The cap of legends out at once (titan_legends_max_active) is reached, bots coming included (#1080). */
@@ -142,7 +144,7 @@ enum struct LegendEggGate
 
 /**
  * The egg's result for this state, in the order players see the refusals:
- * eggs off, a game mode without legends (#1125), not ready, the cap of
+ * eggs off, a story-boss map (#1155), a game mode without legends (#1125), not ready, the cap of
  * legends out, the cooldown, the legend, the wave, the place. Every refusal
  * leaves the egg unspent.
  */
@@ -151,6 +153,10 @@ TitanLegendsEgg Legends_EggRefusal(const LegendEggGate gate)
 	if (!gate.enabled)
 	{
 		return TitanLegendsEgg_ModeOff;
+	}
+	if (gate.storyMap)
+	{
+		return TitanLegendsEgg_StoryMap;
 	}
 	if (gate.wrongMode)
 	{
@@ -197,6 +203,7 @@ void Legends_EggResultName(TitanLegendsEgg result, char[] out, int maxlen)
 		case TitanLegendsEgg_ModeOff: strcopy(out, maxlen, "mode_off");
 		case TitanLegendsEgg_NoWave: strcopy(out, maxlen, "no_wave");
 		case TitanLegendsEgg_WrongMode: strcopy(out, maxlen, "wrong_mode");
+		case TitanLegendsEgg_StoryMap: strcopy(out, maxlen, "story_map");
 		default: strcopy(out, maxlen, "unknown");
 	}
 }

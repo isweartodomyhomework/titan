@@ -50,7 +50,9 @@ static int Spawn_WaveLegendOut()
  */
 static bool Spawn_WindowHasRoom()
 {
-	if (!g_bWindowOpen || Spawn_WaveLegendOut() != 0 || Legends_ActiveCount() >= Legends_MaxActive())
+	// #1155: a story-boss map (Machine Attacks) has no wave or one-wave cadence legend.
+	if (!Legends_StoryAllows(g_bStoryMap, false)
+		|| !g_bWindowOpen || Spawn_WaveLegendOut() != 0 || Legends_ActiveCount() >= Legends_MaxActive())
 	{
 		return false;
 	}

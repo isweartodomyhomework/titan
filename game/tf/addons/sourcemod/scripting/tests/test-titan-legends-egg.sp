@@ -89,6 +89,7 @@ static void Gate_Open(LegendEggGate gate)
 {
 	gate.enabled = true;
 	gate.wrongMode = false;
+	gate.storyMap = false;
 	gate.ready = true;
 	gate.capReached = false;
 	gate.cooldownLeft = 0;
@@ -123,12 +124,21 @@ void Test_EggRefusal()
 	AssertEq("not loaded before the cap", Legends_EggRefusal(gate), TitanLegendsEgg_NotLoaded);
 	gate.wrongMode = true;
 	AssertEq("the mode before not loaded", Legends_EggRefusal(gate), TitanLegendsEgg_WrongMode);
+	gate.storyMap = true;
+	AssertEq("the story map before the mode (#1155)", Legends_EggRefusal(gate), TitanLegendsEgg_StoryMap);
 	gate.enabled = false;
 	AssertEq("eggs off first", Legends_EggRefusal(gate), TitanLegendsEgg_ModeOff);
 
 	Gate_Open(gate);
 	gate.wrongMode = true;
 	AssertEq("wrong mode alone (#1125)", Legends_EggRefusal(gate), TitanLegendsEgg_WrongMode);
+
+	// #1155: a Machine Attacks map refuses the egg on the robot server, in a wave, with room.
+	Gate_Open(gate);
+	gate.robotServer = true;
+	gate.hasRobot = true;
+	gate.storyMap = true;
+	AssertEq("story map in a wave (#1155)", Legends_EggRefusal(gate), TitanLegendsEgg_StoryMap);
 
 	Gate_Open(gate);
 	gate.capReached = true;
@@ -193,4 +203,6 @@ void Test_EggResultName()
 	AssertStrEq("no wave", name, "no_wave");
 	Legends_EggResultName(TitanLegendsEgg_WrongMode, name, sizeof(name));
 	AssertStrEq("wrong mode", name, "wrong_mode");
+	Legends_EggResultName(TitanLegendsEgg_StoryMap, name, sizeof(name));
+	AssertStrEq("story map", name, "story_map");
 }

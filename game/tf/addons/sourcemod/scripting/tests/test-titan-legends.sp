@@ -48,6 +48,7 @@ public void OnPluginStart()
 	Tests_Run("Legends_BotClassName", Test_BotClassName);
 	Tests_Run("MvM unchanged by the neutral legend", Test_MvmUnchanged);
 	Tests_Run("Legends_DetailParts and keys (#1118)", Test_DetailParts);
+	Tests_Run("Legends_StoryMap and Legends_StoryAllows (#1155)", Test_StoryMap);
 	Tests_End();
 }
 
@@ -390,4 +391,19 @@ void Test_MvmUnchanged()
 	AssertTrue("one-wave respawn as before", Legends_RespawnDue(1, 300.0, 300.0));
 	AssertFalse("seven waves: one per wave", Legends_RespawnDue(7, 300.0, 1000.0));
 	AssertEq("one human alone: the interval is the base", RoundToFloor(Legends_ScaledInterval(300.0, 1, 0.1, 32, 120.0)), 300);
+}
+
+void Test_StoryMap()
+{
+	AssertTrue("ep14 is a story map", Legends_StoryMap("mvm_ma_ep14_3_v6", LEGENDS_STORY_MAPS));
+	AssertTrue("ep10 is a story map", Legends_StoryMap("mvm_ma_ep10_3_v4", LEGENDS_STORY_MAPS));
+	AssertTrue("any case", Legends_StoryMap("MVM_MA_EP1_3_V4", LEGENDS_STORY_MAPS));
+	AssertTrue("the long legacy prefix", Legends_StoryMap("mvm_machine_attacks_ep2", LEGENDS_STORY_MAPS));
+	AssertFalse("a normal MvM map", Legends_StoryMap("mvm_coaltown", LEGENDS_STORY_MAPS));
+	AssertFalse("an adventure map", Legends_StoryMap("mvm_adventure_of_30wave_ep1", LEGENDS_STORY_MAPS));
+	AssertFalse("ma_ inside the name only", Legends_StoryMap("mvm_mannhattan", LEGENDS_STORY_MAPS));
+	AssertFalse("no prefixes", Legends_StoryMap("mvm_ma_ep14_3_v6", ""));
+	AssertFalse("story map: no wave, cadence or egg legend", Legends_StoryAllows(true, false));
+	AssertTrue("story map: sm_spawnlegend still works", Legends_StoryAllows(true, true));
+	AssertTrue("other maps as before", Legends_StoryAllows(false, false));
 }

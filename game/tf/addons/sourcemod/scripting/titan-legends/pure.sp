@@ -409,3 +409,37 @@ int Legends_ScaledRobotHealth(int robotHealth, int humans, float perHuman, int h
 	int rounded = RoundToFloor(health + 0.5);
 	return rounded < 1 ? 1 : rounded;
 }
+
+/** Map prefixes where the story brings its own boss (#1155): Machine Attacks, as titan-modes' machine-attacks.ini. */
+#define LEGENDS_STORY_MAPS "mvm_ma_ mvm_machine_attacks_ ma_"
+
+/**
+ * `map` (the display name: a workshop map without its folder) starts with one
+ * of the space-separated `prefixes` (any case): its story has a scripted boss
+ * (the Titan Robot of Machine Attacks) that a legend must never stand in for (#1155).
+ */
+bool Legends_StoryMap(const char[] map, const char[] prefixes)
+{
+	char list[16][32];
+	int count = ExplodeString(prefixes, " ", list, sizeof(list), sizeof(list[]));
+	for (int i = 0; i < count; i++)
+	{
+		TrimString(list[i]);
+		int length = strlen(list[i]);
+		if (length > 0 && strncmp(map, list[i], length, false) == 0)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * A legend may come now (#1155): on a story-boss map only an admin's
+ * sm_spawnlegend brings one; the wave, the one-wave cadence and the Legend
+ * Eggs are refused there. Every other map is as before.
+ */
+bool Legends_StoryAllows(bool storyMap, bool byAdmin)
+{
+	return !storyMap || byAdmin;
+}

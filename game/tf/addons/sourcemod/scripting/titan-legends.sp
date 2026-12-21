@@ -5,7 +5,9 @@
 // turns one robot per wave into a giant legend robot (class, weapons and
 // cosmetics by defindex, robot health, name, power; in a one-wave mission a
 // new one every titan_legends_single_wave_interval seconds after the last one
-// left, #910) and reports the fight:
+// left, #910) and reports the fight. A Machine Attacks map (titan_legends_story_maps,
+// #1155) brings its own story boss: no wave, cadence or egg legend there, only
+// sm_spawnlegend. The fight:
 // - counter `legend:<legendId>`: damage a player dealt to the legend robot,
 //   each hit capped at 150 (law `boss_damage` like titan-seasonal/boss.sp);
 // - `legend.killed` {killer, legendId, remaining}: the robot died; `remaining`
@@ -135,6 +137,8 @@ public void OnPluginStart()
 	g_cvMaxActive = CreateConVar("titan_legends_max_active", "3",
 		"Most legends out at once on this server (#1080): wave, neutral, admin and Legend Egg legends together, bots coming included",
 		_, true, 1.0, true, float(MAX_LEGENDS_ACTIVE));
+	g_cvStoryMaps = CreateConVar("titan_legends_story_maps", LEGENDS_STORY_MAPS,
+		"Map prefixes (space separated, any case) whose story has its own boss: no wave, cadence or egg legend there, only sm_spawnlegend (#1155)");
 	Larper_Init();
 	Fight_Init();
 
@@ -220,6 +224,7 @@ public void OnMapStart()
 public void OnConfigsExecuted()
 {
 	g_bRobotServer = Legends_IsRobotServer();
+	g_bStoryMap = Legends_IsStoryMap();
 	Poll_Now();
 }
 
@@ -239,6 +244,7 @@ public void OnMapEnd()
 	}
 	g_bWindowOpen = false;
 	g_bRobotServer = false;
+	g_bStoryMap = false;
 	Stats_Reset();
 	SpawnOpts_Reset();
 	BossBar_Reset();

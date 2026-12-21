@@ -12,7 +12,8 @@
 // titan-legends the egg is refused, not spent. Normal modes and MvM only: a
 // boss, minigame or other special mode is refused here with its name in chat,
 // and titan-legends refuses every map whose mode has no legends (#1125: Gun
-// Game, Deathrun, TF2Ware...). Every refusal keeps the egg.
+// Game, Deathrun, TF2Ware...) and every Machine Attacks map (#1155: the story
+// brings its own boss). Every refusal keeps the egg.
 
 #define LEGEND_EGG_PREFIX "Item_LegendEgg"
 #define LEGEND_EGG_EVENT_LEN 80
@@ -83,6 +84,8 @@ static void LegendEgg_PrintRefusal(int client, TitanLegendsEgg result, int secon
 			Titan_PrintPlain(client, "\x07FF4040A Legend Egg hatches during a wave: start the wave first. The item was not consumed.");
 		case TitanLegendsEgg_WrongMode:
 			LegendEgg_PrintWrongMode(client);
+		case TitanLegendsEgg_StoryMap:
+			Titan_PrintPlain(client, "\x07FF4040Legend Eggs can't hatch on Machine Attacks maps: the story brings its own boss. The item was not consumed.");
 		default:
 			Titan_PrintPlain(client, "\x07FF4040The legend cannot hatch right now. The item was not consumed.");
 	}
@@ -187,6 +190,7 @@ static void LegendEgg_ResultName(TitanLegendsEgg result, char[] out, int maxlen)
 		case TitanLegendsEgg_ModeOff: strcopy(out, maxlen, "mode_off");
 		case TitanLegendsEgg_NoWave: strcopy(out, maxlen, "no_wave");
 		case TitanLegendsEgg_WrongMode: strcopy(out, maxlen, "wrong_mode");
+		case TitanLegendsEgg_StoryMap: strcopy(out, maxlen, "story_map");
 		default: strcopy(out, maxlen, "unknown");
 	}
 }
