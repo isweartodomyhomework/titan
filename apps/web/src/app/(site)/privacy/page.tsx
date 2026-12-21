@@ -390,9 +390,9 @@ const SECTIONS: LegalDocSection[] = [
 						],
 						["sidebar_state", "Remembers if the sidebar is open", "7 days"],
 						[
-							"admin_sidebar",
-							"Staff only: remembers if the staff console menu is kept open",
-							"7 days",
+							"titan-rail-open",
+							"Remembers if you keep the sidebar open, on the site and in the staff console",
+							"1 year",
 						],
 					]}
 				/>

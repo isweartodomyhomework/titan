@@ -1,12 +1,11 @@
 "use client";
 
+import { useSidebar } from "@hype/ui/components/sidebar/provider";
 import { cn } from "@hype/ui/lib/utils";
-import { EllipsisIcon, type LucideIcon } from "lucide-react";
+import { type LucideIcon, MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
 
-import { activeAdminHref } from "@/config/admin-nav-active";
 import {
 	activeAdminSection,
 	adminBar,
@@ -16,7 +15,6 @@ import {
 } from "@/config/admin-nav-bar";
 import { useFlags } from "@/hooks/use-flags";
 
-import { AdminMoreSheet } from "./admin-more-sheet";
 import { useStaffQueues } from "./admin-sidebar";
 
 /** A slot: the tap target is the whole slot, the shape is the pill inside it. */
@@ -75,88 +73,78 @@ function SlotFace({
 
 /**
  * The staff console's phone bar (below `md`), in place of the sidebar: one
- * slot per main section of the sidebar and More for the rest
+ * slot per main section of the sidebar and Menu for the rest
  * (config/admin-nav-bar.ts), each with an icon and its name. The section
- * of the open page is lit, sub-pages included. It is the site's phone bar
- * in shape (components/site/bottom-tabs.tsx: the floating pill clear of the
- * home indicator, the nav colour, the quiet look), which the console does
- * not mount; its height is the bottom padding of <main> in
- * app/(admin)/admin/layout.tsx.
+ * of the open page is lit, sub-pages included. Menu opens the site's phone
+ * drawer with every staff page (admin-drawer.tsx, mounted by AdminSidebar).
+ * It is the site's phone bar in shape (components/site/bottom-tabs.tsx:
+ * the floating pill clear of the home indicator, the nav colour, the quiet
+ * look), which the console does not mount; its height is the bottom padding
+ * of <main> in app/(admin)/admin/layout.tsx.
  */
 export function AdminBottomTabs({ role }: { role: string }) {
 	const pathname = usePathname();
-	const [moreOpen, setMoreOpen] = useState(false);
+	const { openMobile, setOpenMobile } = useSidebar();
 	const { data: queues } = useStaffQueues();
 	const flags = useFlags();
 	const bar = adminBar(role, flags);
 	const sheet = moreSheetSections(bar);
-	const active = moreOpen
+	const active = openMobile
 		? null
 		: activeAdminSection(pathname, [...bar.tabs, ...bar.more]);
-	const moreActive =
-		moreOpen || bar.more.some((section) => section.title === active);
+	const menuActive =
+		openMobile || bar.more.some((section) => section.title === active);
 
 	if (bar.tabs.length === 0) {
 		return null;
 	}
 
 	return (
-		<>
-			<nav
-				aria-label="Staff console"
-				className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
-				data-quiet-bar=""
+		<nav
+			aria-label="Staff console"
+			className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
+			data-quiet-bar=""
+		>
+			{/* The nav colour from Settings paints this pill (src/navbar.css). */}
+			<div
+				className="pointer-events-auto relative flex h-14 w-full max-w-md items-center rounded-full bg-muted/55 px-1.5 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.28)] backdrop-blur-xl backdrop-saturate-150 dark:shadow-[0_12px_32px_-6px_rgb(0_0_0/0.7)]"
+				data-navbar-surface="bar"
 			>
-				{/* The nav colour from Settings paints this pill (src/navbar.css). */}
-				<div
-					className="pointer-events-auto relative flex h-14 w-full max-w-md items-center rounded-full bg-muted/55 px-1.5 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.28)] backdrop-blur-xl backdrop-saturate-150 dark:shadow-[0_12px_32px_-6px_rgb(0_0_0/0.7)]"
-					data-navbar-surface="bar"
-				>
-					{bar.tabs.map((section) => {
-						const isActive = section.title === active;
-						return (
-							<Link
-								aria-current={isActive ? "page" : undefined}
-								className={ITEM}
-								href={sectionHref(section)}
-								key={section.title}
-							>
-								<SlotFace
-									active={isActive}
-									icon={section.icon}
-									label={section.title}
-									waiting={waitingIn([section], queues)}
-								/>
-							</Link>
-						);
-					})}
-					{sheet.length > 0 ? (
-						<button
-							aria-expanded={moreOpen}
-							aria-haspopup="dialog"
+				{bar.tabs.map((section) => {
+					const isActive = section.title === active;
+					return (
+						<Link
+							aria-current={isActive ? "page" : undefined}
 							className={ITEM}
-							onClick={() => setMoreOpen(true)}
-							type="button"
+							href={sectionHref(section)}
+							key={section.title}
 						>
 							<SlotFace
-								active={moreActive}
-								icon={EllipsisIcon}
-								label="More"
-								waiting={waitingIn(bar.more, queues)}
+								active={isActive}
+								icon={section.icon}
+								label={section.title}
+								waiting={waitingIn([section], queues)}
 							/>
-						</button>
-					) : null}
-				</div>
-			</nav>
-			{sheet.length > 0 ? (
-				<AdminMoreSheet
-					activeHref={activeAdminHref(pathname)}
-					onOpenChange={setMoreOpen}
-					open={moreOpen}
-					queues={queues}
-					sections={sheet}
-				/>
-			) : null}
-		</>
+						</Link>
+					);
+				})}
+				{sheet.length > 0 ? (
+					<button
+						aria-expanded={openMobile}
+						aria-haspopup="dialog"
+						className={ITEM}
+						onClick={() => setOpenMobile(true)}
+						type="button"
+					>
+						<SlotFace
+							active={menuActive}
+							icon={MenuIcon}
+							label="Menu"
+							waiting={waitingIn(bar.more, queues)}
+						/>
+					</button>
+				) : null}
+			</div>
+		</nav>
 	);
 }

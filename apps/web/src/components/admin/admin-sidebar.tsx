@@ -2,21 +2,16 @@
 
 import type { StaffQueues } from "@hype/contracts/staff-queues";
 import { useSidebar } from "@hype/ui/components/sidebar/provider";
-import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import {
-	ArrowLeftIcon,
-	PanelLeftCloseIcon,
-	PanelLeftOpenIcon,
-} from "lucide-react";
+import { ArrowLeftIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { type CSSProperties, useSyncExternalStore } from "react";
 
+import { AdminDrawer } from "@/components/admin/admin-drawer";
 import { AdminNavGroup } from "@/components/admin/admin-nav-group";
 import { IntentLink } from "@/components/site/intent-link";
 import { LogoMark } from "@/components/site/logo";
-import { FOCUS, ICON_BOX } from "@/components/site/nav-row";
+import { ICON_BOX, order, RowIcon, rowClass } from "@/components/site/nav-row";
 import { RailNotifications } from "@/components/site/rail-notifications";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { visibleAdminNavGroups } from "@/config/admin-nav";
@@ -45,26 +40,6 @@ export function useStaffQueues() {
 	});
 }
 
-const noStore = () => () => undefined;
-const MAC = /Mac|iPhone|iPad/;
-/** Mac keyboards show the shortcut as Cmd; the server renders Ctrl. */
-function useMacKeys() {
-	return useSyncExternalStore(
-		noStore,
-		() => MAC.test(navigator.platform),
-		() => false
-	);
-}
-
-/** The foot's labels fade in with the last rows of the menu. */
-const LATE = { "--i": 8 } as CSSProperties;
-
-/** The foot's quieter rows, as the site rail's "Keep menu open". */
-const FOOT_ROW = cn(
-	"rail-row mb-1 h-10 text-[15px] text-muted-foreground hover:text-foreground",
-	FOCUS
-);
-
 /** The account button's circle while the viewer or its chunk loads. */
 function AccountLoading() {
 	return (
@@ -80,7 +55,10 @@ const UserMenu = dynamic(
 	{ loading: AccountLoading }
 );
 
-/** The site rail's account row: account menu, then the bell (#742). */
+/**
+ * The site rail's account row: account menu, then the bell (#742). The menu
+ * holds the site's "Keep sidebar open" switch, which keeps this rail open too.
+ */
 function AccountRow() {
 	const pathname = usePathname();
 	const { data: me, isPending } = useMe();
@@ -99,46 +77,16 @@ function AccountRow() {
 }
 
 /**
- * Keeps the rail open, or lets it close to its icons again: the site rail's
- * button (app-sidebar.tsx). The choice is the provider's open state, so it
- * is kept in the console's own cookie and Ctrl/Cmd+B flips it too.
- */
-function KeepOpenButton() {
-	const { open, toggleSidebar } = useSidebar();
-	const mac = useMacKeys();
-	const keys = mac ? "Cmd B" : "Ctrl B";
-	const Icon = open ? PanelLeftCloseIcon : PanelLeftOpenIcon;
-	const text = open ? "Collapse menu" : "Keep menu open";
-	return (
-		<button
-			aria-keyshortcuts={mac ? "Meta+B" : "Control+B"}
-			aria-label={text}
-			className={FOOT_ROW}
-			onClick={toggleSidebar}
-			title={`${text} (${keys})`}
-			type="button"
-		>
-			<span className={ICON_BOX}>
-				<Icon aria-hidden="true" className="size-5" strokeWidth={1.8} />
-			</span>
-			<span className="rail-label" style={LATE}>
-				{text}
-				<span aria-hidden="true" className="ml-3 text-[13px] opacity-60">
-					{keys}
-				</span>
-			</span>
-		</button>
-	);
-}
-
-/**
  * The staff console's navigation is the site's rail (app-sidebar.tsx,
  * src/rail.css): an icon column on the page's background that opens on
- * hover, keyboard focus or its "Keep menu open" button, with the same rows,
- * icons, current-section pill, trees and hover flyouts. Each staff section
- * is a row (admin-nav-group.tsx); the foot goes back to the site, keeps the
- * rail open and holds the account row. Below `md` the bottom tab bar
- * (admin-bottom-tabs.tsx) stands in for it.
+ * hover or keyboard focus, with the same rows, icons, current-section pill,
+ * trees and hover flyouts. Kept open or not is the site's own saved setting
+ * (RailSidebarProvider): the account menu's "Keep sidebar open" switch and
+ * Ctrl/Cmd+B work here as on the site, and one choice holds for both (#1333).
+ * Each staff section is a row (admin-nav-group.tsx); "Back to titan.tf" is
+ * a row of the same kind right under Support, and the foot holds the
+ * account row. Below `md` the bottom tab bar (admin-bottom-tabs.tsx) stands
+ * in for it, and its last slot opens the site's phone drawer (AdminDrawer).
  */
 export function AdminSidebar({ role }: { role: string }) {
 	const pathname = usePathname();
@@ -149,7 +97,9 @@ export function AdminSidebar({ role }: { role: string }) {
 	const { data: queues } = useStaffQueues();
 
 	if (isMobile) {
-		return null;
+		return (
+			<AdminDrawer activeHref={activeHref} groups={groups} queues={queues} />
+		);
 	}
 
 	return (
@@ -201,23 +151,24 @@ export function AdminSidebar({ role }: { role: string }) {
 									queues={queues}
 								/>
 							))}
+							{/* A row of the site rail's own kind, right under Support. */}
+							<li>
+								<IntentLink
+									className={rowClass("rail")}
+									href="/"
+									style={order(groups.length)}
+									title="Back to titan.tf"
+								>
+									<span className={ICON_BOX}>
+										<RowIcon active={false} icon={ArrowLeftIcon} />
+									</span>
+									<span className="rail-label">Back to titan.tf</span>
+								</IntentLink>
+							</li>
 						</ul>
 					</nav>
 				</div>
 				<div className="shrink-0 py-3">
-					<IntentLink className={FOOT_ROW} href="/" title="Back to titan.tf">
-						<span className={ICON_BOX}>
-							<ArrowLeftIcon
-								aria-hidden="true"
-								className="size-5"
-								strokeWidth={1.8}
-							/>
-						</span>
-						<span className="rail-label" style={LATE}>
-							Back to titan.tf
-						</span>
-					</IntentLink>
-					<KeepOpenButton />
 					<AccountRow />
 				</div>
 			</div>
