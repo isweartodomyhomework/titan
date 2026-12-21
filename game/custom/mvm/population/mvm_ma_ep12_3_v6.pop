@@ -1,4 +1,4 @@
-// Red-Tape Recorder is just for fixing bug
+// Metalgen uses the stock sapper: with "The Red-Tape Recorder" on him, players' games crashed the moment he spawned (titantf/titan#936).
 
 #base robot_giant.pop 
 #base robot_standard.pop
@@ -60,7 +60,6 @@ WaveSpawn //WAVE 01a: 48 total, 6 active, scout
                                 Attributes UseBossHealthBar
                                 Item "Cosa Nostra Cap"
                               Item "The Dead Ringer"
-			Item "The Red-Tape Recorder"     // Not working                   
                                            Item "The Familiar Fez"
                                 Attributes MiniBoss
                                 Attributes AlwaysFireWeapon
@@ -118,7 +117,6 @@ WaveSpawn //WAVE 01a: 48 total, 6 active, scout
                                 Item "Cosa Nostra Cap"
                               Item "The Dead Ringer"                      
                                 Item "The Familiar Fez"
-			Item "The Red-Tape Recorder"  // Not working
                                 Attributes MiniBoss
                                 Attributes AlwaysFireWeapon
 			WeaponRestrictions PrimaryOnly
@@ -179,7 +177,6 @@ WaveSpawn //WAVE 01a: 48 total, 6 active, scout
                                 Item "Cosa Nostra Cap"
                                    Item         "The Big Earner"
                                  Item "The Familiar Fez"
-			Item "The Red-Tape Recorder"  // Not working
                               Item "The Dead Ringer"                        
                                 Attributes MiniBoss
                                 Attributes AlwaysFireWeapon
@@ -243,7 +240,6 @@ WaveSpawn //WAVE 01a: 48 total, 6 active, scout
                                 Item "Cosa Nostra Cap"
                               Item "The Dead Ringer"                          
                                   Item             "The Enforcer"
-			Item "The Red-Tape Recorder"  // Not working
                                 Item "The Familiar Fez"
                                 Attributes MiniBoss
 		        Attributes AlwaysCrit

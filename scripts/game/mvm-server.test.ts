@@ -59,7 +59,7 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 	test("the stock MvM maps, then hamn's 21 Machine Attacks maps, each once", () => {
 		expect(rotation.slice(0, STOCK_MVM.length)).toEqual(STOCK_MVM);
 		expect([...machineAttacks, ...shelved]).toHaveLength(21);
-		expect(shelved).toEqual(["mvm_ma_ep12_3_v6"]);
+		expect(shelved).toEqual([]);
 		for (const map of machineAttacks) {
 			expect(map).toMatch(NEW_VERSION);
 		}
