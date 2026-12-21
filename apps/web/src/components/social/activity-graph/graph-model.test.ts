@@ -175,7 +175,7 @@ describe("words", () => {
 		expect(cellLabel(pack, "hours")).toBe("Sun, Nov 15, 2026: no play");
 	});
 
-	test("the year in one sentence", () => {
+	test("the year in one short total", () => {
 		const year = activity([
 			day("2026-11-20", 7200, 900),
 			day("2026-11-21", 3600, 100),
@@ -183,20 +183,20 @@ describe("words", () => {
 			day("2026-11-30", 3600, 4200),
 		]);
 		expect(summaryLabel(buildGraph(year, "hours"), "hours")).toBe(
-			"5 h played on 4 days in the last 12 months. Longest streak: 3 days."
+			"5 h played in the last year"
 		);
 		expect(summaryLabel(buildGraph(year, "xp"), "xp")).toBe(
-			"5,200 XP earned in the last 12 months."
+			"5,200 XP in the last year"
 		);
-		// Under an hour reads in minutes; one day has no streak worth a line.
+		// Under an hour reads in minutes.
 		expect(
 			summaryLabel(
 				buildGraph(activity([day("2026-11-30", 1500)]), "hours"),
 				"hours"
 			)
-		).toBe("25 min played on 1 day in the last 12 months.");
+		).toBe("25 min played in the last year");
 		expect(summaryLabel(buildGraph(activity([]), "hours"), "hours")).toBe(
-			"No games played in the last 12 months."
+			"No games played in the last year"
 		);
 	});
 

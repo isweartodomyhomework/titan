@@ -250,22 +250,17 @@ export function moveCell(index: number, key: string, count: number): number {
 }
 
 /**
- * The one line under the graph when no day is picked: the year in a sentence,
- * like "412 contributions in 2026" on a contribution graph.
+ * The one short total over the graph, like "412 contributions in the last
+ * year" on GitHub. The streak is the header's chip, not repeated here (#768).
  */
 export function summaryLabel(graph: Graph, metric: Metric): string {
 	if (graph.activeDays === 0 && graph.total === 0) {
-		return "No games played in the last 12 months.";
+		return "No games played in the last year";
 	}
 	if (metric === "xp") {
-		return `${formatNumber(graph.total)} XP earned in the last 12 months.`;
+		return `${formatNumber(graph.total)} XP in the last year`;
 	}
 	const seconds = graph.cells.reduce((sum, cell) => sum + cell.seconds, 0);
 	const played = seconds < 3600 ? playLabel(seconds) : hoursLabel(seconds);
-	const days = `${formatNumber(graph.activeDays)} ${graph.activeDays === 1 ? "day" : "days"}`;
-	const streak =
-		graph.longestStreak > 1
-			? ` Longest streak: ${graph.longestStreak} days.`
-			: "";
-	return `${played} played on ${days} in the last 12 months.${streak}`;
+	return `${played} played in the last year`;
 }
