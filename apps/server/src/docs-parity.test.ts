@@ -293,6 +293,9 @@ describe("progression docs quote the server's limits", () => {
 		expect(page).toContain(
 			"**34,000 gems, $12,000 in credits, 2,250,000 XP and 131 chests** per"
 		);
+		// Accounts left out by staff (seasons/excluded.ts): the next player moves up.
+		expect(page).toContain("**Staff automation accounts**");
+		expect(page).toContain("the **next player moves up**");
 	});
 });
 

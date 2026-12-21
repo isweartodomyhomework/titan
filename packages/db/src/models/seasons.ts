@@ -188,7 +188,7 @@ export const SeasonBadgeModel = defineModel("SeasonBadge", seasonBadgeSchema);
 export type SeasonBadge = InferSchemaType<typeof seasonBadgeSchema>;
 
 export const SEASON_REWARD_STATUSES = ["paid", "skipped"] as const;
-export const SEASON_REWARD_SKIPS = ["banned", "deleted"] as const;
+export const SEASON_REWARD_SKIPS = ["banned", "deleted", "excluded"] as const;
 
 /**
  * The season rank reward of one top 100 place (#753): written once per

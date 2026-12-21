@@ -4,6 +4,7 @@ import {
 	balanceInputSchema,
 	banInputSchema,
 	STAFF_ROLE_VALUES,
+	seasonExcludedInputSchema,
 	staffReasonSchema,
 } from "@hype/contracts/admin";
 import { IDEMPOTENCY_HEADER } from "@hype/contracts/idempotency";
@@ -33,6 +34,7 @@ import {
 	searchUsers,
 	USER_SEARCH_LIMIT,
 } from "../../services/admin/users";
+import { setSeasonExcluded } from "../../services/progression/seasons/excluded";
 import { adminUserPageSchema } from "./people-schemas";
 import {
 	actorOf,
@@ -201,6 +203,35 @@ export const usersRoutes = new Hono<AppEnv>()
 				`signed ${targetLabel(target, id)} out of all sessions (${reason})`
 			);
 			return c.json(ok);
+		}
+	)
+	/**
+	 * POST /api/admin/users/:id/season-excluded { excluded, reason } — admin+
+	 * (#753). Leaves the account out of the season standings, rank badges and
+	 * top 100 payout, or puts it back; it keeps its season XP and level. For
+	 * staff automation accounts, so it works on staff and on yourself too.
+	 * Written to the staff log with the reason.
+	 */
+	.post(
+		"/users/:id/season-excluded",
+		describe({
+			response: z.object({ ok: z.literal(true), seasonExcluded: z.boolean() }),
+			summary: "Leave a user out of season standings and rewards (admin)",
+		}),
+		requireRole("admin"),
+		idempotent(),
+		validate("param", idParam),
+		validate("json", seasonExcludedInputSchema),
+		async (c) => {
+			const { id } = c.req.valid("param");
+			const { excluded, reason } = c.req.valid("json");
+			const target = await loadTarget(id);
+			await setSeasonExcluded(
+				actorOf(c),
+				{ id, label: targetLabel(target, id) },
+				{ excluded, reason }
+			);
+			return c.json({ ...ok, seasonExcluded: excluded });
 		}
 	)
 	/**

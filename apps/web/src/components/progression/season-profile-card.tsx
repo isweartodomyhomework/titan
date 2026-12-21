@@ -45,7 +45,7 @@ export function SeasonProfileCard({ data }: { data: PlayerSeasonsResponse }) {
 						</span>
 						<span className="text-muted-foreground text-xs tabular-nums">
 							{standing
-								? `#${formatNumber(standing.rank)} · ${formatNumber(standing.xp)} XP`
+								? `${standing.rank >= 1 ? `#${formatNumber(standing.rank)} · ` : ""}${formatNumber(standing.xp)} XP`
 								: "No season XP yet"}
 						</span>
 					</div>

@@ -229,6 +229,15 @@ export function canSeeSessionDetails(
 	return mine === "root" || !hasRole(target.role, mine);
 }
 
+/** The staff flag that leaves the account out of the seasons (#753). */
+const seasonFlag = (user: {
+	seasonExcluded?: boolean | null;
+	seasonExcludedReason?: string | null;
+}) => ({
+	seasonExcluded: Boolean(user.seasonExcluded),
+	seasonExcludedReason: user.seasonExcludedReason ?? null,
+});
+
 /** Everything the user detail page shows (sessions redacted per viewer). */
 export async function getUserDetail(
 	userId: string | mongoose.Types.ObjectId,
@@ -237,7 +246,12 @@ export async function getUserDetail(
 	const now = new Date();
 	const [user, profile] = await Promise.all([
 		UserModel.findById(userId).lean<
-			UserLite & { banReason?: string | null; email: string }
+			UserLite & {
+				banReason?: string | null;
+				email: string;
+				seasonExcluded?: boolean | null;
+				seasonExcludedReason?: string | null;
+			}
 		>(),
 		ProfileModel.findOne({ userId }).lean(),
 	]);
@@ -336,6 +350,7 @@ export async function getUserDetail(
 			image: user.image ?? null,
 			name: user.name,
 			role: user.role ?? "user",
+			...seasonFlag(user),
 			steamId,
 		},
 	};

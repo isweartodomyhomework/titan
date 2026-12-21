@@ -6,7 +6,13 @@ import type { UnbanResponse } from "@hype/contracts/ban-reviews";
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { BanIcon, LogOutIcon, ShieldCheckIcon, ShieldIcon } from "lucide-react";
+import {
+	BanIcon,
+	LogOutIcon,
+	ShieldCheckIcon,
+	ShieldIcon,
+	TrophyIcon,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { CopyButton } from "@/components/core/copy-button";
@@ -100,6 +106,57 @@ const canEditCreator = (data: Detail, viewerRole: string, viewerId: string) =>
 	viewerId !== data.user.id &&
 	hasRole(viewerRole, "admin") &&
 	(hasRole(viewerRole, "root") || outranks(viewerRole, data.user.role));
+
+/**
+ * Admin+: leave the account out of the season standings and rewards, or put
+ * it back (#753), with a reason for the staff log.
+ */
+function SeasonExcludedButton({
+	user,
+	onDone,
+}: {
+	user: Detail["user"];
+	onDone: () => void;
+}) {
+	const out = user.seasonExcluded;
+	const toggle = useMutation({
+		mutationFn: (reason: string) =>
+			api.post(`/api/admin/users/${user.id}/season-excluded`, {
+				excluded: !out,
+				reason,
+			}),
+		onError: (e) => toast.error(errorMessage(e)),
+		onSuccess: () => {
+			toast.success(
+				out
+					? "Back in the season standings"
+					: "Left out of the season standings"
+			);
+			onDone();
+		},
+	});
+	const label = out ? "Put back in seasons" : "Leave out of seasons";
+	return (
+		<ReasonDialog
+			confirmLabel={label}
+			description={
+				out
+					? "This account is ranked on the season boards again and can be paid a top 100 place at the next freeze."
+					: "For staff automation accounts. This account leaves the season boards, gets no season rank or rank badge and is never paid a top 100 place, so the next player moves up. It keeps its season XP and level."
+			}
+			onConfirm={(reason) => toggle.mutate(reason)}
+			title={
+				out
+					? `Put ${user.name} back in the seasons?`
+					: `Leave ${user.name} out of the seasons?`
+			}
+			trigger={<Button disabled={toggle.isPending} variant="outline" />}
+		>
+			<TrophyIcon />
+			{label}
+		</ReasonDialog>
+	);
+}
 
 function ActionsBar({
 	data,
@@ -201,6 +258,9 @@ function ActionsBar({
 					Sign out everywhere
 				</ReasonDialog>
 			) : null}
+			{hasRole(viewerRole, "admin") ? (
+				<SeasonExcludedButton onDone={onDone} user={user} />
+			) : null}
 			{isRoot ? (
 				<Button onClick={() => setDialog("balance")} variant="outline">
 					<CreditsIcon />
@@ -245,6 +305,24 @@ function BanNotice({ data }: { data: Detail }) {
 					: `Banned on ${where} for good`
 			}
 		/>
+	);
+}
+
+/** Shown while staff leave the account out of the season standings (#753). */
+function SeasonExcludedNotice({ user }: { user: Detail["user"] }) {
+	if (!user.seasonExcluded) {
+		return null;
+	}
+	return (
+		<div className="rounded-xl bg-muted p-4 text-sm" role="status">
+			<p className="font-semibold">Left out of season standings and rewards</p>
+			<p className="mt-1 break-words text-muted-foreground">
+				{user.seasonExcludedReason
+					? `Reason: ${user.seasonExcludedReason}`
+					: "No reason was given."}{" "}
+				Season XP and level are kept.
+			</p>
+		</div>
 	);
 }
 
@@ -308,6 +386,7 @@ export function UserDetail({
 				/>
 			</Panel>
 			<BanNotice data={data} />
+			<SeasonExcludedNotice user={user} />
 			<div className="grid grid-cols-2 gap-3 md:grid-cols-3">
 				{Object.entries(data.balances).map(([currency, amount]) => (
 					<StatTile

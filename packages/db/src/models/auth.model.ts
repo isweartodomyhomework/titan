@@ -31,6 +31,14 @@ const userSchema = new Schema(
 		image: { type: String },
 		name: { required: true, type: String },
 		role: { default: "user", type: String },
+		/**
+		 * Staff flag (#753): the account is left out of the season standings,
+		 * season rank badges and the top 100 payout (staff automation accounts).
+		 * Its season XP and level stay. Set from the admin user page.
+		 */
+		seasonExcluded: { default: false, type: Boolean },
+		/** The staff reason given with the last change of `seasonExcluded`. */
+		seasonExcludedReason: { type: String },
 		steamId: { type: String },
 		/**
 		 * First Titan 3 activity (ours, not Better Auth's): the earliest
@@ -54,6 +62,11 @@ userSchema.index(
 // Admin console filters / dashboard counters (staff list, banned list).
 userSchema.index({ role: 1 });
 userSchema.index({ banned: 1 }, { partialFilterExpression: { banned: true } });
+// The few accounts left out of the season boards (seasons/excluded.ts).
+userSchema.index(
+	{ seasonExcluded: 1 },
+	{ partialFilterExpression: { seasonExcluded: true } }
+);
 // One player per Titan 3 number (lib/member-numbers.ts).
 userSchema.index(
 	{ titan3Number: 1 },

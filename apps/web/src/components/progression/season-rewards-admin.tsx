@@ -32,6 +32,7 @@ import { Section, SectionEmpty } from "./section";
 const SKIP_TEXT: Record<NonNullable<SeasonPayoutRow["skip"]>, string> = {
 	banned: "Skipped: banned",
 	deleted: "Skipped: account gone",
+	excluded: "Skipped: left out of seasons",
 };
 
 function totalsText(t: SeasonPayoutsResponse["totals"]): string {

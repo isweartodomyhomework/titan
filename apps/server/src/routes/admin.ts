@@ -21,6 +21,7 @@
 //   /ip-bans/*                            mod     IP bans on the game servers, see ./admin/ip-bans.ts
 //   GET    /admin-xp, /admin-xp/:userId  mod     staff admin XP and levels (#1164), see ./admin/admin-xp.ts
 //   POST   /users/:id/revoke-sessions    admin
+//   POST   /users/:id/season-excluded    admin   leave out of season standings and rewards (#753, staff log)
 //   POST   /users/:id/balance            root    wallet adjustment (ledger reason "admin", Idempotency-Key = ledger ref)
 //   GET    /users/:id/creator            mod     creator tag (YouTuber / Twitch Streamer chat prefix)
 //   PATCH  /users/:id/creator            admin   set handles; DELETE /users/:id/creator/:platform clears one (staff log)

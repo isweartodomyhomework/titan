@@ -16,6 +16,7 @@ import {
 import { levelFromXp, SEASON_LEVEL_MILESTONES } from "@hype/game-contract";
 
 import { clearCache } from "../../stats/cache";
+import { seasonExcludedIds } from "./excluded";
 import { paySeasonRewards, type SeasonPayoutResult } from "./rewards";
 import { ensureSeasons } from "./seasons";
 
@@ -142,11 +143,49 @@ export interface FreezeResult {
 	season: number;
 }
 
-/** Write the final standings and badges of season `number`, then mark it frozen. */
+/**
+ * Level badges only, for an account left out of the seasons (./excluded.ts):
+ * it keeps its season level, but has no standing and no placement badge.
+ */
+async function levelBadgesOnly(season: number, rows: PlayerRow[]) {
+	const badges = rows.flatMap((r) =>
+		badgesFor(season, {
+			level: levelFromXp(r.xp),
+			rank: Number.POSITIVE_INFINITY,
+		}).map((b) => ({
+			updateOne: {
+				filter: { kind: b.kind, season, userId: r.userId },
+				update: { $setOnInsert: { label: b.label, steamId: r.steamId } },
+				upsert: true,
+			},
+		}))
+	);
+	if (badges.length > 0) {
+		await SeasonBadgeModel.bulkWrite(badges, { ordered: false });
+	}
+	if (rows.length > 0) {
+		// A run that stopped halfway before the flag was set left a standing.
+		await SeasonStandingModel.deleteMany({
+			season,
+			userId: { $in: rows.map((r) => r.userId) },
+		});
+	}
+	return badges.length;
+}
+
+/**
+ * Write the final standings and badges of season `number`, then mark it
+ * frozen. Accounts left out of the seasons get no standing (the ranks run
+ * over the other players) and only their level badge.
+ */
 export async function freezeSeason(
 	number: number,
 	opts: { now?: Date; signal?: AbortSignal } = {}
 ): Promise<FreezeResult> {
+	const excluded = new Set(
+		(await seasonExcludedIds({ fresh: true })).map(String)
+	);
+	const left: PlayerRow[] = [];
 	// Rows with only season stats (no XP yet) are not on the XP standings.
 	const cursor = SeasonPlayerModel.find(
 		{ season: number, xp: { $gt: 0 } },
@@ -166,6 +205,10 @@ export async function freezeSeason(
 	for await (const doc of cursor) {
 		opts.signal?.throwIfAborted();
 		const row = doc as unknown as PlayerRow;
+		if (excluded.has(String(row.userId))) {
+			left.push(row);
+			continue;
+		}
 		const rank = global.next(row.xp);
 		let countryRank: number | null = null;
 		if (row.country) {
@@ -181,6 +224,7 @@ export async function freezeSeason(
 		}
 	}
 	badges += await flush(number, batch);
+	badges += await levelBadgesOnly(number, left);
 	await SeasonModel.updateOne(
 		{ number, status: "active" },
 		{ $set: { frozenAt: opts.now ?? new Date(), players, status: "frozen" } }

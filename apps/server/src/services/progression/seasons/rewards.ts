@@ -8,8 +8,10 @@
 // restart hits the unique index and pays nothing more. Ties share a place
 // (competition ranking), so every tied player gets that place's tier and the
 // next place is skipped (1, 2, 2, 4). Banned and deleted accounts get a
-// "skipped" row and nothing else. Once every place has a row, the season gets
-// `rewardsPaidAt` and one feed post names the top 3.
+// "skipped" row and nothing else. Accounts staff left out of the seasons
+// (./excluded.ts) have no standing, so the places run over the other players;
+// one flagged after the freeze gets an "excluded" skipped row. Once every place
+// has a row, the season gets `rewardsPaidAt` and one feed post names the top 3.
 import {
 	placeText,
 	SEASON_REWARD_TOP,
@@ -68,7 +70,10 @@ export interface SeasonPayoutResult {
 export const seasonHref = (season: number) =>
 	`/leaderboards/seasons?season=${season}`;
 
-/** Why a place is not paid: a ban that still runs, or a deleted account. */
+/**
+ * Why a place is not paid: a ban that still runs, a deleted account, or an
+ * account left out of the seasons after its standing was frozen.
+ */
 async function skipsOf(
 	places: Place[],
 	now: Date
@@ -76,10 +81,15 @@ async function skipsOf(
 	const [users, profiles] = await Promise.all([
 		UserModel.find(
 			{ _id: { $in: places.map((p) => p.userId) } },
-			{ banExpires: 1, banned: 1 }
+			{ banExpires: 1, banned: 1, seasonExcluded: 1 }
 		)
 			.lean<
-				{ _id: ObjectId; banExpires?: Date | null; banned?: boolean | null }[]
+				{
+					_id: ObjectId;
+					banExpires?: Date | null;
+					banned?: boolean | null;
+					seasonExcluded?: boolean | null;
+				}[]
 			>()
 			.exec(),
 		ProfileModel.find(
@@ -98,6 +108,8 @@ async function skipsOf(
 			out.set(String(p.userId), "deleted");
 		} else if (user.banned && !(user.banExpires && user.banExpires <= now)) {
 			out.set(String(p.userId), "banned");
+		} else if (user.seasonExcluded) {
+			out.set(String(p.userId), "excluded");
 		}
 	}
 	return out;

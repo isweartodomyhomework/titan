@@ -199,8 +199,12 @@ export interface SeasonRankDto {
 }
 
 export type SeasonPayoutStatus = "paid" | "skipped";
-/** Why a top 100 place was not paid. */
-export type SeasonPayoutSkip = "banned" | "deleted";
+/**
+ * Why a top 100 place was not paid. `excluded`: staff left the account out of
+ * the seasons after the standings were frozen (flagged before the freeze, it
+ * has no place at all and the next player moves up).
+ */
+export type SeasonPayoutSkip = "banned" | "deleted" | "excluded";
 
 /** One row of the admin list of a season's payouts. */
 export interface SeasonPayoutRow {

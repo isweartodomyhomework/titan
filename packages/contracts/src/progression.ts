@@ -340,6 +340,10 @@ export interface SeasonStandingDto extends SeasonProgressDto {
 	country: SeasonCountry | null;
 	countryRank: number | null;
 	frozen: boolean;
+	/**
+	 * Place on the global board, from 1. 0: not ranked, the account is left out
+	 * of the season standings by staff (it keeps its season XP and level).
+	 */
 	rank: number;
 	season: number;
 }

@@ -165,6 +165,16 @@ export const staffReasonSchema = z.object({
 export type StaffReasonInput = z.input<typeof staffReasonSchema>;
 
 /**
+ * POST /api/admin/users/:id/season-excluded (#753): leave the account out of
+ * the season standings, rank badges and top 100 payout (`excluded: true`), or
+ * put it back. Its season XP and level stay either way.
+ */
+export const seasonExcludedInputSchema = staffReasonSchema.extend({
+	excluded: z.boolean(),
+});
+export type SeasonExcludedInput = z.input<typeof seasonExcludedInputSchema>;
+
+/**
  * POST /api/admin/users/:id/balance — the `Idempotency-Key` header is the
  * ledger reference (one adjustment per key).
  */
@@ -383,6 +393,10 @@ export interface AdminUserDetail {
 		image: string | null;
 		name: string;
 		role: string;
+		/** Left out of the season standings and rewards by staff (#753). */
+		seasonExcluded: boolean;
+		/** The reason given with the last change of `seasonExcluded`. */
+		seasonExcludedReason: string | null;
 		steamId: string | null;
 	};
 }

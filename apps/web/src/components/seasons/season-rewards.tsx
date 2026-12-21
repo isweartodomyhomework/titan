@@ -54,6 +54,13 @@ function placeLine(
 			text: `You finished ${placeText(paid.rank)} and were paid ${seasonRewardText(paid.reward)}.`,
 		};
 	}
+	if (mine && mine.rank < 1) {
+		// Rank 0: left out of the season standings by staff.
+		return {
+			rank: null,
+			text: "This account is left out of the season standings and rewards.",
+		};
+	}
 	const inTop = mine !== null && mine.rank <= SEASON_REWARD_TOP;
 	if (season.status === "frozen") {
 		return inTop

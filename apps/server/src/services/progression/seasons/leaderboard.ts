@@ -33,6 +33,7 @@ import {
 	type ProfileLean,
 	playerRef,
 } from "../../stats/player-ref";
+import { seasonExcludedIds, withoutExcluded } from "./excluded";
 import {
 	listSeasons,
 	type SeasonLean,
@@ -175,6 +176,21 @@ function rankRows(
 	});
 }
 
+/**
+ * A live board's filter without the accounts left out of the seasons
+ * (./excluded.ts): they are not ranked, so the players below move up.
+ */
+async function liveFilter(
+	season: number,
+	country: string | null,
+	stat: SeasonBoardStat
+): Promise<Filter> {
+	return {
+		...boardFilter(season, country, stat),
+		...withoutExcluded(await seasonExcludedIds()),
+	};
+}
+
 /** Top rows of a live board (season XP, or any stat of a live or frozen season). */
 async function liveTop(
 	season: number,
@@ -182,7 +198,7 @@ async function liveTop(
 	stat: SeasonBoardStat
 ): Promise<RankedRow[]> {
 	const docs = await SeasonPlayerModel.find(
-		boardFilter(season, country, stat),
+		await liveFilter(season, country, stat),
 		PLAYER_FIELDS
 	)
 		.sort(boardSort(stat))
@@ -327,9 +343,11 @@ async function liveAround(
 	country: string | null,
 	stat: SeasonBoardStat
 ): Promise<RankedRow[]> {
-	const filter = boardFilter(season, country, stat);
+	const filter = await liveFilter(season, country, stat);
+	// `$eq` next to the filter's `$nin`: a left-out account has no window.
+	const left = filter.userId as Filter | undefined;
 	const me = await SeasonPlayerModel.findOne(
-		{ ...filter, userId },
+		{ ...filter, userId: { ...left, $eq: userId } },
 		PLAYER_FIELDS
 	).lean<PlayerDoc>();
 	if (!me) {
@@ -435,11 +453,15 @@ export async function seasonCountries(
 	}
 	return cached(`seasons:countries:${number}`, ttl(season), async () => {
 		const model = frozen(season) ? SeasonStandingModel : SeasonPlayerModel;
+		// Frozen standings never hold a left-out account.
+		const left = frozen(season)
+			? {}
+			: withoutExcluded(await seasonExcludedIds());
 		const groups = await (model as typeof SeasonPlayerModel).aggregate<{
 			_id: string;
 			players: number;
 		}>([
-			{ $match: { season: number } },
+			{ $match: { season: number, ...left } },
 			{ $group: { _id: "$country", players: { $sum: 1 } } },
 		]);
 		const items = groups

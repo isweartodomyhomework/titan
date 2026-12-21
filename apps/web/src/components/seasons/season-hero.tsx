@@ -236,12 +236,19 @@ function Standing({
 							{tier.name}
 						</span>
 					</p>
-					<p className="font-semibold text-sm text-white/80">
-						#<Num value={standing.rank} /> worldwide
-						{standing.country && standing.countryRank
-							? `, #${formatNumber(standing.countryRank)} in ${standing.country.name}`
-							: ""}
-					</p>
+					{standing.rank >= 1 ? (
+						<p className="font-semibold text-sm text-white/80">
+							#<Num value={standing.rank} /> worldwide
+							{standing.country && standing.countryRank
+								? `, #${formatNumber(standing.countryRank)} in ${standing.country.name}`
+								: ""}
+						</p>
+					) : (
+						// Rank 0: left out of the season standings by staff.
+						<p className="font-semibold text-sm text-white/80">
+							Not ranked this season
+						</p>
+					)}
 				</div>
 				<SloshGauge
 					className="season-gauge"

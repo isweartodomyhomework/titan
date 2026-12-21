@@ -126,6 +126,10 @@ function MyRank({
 			<p className="text-[13px] text-white/80">Could not load your rank.</p>
 		);
 	}
+	if (standing && standing.rank < 1) {
+		// Rank 0: left out of the season standings by staff.
+		return <p className="text-[13px] text-white/80">Not ranked this season.</p>;
+	}
 	if (standing) {
 		return (
 			<p className="font-semibold text-sm">

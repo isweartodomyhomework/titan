@@ -65,7 +65,8 @@ async function you(season: SeasonLean, asker: Asker): Promise<You> {
 		nextBadge: nextBadge(level),
 		pass,
 		private: asker.private,
-		rank: standing?.rank ?? null,
+		// 0: left out of the season standings by staff (no place).
+		rank: standing?.rank || null,
 		xp,
 		xpForNextLevel,
 		xpIntoLevel,

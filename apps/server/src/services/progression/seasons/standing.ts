@@ -19,6 +19,7 @@ import { progressInLevel } from "@hype/game-contract";
 import { canViewProfile } from "../../social/profiles";
 import type { Viewer } from "../../social/viewer";
 import { cached } from "../../stats/cache";
+import { seasonExcludedIds, withoutExcluded } from "./excluded";
 import { frozen, LIVE_TTL_MS, toCountry } from "./leaderboard";
 import { seasonRanksOf } from "./payouts";
 import {
@@ -28,23 +29,33 @@ import {
 	toSeasonDto,
 } from "./seasons";
 
-/** Live rank: players with more XP + 1 (shared by every player with this XP). */
+/**
+ * Live rank: players with more XP + 1 (shared by every player with this XP).
+ * Accounts left out of the seasons (./excluded.ts) are not counted.
+ */
 function liveRank(
 	season: number,
 	xp: number,
-	country: string | null
+	country: string | null,
+	excluded: mongoose.Types.ObjectId[]
 ): Promise<{ countryRank: number | null; rank: number }> {
 	return cached(
 		`seasons:rank:${season}:${xp}:${country ?? ""}`,
 		LIVE_TTL_MS,
 		async () => {
+			const others = withoutExcluded(excluded);
 			const [above, aboveInCountry] = await Promise.all([
-				SeasonPlayerModel.countDocuments({ season, xp: { $gt: xp } }),
+				SeasonPlayerModel.countDocuments({
+					season,
+					xp: { $gt: xp },
+					...others,
+				}),
 				country
 					? SeasonPlayerModel.countDocuments({
 							country,
 							season,
 							xp: { $gt: xp },
+							...others,
 						})
 					: Promise.resolve(null),
 			]);
@@ -86,18 +97,25 @@ export async function standingOf(
 			: null;
 	}
 	// A row with season stats but no XP yet has no season standing.
-	const row = await SeasonPlayerModel.findOne(
-		{ season: season.number, ...key, xp: { $gt: 0 } },
-		{ country: 1, xp: 1 }
-	).lean<{ country?: string; xp: number }>();
+	const [row, excluded] = await Promise.all([
+		SeasonPlayerModel.findOne(
+			{ season: season.number, ...key, xp: { $gt: 0 } },
+			{ country: 1, userId: 1, xp: 1 }
+		).lean<{
+			country?: string;
+			userId: mongoose.Types.ObjectId;
+			xp: number;
+		}>(),
+		seasonExcludedIds(),
+	]);
 	if (!row) {
 		return null;
 	}
-	const { countryRank, rank } = await liveRank(
-		season.number,
-		row.xp,
-		row.country ?? null
-	);
+	// Left out of the seasons: level and XP, but no place (rank 0).
+	const left = excluded.some((id) => id.equals(row.userId));
+	const { countryRank, rank } = left
+		? { countryRank: null, rank: 0 }
+		: await liveRank(season.number, row.xp, row.country ?? null, excluded);
 	return {
 		...progressInLevel(row.xp),
 		country: toCountry(row.country),
