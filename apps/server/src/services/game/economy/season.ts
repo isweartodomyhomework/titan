@@ -19,16 +19,26 @@ export async function loadSeasonSection(
 	if (!season) {
 		return null;
 	}
-	const row = await SeasonPlayerModel.findOne(
-		{ season: season.number, steamId },
-		{ _id: 0, xp: 1 }
-	).lean<{ xp?: number }>();
+	const [row, past] = await Promise.all([
+		SeasonPlayerModel.findOne(
+			{ season: season.number, steamId },
+			{ _id: 0, xp: 1 }
+		).lean<{ xp?: number }>(),
+		// Season XP before this season (#1323): only then is the season level
+		// shown beside the career level.
+		SeasonPlayerModel.exists({
+			season: { $lt: season.number },
+			steamId,
+			xp: { $gt: 0 },
+		}),
+	]);
 	const xp = Math.max(0, Math.floor(row?.xp ?? 0));
 	const p = progressInLevel(xp);
 	return SeasonSectionSchema.parse({
 		endsAt: unix(season.endsAt),
 		level: p.level,
 		number: season.number,
+		past: past !== null,
 		xp,
 		xpForNextLevel: p.xpForNextLevel,
 		xpIntoLevel: p.xpIntoLevel,
