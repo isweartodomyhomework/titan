@@ -1,14 +1,12 @@
-// titan-chat: the role icons before a name in chat (#1241, `profile.chatIcons`)
+// titan-chat: the staff icon before a name in chat (#1241, `profile.chatIcons`)
 // and the admin XP rank of staff (#1164, `profile.adminBadge`).
-// Staff wear their admin rank's icon (a coloured star, with sparkles from
-// Marshal up) or the plain staff star, contributors their contributor level's
-// icon: the level badges of #1240 as chat glyphs (★ ☆ ✦ ✧). The API sends each
-// icon as parts (`color` RRGGBB, `glyph`) and leaves out what a player hides in
-// their settings (#1242), so what arrives is drawn. Titles never show in chat,
-// only over the head (#945, titan-hud).
-// Staff viewers (admin flag `b`, override `sm_adminlevel`) also see the admin
-// level after the staff icon ("★7"): Say_Broadcast sends them their own copy of
-// the line. `!adminlevel` lists the rank and level of the staff in game (staff only).
+// Chat shows no admin or contributor level, to anyone (#1308): staff wear the
+// plain staff star (Admin red, Mod blue) with no level number, and no
+// contributor icon is drawn. The API sends the icon as parts (`color` RRGGBB,
+// `glyph`); only the star itself is drawn, so an older API that still sends a
+// rank's sparkles shows no level either. Levels stay on the profile and the
+// website. Titles never show in chat, only over the head (#945, titan-hud).
+// `!adminlevel` lists the rank and level of the staff in game (staff only).
 // Rank colours of the list as on the website (components/admin-xp/rank-badge.tsx),
 // Recruit a lighter grey to read on the dark chat.
 
@@ -24,9 +22,11 @@ void AdminBadge_Init()
 }
 
 /**
- * One icon of `profile.chatIcons` as colour codes: "\x07RRGGBB★\x07RRGGBB✧", or ""
- * without one. Server text, still never trusted as format text: a colour must be
- * six hex digits and colour bytes are taken out of a glyph.
+ * The staff star of `profile.chatIcons` as colour codes: "\x07RRGGBB★", or ""
+ * without one. Only star parts are kept: the sparkles of an admin rank (✦ ✧)
+ * are a level and never show in chat (#1308). Server text, still never trusted
+ * as format text: a colour must be six hex digits and colour bytes are taken
+ * out of a glyph.
  */
 static void AdminBadge_LoadIcon(int client, const char[] path, char[] out, int maxlen)
 {
@@ -50,20 +50,20 @@ static void AdminBadge_LoadIcon(int client, const char[] path, char[] out, int m
 			continue;
 		}
 		Chat_StripColorBytes(glyph);
-		if (glyph[0] == '\0')
+		if (!StrEqual(glyph, "★"))
 		{
 			continue;
 		}
 		FormatEx(piece, sizeof(piece), "\x07%s%s", color, glyph);
 		StrCat(out, maxlen, piece);
+		return;
 	}
 }
 
-/** Read `profile.chatIcons` and `profile.adminBadge` into the cache (rank "" = no badge). */
+/** Read the staff icon of `profile.chatIcons` and `profile.adminBadge` into the cache (rank "" = no badge). */
 void AdminBadge_Load(int client, ChatCache c)
 {
 	AdminBadge_LoadIcon(client, "profile.chatIcons.staff", c.staffIcon, sizeof(c.staffIcon));
-	AdminBadge_LoadIcon(client, "profile.chatIcons.contributor", c.contributorIcon, sizeof(c.contributorIcon));
 	c.adminLevel = 0;
 	c.adminRankName[0] = '\0';
 	if (!TitanAPI_GetString(client, "profile.adminBadge.rank", c.adminRank, sizeof(c.adminRank))
@@ -84,12 +84,6 @@ void AdminBadge_Load(int client, ChatCache c)
 	{
 		c.adminLevel = level;
 	}
-}
-
-/** True when `viewer` sees admin levels (staff: flag `b`, override `sm_adminlevel`). */
-bool AdminBadge_IsStaffViewer(int viewer)
-{
-	return CheckCommandAccess(viewer, "sm_adminlevel", ADMFLAG_GENERIC, false);
 }
 
 static void AdminBadge_Color(const char[] rank, char[] out, int maxlen)
@@ -125,31 +119,14 @@ void AdminBadge_Format(int client, bool withLevel, char[] out, int maxlen)
 	}
 }
 
-/** The role icons before the name: staff icon, contributor icon, then a space; "" without any. */
+/** The staff star before the name, then a space; "" for players (no level, #1308). */
 void AdminBadge_Icons(int client, char[] out, int maxlen)
 {
 	strcopy(out, maxlen, g_Cache[client].staffIcon);
-	StrCat(out, maxlen, g_Cache[client].contributorIcon);
 	if (out[0] != '\0')
 	{
 		StrCat(out, maxlen, " ");
 	}
-}
-
-/**
- * The staff viewers' copy of a chat line of `client`: the staff icon in `line`
- * with the admin level after it. False (and `out` untouched) when it reads the same.
- */
-bool AdminBadge_StaffLine(int client, const char[] line, char[] out, int maxlen)
-{
-	if (g_Cache[client].adminLevel <= 0 || g_Cache[client].staffIcon[0] == '\0')
-	{
-		return false;
-	}
-	char withLevel[ADMIN_BADGE_MAX];
-	FormatEx(withLevel, sizeof(withLevel), "%s%d", g_Cache[client].staffIcon, g_Cache[client].adminLevel);
-	strcopy(out, maxlen, line);
-	return ReplaceStringEx(out, maxlen, g_Cache[client].staffIcon, withLevel) != -1;
 }
 
 public Action AdminBadge_Command(int client, int args)

@@ -252,13 +252,12 @@ export const ProfileSectionSchema = z.object({
 	/** True while it is the player's birthday in their own time zone (chat badge). */
 	birthday: z.boolean(),
 	/**
-	 * The role icons before the name in chat (#1241), drawn part by part as
-	 * `\x07<color><glyph>`: `staff` the admin rank's icon of a staff member
-	 * (the level badges of #1240) or the plain staff star, `contributor` the
-	 * contributor level's icon (#676) of a player whose Contributor badge
-	 * shows. Empty = no icon; what the player hides in their settings (#1242)
-	 * is left out, and `adminBadge` is then empty too. Titles never show in
-	 * chat, only over the head.
+	 * The role icon before the name in chat (#1241), drawn part by part as
+	 * `\x07<color><glyph>`: `staff` the plain staff star of a staff member
+	 * (Admin red, Mod blue). Chat shows no admin or contributor level
+	 * (#1308), so `contributor` is always empty and stays only for older
+	 * plugins. Empty = no icon; undercover staff send none, and `adminBadge`
+	 * is then empty too. Titles never show in chat, only over the head.
 	 */
 	chatIcons: z.object({
 		contributor: z.array(ChatIconPartSchema).max(3),

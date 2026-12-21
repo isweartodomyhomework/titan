@@ -317,16 +317,15 @@ void Say_Broadcast(int client, const char[] original, bool teamOnly, bool spoile
 		Format(message, sizeof(message), "%s%s", C_WHITE, message);
 	}
 
-	char name[CHAT_MAX_FORMATTED], line[CHAT_MAX_FORMATTED], staffLine[CHAT_MAX_FORMATTED], state[96], divider[48];
+	char name[CHAT_MAX_FORMATTED], line[CHAT_MAX_FORMATTED], state[96], divider[48];
 	Format_ChatName(client, name, sizeof(name));
 	int team = GetClientTeam(client);
 	bool dead = !IsPlayerAlive(client) && team > 1;
 	Say_StateTag(client, dead, team <= 1, state, sizeof(state));
 	Say_Divider(client, divider, sizeof(divider));
 	Format(line, sizeof(line), "\x01%s%s%s%s%s", state, teamOnly ? "(TEAM) " : "", name, divider, message);
-	// Staff viewers see the author's admin level in the rank badge (adminbadge.sp).
-	bool hasStaffLine = AdminBadge_StaffLine(client, line, staffLine, sizeof(staffLine));
 
+	// Everyone gets the same line: no admin level for staff viewers either (#1308).
 	for (int target = 1; target <= MaxClients; target++)
 	{
 		if (!IsClientInGame(target) || IsFakeClient(target))
@@ -341,14 +340,7 @@ void Say_Broadcast(int client, const char[] original, bool teamOnly, bool spoile
 		{
 			continue;
 		}
-		if (hasStaffLine && AdminBadge_IsStaffViewer(target))
-		{
-			Chat_SendRaw(target, client, staffLine);
-		}
-		else
-		{
-			Chat_SendRaw(target, client, line);
-		}
+		Chat_SendRaw(target, client, line);
 	}
 	PrintToServer("%N: %s", client, original);
 }

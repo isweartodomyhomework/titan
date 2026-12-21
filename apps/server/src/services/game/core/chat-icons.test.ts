@@ -4,43 +4,44 @@ import { NO_GAME_ADMIN_BADGE } from "../../titles/game-tag";
 import { gameRoleBadges } from "./chat-icons";
 
 const WARDEN = { level: 7, rank: "warden", rankName: "Warden" };
-const glyphs = (parts: readonly { glyph: string }[]) =>
-	parts.map((p) => p.glyph).join("");
+const PARAGON = { level: 9, rank: "paragon", rankName: "Paragon" };
 
-describe("game chat icons (#1241, #1242)", () => {
-	test("staff wear their rank's icon, contributors their level's", () => {
+describe("game chat icons (#1241, #1242, #1308)", () => {
+	test("chat shows no admin or contributor level, only the role's star", () => {
 		const { adminBadge, chatIcons } = gameRoleBadges({
-			adminBadge: WARDEN,
+			adminBadge: PARAGON,
 			choices: {},
-			contributorLevel: 4,
-			role: "mod",
-		});
-		expect(adminBadge).toEqual(WARDEN);
-		expect(chatIcons.staff).toEqual([{ color: "2B7FD0", glyph: "★" }]);
-		expect(glyphs(chatIcons.contributor)).toBe("✧★✧");
-	});
-
-	test("staff without admin XP wear the role's star, players none", () => {
-		const admin = gameRoleBadges({
-			adminBadge: NO_GAME_ADMIN_BADGE,
-			choices: null,
-			contributorLevel: 0,
+			contributorLevel: 5,
 			role: "root",
 		});
-		expect(admin.chatIcons).toEqual({
+		expect(adminBadge).toEqual(PARAGON);
+		expect(chatIcons).toEqual({
 			contributor: [],
 			staff: [{ color: "EB2B2B", glyph: "★" }],
 		});
+		const mod = gameRoleBadges({
+			adminBadge: WARDEN,
+			choices: null,
+			contributorLevel: 4,
+			role: "mod",
+		});
+		expect(mod.chatIcons).toEqual({
+			contributor: [],
+			staff: [{ color: "4169E1", glyph: "★" }],
+		});
+	});
+
+	test("players and contributors wear no chat icon", () => {
 		const player = gameRoleBadges({
 			adminBadge: NO_GAME_ADMIN_BADGE,
 			choices: null,
-			contributorLevel: 0,
+			contributorLevel: 3,
 			role: "user",
 		});
 		expect(player.chatIcons).toEqual({ contributor: [], staff: [] });
 	});
 
-	test("hidden levels fall back to the plain icons", () => {
+	test("a hidden admin level sends no admin badge", () => {
 		const { adminBadge, chatIcons } = gameRoleBadges({
 			adminBadge: WARDEN,
 			choices: { hideAdminLevel: true, hideContributorLevel: true },
@@ -49,7 +50,7 @@ describe("game chat icons (#1241, #1242)", () => {
 		});
 		expect(adminBadge).toEqual(NO_GAME_ADMIN_BADGE);
 		expect(chatIcons.staff).toEqual([{ color: "4169E1", glyph: "★" }]);
-		expect(chatIcons.contributor).toEqual([{ color: "EB2B2B", glyph: "☆" }]);
+		expect(chatIcons.contributor).toEqual([]);
 	});
 
 	test("undercover staff show no icon and no admin badge", () => {

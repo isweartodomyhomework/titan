@@ -30010,11 +30010,11 @@
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
 												"hideContributorLevel": {
 													"type": "boolean",
-													"description": "Contributor Level. Show your contributor level on your profile and its icon before your name in game chat. Hidden, others see the Contributor badge without a level. True is off. Used by: site."
+													"description": "Contributor Level. Show your contributor level on your profile. Hidden, others see the Contributor badge without a level. Game chat never shows levels. True is off. Used by: site."
 												},
 												"hideAdminLevel": {
 													"type": "boolean",
-													"description": "Admin Level. Show your admin rank and level on your profile, and your rank's icon before your name in game chat and on the target panel. Hidden, others see the plain staff star. True is off. Used by: site."
+													"description": "Admin Level. Show your admin rank and level on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels. True is off. Used by: site."
 												},
 												"undercover": {
 													"type": "boolean",
@@ -30411,11 +30411,11 @@
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
 												"hideContributorLevel": {
 													"type": "boolean",
-													"description": "Contributor Level. Show your contributor level on your profile and its icon before your name in game chat. Hidden, others see the Contributor badge without a level. True is off. Used by: site."
+													"description": "Contributor Level. Show your contributor level on your profile. Hidden, others see the Contributor badge without a level. Game chat never shows levels. True is off. Used by: site."
 												},
 												"hideAdminLevel": {
 													"type": "boolean",
-													"description": "Admin Level. Show your admin rank and level on your profile, and your rank's icon before your name in game chat and on the target panel. Hidden, others see the plain staff star. True is off. Used by: site."
+													"description": "Admin Level. Show your admin rank and level on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels. True is off. Used by: site."
 												},
 												"undercover": {
 													"type": "boolean",
@@ -30792,11 +30792,11 @@
 									"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
 									"hideContributorLevel": {
 										"type": "boolean",
-										"description": "Contributor Level. Show your contributor level on your profile and its icon before your name in game chat. Hidden, others see the Contributor badge without a level. True is off. Used by: site."
+										"description": "Contributor Level. Show your contributor level on your profile. Hidden, others see the Contributor badge without a level. Game chat never shows levels. True is off. Used by: site."
 									},
 									"hideAdminLevel": {
 										"type": "boolean",
-										"description": "Admin Level. Show your admin rank and level on your profile, and your rank's icon before your name in game chat and on the target panel. Hidden, others see the plain staff star. True is off. Used by: site."
+										"description": "Admin Level. Show your admin rank and level on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels. True is off. Used by: site."
 									},
 									"undercover": {
 										"type": "boolean",

@@ -61,10 +61,9 @@ enum struct ChatCache
 	bool spoiler;
 	bool plus;
 	bool birthday;     // profile.birthday: today is their birthday (their own time zone)
-	// profile.chatIcons (adminbadge.sp, #1241): the staff and contributor icons as colour codes ("" = none)
+	// profile.chatIcons.staff (adminbadge.sp, #1241): the staff star as colour codes ("" = none); no levels in chat (#1308)
 	char staffIcon[48];
-	char contributorIcon[48];
-	// profile.adminBadge (adminbadge.sp, #1164): admin XP rank of staff ("" = none) and level (staff viewers only)
+	// profile.adminBadge (adminbadge.sp, #1164): admin XP rank of staff ("" = none) and level (!adminlevel only)
 	char adminRank[16];
 	char adminRankName[24];
 	int adminLevel;
