@@ -246,6 +246,17 @@
 	}
 }
 
+/* shadcn/tailwind.css ships its own `scroll-fade*` utilities with
+ * scroll-driven `scroll-fade-reveal-*` animations. They sit in the utilities
+ * layer, so the base-layer rule above cannot drop them, and a closing alert
+ * dialog or drawer with `scroll-fade` stayed in the page (#1179). Same
+ * layer, higher specificity. */
+@layer utilities {
+	[class*="scroll-fade"]:is([data-ending-style], [data-closed]) {
+		animation: none;
+	}
+}
+
 @utility scroll-fade {
 	--sf-on-t: 1;
 }
