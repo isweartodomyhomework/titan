@@ -12,7 +12,12 @@
 // or closed as not planned takes it back. Off without GITHUB_ISSUES_TOKEN.
 // The fixer is a GitHub account, not a titan one, so only the reporter earns.
 import { staffRoleQuery } from "@hype/auth";
-import { AdminXpEventModel, SupportTicketModel, UserModel } from "@hype/db";
+import {
+	AdminXpEventModel,
+	type mongoose,
+	SupportTicketModel,
+	UserModel,
+} from "@hype/db";
 
 import { ENV } from "../../env.server";
 import { logEvent } from "../../lib/request-log";
@@ -52,7 +57,7 @@ interface CandidateRow {
 	github: { issue: number };
 	number: number;
 	source?: string | null;
-	userId: unknown;
+	userId: mongoose.Types.ObjectId;
 }
 
 /** One issue's state from GitHub; null when it could not be read. */
@@ -98,7 +103,7 @@ async function candidates(now: Date): Promise<CandidateRow[]> {
 	const staff = await UserModel.find(
 		{ role: staffRoleQuery() },
 		{ _id: 1 }
-	).lean<{ _id: unknown }[]>();
+	).lean<{ _id: mongoose.Types.ObjectId }[]>();
 	if (staff.length === 0) {
 		return [];
 	}
@@ -108,7 +113,7 @@ async function candidates(now: Date): Promise<CandidateRow[]> {
 			"github.filedAt": {
 				$gte: new Date(now.getTime() - SERVER_ISSUE_DAYS * DAY_MS),
 			},
-			"github.issue": { $type: "number" },
+			"github.issue": { $exists: true },
 			userId: { $in: staff.map((s) => s._id) },
 		},
 		{ category: 1, "github.issue": 1, number: 1, source: 1, userId: 1 }
