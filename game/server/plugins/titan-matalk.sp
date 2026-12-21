@@ -169,6 +169,10 @@ bool ApplyEdit(KeyValues edits, StringMap heads, ArrayList next, StringMap done)
 	edits.GetString("old", old, sizeof(old));
 	edits.GetString("delay", delay, sizeof(delay));
 	edits.GetString("new", value, sizeof(value));
+	// KeyValues reads a value that looks like a decimal number as a float and gives it back as
+	// "1.500000", so "old" "1.5" (a fadein or holdtime) is compared as a number (#715).
+	bool numeric = edits.GetDataType("old") == KvData_Float;
+	float oldNumber = numeric ? edits.GetFloat("old") : 0.0;
 	int chain = id[0] != '\0' ? CHAIN_ID : CHAIN_NAME;
 	if (classname[0] == '\0' || key[0] == '\0' || (chain == CHAIN_NAME && name[0] == '\0') || (delay[0] == '\0' && value[0] == '\0'))
 	{
@@ -184,7 +188,7 @@ bool ApplyEdit(KeyValues edits, StringMap heads, ArrayList next, StringMap done)
 	for (; i != -1; i = next.Get(i, chain))
 	{
 		EntityLumpEntry entry = EntityLump.Get(i);
-		bool applied = IsClass(entry, classname) && EditEntry(entry, i, key, old, delay, value, done);
+		bool applied = IsClass(entry, classname) && EditEntry(entry, i, key, old, numeric, oldNumber, delay, value, done);
 		delete entry;
 		if (applied)
 		{
@@ -211,14 +215,14 @@ bool IsClass(EntityLumpEntry entry, const char[] classname)
 
 // The first pair of this key with the old value that no edit of this map changed yet: an entity can
 // have the same output several times, and the file has one edit for each.
-bool EditEntry(EntityLumpEntry entry, int index, const char[] key, const char[] old, const char[] delay, const char[] value, StringMap done)
+bool EditEntry(EntityLumpEntry entry, int index, const char[] key, const char[] old, bool numeric, float oldNumber, const char[] delay, const char[] value, StringMap done)
 {
 	char pairKey[KEY_LEN], pairValue[VALUE_LEN], pair[24], updated[VALUE_LEN];
 	int keys = entry.Length;
 	for (int k = 0; k < keys; k++)
 	{
 		entry.Get(k, pairKey, sizeof(pairKey), pairValue, sizeof(pairValue));
-		if (!StrEqual(pairKey, key, false) || !SameValue(pairValue, old))
+		if (!StrEqual(pairKey, key, false) || !(SameValue(pairValue, old) || (numeric && SameNumber(pairValue, oldNumber))))
 		{
 			continue;
 		}
@@ -254,6 +258,14 @@ bool SameValue(const char[] map, const char[] old)
 		}
 	}
 	return map[i] == old[i];
+}
+
+// The map's value is a plain number (all of it) equal to the file's.
+bool SameNumber(const char[] map, float old)
+{
+	float number;
+	int used = StringToFloatEx(map, number);
+	return used > 0 && map[used] == '\0' && FloatAbs(number - old) <= 0.0001;
 }
 
 // "target,input,parameter,delay,times": the delay is the second-to-last field. The map's own
