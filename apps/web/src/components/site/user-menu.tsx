@@ -26,7 +26,6 @@ import { cn } from "@hype/ui/lib/utils";
 import {
 	CheckIcon,
 	ChevronRightIcon,
-	EllipsisIcon,
 	LogOutIcon,
 	ShieldIcon,
 } from "lucide-react";
@@ -52,6 +51,7 @@ import {
 	MENU_TILE,
 } from "./account-links";
 import { BalanceTiles } from "./balances";
+import { DisplaySwitchItems, DisplaySwitchRows } from "./display-switches";
 import { useSetAccent } from "./look-sync";
 import { MenuFinePrint } from "./menu-fine-print";
 import { StudioMenuItem, StudioSheetLink } from "./studio-row";
@@ -169,7 +169,7 @@ export function UserMenu({
 			</span>
 			{variant === "row" ? (
 				<>
-					<span className="rail-label min-w-0 flex-1 pl-1 text-left">
+					<span className="rail-label min-w-0 flex-1 pr-3 pl-1 text-left">
 						<span className="block truncate font-bold text-sm leading-5">
 							{me.user.name}
 						</span>
@@ -179,7 +179,6 @@ export function UserMenu({
 							{me.plus ? " · Titan+" : ""}
 						</span>
 					</span>
-					<EllipsisIcon className="rail-label mr-3.5 text-muted-foreground" />
 				</>
 			) : null}
 		</>
@@ -293,6 +292,10 @@ function AccountDropdown({
 							</DropdownMenuRadioGroup>
 						</DropdownMenuSubContent>
 					</DropdownMenuSub>
+					<DisplaySwitchItems
+						rowClassName={MENU_ROW}
+						tileClassName={MENU_TILE}
+					/>
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator className={GAP} />
 				<DropdownMenuItem
@@ -367,6 +370,7 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 						<ThemePill />
 					</div>
 					<ThemeSnowRow />
+					<DisplaySwitchRows />
 					<div className="flex flex-col gap-2">
 						<span className="font-medium text-sm">Accent colour</span>
 						<div className="grid grid-cols-6 justify-items-center gap-y-2">
