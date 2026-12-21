@@ -7242,6 +7242,7 @@
 											"reports": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 											"status": {"type":"string","enum":["active","paused","revoked"]},
 											"tier": {"type":"string","enum":["trial","partner"]},
+											"titanStaff": {"type":"boolean"},
 											"xpPaid": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 										},
 										"required": [
@@ -7255,6 +7256,7 @@
 											"reports",
 											"status",
 											"tier",
+											"titanStaff",
 											"xpPaid"
 										],
 										"additionalProperties": false
@@ -7311,6 +7313,7 @@
 												"reports": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"status": {"type":"string","enum":["active","paused","revoked"]},
 												"tier": {"type":"string","enum":["trial","partner"]},
+												"titanStaff": {"type":"boolean"},
 												"xpPaid": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 											},
 											"required": [
@@ -7324,6 +7327,7 @@
 												"reports",
 												"status",
 												"tier",
+												"titanStaff",
 												"xpPaid"
 											],
 											"additionalProperties": false
@@ -7407,6 +7411,7 @@
 										"reports": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"status": {"type":"string","enum":["active","paused","revoked"]},
 										"tier": {"type":"string","enum":["trial","partner"]},
+										"titanStaff": {"type":"boolean"},
 										"xpPaid": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
 									"required": [
@@ -7420,6 +7425,7 @@
 										"reports",
 										"status",
 										"tier",
+										"titanStaff",
 										"xpPaid"
 									],
 									"additionalProperties": false
@@ -7467,7 +7473,8 @@
 					}
 				},
 				"tags": ["admin"],
-				"summary": "Change a partner server's tier or note, pause or resume it",
+				"summary": "Change a partner server's tier or note, pause or resume it, or make titan's staff admins there",
+				"description": "`titanStaff: true` makes titan's staff SourceMod admins on the partner server (titan-partner pulls them from `GET /api/partner/v1/staff`); turn it on only for partners titan trusts, such as Renown and its Attack on Teufort servers.",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{
@@ -7486,7 +7493,8 @@
 								"properties": {
 									"note": {"type":"string","maxLength":300},
 									"status": {"type":"string","enum":["active","paused"]},
-									"tier": {"type":"string","enum":["trial","partner"]}
+									"tier": {"type":"string","enum":["trial","partner"]},
+									"titanStaff": {"type":"boolean"}
 								}
 							}
 						}
@@ -7517,6 +7525,7 @@
 										"reports": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"status": {"type":"string","enum":["active","paused","revoked"]},
 										"tier": {"type":"string","enum":["trial","partner"]},
+										"titanStaff": {"type":"boolean"},
 										"xpPaid": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
 									"required": [
@@ -7530,6 +7539,7 @@
 										"reports",
 										"status",
 										"tier",
+										"titanStaff",
 										"xpPaid"
 									],
 									"additionalProperties": false
@@ -7616,6 +7626,7 @@
 												"reports": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"status": {"type":"string","enum":["active","paused","revoked"]},
 												"tier": {"type":"string","enum":["trial","partner"]},
+												"titanStaff": {"type":"boolean"},
 												"xpPaid": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 											},
 											"required": [
@@ -7629,6 +7640,7 @@
 												"reports",
 												"status",
 												"tier",
+												"titanStaff",
 												"xpPaid"
 											],
 											"additionalProperties": false
@@ -30567,7 +30579,7 @@
 												},
 												"hideAdminLevel": {
 													"type": "boolean",
-													"description": "Admin Level. Show your admin rank and level on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels. True is off. Used by: site."
+													"description": "Team level. Show your Team level and rank on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels. True is off. Used by: site."
 												},
 												"undercover": {
 													"type": "boolean",
@@ -30973,7 +30985,7 @@
 												},
 												"hideAdminLevel": {
 													"type": "boolean",
-													"description": "Admin Level. Show your admin rank and level on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels. True is off. Used by: site."
+													"description": "Team level. Show your Team level and rank on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels. True is off. Used by: site."
 												},
 												"undercover": {
 													"type": "boolean",
@@ -31359,7 +31371,7 @@
 									},
 									"hideAdminLevel": {
 										"type": "boolean",
-										"description": "Admin Level. Show your admin rank and level on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels. True is off. Used by: site."
+										"description": "Team level. Show your Team level and rank on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels. True is off. Used by: site."
 									},
 									"undercover": {
 										"type": "boolean",
@@ -59603,7 +59615,9 @@
 																					"staff",
 																					"supply",
 																					"basket-of-eggs",
-																					"stack-of-chests"
+																					"stack-of-chests",
+																					"gift_wrap",
+																					"giftapult"
 																				]
 																			},
 																			{"type":"null"}
@@ -59815,7 +59829,9 @@
 																					"staff",
 																					"supply",
 																					"basket-of-eggs",
-																					"stack-of-chests"
+																					"stack-of-chests",
+																					"gift_wrap",
+																					"giftapult"
 																				]
 																			},
 																			{"type":"null"}
@@ -60160,7 +60176,9 @@
 																		"staff",
 																		"supply",
 																		"basket-of-eggs",
-																		"stack-of-chests"
+																		"stack-of-chests",
+																		"gift_wrap",
+																		"giftapult"
 																	]
 																},
 																{"type":"null"}
@@ -71213,6 +71231,87 @@
 				},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			}
+		},
+		"/api/partner/v1/staff": {
+			"get": {
+				"operationId": "get_api_partner_v1_staff",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"admins": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"flags": {"type":"string"},
+													"immunity": {"type":"integer","minimum":0,"maximum":100},
+													"name": {"type":"string"},
+													"role": {"type":"string"},
+													"steamId3": {"type":"string"},
+													"steamId64": {"type":"string"}
+												},
+												"required": ["flags","immunity","name","role","steamId3","steamId64"],
+												"additionalProperties": false
+											}
+										},
+										"enabled": {"type":"boolean"},
+										"refreshSeconds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["admins","enabled","refreshSeconds"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`UNAUTHORIZED`",
+						"x-error-codes": ["UNAUTHORIZED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["partner"],
+				"summary": "titan staff for a partner server",
+				"description": "Called by the titan-partner SourceMod plugin only (titantf/titan#57). Signed like `POST /xp-reports`, with the empty string as the payload. Answers titan's staff with the SourceMod flags they hold on titan's own servers (grants for every server only, never `z`), for the plugin to make them admins. `enabled` is false and the list empty until titan staff turn `titanStaff` on for the partner server. An unknown or revoked key or a bad signature is answered 401.",
+				"security": [],
+				"x-required-role": "partner-server"
 			}
 		},
 		"/api/partner/v1/xp-reports": {

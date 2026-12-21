@@ -4,10 +4,7 @@
 // a removed staff member drops out of the list.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
-import {
-	PARTNER_HEADERS,
-	type PartnerStaff,
-} from "@hype/contracts/partner-xp";
+import { PARTNER_HEADERS, type PartnerStaff } from "@hype/contracts/partner-xp";
 import {
 	mongoose,
 	PartnerServerModel,
