@@ -151,6 +151,7 @@ export const navGroups: NavGroup[] = [
 						keywords: ["christmas", "gift exchange"],
 						title: "Secret Santa",
 					},
+					{ href: "/thanks", keywords: ["thank you"], title: "2026 Gathering" },
 					{ auth: true, href: "/events/my", title: "My events" },
 					{
 						auth: true,

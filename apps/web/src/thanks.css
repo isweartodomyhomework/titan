@@ -1,0 +1,341 @@
+/*
+ * /thanks, the 2026 Gathering's thank-you page (#1354; components/thanks).
+ * A winter night in both site themes, in the Christmas Season's palette
+ * (xmas-season.css): night #0b1628, snow #f7fbff, frost #cfe6f5, candle gold
+ * #f2c76b, cranberry #e8385e, pine #15583c, with titan blue #3db4f2 for
+ * what you can press. "for 2026" wears the year's gradient at 4x its width,
+ * drifting. No borders, no orange; the site's own fonts.
+ */
+
+.thx {
+	--thx-night-high: #142a46;
+	--thx-night-low: #0b1628;
+	--thx-snow: #f7fbff;
+	--thx-frost: #cfe6f5;
+	--thx-gold: #f2c76b;
+	--thx-berry: #e8385e;
+	--thx-blue: #3db4f2;
+	--thx-ink: #0b1628;
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	margin-block: 1rem 2rem;
+	padding: clamp(1.5rem, 5vw, 3.5rem) clamp(1rem, 4vw, 3rem);
+	border-radius: 28px;
+	color: var(--thx-snow);
+	background:
+		radial-gradient(55% 40% at 8% 0%, rgb(242 199 107 / 0.18), transparent 70%),
+		radial-gradient(45% 35% at 96% 12%, rgb(232 56 94 / 0.22), transparent 70%),
+		radial-gradient(60% 40% at 50% 100%, rgb(61 180 242 / 0.14), transparent 70%),
+		linear-gradient(175deg, var(--thx-night-high) 0%, var(--thx-night-low) 45%, #070f1b 100%);
+}
+
+/* ---------- The title ---------- */
+
+.thx-hero {
+	max-width: 52rem;
+}
+
+.thx-kicker {
+	color: var(--thx-gold);
+}
+
+.thx-title {
+	margin-top: 0.5rem;
+	font-size: clamp(2.5rem, 9vw, 5.5rem);
+	line-height: 0.92;
+	text-wrap: balance;
+	text-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
+}
+
+.thx-title-year {
+	display: inline-block;
+	background: linear-gradient(
+		100deg,
+		var(--thx-blue),
+		var(--thx-frost),
+		var(--thx-gold),
+		var(--thx-berry),
+		var(--thx-blue)
+	);
+	background-size: 400% 100%;
+	background-clip: text;
+	color: transparent;
+	text-shadow: none;
+	animation: thx-drift 18s linear infinite;
+}
+
+@keyframes thx-drift {
+	to {
+		background-position: 400% 0;
+	}
+}
+
+.thx-lead {
+	margin-top: 1.25rem;
+	max-width: 40rem;
+	font-size: clamp(1rem, 2.2vw, 1.1875rem);
+	font-weight: 500;
+	line-height: 1.5;
+	color: var(--thx-frost);
+}
+
+.thx-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 1.5rem;
+	font-size: 0.9375rem;
+	color: var(--thx-frost);
+}
+
+.thx-facts li {
+	padding: 0.4rem 0.85rem;
+	border-radius: 999px;
+	background: rgb(247 251 255 / 0.08);
+}
+
+.thx-facts strong {
+	font-weight: 800;
+	color: var(--thx-snow);
+	font-variant-numeric: tabular-nums;
+}
+
+/* ---------- The group photo ---------- */
+
+.thx-stage {
+	position: relative;
+	margin-top: clamp(1.5rem, 4vw, 2.5rem);
+	aspect-ratio: 4 / 5;
+	overflow: hidden;
+	border-radius: 20px;
+	background:
+		radial-gradient(70% 45% at 50% 30%, rgb(61 180 242 / 0.16), transparent 75%),
+		linear-gradient(180deg, #0f2038 0%, var(--thx-night-low) 70%);
+	user-select: none;
+}
+
+@media (min-width: 40rem) {
+	.thx-stage {
+		aspect-ratio: 16 / 10;
+	}
+}
+
+@media (min-width: 64rem) {
+	.thx-stage {
+		aspect-ratio: 16 / 8;
+	}
+}
+
+.thx-canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	transition: opacity 400ms ease;
+	touch-action: pan-y;
+	cursor: grab;
+}
+
+.thx-canvas:active {
+	cursor: grabbing;
+}
+
+.thx-canvas--live {
+	opacity: 1;
+}
+
+.thx-tags {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.thx-tag {
+	position: absolute;
+	top: 0;
+	left: 0;
+	max-width: 14rem;
+	overflow: hidden;
+	padding: 0.25rem 0.6rem;
+	border-radius: 999px;
+	font-size: 0.8125rem;
+	font-weight: 700;
+	line-height: 1.2;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--thx-ink);
+	background: var(--thx-snow);
+	box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+	opacity: 0;
+	transition: opacity 160ms ease;
+	will-change: transform;
+}
+
+.thx-tag[data-on="true"] {
+	opacity: 1;
+}
+
+.thx-stage-note,
+.thx-stage-count {
+	position: absolute;
+	font-weight: 700;
+	color: var(--thx-frost);
+}
+
+.thx-stage-note {
+	inset: 0;
+	display: grid;
+	place-items: center;
+	padding: 1.5rem;
+	text-align: center;
+	font-size: 1.0625rem;
+}
+
+.thx-stage-count {
+	right: 1rem;
+	bottom: 0.9rem;
+	padding: 0.3rem 0.75rem;
+	border-radius: 999px;
+	font-size: 0.8125rem;
+	font-variant-numeric: tabular-nums;
+	background: rgb(11 22 40 / 0.6);
+}
+
+.thx-hint {
+	margin-top: 0.75rem;
+	font-size: 0.875rem;
+	color: rgb(207 230 245 / 0.75);
+}
+
+/* ---------- The names ---------- */
+
+.thx-section {
+	margin-top: clamp(2.5rem, 6vw, 4rem);
+}
+
+.thx-h2 {
+	font-size: clamp(1.5rem, 4.5vw, 2.5rem);
+	line-height: 1;
+}
+
+.thx-names {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+	gap: 0.375rem;
+	margin-top: 1.25rem;
+}
+
+.thx-name {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	min-height: 3.25rem;
+	padding: 0.55rem 0.8rem;
+	border-radius: 14px;
+	text-align: left;
+	background: rgb(247 251 255 / 0.06);
+	transition: background-color 140ms ease;
+}
+
+.thx-name:hover {
+	background: rgb(61 180 242 / 0.2);
+}
+
+.thx-name[aria-pressed="true"] {
+	background: rgb(61 180 242 / 0.32);
+}
+
+.thx-name:focus-visible {
+	outline: 2px solid var(--thx-blue);
+	outline-offset: 2px;
+}
+
+.thx-name-text {
+	overflow: hidden;
+	font-weight: 700;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.thx-name-meta {
+	font-size: 0.75rem;
+	color: rgb(207 230 245 / 0.7);
+}
+
+.thx-small {
+	margin-top: 1rem;
+	font-size: 0.875rem;
+	color: rgb(207 230 245 / 0.75);
+}
+
+.thx-link {
+	font-weight: 700;
+	color: var(--thx-blue);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+/* ---------- The year and what comes next ---------- */
+
+.thx-year {
+	max-width: 44rem;
+}
+
+.thx-year p {
+	margin-top: 0.9rem;
+	font-size: 1.0625rem;
+	line-height: 1.55;
+	color: var(--thx-frost);
+}
+
+.thx-next {
+	margin-top: 2.25rem;
+	color: var(--thx-gold);
+}
+
+.thx-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+	margin-top: 1.5rem;
+}
+
+.thx-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	height: 3rem;
+	padding-inline: 1.25rem;
+	border-radius: 999px;
+	font-weight: 700;
+	font-size: 0.9375rem;
+	color: var(--thx-ink);
+	background: var(--thx-blue);
+	transition: filter 140ms ease;
+}
+
+.thx-pill:hover {
+	filter: brightness(1.1);
+}
+
+.thx-pill:focus-visible {
+	outline: 2px solid var(--thx-snow);
+	outline-offset: 2px;
+}
+
+.thx-pill--snow {
+	color: var(--thx-snow);
+	background: rgb(247 251 255 / 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.thx-title-year {
+		animation: none;
+	}
+}
+
+:root[data-quiet] .thx-title-year {
+	animation: none;
+}
