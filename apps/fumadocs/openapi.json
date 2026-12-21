@@ -28465,7 +28465,25 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"category": {"type":"string","enum":["account","recap","news"]},
+										"category": {
+											"type": "string",
+											"enum": [
+												"account",
+												"recap",
+												"news",
+												"digest",
+												"activity",
+												"store",
+												"forum",
+												"support",
+												"system",
+												"team",
+												"market",
+												"trading",
+												"casino",
+												"items"
+											]
+										},
 										"unsubscribed": {"type":"boolean"}
 									},
 									"required": ["category","unsubscribed"],
@@ -28514,7 +28532,25 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"category": {"type":"string","enum":["account","recap","news"]},
+										"category": {
+											"type": "string",
+											"enum": [
+												"account",
+												"recap",
+												"news",
+												"digest",
+												"activity",
+												"store",
+												"forum",
+												"support",
+												"system",
+												"team",
+												"market",
+												"trading",
+												"casino",
+												"items"
+											]
+										},
 										"unsubscribed": {"type":"boolean"}
 									},
 									"required": ["category","unsubscribed"],
@@ -31409,15 +31445,46 @@
 										"address": {"type":"string"},
 										"categories": {
 											"type": "object",
-											"properties": {"account":{"type":"boolean"},"news":{"type":"boolean"},"recap":{"type":"boolean"}},
-											"required": ["account","news","recap"],
-											"additionalProperties": false
+											"propertyNames": {"type":"string","enum":["account","recap","news","digest"]},
+											"additionalProperties": {"type":"boolean"},
+											"required": ["account","recap","news","digest"]
 										},
 										"codePending": {"type":"boolean"},
 										"sendingEnabled": {"type":"boolean"},
+										"topics": {
+											"type": "object",
+											"propertyNames": {
+												"type": "string",
+												"enum": [
+													"activity",
+													"store",
+													"forum",
+													"support",
+													"system",
+													"team",
+													"market",
+													"trading",
+													"casino",
+													"items"
+												]
+											},
+											"additionalProperties": {"type":"boolean"},
+											"required": [
+												"activity",
+												"store",
+												"forum",
+												"support",
+												"system",
+												"team",
+												"market",
+												"trading",
+												"casino",
+												"items"
+											]
+										},
 										"verified": {"type":"boolean"}
 									},
-									"required": ["address","categories","codePending","sendingEnabled","verified"],
+									"required": ["address","categories","codePending","sendingEnabled","topics","verified"],
 									"additionalProperties": false
 								}
 							}
@@ -31462,15 +31529,46 @@
 										"address": {"type":"string"},
 										"categories": {
 											"type": "object",
-											"properties": {"account":{"type":"boolean"},"news":{"type":"boolean"},"recap":{"type":"boolean"}},
-											"required": ["account","news","recap"],
-											"additionalProperties": false
+											"propertyNames": {"type":"string","enum":["account","recap","news","digest"]},
+											"additionalProperties": {"type":"boolean"},
+											"required": ["account","recap","news","digest"]
 										},
 										"codePending": {"type":"boolean"},
 										"sendingEnabled": {"type":"boolean"},
+										"topics": {
+											"type": "object",
+											"propertyNames": {
+												"type": "string",
+												"enum": [
+													"activity",
+													"store",
+													"forum",
+													"support",
+													"system",
+													"team",
+													"market",
+													"trading",
+													"casino",
+													"items"
+												]
+											},
+											"additionalProperties": {"type":"boolean"},
+											"required": [
+												"activity",
+												"store",
+												"forum",
+												"support",
+												"system",
+												"team",
+												"market",
+												"trading",
+												"casino",
+												"items"
+											]
+										},
 										"verified": {"type":"boolean"}
 									},
-									"required": ["address","categories","codePending","sendingEnabled","verified"],
+									"required": ["address","categories","codePending","sendingEnabled","topics","verified"],
 									"additionalProperties": false
 								}
 							}
@@ -31503,7 +31601,31 @@
 						"application/json": {
 							"schema": {
 								"type": "object",
-								"properties": {"account":{"type":"boolean"},"news":{"type":"boolean"},"recap":{"type":"boolean"}}
+								"properties": {
+									"account": {"type":"boolean"},
+									"digest": {"type":"boolean"},
+									"news": {"type":"boolean"},
+									"recap": {"type":"boolean"},
+									"topics": {
+										"type": "object",
+										"propertyNames": {
+											"type": "string",
+											"enum": [
+												"activity",
+												"store",
+												"forum",
+												"support",
+												"system",
+												"team",
+												"market",
+												"trading",
+												"casino",
+												"items"
+											]
+										},
+										"additionalProperties": {"type":"boolean"}
+									}
+								}
 							}
 						}
 					},
@@ -31526,15 +31648,46 @@
 										"address": {"type":"string"},
 										"categories": {
 											"type": "object",
-											"properties": {"account":{"type":"boolean"},"news":{"type":"boolean"},"recap":{"type":"boolean"}},
-											"required": ["account","news","recap"],
-											"additionalProperties": false
+											"propertyNames": {"type":"string","enum":["account","recap","news","digest"]},
+											"additionalProperties": {"type":"boolean"},
+											"required": ["account","recap","news","digest"]
 										},
 										"codePending": {"type":"boolean"},
 										"sendingEnabled": {"type":"boolean"},
+										"topics": {
+											"type": "object",
+											"propertyNames": {
+												"type": "string",
+												"enum": [
+													"activity",
+													"store",
+													"forum",
+													"support",
+													"system",
+													"team",
+													"market",
+													"trading",
+													"casino",
+													"items"
+												]
+											},
+											"additionalProperties": {"type":"boolean"},
+											"required": [
+												"activity",
+												"store",
+												"forum",
+												"support",
+												"system",
+												"team",
+												"market",
+												"trading",
+												"casino",
+												"items"
+											]
+										},
 										"verified": {"type":"boolean"}
 									},
-									"required": ["address","categories","codePending","sendingEnabled","verified"],
+									"required": ["address","categories","codePending","sendingEnabled","topics","verified"],
 									"additionalProperties": false
 								}
 							}
@@ -31591,15 +31744,46 @@
 										"address": {"type":"string"},
 										"categories": {
 											"type": "object",
-											"properties": {"account":{"type":"boolean"},"news":{"type":"boolean"},"recap":{"type":"boolean"}},
-											"required": ["account","news","recap"],
-											"additionalProperties": false
+											"propertyNames": {"type":"string","enum":["account","recap","news","digest"]},
+											"additionalProperties": {"type":"boolean"},
+											"required": ["account","recap","news","digest"]
 										},
 										"codePending": {"type":"boolean"},
 										"sendingEnabled": {"type":"boolean"},
+										"topics": {
+											"type": "object",
+											"propertyNames": {
+												"type": "string",
+												"enum": [
+													"activity",
+													"store",
+													"forum",
+													"support",
+													"system",
+													"team",
+													"market",
+													"trading",
+													"casino",
+													"items"
+												]
+											},
+											"additionalProperties": {"type":"boolean"},
+											"required": [
+												"activity",
+												"store",
+												"forum",
+												"support",
+												"system",
+												"team",
+												"market",
+												"trading",
+												"casino",
+												"items"
+											]
+										},
 										"verified": {"type":"boolean"}
 									},
-									"required": ["address","categories","codePending","sendingEnabled","verified"],
+									"required": ["address","categories","codePending","sendingEnabled","topics","verified"],
 									"additionalProperties": false
 								}
 							}

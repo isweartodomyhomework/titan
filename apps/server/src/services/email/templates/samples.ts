@@ -57,6 +57,29 @@ export const SAMPLE_DATA: Readonly<Record<EmailKind, Record<string, unknown>>> =
 				},
 			],
 		},
+		"daily-digest": {
+			sections: [
+				{
+					category: "trading",
+					count: 2,
+					items: [
+						"Another Player sent you a trade offer",
+						"Your trade with Another Player went through",
+					],
+				},
+				{
+					category: "forum",
+					count: 7,
+					items: [
+						"New reply in Winter update feedback",
+						"Another Player quoted you in Best maps of 2026",
+						"New reply in Looking for a trade partner",
+						"Another Player liked your post",
+						"New reply in Winter update feedback",
+					],
+				},
+			],
+		},
 		"market-sold": {
 			feeCents: 250,
 			imageUrl: "/assets/images/items/consumables/eternal_midnight.png",

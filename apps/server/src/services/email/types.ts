@@ -1,7 +1,15 @@
 // Shared contract between the email pipeline (core) and the templates (content).
 
-export const EMAIL_CATEGORIES = ["account", "recap", "news"] as const;
-export type EmailCategory = (typeof EMAIL_CATEGORIES)[number];
+import type { EmailCategory, EmailTopic } from "@hype/contracts/email-prefs";
+
+export {
+	EMAIL_CATEGORIES,
+	EMAIL_TOPICS,
+	type EmailCategory,
+	type EmailTopic,
+	type EmailUnsubscribeTarget,
+	OPT_IN_EMAIL_CATEGORIES,
+} from "@hype/contracts/email-prefs";
 
 export type EmailKind =
 	| "verify-address"
@@ -18,7 +26,8 @@ export type EmailKind =
 	| "monthly-recap"
 	| "season-result"
 	| "birthday"
-	| "news";
+	| "news"
+	| "daily-digest";
 
 export interface RenderedEmail {
 	readonly html: string;
@@ -83,4 +92,17 @@ export const KIND_CATEGORY: Record<EmailKind, EmailCategory | "required"> = {
 	"season-result": "recap",
 	birthday: "recap",
 	news: "news",
+	"daily-digest": "digest",
+};
+
+/**
+ * The notification category of an instant mail. Its email switch has to be
+ * on too, and the mail's unsubscribe link turns off just that category.
+ */
+export const KIND_TOPIC: Partial<Record<EmailKind, EmailTopic>> = {
+	"gift-received": "store",
+	"market-sold": "market",
+	"ticket-reply": "support",
+	"trade-completed": "trading",
+	"trade-offer": "trading",
 };

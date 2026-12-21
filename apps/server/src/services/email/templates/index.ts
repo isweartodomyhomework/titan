@@ -19,6 +19,7 @@ import {
 	tradeCompleted,
 	tradeOffer,
 } from "./commerce";
+import { dailyDigest } from "./digest";
 import type { EmailContext } from "./layout";
 import { news } from "./news";
 import { monthlyRecap, seasonResult } from "./recap";
@@ -32,6 +33,7 @@ export const TEMPLATES: Readonly<Record<EmailKind, Template>> = {
 	"appeal-result": appealResult,
 	"ban-notice": banNotice,
 	birthday,
+	"daily-digest": dailyDigest,
 	"gift-received": giftReceived,
 	"market-sold": marketSold,
 	"monthly-recap": monthlyRecap,

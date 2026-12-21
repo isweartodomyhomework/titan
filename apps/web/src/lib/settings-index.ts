@@ -169,6 +169,17 @@ function build(): SettingsEntry[] {
 				description: "Site news and major updates.",
 				label: "News",
 			},
+			{
+				anchor: "setting-email-digest",
+				description:
+					"One email a day with the notifications you have not read.",
+				label: "Daily digest",
+			},
+			{
+				description:
+					"Turn off email for one kind of notification: trading, market, forum, support and more.",
+				label: "Email by notification type",
+			},
 		]),
 		...card("general", "Notifications", "notifications", [
 			{
