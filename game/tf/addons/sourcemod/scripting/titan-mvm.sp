@@ -31,6 +31,8 @@
 // missions in the download list and precaches them (#890).
 // ma-intel lets RED humans take the buff intel of the Machine Attacks maps,
 // which MvM itself never lets defenders pick up (#987).
+// chaos, chaos-pure and chaos-effects: Chaos mode on Machine Attacks maps and
+// Nightmare missions, voted on with !chaos, with an effect vote every minute (#693).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -80,6 +82,9 @@
 #include "titan-mvm/run-fort.sp"
 #include "titan-mvm/run-fort-bar.sp"
 #include "titan-mvm/ma-intel.sp"
+#include "titan-mvm/chaos-pure.sp"
+#include "titan-mvm/chaos.sp"
+#include "titan-mvm/chaos-effects.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-mvm/livetest.sp"
@@ -114,6 +119,7 @@ public void OnPluginStart()
 	Scale_Init();
 	Run_Init();
 	MaIntel_Init();
+	Chaos_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Mvm_ResetClient(client);
@@ -155,6 +161,7 @@ public void OnMapStart()
 	Scale_Update();
 	Run_OnMapStart();
 	MaIntel_OnMapStart();
+	Chaos_OnMapStart();
 }
 
 public void OnConfigsExecuted()
@@ -166,6 +173,7 @@ public void OnMapEnd()
 {
 	Mission_OnMapEnd();
 	Run_OnMapEnd();
+	Chaos_OnMapEnd();
 	// TF2 sets up the next map's robots with tf_mvm_max_invaders: the server's own value.
 	Scale_Reset();
 }
@@ -187,6 +195,7 @@ public void OnClientDisconnect(int client)
 	Scale_OnDisconnect(client);
 	Run_OnDisconnect(client);
 	MaIntel_OnDisconnect(client);
+	Chaos_OnDisconnect(client);
 	Mvm_ResetClient(client);
 }
 
