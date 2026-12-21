@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	DEFAULT_SHOP_FILTERS,
+	kindParam,
 	listsCatalogue,
 	lookParam,
 	parseShopFilters,
@@ -56,6 +57,17 @@ describe("the Site look shelf (#1140)", () => {
 		const qs = shopFiltersQuery(filters, lookParam(params));
 		const back = Object.fromEntries(new URLSearchParams(qs));
 		expect(back).toEqual(params);
+	});
+	test("the shelf's kind round-trips, and only on the shelf (#933)", () => {
+		const params = { category: SITE_LOOK_CATEGORY, kind: "hat" };
+		const filters = parseShopFilters(params);
+		expect(kindParam(params)).toBe("hat");
+		const back = new URLSearchParams(
+			shopFiltersQuery(filters, null, kindParam(params))
+		);
+		expect(Object.fromEntries(back)).toEqual(params);
+		expect(shopFiltersQuery(DEFAULT_SHOP_FILTERS, null, "hat")).toBe("");
+		expect(kindParam({})).toBeNull();
 	});
 	test("a look param without a category still opens the shelf", () => {
 		expect(parseShopFilters({ look: "flair:hat-party" }).category).toBe(

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import {
+	kindParam,
 	listsCatalogue,
 	lookParam,
 	parseShopFilters,
@@ -42,6 +43,7 @@ export default async function ShopPage({
 			<ShopView
 				initialData={initialData}
 				initialFilters={filters}
+				initialKind={kindParam(params)}
 				initialLook={lookParam(params)}
 			/>
 		</>

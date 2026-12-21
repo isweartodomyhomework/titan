@@ -36,7 +36,7 @@ import {
 	shopItemsQuery,
 } from "./shop-filters";
 import { CartButton, ShopGrid, ShopPager } from "./shop-grid";
-import { searchSiteShop, siteShopItems } from "./site-shop";
+import { pickSiteShopGroup, searchSiteShop, siteShopItems } from "./site-shop";
 import type { Paged, ShopItem } from "./types";
 
 // The item dialog is a chunk of its own, mounted at the first inspect.
@@ -99,15 +99,21 @@ function useSettledSearch({
  * catalogue fetch on every filter change (profile-tabs.tsx does the same).
  */
 function useShopUrl({
+	kind,
 	look,
 	...filters
-}: Omit<ShopFilters, "search"> & { debounced: string; look: string | null }) {
+}: Omit<ShopFilters, "search"> & {
+	debounced: string;
+	kind: string | null;
+	look: string | null;
+}) {
 	const pathname = usePathname();
 	const { category, debounced, order, page } = filters;
 	useEffect(() => {
 		const qs = shopFiltersQuery(
 			{ category, order, page, search: debounced },
-			look
+			look,
+			kind
 		);
 		if (qs === window.location.search.replace(LEADING_QUESTION, "")) {
 			return;
@@ -117,7 +123,7 @@ function useShopUrl({
 			"",
 			`${pathname}${qs ? `?${qs}` : ""}`
 		);
-	}, [category, debounced, look, order, page, pathname]);
+	}, [category, debounced, kind, look, order, page, pathname]);
 }
 
 /** Whether two sets of shop filters ask for the same catalogue page. */
@@ -152,9 +158,12 @@ function shownSiteMatches(
 export function ShopView({
 	initialFilters = DEFAULT_SHOP_FILTERS,
 	initialData,
+	initialKind = null,
 	initialLook = null,
 }: {
 	initialFilters?: ShopFilters;
+	/** The kind the Site look shelf opens on (`?kind=hat`). */
+	initialKind?: string | null;
 	/** The site look item the URL opens (`?look=flair:hat-party`). */
 	initialLook?: string | null;
 	/**
@@ -177,6 +186,7 @@ export function ShopView({
 	const [page, setPage] = useState(initialFilters.page);
 	const [inspect, setInspect] = useState<string | null>(null);
 	const [look, setLook] = useState(initialLook);
+	const [kind, setKind] = useState(initialKind);
 	const looked = useOpenedOnce(look !== null);
 	const flags = useFlags();
 	const inspected = useOpenedOnce(inspect !== null);
@@ -191,17 +201,20 @@ export function ShopView({
 		setDebounced,
 		setPage,
 	});
-	useShopUrl({ category, debounced, look, order, page });
+	useShopUrl({ category, debounced, kind, look, order, page });
 
 	// The Site look shelf lists the site's own items, not the catalogue's; a
 	// search in "Any" shows the site look items it finds above the rest.
 	const onShelf = !listsCatalogue({ category });
-	const siteMatches = favouritesOnly
+	const siteFound = favouritesOnly
 		? []
 		: shownSiteMatches(
 				{ category, onShelf, search: debounced },
 				flags.wardrobe
 			);
+	// The shelf's kind chips (#933), on the Site look shelf only.
+	const shelf = pickSiteShopGroup(siteFound, kind, onShelf);
+	const siteMatches = shelf.items;
 	const isInitialView = sameFilters(initialFilters, {
 		category,
 		order,
@@ -240,6 +253,7 @@ export function ShopView({
 			setCategory(c);
 			setPage(1);
 			setFavouritesOnly(false);
+			setKind(null);
 		},
 		onFavourites: () => setFavouritesOnly((on) => !on),
 		signedIn: Boolean(me),
@@ -304,8 +318,11 @@ export function ShopView({
 				</div>
 				{siteMatches.length > 0 ? (
 					<SiteShopShelf
+						group={shelf.group}
+						groups={shelf.groups}
 						heading={onShelf ? undefined : "Site look"}
 						items={siteMatches}
+						onGroup={setKind}
 						onOpen={setLook}
 					/>
 				) : null}

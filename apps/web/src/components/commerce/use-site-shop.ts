@@ -14,7 +14,7 @@ import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { useAttemptKeys, useInvalidateCommerce } from "./hooks";
-import type { SiteShopItem } from "./site-shop";
+import type { BuyableSiteItem, SiteShopItem } from "./site-shop";
 import { toastError } from "./use-api-error";
 
 /** The Cosmetics part's query (wardrobe-view.tsx): one cache for both. */
@@ -48,8 +48,8 @@ export function useWardrobeOwned(): {
 /**
  * What the signed-in viewer owns of the site look items, read from the same
  * queries the Loadout reads (GET /api/flair/mine, GET /api/wardrobe), so a
- * purchase here shows as owned there. `flair` is the Flair answer, for the
- * try-on preview.
+ * purchase here shows as owned there; a Titan+ perk is theirs while they
+ * have Titan+. `flair` is the Flair answer, for the try-on preview.
  */
 export function useSiteShopOwned() {
 	const { data: me } = useMe();
@@ -60,14 +60,16 @@ export function useSiteShopOwned() {
 	});
 	const wardrobeOwned = useWardrobeOwned().owned;
 	const flairOwned = flair.data ? new Set(flair.data.owned) : NONE;
-	return {
-		flair: flair.data,
-		owns: (item: SiteShopItem) =>
-			(item.source === "flair" ? flairOwned : wardrobeOwned).has(item.id),
+	const owns = (item: SiteShopItem) => {
+		if (item.source === "plus") {
+			return Boolean(me?.plus);
+		}
+		return (item.source === "flair" ? flairOwned : wardrobeOwned).has(item.id);
 	};
+	return { flair: flair.data, owns };
 }
 
-const scope = (item: SiteShopItem) => `buy:${item.ref}`;
+const scope = (item: BuyableSiteItem) => `buy:${item.ref}`;
 
 /**
  * Buy a site look item through its own catalogue's route: Flair with
@@ -80,7 +82,7 @@ export function useBuySiteItem() {
 	const attempts = useAttemptKeys();
 	const queryClient = useQueryClient();
 	const invalidateCommerce = useInvalidateCommerce();
-	const refresh = (item: SiteShopItem) =>
+	const refresh = (item: BuyableSiteItem) =>
 		Promise.all([
 			invalidateCommerce(),
 			queryClient.invalidateQueries({
@@ -89,7 +91,7 @@ export function useBuySiteItem() {
 		]);
 	return useMutation({
 		meta: { refreshed: true },
-		mutationFn: (item: SiteShopItem) => {
+		mutationFn: (item: BuyableSiteItem) => {
 			const init = { idempotencyKey: attempts.keyFor(scope(item)) };
 			const id = encodeURIComponent(item.id);
 			return item.source === "flair"

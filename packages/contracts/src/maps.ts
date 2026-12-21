@@ -41,9 +41,6 @@ export const mapNameParamSchema = z.object({ name: mapNameSchema });
  *   (`info_observer_point`, or `point_devshot_camera` when the map has them).
  * - `overview`: the top-down view, orthographic, with `overview` placement.
  * - `upload`: added by staff or the map's creator.
- * - `scraped`: the map's Steam Workshop screenshot or TF2 Wiki picture,
- *   stored on titan's media bucket (map stills backfill, #969). `camera`
- *   holds its credit line ("Steam Workshop: <item>", "TF2 Wiki: <file>").
  */
 export const mapShotSchema = z.object({
 	/** Camera name from the map (`targetname`), when it has one. */
@@ -51,7 +48,7 @@ export const mapShotSchema = z.object({
 	/** Pixels; 0 when unknown (a thumbnail staff pasted as a link). */
 	height: z.number().int(),
 	id: z.string(),
-	kind: z.enum(["spectator", "overview", "upload", "scraped"]),
+	kind: z.enum(["spectator", "overview", "upload"]),
 	/** Average colour, `#rrggbb`, painted while the picture loads. */
 	tint: z.string().nullable(),
 	/** When the picture was made (ISO); a new map version makes new ones. */

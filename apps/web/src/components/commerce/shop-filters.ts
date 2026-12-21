@@ -100,6 +100,10 @@ const first = (v: string | string[] | undefined) =>
 export const lookParam = (params: SearchParams): string | null =>
 	first(params.look)?.slice(0, 80) || null;
 
+/** The kind the Site look shelf shows (`?kind=hat`, #933), or null for all. */
+export const kindParam = (params: SearchParams): string | null =>
+	first(params.kind)?.slice(0, 40) || null;
+
 /** Read filters from the page's search params (invalid values → defaults). */
 export function parseShopFilters(params: SearchParams): ShopFilters {
 	// "?category=Battle Cry" (the name players see) means "Battle Call".
@@ -136,11 +140,13 @@ export function impliedCategory(search: string): string {
 
 /**
  * Query string for `filters`, leaving defaults out ("" when all default),
- * and the open site look item (`look`) when there is one.
+ * the open site look item (`look`) when there is one, and the kind the Site
+ * look shelf shows (`kind`, only on the shelf).
  */
 export function shopFiltersQuery(
 	filters: ShopFilters,
-	look: string | null = null
+	look: string | null = null,
+	kind: string | null = null
 ): string {
 	const qs = new URLSearchParams();
 	if (filters.category !== impliedCategory(filters.search)) {
@@ -157,6 +163,9 @@ export function shopFiltersQuery(
 	}
 	if (look) {
 		qs.set("look", look);
+	}
+	if (kind && !listsCatalogue(filters)) {
+		qs.set("kind", kind);
 	}
 	return qs.toString();
 }

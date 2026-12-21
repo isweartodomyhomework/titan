@@ -7,8 +7,11 @@ import { priceCents, WARDROBE } from "@hype/contracts/wardrobe-catalog";
 
 import {
 	findSiteShopItem,
+	pickSiteShopGroup,
+	SITE_PERK_TITLES,
 	SITE_SHOP_ITEMS,
 	searchSiteShop,
+	siteShopGroups,
 	siteShopItems,
 	siteShopRef,
 } from "./site-shop";
@@ -42,12 +45,43 @@ describe("site look items in the shop", () => {
 			expect(findSiteShopItem(siteShopRef("flair", item.id))).toBeUndefined();
 		}
 	});
-	test("refs are unique and every price is positive", () => {
+	test("refs are unique and every credit price is positive", () => {
 		const refs = SITE_SHOP_ITEMS.map((i) => i.ref);
 		expect(new Set(refs).size).toBe(refs.length);
 		for (const entry of SITE_SHOP_ITEMS) {
-			expect(entry.priceCents).toBeGreaterThan(0);
+			if (entry.source === "plus") {
+				expect(entry.priceCents).toBeUndefined();
+			} else {
+				expect(entry.priceCents).toBeGreaterThan(0);
+			}
 		}
+	});
+	test("every Titan+ perk set in the Loadout's Site part is listed (#933)", () => {
+		const perks = SITE_SHOP_ITEMS.filter((i) => i.source === "plus");
+		expect(perks.map((i) => i.name)).toEqual(
+			expect.arrayContaining([...SITE_PERK_TITLES])
+		);
+		expect(perks).toHaveLength(SITE_PERK_TITLES.length);
+		expect(findSiteShopItem("plus:name-color")?.name).toBe("Name color");
+		expect(searchSiteShop("trails").map((i) => i.ref)).toContain("plus:trails");
+	});
+	test("the shelf has a chip per kind and a chip shows only its kind", () => {
+		const groups = siteShopGroups(SITE_SHOP_ITEMS);
+		const ids = groups.map((g) => g.id);
+		expect(new Set(ids).size).toBe(ids.length);
+		expect(ids).toEqual(expect.arrayContaining(["hat", "taunt", "plus"]));
+		expect(groups.find((g) => g.id === "plus")?.label).toBe("Titan+");
+		const all = [...SITE_SHOP_ITEMS];
+		const hats = pickSiteShopGroup(all, "hat");
+		expect(hats.group).toBe("hat");
+		expect(hats.items.length).toBeGreaterThan(0);
+		expect(hats.items.every((i) => i.group === "hat")).toBe(true);
+		const unknown = pickSiteShopGroup(all, "no-such-kind");
+		expect(unknown.group).toBeNull();
+		expect(unknown.items).toHaveLength(all.length);
+		const noChips = pickSiteShopGroup(all, "hat", false);
+		expect(noChips.groups).toEqual([]);
+		expect(noChips.items).toHaveLength(all.length);
 	});
 	test("an unknown or empty ref is no entry", () => {
 		expect(findSiteShopItem("flair:no-such-item")).toBeUndefined();
@@ -72,6 +106,7 @@ describe("site look items in the shop", () => {
 		expect(siteShopItems(false).some((i) => i.source === "wardrobe")).toBe(
 			false
 		);
+		expect(siteShopItems(false).some((i) => i.source === "plus")).toBe(true);
 		expect(siteShopItems(true)).toBe(SITE_SHOP_ITEMS);
 	});
 });
