@@ -151,6 +151,9 @@ bool Spawn_Promote(int client, const Legend legend, int origin)
 	if (origin == LEGENDS_ORIGIN_POOL)
 	{
 		g_bSpawnedThisWindow = true;
+		// The random pick, for the server logs (#871): never the last one twice in a row.
+		LogMessage("Legends: spawned Legend %s %s (slot %d) as robot slot %d, last pool legend here was slot %d",
+			legend.numeral, legend.name, legend.slot, slot, g_iLastSlot);
 	}
 	g_iLastSlot = legend.slot;
 
