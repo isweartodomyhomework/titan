@@ -3,11 +3,14 @@
 //! Running comes from Steam's own note (`steam/running.rs`). Stop posts the
 //! same "close" message Windows sends when you click a window's X, to TF2's
 //! window only. Nothing opens, reads or ends the game's process, so there is
-//! nothing here for an anti-cheat to mind.
+//! nothing here for an anti-cheat to mind. The one exception is the text-mode
+//! TF2 Idle mode started (`idle.rs`), which may have no window to close: its
+//! Stop ends the process when it ignores the close message.
 
 use serde::Serialize;
 
 use crate::error::{AppError, AppResult};
+use crate::idle::{self, IdlePhase};
 use crate::steam::running;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -16,35 +19,47 @@ pub struct GameRun {
     pub running: bool,
     /// Whether Stop can close TF2's window here (Windows only).
     pub can_stop: bool,
+    /// Idle mode's text-mode TF2: starting, or the one running now.
+    pub idle: Option<IdlePhase>,
 }
 
 impl GameRun {
     /// `None`: Steam keeps no note here, so the button stays PLAY.
-    fn of(note: Option<bool>) -> Self {
+    fn of(note: Option<bool>, idle: impl FnOnce(bool) -> Option<IdlePhase>) -> Self {
+        let running = note == Some(true);
         Self {
-            running: note == Some(true),
+            running,
             can_stop: cfg!(target_os = "windows"),
+            idle: idle(running),
         }
     }
 }
 
 #[tauri::command]
 pub async fn tf2_state() -> AppResult<GameRun> {
-    Ok(tokio::task::spawn_blocking(|| GameRun::of(running::tf2_running())).await?)
+    Ok(tokio::task::spawn_blocking(|| GameRun::of(running::tf2_running(), idle::observe)).await?)
 }
 
-/// Asks TF2 to close, like its X. The UI then waits for Steam's note to clear.
+/// Asks TF2 to close, like its X; Idle mode's TF2 is ended when it ignores
+/// that. The UI then waits for Steam's note to clear.
 #[tauri::command]
 pub async fn stop_tf2() -> AppResult<()> {
     tokio::task::spawn_blocking(|| {
-        if running::tf2_running() == Some(true) {
-            window::close()
-        } else {
+        if running::tf2_running() != Some(true) {
             // It closed by itself between two looks: nothing left to do.
             Ok(())
+        } else if idle::is_running() {
+            idle::stop()
+        } else {
+            window::close()
         }
     })
     .await?
+}
+
+/// PLAY's Stop: `WM_CLOSE` to TF2's game window (Windows).
+pub fn close_window() -> AppResult<()> {
+    window::close()
 }
 
 /// Every Source game's window has the class `Valve001`; the title says which
@@ -141,10 +156,20 @@ mod tests {
 
     #[test]
     fn without_a_note_the_button_stays_play() {
-        assert!(!GameRun::of(None).running);
-        assert!(!GameRun::of(Some(false)).running);
-        assert!(GameRun::of(Some(true)).running);
-        let json = serde_json::to_value(GameRun { running: true, can_stop: true }).expect("json");
-        assert_eq!(json, serde_json::json!({ "running": true, "canStop": true }));
+        let not_idle = |_: bool| None;
+        assert!(!GameRun::of(None, not_idle).running);
+        assert!(!GameRun::of(Some(false), not_idle).running);
+        assert!(GameRun::of(Some(true), not_idle).running);
+        let json = serde_json::to_value(GameRun { running: true, can_stop: true, idle: None }).expect("json");
+        assert_eq!(json, serde_json::json!({ "running": true, "canStop": true, "idle": null }));
+    }
+
+    #[test]
+    fn idle_mode_is_told_whether_tf2_runs() {
+        let run = GameRun::of(Some(true), |running| running.then_some(IdlePhase::Running));
+        assert_eq!(run.idle, Some(IdlePhase::Running));
+        let json = serde_json::to_value(run).expect("json");
+        assert_eq!(json["idle"], "running");
+        assert_eq!(GameRun::of(None, |running| running.then_some(IdlePhase::Running)).idle, None);
     }
 }

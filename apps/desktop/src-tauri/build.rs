@@ -54,6 +54,7 @@ const COMMANDS: &[&str] = &[
     "launch_tf2",
     "tf2_state",
     "stop_tf2",
+    "start_idle",
     "toggle_favorite",
     "start_sign_in",
     "cancel_sign_in",

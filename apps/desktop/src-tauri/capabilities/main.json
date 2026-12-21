@@ -76,6 +76,7 @@
     "allow-launch-tf2",
     "allow-tf2-state",
     "allow-stop-tf2",
+    "allow-start-idle",
     "allow-toggle-favorite",
     "allow-start-sign-in",
     "allow-cancel-sign-in",

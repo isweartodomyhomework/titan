@@ -56,6 +56,8 @@ export interface Settings {
 	closeToTray: boolean;
 	concurrency: number;
 	favorites: FavoriteServer[];
+	/** The `serverId` Idle mode last started on (#1211); set by `start_idle` only. */
+	idleServer?: string;
 	launchOptions: string;
 	/** Portable launcher only (#961): opens `titan-desktop://` links. Off by default. */
 	linkHandler?: boolean;
@@ -67,7 +69,7 @@ export interface Settings {
 
 /** `siteUrl` is not patchable over IPC (sessions are bound to it). */
 export type SettingsPatch = Partial<
-	Omit<Settings, "favorites" | "siteUrl" | "tf2Path"> & {
+	Omit<Settings, "favorites" | "idleServer" | "siteUrl" | "tf2Path"> & {
 		/** The theme from before it was a setting: used only while there is none. */
 		localAppearance: string;
 		tf2Path: string | null;

@@ -44,6 +44,12 @@ describe("settings search", () => {
 		expect(named?.matches[0]?.key).toBe("tf2-install");
 	});
 
+	test("Idle mode is found by what players call it", () => {
+		for (const query of ["idle", "afk", "textmode", "text-only", "drops"]) {
+			expect(keysOf(query)).toContain("idle-mode");
+		}
+	});
+
 	test("rows the page does not show are left out", () => {
 		expect(keysOf("which")).toEqual(["tf2-install"]);
 		expect(keysOf("which", (key) => key !== "tf2-install")).toEqual([]);

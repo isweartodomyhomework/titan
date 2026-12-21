@@ -38,6 +38,7 @@ pub mod error;
 pub mod favorite_sync;
 pub mod favorites;
 pub mod fsutil;
+pub mod idle;
 pub mod launcher;
 pub mod live;
 pub mod live_events;
@@ -265,6 +266,7 @@ pub fn run() {
             launcher::launch_tf2,
             play::tf2_state,
             play::stop_tf2,
+            idle::start_idle,
             launcher::toggle_favorite,
             auth::start_sign_in,
             auth::cancel_sign_in,

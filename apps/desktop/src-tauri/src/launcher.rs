@@ -156,7 +156,7 @@ pub fn launch_url(options: &str) -> AppResult<String> {
 /// Opens a checked `steam://` link. On a Mac the Steam that has TF2 is inside
 /// a Wine bottle, which the system knows nothing about, so the link goes
 /// there.
-async fn open(app: &AppHandle, state: &AppState, url: String) -> AppResult<()> {
+pub(crate) async fn open(app: &AppHandle, state: &AppState, url: String) -> AppResult<()> {
     if cfg!(target_os = "macos") {
         let manual = state.settings.read().await.tf2_path.clone();
         let log = crate::portable::log_dir(app)?.join("steam-in-wine.log");
@@ -188,6 +188,8 @@ pub async fn connect(app: &AppHandle, state: &AppState, address: &str) -> AppRes
 
 pub async fn launch(app: &AppHandle, state: &AppState) -> AppResult<()> {
     let options = state.settings.read().await.launch_options.clone();
+    // A TF2 started by PLAY is not Idle mode's, whatever ran before.
+    crate::idle::forget();
     open(app, state, launch_url(&options)?).await
 }
 

@@ -53,7 +53,7 @@ export function mockListen<E extends keyof Events>(
 /**
  * Preview / e2e scenarios, from `?mock=a,b` on the page URL:
  * - `no-tf2`: TF2 isn't found (content and installations unavailable);
- * - `mac-no-tf2`, `mac-bottles`: see mock-game.ts;
+ * - `mac-no-tf2`, `mac-bottles`, `playing`, `idle`: see mock-game.ts;
  * - `signed-in`: start with a session;
  * - `age-unanswered`, `age-under16`: see mock-me.ts; `age-fails`: the first
  *   answer isn't saved;
@@ -379,7 +379,7 @@ const impl: Impl = {
 			return { ...(await simulateInstall(key, mode)), moved };
 		});
 	},
-	...createGameMock(scenarios),
+	...createGameMock(scenarios, settings),
 	list_backups: () => [
 		{
 			created: NOW - 86_400 * 3,

@@ -19,12 +19,18 @@ import type { GameStatus } from "./types";
 export interface GameRun {
 	/** Whether Stop can close TF2's window on this system. */
 	canStop: boolean;
+	/** Idle mode's text-mode TF2 (#1211): starting, or the one running now. */
+	idle?: IdlePhase | null;
 	running: boolean;
 }
+
+export type IdlePhase = "running" | "starting";
 
 /** Part of `Commands` in types.ts. */
 export interface GameCommands {
 	launch_tf2: { args: undefined; result: null };
+	/** Idle mode: TF2 in text mode joins this live server (src-tauri/src/idle.rs). */
+	start_idle: { args: { serverId: string }; result: null };
 	/** Asks TF2 to close, the way its X does. */
 	stop_tf2: { args: undefined; result: null };
 	tf2_state: { args: undefined; result: GameRun };
@@ -55,7 +61,7 @@ export function gameStatusText(
 	return patchVersion ? `TF2 · patch ${patchVersion}` : "TF2 found";
 }
 
-/** Asks TF2 to close and stays pending until Steam says it has. */
+/** Asks TF2 to close (Idle mode's is ended if it ignores that) and stays pending until Steam says it has. */
 async function stopAndWait(client: QueryClient) {
 	await call("stop_tf2");
 	const giveUp = Date.now() + CLOSE_MS;
@@ -100,6 +106,7 @@ export function usePlay() {
 	});
 	return {
 		canStop: run.data?.canStop ?? false,
+		idle: run.data?.idle ?? null,
 		launch: () => launch.mutate(undefined),
 		launching: launch.isPending,
 		running: run.data?.running ?? false,

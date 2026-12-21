@@ -14,6 +14,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 
 import { AccountNote } from "../components/account-note";
+import { IdleModeRow } from "../components/idle-mode";
 import { LicensesDialog } from "../components/licenses-dialog";
 import { Dot, PageBody, PageHeader } from "../components/page";
 import { SeasonNote, SeasonPreview } from "../components/season-settings";
@@ -201,6 +202,8 @@ export function SettingsPage() {
 							Save
 						</Button>
 					</Row>
+					<Separator />
+					<IdleModeRow />
 					<Separator />
 
 					<SectionTitle className="mt-6" id="settings-content">

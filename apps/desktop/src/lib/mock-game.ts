@@ -3,40 +3,73 @@
 // - `mac-no-tf2`: a Mac without any Wine bottle;
 // - `mac-bottles`: a Mac with TF2 in a CrossOver and in a Whisky bottle;
 // - `playing`: TF2 runs already (PLAY starts it in any scenario);
+// - `idle`: Idle mode's text-only TF2 runs on SEA #2 (Settings → Idle mode);
 // - `stop-refused`: TF2 runs as administrator, so Stop can't close it;
 // - `no-stop`: the system has no Stop (Linux).
 
-import type { GameCommands } from "./game-run";
-import type { GameStatus } from "./types";
+import type { GameCommands, IdlePhase } from "./game-run";
+import { idleServers } from "./idle-mode";
+import { mockServers } from "./mock-servers";
+import type { GameStatus, Settings } from "./types";
 
 /** How long the mock's TF2 takes to open and to close. */
 const GAME_MS = 900;
 
-/** PLAY, Stop and what Steam notes in between. */
-export function createGameMock(scenarios: ReadonlySet<string>) {
-	let running = scenarios.has("playing") || scenarios.has("stop-refused");
+const fail = (code: string, message: string) =>
+	Object.assign(new Error(message), { code });
+
+/** PLAY, Idle mode, Stop and what Steam notes in between. */
+export function createGameMock(
+	scenarios: ReadonlySet<string>,
+	settings: Settings
+) {
+	const idleNow = scenarios.has("idle");
+	let running =
+		idleNow || scenarios.has("playing") || scenarios.has("stop-refused");
+	let idle: IdlePhase | null = idleNow ? "running" : null;
+	if (idleNow) {
+		settings.idleServer = "sea2";
+	}
 	const later = (next: boolean) => {
 		setTimeout(() => {
 			running = next;
+			idle = next && idle ? "running" : null;
 		}, GAME_MS);
 		return null;
 	};
 	return {
-		launch_tf2: () => later(true),
+		launch_tf2: () => {
+			idle = null;
+			return later(true);
+		},
+		start_idle: ({ serverId }: { serverId: string }) => {
+			if (running) {
+				throw fail("GAME_RUNNING", "TF2 is running. Close it and try again.");
+			}
+			if (!idleServers(mockServers).some((s) => s.serverId === serverId)) {
+				throw fail(
+					"INVALID",
+					"That server is offline or locked now. Pick another one."
+				);
+			}
+			settings.idleServer = serverId;
+			idle = "starting";
+			return later(true);
+		},
 		stop_tf2: () => {
 			if (scenarios.has("stop-refused")) {
-				throw Object.assign(
-					new Error(
-						"TF2 runs as administrator, so Windows doesn't let the launcher close it. Close it in the game."
-					),
-					{ code: "INVALID" }
+				throw fail(
+					"INVALID",
+					"TF2 runs as administrator, so Windows doesn't let the launcher close it. Close it in the game."
 				);
 			}
 			return later(false);
 		},
-		tf2_state: () => ({ canStop: !scenarios.has("no-stop"), running }),
+		tf2_state: () => ({ canStop: !scenarios.has("no-stop"), idle, running }),
 	} satisfies {
-		[K in keyof GameCommands]: () => GameCommands[K]["result"];
+		[K in keyof GameCommands]: (
+			args: GameCommands[K]["args"]
+		) => GameCommands[K]["result"];
 	};
 }
 

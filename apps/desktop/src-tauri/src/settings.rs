@@ -69,6 +69,9 @@ pub struct Settings {
     /// Installed Pictures packs and their folders (see `content::pictures`).
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub picture_packs: BTreeMap<String, PathBuf>,
+    /// The `serverId` Idle mode last started on (`idle.rs`); this PC only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub idle_server: Option<String>,
 }
 
 impl Default for Settings {
@@ -90,6 +93,7 @@ impl Default for Settings {
             this_pc_only: Vec::new(),
             uninstalled_packs: Vec::new(),
             picture_packs: BTreeMap::new(),
+            idle_server: None,
         }
     }
 }
