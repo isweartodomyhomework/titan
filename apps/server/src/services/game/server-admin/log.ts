@@ -7,10 +7,13 @@
 // shown with the other alerts on the staff game API page; a new alert is
 // posted to the staff Discord channel. An alert quiet for 24 h is closed by
 // the next skip, which opens a fresh one. docs/game/STAFF-SYNC.md
+// A recognised kick, mute, gag, silence or warning (`action`) pays the actor
+// admin XP, and its undo can take it back (admin-xp/hooks-comms.ts).
 import type { mongoose } from "@hype/db";
 import { GameAlertModel, ServerLogModel } from "@hype/db";
 import { adminLog } from "@hype/game-contract";
 
+import { gameCommXp } from "../../admin-xp/hooks-comms";
 import { registerEvent, storePayloadAs } from "../core/registry";
 import type { GameServerCtx } from "../core/types";
 import { hideIps, hidePayloadIps } from "./ip-bans";
@@ -117,6 +120,7 @@ export function registerAdminLog(): void {
 				`${ctx.server.name}: ${SKIPS[skip].discord.replace("%s", text || "unknown")}`
 			).catch(() => undefined);
 		}
+		gameCommXp(ctx, p);
 		ctx.audit({
 			kind: p.kind,
 			...(p.targetSteamId ? { targetSteamId: p.targetSteamId } : {}),

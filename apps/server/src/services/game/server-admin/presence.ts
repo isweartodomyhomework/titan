@@ -5,9 +5,10 @@
 // covers this server. The in-game flags in the payload are not trusted for
 // that; the rights are read again here. The `GameEvent` row keeps the payload
 // (admin class, 400 days) with the active staff in its audit fields; admin XP
-// (`server_time`) is counted from them.
+// (`server_time`, admin-xp/hooks-presence.ts) is counted from them.
 import { adminPresence } from "@hype/game-contract";
 
+import { gamePresenceXp } from "../../admin-xp/hooks-presence";
 import { registerEvent } from "../core/registry";
 import { type StaffRights, staffRights } from "./roles";
 
@@ -34,6 +35,7 @@ export function registerAdminPresence(): void {
 				steamId: entry.steamId,
 			}));
 		ctx.audit({ active, humans: p.humans });
+		gamePresenceXp(ctx, p.humans, active);
 		return { active: active.length };
 	});
 }

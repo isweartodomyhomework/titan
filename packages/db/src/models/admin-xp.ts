@@ -42,6 +42,8 @@ const adminXpEventSchema = new Schema(
 adminXpEventSchema.index({ userId: 1, createdAt: -1 });
 adminXpEventSchema.index({ userId: 1, target: 1, createdAt: -1 });
 adminXpEventSchema.index({ source: 1, sourceId: 1 });
+// The latest mute or gag on a player, for an in-game unmute / ungag.
+adminXpEventSchema.index({ target: 1, source: 1, createdAt: -1 });
 
 export const AdminXpEventModel = defineModel(
 	"AdminXpEvent",

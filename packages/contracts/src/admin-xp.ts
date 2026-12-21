@@ -130,6 +130,8 @@ export const ADMIN_XP_SERVER_TIME_DAILY_CAP = 60;
 export const ADMIN_XP_SAME_TARGET_MS = 24 * 60 * 60 * 1000;
 /** An unban by other staff within this window takes the ban's XP back. */
 export const ADMIN_XP_OVERTURN_MS = 24 * 60 * 60 * 1000;
+/** An unmute / ungag by other staff within this window takes the mute's or gag's XP back. */
+export const ADMIN_XP_COMM_OVERTURN_MS = 60 * 60 * 1000;
 /** Reversing your own action within this window takes it back. */
 export const ADMIN_XP_SELF_UNDO_MS = 10 * 60 * 1000;
 
