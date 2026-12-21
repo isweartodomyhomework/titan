@@ -1,8 +1,9 @@
 // Role titles (#945): the titles a role brings follow the role. Admin or Mod
 // (`user.role`; the owner wears Admin, as on the site), Titan+
 // (`Profile.plusUntil`), Contributor (a linked GitHub account with a merged
-// contribution), Sponsor (./role-sources.ts) and the admin XP
-// rank (./admin-rank-titles.ts) are granted and taken back through
+// contribution), Sponsor (./role-sources.ts), the admin XP
+// rank (./admin-rank-titles.ts) and the donor level
+// (./donor-level-titles.ts, #676) are granted and taken back through
 // grants.ts. Nothing here equips a title: the player chooses to wear one.
 //
 // - syncRoleTitlesSoon (./role-sync-soon.ts) runs `syncRoleTitlesOf` after the
@@ -20,6 +21,7 @@
 //   "New title" for a role they had all along. The admin rank titles came
 //   later and have their own marker (ADMIN_RANK_TITLE_BACKFILL_ID): until it
 //   exists the job grants them silently and the per-player sync skips them.
+//   The donor level titles likewise (DONOR_LEVEL_TITLE_BACKFILL_ID).
 //
 // Only grants this file made (source "role-sync" or "backfill") are taken
 // back; a grant from anywhere else stays with its maker. The exception is a
@@ -51,6 +53,12 @@ import {
 } from "./admin-rank-titles";
 import { type BoardTitleSyncResult, runBoardTitleSync } from "./board-items";
 import {
+	DONOR_LEVEL_TITLE_BACKFILL_ID,
+	DONOR_LEVEL_TITLE_DEFINITIONS,
+	DONOR_LEVEL_TITLE_KEYS,
+	donorLevelHolders,
+} from "./donor-level-titles";
+import {
 	ensureGrant,
 	ensureTitleDefinition,
 	revokeGrant,
@@ -73,6 +81,7 @@ export const SYNCED_TITLE_KEYS = [
 	"event.host",
 	"sponsor",
 	...ADMIN_RANK_TITLE_KEYS,
+	...DONOR_LEVEL_TITLE_KEYS,
 ] as const;
 export type SyncedTitleKey = (typeof SYNCED_TITLE_KEYS)[number];
 
@@ -97,8 +106,9 @@ export const ROLE_TITLE_BACKFILL_ID = "titles-role-backfill";
  * already shows them: the Admin, Mod and Titan+ role marks next to a name
  * (contracts/role-marks.ts) and the Contributor chat tag worn in game
  * (contracts/linked-accounts.ts). Sponsor has no look yet: a title tone.
- * The admin ranks look like their badge. Donor levels wait for #676. No
- * Event host item is made (#836, RETIRED_TITLE_KEYS).
+ * The admin ranks look like their badge, the donor levels take the donor
+ * badge's emerald (#676). No Event host item is made (#836,
+ * RETIRED_TITLE_KEYS).
  */
 export const ROLE_TITLE_DEFINITIONS: readonly TitleDefinitionInput[] = [
 	{
@@ -111,6 +121,7 @@ export const ROLE_TITLE_DEFINITIONS: readonly TitleDefinitionInput[] = [
 	{ color: CONTRIBUTOR_TAG_COLOR, key: "contributor", text: CONTRIBUTOR_NAME },
 	{ color: TITLE_TONE_HEX.red, key: "sponsor", text: "Sponsor" },
 	...ADMIN_RANK_TITLE_DEFINITIONS,
+	...DONOR_LEVEL_TITLE_DEFINITIONS,
 ];
 
 /** Make the title items of ROLE_TITLE_DEFINITIONS that do not exist yet. */
@@ -158,25 +169,27 @@ type Holder = readonly [ObjectId, SyncedTitleKey];
 async function roleHolders(now: Date, only?: ObjectId[]): Promise<Holder[]> {
 	const users = only ? { _id: { $in: only } } : {};
 	const owners = only ? { userId: { $in: only } } : {};
-	const [staff, plus, contributors, sponsors, ranks] = await Promise.all([
-		UserModel.find({ role: staffRoleQuery(), ...users }, { role: 1 }).lean<
-			{ _id: ObjectId; role?: string | null }[]
-		>(),
-		ProfileModel.find(
-			{ plusUntil: { $gt: now }, ...owners },
-			{ userId: 1 }
-		).lean<{ userId: ObjectId }[]>(),
-		AccountModel.find(
-			{
-				"contributions.0": { $exists: true },
-				providerId: "github",
-				...owners,
-			},
-			{ userId: 1 }
-		).lean<{ userId: ObjectId }[]>(),
-		sponsorIds(now, only),
-		adminRankHolders(only),
-	]);
+	const [staff, plus, contributors, sponsors, ranks, donors] =
+		await Promise.all([
+			UserModel.find({ role: staffRoleQuery(), ...users }, { role: 1 }).lean<
+				{ _id: ObjectId; role?: string | null }[]
+			>(),
+			ProfileModel.find(
+				{ plusUntil: { $gt: now }, ...owners },
+				{ userId: 1 }
+			).lean<{ userId: ObjectId }[]>(),
+			AccountModel.find(
+				{
+					"contributions.0": { $exists: true },
+					providerId: "github",
+					...owners,
+				},
+				{ userId: 1 }
+			).lean<{ userId: ObjectId }[]>(),
+			sponsorIds(now, only),
+			adminRankHolders(only),
+			donorLevelHolders(only),
+		]);
 	return [
 		...staff.flatMap((user): Holder[] => {
 			const key = staffTitleKey(user.role);
@@ -186,6 +199,7 @@ async function roleHolders(now: Date, only?: ObjectId[]): Promise<Holder[]> {
 		...contributors.map((a): Holder => [a.userId, "contributor"]),
 		...sponsors.map((id): Holder => [id, "sponsor"]),
 		...ranks,
+		...donors,
 	];
 }
 
@@ -374,25 +388,34 @@ export const roleTitlesBackfilled = (): Promise<boolean> =>
 export const adminRankTitlesBackfilled = (): Promise<boolean> =>
 	hasMarker(ADMIN_RANK_TITLE_BACKFILL_ID);
 
+/** Whether the donor level titles' one-time backfill has run in full. */
+export const donorLevelTitlesBackfilled = (): Promise<boolean> =>
+	hasMarker(DONOR_LEVEL_TITLE_BACKFILL_ID);
+
 /**
  * One player's synced titles, right after a role change. Does nothing (null)
  * before the backfill has run: the backfill grants those titles silently.
- * Leaves the admin rank titles alone until their own backfill has run.
+ * Leaves the admin rank and donor level titles alone until their own
+ * backfills have run.
  */
 export async function syncRoleTitlesOf(
 	userId: Id,
 	now = new Date()
 ): Promise<RoleTitleSyncResult | null> {
-	const [roles, ranks] = await Promise.all([
+	const [roles, ranks, donors] = await Promise.all([
 		roleTitlesBackfilled(),
 		adminRankTitlesBackfilled(),
+		donorLevelTitlesBackfilled(),
 	]);
 	if (!roles) {
 		return null;
 	}
 	return await reconcileRoleTitles({
 		now,
-		skipKeys: ranks ? [] : ADMIN_RANK_TITLE_KEYS,
+		skipKeys: [
+			...(ranks ? [] : ADMIN_RANK_TITLE_KEYS),
+			...(donors ? [] : DONOR_LEVEL_TITLE_KEYS),
+		],
 		userIds: [userId],
 	});
 }
@@ -401,7 +424,9 @@ export async function syncRoleTitlesOf(
  * The job's run: make the title items, then sync every player. The first
  * run is the backfill (silent, source "backfill"); once it got through
  * without being stopped the marker is written and later runs notify. The
- * admin rank titles' first run is their own backfill (`rankBackfill`). Then
+ * admin rank titles' first run is their own backfill (`rankBackfill`), and
+ * so is the donor level titles' (`donorBackfill`: past donors get their
+ * level's title silently, with no "New title" notice). Then
  * the board title items move to their holders (./board-items.ts, its own
  * backfill and marker); `failed` counts both.
  */
@@ -415,18 +440,24 @@ export async function runRoleTitleSync({
 	RoleTitleSyncResult & {
 		backfill: boolean;
 		board: BoardTitleSyncResult;
+		donorBackfill: boolean;
 		rankBackfill: boolean;
 	}
 > {
 	await ensureRoleTitleDefinitions();
-	const [roles, ranks] = await Promise.all([
+	const [roles, ranks, donors] = await Promise.all([
 		roleTitlesBackfilled(),
 		adminRankTitlesBackfilled(),
+		donorLevelTitlesBackfilled(),
 	]);
 	const backfill = !roles;
 	const rankBackfill = !ranks;
+	const donorBackfill = !donors;
 	const result = await reconcileRoleTitles({
-		backfillKeys: rankBackfill ? ADMIN_RANK_TITLE_KEYS : [],
+		backfillKeys: [
+			...(rankBackfill ? ADMIN_RANK_TITLE_KEYS : []),
+			...(donorBackfill ? DONOR_LEVEL_TITLE_KEYS : []),
+		],
 		now,
 		signal,
 		silent: backfill,
@@ -439,12 +470,16 @@ export async function runRoleTitleSync({
 		if (rankBackfill) {
 			await writeMarker(ADMIN_RANK_TITLE_BACKFILL_ID, result.granted);
 		}
+		if (donorBackfill) {
+			await writeMarker(DONOR_LEVEL_TITLE_BACKFILL_ID, result.granted);
+		}
 	}
 	const board = await runBoardTitleSync({ now, signal });
 	return {
 		...result,
 		backfill,
 		board,
+		donorBackfill,
 		failed: result.failed + board.failed,
 		rankBackfill,
 	};

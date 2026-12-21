@@ -1,6 +1,6 @@
 /*
- * Level badges (#1240): one badge per admin rank (#1164) and per contributor
- * level (#676), and their small in-game chat icons (#1241).
+ * Level badges (#1240): one badge per admin rank (#1164), per contributor
+ * level and per donor level (#676), and their small in-game chat icons (#1241).
  *
  * Badges are static 64 x 64 SVGs in apps/web/public/level-badges (no text, so
  * no fonts), the same in light and dark. Prestige climbs as on the medals
@@ -11,11 +11,14 @@
  *   Overseer a laurel, Paragon a crown with gems.
  *   Contributor: the contributor medal's cog and spanner; Engineer adds
  *   rivets, Architect gems.
+ *   Donor: a heart on emerald enamel in a scalloped rim, the same metals as
+ *   the contributor levels; Benefactor adds rivets, Titan gems.
  *
  * Chat icons are coloured glyphs that titan's plugins already print in TF2
  * chat (★ ☆ ✦ ✧), as `\x07RRGGBB` + glyph per part: the star in the role's
  * colour, the sparkles in the badge's metal. The admin icon is a filled star
- * and the contributor icon starts as an outlined one, as on the role marks.
+ * and the contributor icon starts as an outlined one, as on the role marks;
+ * the donor icon is the same in emerald (no plugin prints it yet).
  *
  * No imports but types: client components load it.
  */
@@ -97,6 +100,41 @@ export const CONTRIBUTOR_LEVEL_BADGES: readonly LevelBadgeArt[] = [
 			["✦", "AFE0F7"],
 		],
 		src: `${LEVEL_BADGE_DIR}/contributor-5.svg`,
+	},
+];
+
+/** Donor levels 1 to 5 (DONOR_LEVELS), index 0 is level 1. */
+export const DONOR_LEVEL_BADGES: readonly LevelBadgeArt[] = [
+	{ chat: [["☆", "2FA36B"]], src: `${LEVEL_BADGE_DIR}/donor-1.svg` },
+	{
+		chat: [
+			["★", "2FA36B"],
+			["✧", "CACED3"],
+		],
+		src: `${LEVEL_BADGE_DIR}/donor-2.svg`,
+	},
+	{
+		chat: [
+			["★", "2FA36B"],
+			["✧", "EFCA61"],
+		],
+		src: `${LEVEL_BADGE_DIR}/donor-3.svg`,
+	},
+	{
+		chat: [
+			["✧", "C2DEE1"],
+			["★", "2FA36B"],
+			["✧", "C2DEE1"],
+		],
+		src: `${LEVEL_BADGE_DIR}/donor-4.svg`,
+	},
+	{
+		chat: [
+			["✦", "AFE0F7"],
+			["★", "2FA36B"],
+			["✦", "AFE0F7"],
+		],
+		src: `${LEVEL_BADGE_DIR}/donor-5.svg`,
 	},
 ];
 

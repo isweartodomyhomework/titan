@@ -21,6 +21,7 @@ import {
 	ContributorLevelChip,
 	contributorLevelOf,
 } from "./contributor-level-chip";
+import { DonorLevelChip, donorLevelOf } from "./donor-level-chip";
 import { FeaturedStatsShort } from "./featured-stats";
 import { FollowButton } from "./follow-button";
 import { useFollowCounts } from "./follow-queries";
@@ -152,6 +153,7 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 	const presence = view ? presenceText(view.presence) : null;
 	const adminBadge = adminBadgeOf(data);
 	const contributorLevel = contributorLevelOf(view);
+	const donorLevel = donorLevelOf(view);
 	return (
 		<div className="text-sm">
 			<div className="flex items-start justify-between gap-3">
@@ -177,16 +179,17 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 					This profile is private.
 				</p>
 			)}
-			{/* Admin and contributor levels with their badges (#1240), as on
-			    the profile header. */}
+			{/* Admin, contributor and donor levels with their badges (#1240,
+			    #676), as on the profile header. */}
 			<PlayerLevels
 				career={user.level}
 				className="mt-3"
 				extra={
-					adminBadge || contributorLevel ? (
+					adminBadge || contributorLevel || donorLevel ? (
 						<span className="flex max-w-full flex-wrap gap-1.5">
 							<AdminRankBadge badge={adminBadge} variant="level" />
 							<ContributorLevelChip level={contributorLevel} />
+							<DonorLevelChip level={donorLevel} />
 						</span>
 					) : null
 				}

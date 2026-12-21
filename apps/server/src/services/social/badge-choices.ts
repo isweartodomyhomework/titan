@@ -3,12 +3,15 @@
 // Badges), and staff may go undercover (no staff tag, admin badge or chat
 // icon anywhere). The player themselves and staff viewers still see it all;
 // staff tools and moderation logs read the real role, never these.
-// The game side is ../game/core/chat-icons.ts.
+// The game side is ../game/core/chat-icons.ts. The donor level (#676) rides
+// along: its level only, never the total given.
 import type { AdminBadge } from "@hype/contracts/admin-xp";
+import type { DonorLevel } from "@hype/contracts/donor-levels";
 import { mongoose, ProfileModel } from "@hype/db";
 
 import { profileAdminBadge } from "../admin-xp/badge";
 import type { BadgeChoices } from "../game/core/chat-icons";
+import { donorLevelOf } from "../titles/donor-level-titles";
 import type { ProfileLinksView } from "./profile-links";
 import { isModerator, type Viewer } from "./viewer";
 
@@ -39,7 +42,8 @@ async function badgeChoicesOf(userId: string): Promise<BadgeChoices> {
  * The admin badge and Contributor badge of a profile as this viewer sees
  * them: without the admin badge when hidden or undercover, and without the
  * contributor level when hidden (the Contributor badge itself stays, it
- * names public GitHub work).
+ * names public GitHub work). With the donor level (#676), shown to everyone
+ * as the donor medals' tier is.
  */
 export async function shownRoleBadges(input: {
 	contributor: ProfileLinksView["contributor"];
@@ -49,10 +53,15 @@ export async function shownRoleBadges(input: {
 }): Promise<{
 	adminBadge: AdminBadge | null;
 	contributor: ProfileLinksView["contributor"];
+	donor: DonorLevel | null;
 }> {
 	const { contributor, role, userId, viewer } = input;
 	const seesAll = viewer?.id === userId || isModerator(viewer);
-	const choices = seesAll ? {} : await badgeChoicesOf(userId);
+	const [choices, donor] = await Promise.all([
+		seesAll ? Promise.resolve<BadgeChoices>({}) : badgeChoicesOf(userId),
+		// A failed read leaves the chip out, never the profile.
+		donorLevelOf(userId).catch(() => null),
+	]);
 	const hideAdmin = Boolean(choices.undercover || choices.hideAdminLevel);
 	return {
 		adminBadge: hideAdmin ? null : await profileAdminBadge(userId, role),
@@ -60,5 +69,6 @@ export async function shownRoleBadges(input: {
 			contributor && choices.hideContributorLevel
 				? { ...contributor, level: null }
 				: contributor,
+		donor,
 	};
 }
