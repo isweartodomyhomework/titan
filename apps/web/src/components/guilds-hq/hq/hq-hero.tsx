@@ -1,3 +1,4 @@
+import { GUILD_RANK_LABELS } from "@hype/contracts/guilds-limits";
 import { guildLevel } from "@hype/contracts/guilds-rules";
 import { cn } from "@hype/ui/lib/utils";
 import { LevelNum } from "@/components/core/num";
@@ -60,7 +61,7 @@ export function HqHero({ hq, nowMs }: { hq: GuildHq; nowMs: number }) {
 					/>
 					{guild.owner ? (
 						<span className="text-muted-foreground">
-							Owner{" "}
+							{GUILD_RANK_LABELS.owner}{" "}
 							<PlayerLink
 								className="font-medium text-foreground hover:underline"
 								steamId={guild.owner.steamId}
