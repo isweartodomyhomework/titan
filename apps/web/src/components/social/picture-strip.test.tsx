@@ -70,6 +70,38 @@ describe("the previews of a draft", () => {
 		expect(render([picture({ state: "done" })], true)).not.toContain("Remove");
 	});
 
+	test("each is a stack card in its own shape, and can be moved", () => {
+		const stored = (id: string, width: number, height: number) =>
+			picture({
+				id,
+				progress: 1,
+				state: "done",
+				upload: { height, id, url: URL_A, width } as MediaUpload,
+			});
+		const html = render([stored("1", 1200, 800), stored("2", 800, 1000)]);
+		expect(html).toContain('class="ps-card"');
+		expect(html).toContain("--ps-own:1.5");
+		expect(html).toContain("--ps-own:0.8");
+		expect(html).toContain('draggable="true"');
+		expect(html).toContain('aria-label="Move picture 1 later"');
+		expect(html).toContain(
+			'aria-disabled="true" aria-label="Move picture 1 earlier"'
+		);
+		expect(html).toContain(
+			'aria-disabled="false" aria-label="Move picture 2 earlier"'
+		);
+	});
+
+	test("one alone, or a post on its way, cannot be moved", () => {
+		const done = (id: string) => picture({ id, state: "done" });
+		const one = render([done("1")]);
+		expect(one).not.toContain("Move");
+		expect(one).not.toContain('draggable="true"');
+		const sending = render([done("1"), done("2")], true);
+		expect(sending).not.toContain("Move");
+		expect(sending).not.toContain('draggable="true"');
+	});
+
 	test("what the bar says", () => {
 		expect(uploadLabel(picture({}))).toBe("Waiting to upload");
 		expect(uploadLabel(picture({ progress: 0.5, state: "uploading" }))).toBe(
