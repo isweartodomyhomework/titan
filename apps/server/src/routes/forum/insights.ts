@@ -26,7 +26,7 @@ import { idParam } from "./shared";
 
 const TAGS = ["forum"];
 
-const viewerOf = (c: AppContext): Viewer | null => {
+const viewerOf = (c: AppContext): (Viewer & { role: string }) | null => {
 	const user = c.get("user");
 	return user ? { id: user.id, role: user.role ?? "user" } : null;
 };

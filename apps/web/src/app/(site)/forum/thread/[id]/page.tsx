@@ -178,10 +178,9 @@ export default async function ThreadPage({
 					{aside ? (
 						<aside
 							// Only the card in it: that shows in the thread column on a phone.
-							className={cn(
-								"space-y-4 lg:sticky lg:top-16 lg:self-start",
-								!related && "max-lg:hidden"
-							)}
+							// The card scrolls away; the related list below it stays put
+							// (sticky, and it scrolls inside itself).
+							className={cn("space-y-4", !related && "max-lg:hidden")}
 						>
 							{insights ? (
 								<ThreadInsightsSlot
@@ -189,7 +188,11 @@ export default async function ThreadPage({
 									detail={detail}
 								/>
 							) : null}
-							{related ? <RelatedThreads related={related} /> : null}
+							{related ? (
+								<div className="lg:sticky lg:top-16">
+									<RelatedThreads related={related} />
+								</div>
+							) : null}
 						</aside>
 					) : null}
 				</div>
