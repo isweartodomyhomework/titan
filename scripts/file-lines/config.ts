@@ -108,4 +108,8 @@ export const EXEMPT: readonly { glob: string; why: string }[] = [
 		glob: "apps/web/src/lib/ping/blocklists/*.txt",
 		why: "vendored third-party data: dated EasyList/EasyPrivacy snapshot (GPL-3.0), refreshed and checked by apps/web src/lib/ping/blocklists.test.ts",
 	},
+	{
+		glob: "apps/web/public/badges-3d/*/index.json",
+		why: "generated with the 3D badge models (*.glb, #450): one entry per model, checked by apps/web src/components/badges-3d/badge-keys.test.ts",
+	},
 ];

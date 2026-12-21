@@ -128,6 +128,7 @@ export function RebirthBadge3D({
 function useEmblemMarkup(month: number, ink: string) {
 	const ref = useRef<SVGGElement>(null);
 	const [markup, setMarkup] = useState<string | null>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the hidden emblem redraws for a new month or ink, so its markup is read again.
 	useLayoutEffect(() => {
 		const inner = ref.current?.innerHTML;
 		setMarkup(inner ? emblemMarkup(inner) : null);
