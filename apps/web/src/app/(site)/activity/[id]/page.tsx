@@ -74,25 +74,24 @@ export default async function PostPage({ params, searchParams }: Props) {
 		{ name: "Activity", path: "/activity" },
 		{ name: postTitle(data.post), path },
 	]);
+	// The author's Insights column (#1156) needs the wide page; everyone else
+	// gets one centred reading column, not a post stuck to the left of a
+	// wide empty page (#1221).
+	const insights = data.post.canEdit && mode === "view";
 	return (
-		<PageContainer className="max-w-5xl">
+		<PageContainer className={insights ? "max-w-5xl" : "max-w-3xl"}>
 			<JsonLd data={posting ? [posting, crumbs] : [crumbs]} />
 			<h1 className="sr-only">
 				{data.post.author ? `Post by ${data.post.author.name}` : "Post"}
 			</h1>
 			<ComposerRoot
-				// Desktop: the author's post column, beside their Insights (#1156).
-				className={
-					data.post.canEdit && mode === "view"
-						? "lg:mr-[calc(280px+1.5rem)]"
-						: undefined
-				}
+				// Wide screens: the author's post column, beside their Insights
+				// (post-detail.tsx). Below xl the page is one column.
+				className={insights ? "xl:mr-[calc(280px+1.5rem)]" : undefined}
 				replyable={data.post.deleted === 0 && mode === "view"}
 				replyTo={data.post.author?.name}
 			>
-				<BackLink className="mb-3" href="/activity">
-					Feed
-				</BackLink>
+				<BackLink href="/activity">Feed</BackLink>
 				<PostDetail data={data} mode={mode} />
 			</ComposerRoot>
 		</PageContainer>
