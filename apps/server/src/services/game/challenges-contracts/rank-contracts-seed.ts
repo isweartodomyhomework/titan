@@ -1,6 +1,7 @@
 // Seeds the class contract ladder's starting contracts (./rank-contracts-data.ts):
 // the contract, its game meta (class, rank, 5 stars, the rank's default time
-// limit), task templates and rewards (./rank-contract-rewards.ts). Idempotent by name and rank: a contract
+// limit), task templates and rewards (./rank-contract-rewards.ts), with the
+// contract's own title and name tag (./rank-contract-trophies.ts). Idempotent by name and rank: a contract
 // that exists is left as staff left it. A contract whose objective module or
 // reward item is missing from this database is skipped and reported, never
 // half written. `seedRankContractsOnce` (job `seed-rank-contracts`) runs it
@@ -16,11 +17,11 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { taskFilter } from "../../progression/contract-templates";
+import { rankRewardItems } from "./rank-contract-rewards";
 import {
-	ensureRankNameTags,
-	rankRewardItems,
-	rankRewardRows,
-} from "./rank-contract-rewards";
+	contractRewardRows,
+	ensureContractTrophies,
+} from "./rank-contract-trophies";
 import {
 	RANK_CONTRACT_AUTHOR,
 	RANK_CONTRACTS,
@@ -45,22 +46,22 @@ async function lookups() {
 	const codes = [
 		...new Set(RANK_CONTRACTS.flatMap((c) => c.tasks.map((t) => t.module))),
 	];
-	const [modules, items, tags] = await Promise.all([
+	const [modules, items, trophies] = await Promise.all([
 		LawModuleModel.find({ code: { $in: codes } }, { code: 1 }).lean(),
 		rankRewardItems(),
-		ensureRankNameTags(),
+		ensureContractTrophies(),
 	]);
 	return {
 		items,
 		modules: new Map(modules.map((m) => [String(m.code), m._id as Id])),
-		tags,
+		trophies,
 	};
 }
 
 type Lookups = Awaited<ReturnType<typeof lookups>>;
 
 const rewardRows = (seed: RankContractSeed, found: Lookups) =>
-	rankRewardRows(seed.rewards, found.items, found.tags);
+	contractRewardRows(seed, found.items, found.trophies);
 
 function missingFor(seed: RankContractSeed, found: Lookups): string[] {
 	const modules = seed.tasks

@@ -1,5 +1,6 @@
 // Work package: progression — extra scheduled jobs owned by this package (append here).
 import { upgradeRankRewardsOnce } from "../services/game/challenges-contracts/rank-contract-rewards";
+import { addContractTrophiesOnce } from "../services/game/challenges-contracts/rank-contract-trophies";
 import { seedRankContractsOnce } from "../services/game/challenges-contracts/rank-contracts-seed";
 import { seedSideContractsOnce } from "../services/game/challenges-contracts/side-contracts-seed";
 import { playerContractsLifecycleJob } from "../services/player-contracts/jobs";
@@ -92,6 +93,27 @@ export const upgradeRankRewardsJob = defineJob({
 });
 
 /**
+ * Every class contract gets its own title and name tag (#749, 20 Dec): moves
+ * the ladder contracts to their own reward rows and gives both items to
+ * players who finished one before (recorded in contract_trophy_grants for the
+ * undo, removeContractTrophies). Contracts staff changed are left alone and
+ * logged. After a full run it is a no-op.
+ */
+export const addContractTrophiesJob = defineJob({
+	name: "add-contract-trophies",
+	async run(ctx) {
+		const report = await addContractTrophiesOnce();
+		if (!report) {
+			return { done: true };
+		}
+		const result = { ...report, done: report.lacking.length === 0 };
+		ctx.log("class contract trophies added", result);
+		return result;
+	},
+	schedule: "9 * * * *", // hourly until it has run once
+});
+
+/**
  * The starting side contracts (one per class, plus Orange and MvM) are
  * written once per database and stocked at once, the same way as the class
  * ladder. Contracts that already exist are left as staff left them; a run
@@ -155,6 +177,7 @@ export const progressionJobs: Job[] = [
 	restockContractsJob,
 	seedRankContractsJob,
 	upgradeRankRewardsJob,
+	addContractTrophiesJob,
 	seedSideContractsJob,
 	playerContractsLifecycleJob,
 	seasonRolloverJob,

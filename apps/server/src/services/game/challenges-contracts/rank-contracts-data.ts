@@ -9,8 +9,8 @@
 // scripts/game/rank-contracts.test.ts checks every code), and the legacy
 // parameter grammar (`soldier!SELF`, `onelife;N`: one point per streak past N
 // kills in one life). Rewards pay through the legacy Display items (credits
-// in dollars, XP and gems in units), the level-up chests and, from Grand
-// Quest up, a name tag only that rank gives (./rank-contract-rewards.ts).
+// in dollars, XP and gems in units), the level-up chests and each contract's
+// own title and name tag, which nothing else gives (./rank-contract-rewards.ts).
 import type { ClassTier } from "@hype/contracts/contract-ranks";
 
 export interface RankTaskSeed {
@@ -27,15 +27,21 @@ export interface RankChests {
 	rare?: number;
 }
 
-/** The name tags only a rank gives (./rank-contract-rewards.ts). */
-export type RankNameTag = "grand" | "year10" | "year100";
-
 export interface RankRewards {
 	chests: RankChests;
 	credits: number;
 	gems: number;
-	nameTag?: RankNameTag;
 	xp: number;
+}
+
+/**
+ * What only this contract gives (#749): a title ("Title: <text>") and a name
+ * tag ("Name Tag: <name>"), each with its in-game colour (hex, no #). Both
+ * are untradable and not in the shop (./rank-contract-rewards.ts).
+ */
+export interface ContractTrophies {
+	nameTag: { colour: string; name: string };
+	title: { colour: string; text: string };
 }
 
 export interface RankContractSeed {
@@ -46,7 +52,18 @@ export interface RankContractSeed {
 	rewards: RankRewards;
 	tasks: RankTaskSeed[];
 	tier: ClassTier;
+	trophies: ContractTrophies;
 }
+
+/** Quality of a rank's titles and name tags. */
+export const RANK_TROPHY_QUALITY: Readonly<Record<ClassTier, string>> = {
+	grand: "Mythic",
+	s: "Rare",
+	ss: "Epic",
+	sss: "Legendary",
+	year10: "Exotic",
+	year100: "Lost",
+};
 
 export const RANK_CONTRACT_AUTHOR = "Titan Guild";
 
@@ -58,13 +75,7 @@ export const RANK_CONTRACT_AUTHOR = "Titan Guild";
  * every rank beats quests (one quest per 3 hours: 100 gems, 2,000 XP).
  */
 export const RANK_REWARDS: Readonly<Record<ClassTier, RankRewards>> = {
-	grand: {
-		chests: { legendary: 1 },
-		credits: 1500,
-		gems: 7000,
-		nameTag: "grand",
-		xp: 300_000,
-	},
+	grand: { chests: { legendary: 1 }, credits: 1500, gems: 7000, xp: 300_000 },
 	s: { chests: { rare: 1 }, credits: 100, gems: 500, xp: 20_000 },
 	ss: { chests: { epic: 1 }, credits: 300, gems: 1500, xp: 60_000 },
 	sss: { chests: { epic: 2 }, credits: 750, gems: 3500, xp: 140_000 },
@@ -72,17 +83,25 @@ export const RANK_REWARDS: Readonly<Record<ClassTier, RankRewards>> = {
 		chests: { legendary: 2 },
 		credits: 4000,
 		gems: 15_000,
-		nameTag: "year10",
 		xp: 700_000,
 	},
 	year100: {
 		chests: { legendary: 3 },
 		credits: 12_000,
 		gems: 35_000,
-		nameTag: "year100",
 		xp: 2_000_000,
 	},
 };
+
+const trophies = (
+	title: string,
+	titleColour: string,
+	nameTag: string,
+	tagColour: string
+): ContractTrophies => ({
+	nameTag: { colour: tagColour, name: nameTag },
+	title: { colour: titleColour, text: title },
+});
 
 const CLASSES = [
 	"scout",
@@ -134,6 +153,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 			task("win_round", 40, "Win 40 rounds"),
 		],
 		tier: "s",
+		trophies: trophies("Pass Warden", "8FA9B8", "Bounty Collector", "C9A66B"),
 	},
 	{
 		description: "Keep the line standing while everyone else falls.",
@@ -146,6 +166,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 			task("win_round", 40, "Win 40 rounds"),
 		],
 		tier: "s",
+		trophies: trophies("Iron Wall", "9AA3AD", "Shieldbearer", "6E8CA0"),
 	},
 	{
 		description: "Two blades, no rest: fight from the ground and the air.",
@@ -159,6 +180,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 			task("win_round", 100, "Win 100 rounds"),
 		],
 		tier: "ss",
+		trophies: trophies("Twin Blade", "C0566E", "Skyreaper", "5885A2"),
 	},
 	{
 		description: "Break every fort they build and take their ground.",
@@ -171,6 +193,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 			task("capture_point", 250, "Capture 250 control points"),
 		],
 		tier: "ss",
+		trophies: trophies("Wallbreaker", "CF7336", "Long Wall Veteran", "A57545"),
 	},
 	{
 		description: "Nobody stops you. Not for long, and not often.",
@@ -184,6 +207,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 			task("win_round", 200, "Win 200 rounds"),
 		],
 		tier: "sss",
+		trophies: trophies("Crimson Tide", "B8383B", "Red Rampage", "D8484B"),
 	},
 	{
 		description: "No fort holds against you and no push gets past you.",
@@ -197,6 +221,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 			task("capture_block", 200, "Block 200 captures"),
 		],
 		tier: "sss",
+		trophies: trophies("Siegebreaker", "E08A2E", "Fortfall", "7D4071"),
 	},
 	{
 		description:
@@ -206,6 +231,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 		rewards: RANK_REWARDS.grand,
 		tasks: [...killsAsEachClass(800), task("win_round", 400, "Win 400 rounds")],
 		tier: "grand",
+		trophies: trophies("Master of Nine", "D9A441", "Grand Questor", "E7B53B"),
 	},
 	{
 		description: "A month on the road, every map and every mode.",
@@ -220,6 +246,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 			streaks(60, 14),
 		],
 		tier: "grand",
+		trophies: trophies("Grand Tourer", "2F9E8F", "World Walker", "729E42"),
 	},
 	{
 		description:
@@ -235,6 +262,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 			task("win_round", 1000, "Win 1,000 rounds"),
 		],
 		tier: "year10",
+		trophies: trophies("The Relentless", "E0603F", "Decade Hunter", "F2695C"),
 	},
 	{
 		description: "Keep a whole army alive for two months straight.",
@@ -248,6 +276,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 			task("win_round", 1000, "Win 1,000 rounds"),
 		],
 		tier: "year10",
+		trophies: trophies("Unbroken", "4FB3A9", "Lifeline", "E25B8A"),
 	},
 	{
 		description:
@@ -264,6 +293,7 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 			task("win_round", 3000, "Win 3,000 rounds"),
 		],
 		tier: "year100",
+		trophies: trophies("Hundred Year Legend", "19C3E6", "Centurion", "0BB2D4"),
 	},
 	{
 		description: "Every class, to the end. A legend in all nine.",
@@ -275,5 +305,6 @@ export const RANK_CONTRACTS: readonly RankContractSeed[] = [
 			task("win_round", 3000, "Win 3,000 rounds"),
 		],
 		tier: "year100",
+		trophies: trophies("Ninefold Legend", "8C7AE6", "Century Master", "36D1B8"),
 	},
 ];

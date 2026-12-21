@@ -1,9 +1,13 @@
 // What a class contract pays, as reward rows (#749): credits, XP and gems
-// through the legacy Display items, level-up chests by rarity and, from Grand
-// Quest up, a name tag only that rank gives. The seed
-// (./rank-contracts-seed.ts) writes these rows for new contracts;
-// `upgradeRankRewardsOnce` (job `upgrade-rank-rewards`) moves contracts that
-// still pay the first ladder's rewards to the new ones, once per database.
+// through the legacy Display items, level-up chests by rarity, and the
+// contract's own title and name tag (./rank-contract-trophies.ts). The seed
+// (./rank-contracts-seed.ts) writes these rows for new contracts. Two
+// one-time upgrades move live contracts on, once per database each:
+// `upgradeRankRewardsOnce` (job `upgrade-rank-rewards`) from the first
+// ladder's rewards to the raised ones with a name tag per rank from Grand
+// Quest up, then `addContractTrophiesOnce` (job `add-contract-trophies`) to a
+// title and name tag per contract, which it also gives to players who
+// finished one before.
 import type { ClassTier } from "@hype/contracts/contract-ranks";
 import {
 	ContractModel,
@@ -19,12 +23,11 @@ import {
 	RANK_CONTRACTS,
 	RANK_REWARDS,
 	type RankChests,
-	type RankNameTag,
 	type RankRewards,
 } from "./rank-contracts-data";
 import { LEGACY_REWARD_IDS } from "./rewards";
 
-type Id = mongoose.Types.ObjectId;
+export type Id = mongoose.Types.ObjectId;
 
 /** Level-up chests (Miscellaneous "Chest") by rarity, as levelup.ts grants them. */
 export const CHEST_LEGACY_IDS: Readonly<Record<keyof RankChests, number>> = {
@@ -32,6 +35,14 @@ export const CHEST_LEGACY_IDS: Readonly<Record<keyof RankChests, number>> = {
 	legendary: 2518,
 	rare: 2516,
 };
+
+/** The name tags the first raised ladder paid per rank (20 Dec). */
+export type RankNameTag = "grand" | "year10" | "year100";
+
+/** The rank of each first-ladder name tag (a contract of that rank keeps it). */
+export const FIRST_LADDER_NAME_TAGS: Readonly<
+	Partial<Record<ClassTier, RankNameTag>>
+> = { grand: "grand", year10: "year10", year100: "year100" };
 
 interface NameTagDef {
 	/** In-game colour of the name (hex, no #). */
@@ -42,8 +53,9 @@ interface NameTagDef {
 }
 
 /**
- * The rank name tags. Untradable, unmarketable, not giftable and not in the
- * shop (price 0), so the only way to own one is to finish the rank.
+ * The first ladder's rank name tags. Untradable, unmarketable, not giftable
+ * and not in the shop (price 0). Since the per-contract trophies each is the
+ * name tag of one contract of its rank (./rank-contracts-data.ts).
  */
 export const RANK_NAME_TAGS: Readonly<Record<RankNameTag, NameTagDef>> = {
 	grand: {
@@ -66,7 +78,9 @@ export const RANK_NAME_TAGS: Readonly<Record<RankNameTag, NameTagDef>> = {
 	},
 };
 
-const NAME_TAG_TYPE = "Limited Name Tag";
+export const NAME_TAG_TYPE = "Limited Name Tag";
+export const NAME_TAG_PREFIX = "Name Tag: ";
+export const TAG_IMAGE = "images/items/name_tag.png";
 
 /**
  * Finds or creates the rank name tags. Runs inside a job (the scheduler's
@@ -90,7 +104,7 @@ export async function ensureRankNameTags(): Promise<Map<RankNameTag, Id>> {
 		const created = await StoreItemModel.create({
 			description: def.description,
 			function: def.colour,
-			image: "images/items/name_tag.png",
+			image: TAG_IMAGE,
 			isGiftable: false,
 			isMarketable: false,
 			isTradable: false,
@@ -120,10 +134,13 @@ export interface RankRewardRow {
 	quantity: number;
 }
 
+/** A rank's pay as reward rows take it, with a first-ladder name tag or not. */
+export type RankPay = Pick<RankRewards, "credits" | "gems" | "xp"> &
+	Partial<Pick<RankRewards, "chests">> & { nameTag?: RankNameTag };
+
 /** Reward rows of a rank's rewards; `itemId` undefined: this database lacks it. */
 export function rankRewardRows(
-	rewards: Pick<RankRewards, "credits" | "gems" | "xp"> &
-		Partial<Pick<RankRewards, "chests" | "nameTag">>,
+	rewards: RankPay,
 	items: ReadonlyMap<number, Id>,
 	tags: ReadonlyMap<RankNameTag, Id>
 ): RankRewardRow[] {
@@ -161,6 +178,14 @@ export async function rankRewardItems(): Promise<Map<number, Id>> {
 	return new Map(items.map((i) => [Number(i.legacyId), i._id as Id]));
 }
 
+/** What the first raised ladder paid a rank (20 Dec), before the trophies. */
+export const firstLadderPay = (tier: ClassTier): RankPay => ({
+	...RANK_REWARDS[tier],
+	...(FIRST_LADDER_NAME_TAGS[tier]
+		? { nameTag: FIRST_LADDER_NAME_TAGS[tier] }
+		: {}),
+});
+
 /** What the first ladder paid (credits in dollars), before #749. */
 export const OLD_RANK_REWARDS: Readonly<
 	Record<ClassTier, { credits: number; gems: number; xp: number }>
@@ -188,7 +213,7 @@ export interface RankRewardsReport {
 	upgraded: string[];
 }
 
-const sameRows = (
+export const sameRows = (
 	a: { itemId: unknown; quantity: number }[],
 	b: { itemId: unknown; quantity: number }[]
 ) => {
@@ -201,7 +226,7 @@ const sameRows = (
 };
 
 /** The ladder contract of a seed (by name and class rank), if it exists. */
-async function seedContractId(
+export async function seedContractId(
 	name: string,
 	tier: ClassTier
 ): Promise<Id | null> {
@@ -247,8 +272,8 @@ export async function upgradeRankRewardsOnce(): Promise<RankRewardsReport | null
 		upgraded: [],
 	};
 	const lacking = new Set(
-		Object.values(RANK_REWARDS)
-			.flatMap((r) => rankRewardRows(r, items, tags))
+		(Object.keys(RANK_REWARDS) as ClassTier[])
+			.flatMap((t) => rankRewardRows(firstLadderPay(t), items, tags))
 			.filter((r) => !r.itemId)
 			.map((r) => r.label)
 	);
@@ -264,7 +289,7 @@ export async function upgradeRankRewardsOnce(): Promise<RankRewardsReport | null
 			continue;
 		}
 		const old = rankRewardRows(OLD_RANK_REWARDS[seed.tier], items, tags);
-		const next = rankRewardRows(seed.rewards, items, tags);
+		const next = rankRewardRows(firstLadderPay(seed.tier), items, tags);
 		const upgraded = await withTransaction(async (session) => {
 			const rows = await GameContractRewardModel.find(
 				{ contractId },
