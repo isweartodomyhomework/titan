@@ -153,6 +153,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Respawn_OnMapStart();
+	SkinApply_OnMapStart();
 }
 
 public void OnMapEnd()
