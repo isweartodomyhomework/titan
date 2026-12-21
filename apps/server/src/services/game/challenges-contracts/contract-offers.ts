@@ -89,6 +89,7 @@ async function taskGoals(contractIds: Id[]) {
 function summary(g: OfferGroup, info: ContractInfo, taskGoal: number) {
 	const kind: "score" | "tasks" = info.scoreGoal > 0 ? "score" : "tasks";
 	return {
+		...(info.acceptSound ? { acceptSound: info.acceptSound } : {}),
 		author: info.author,
 		available: g.available,
 		category: info.category,

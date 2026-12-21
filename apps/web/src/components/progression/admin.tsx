@@ -122,9 +122,11 @@ function NewCampaignForm() {
 
 export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 	const [filter, setFilter] = useState("");
-	const [editing, setEditing] = useState<{ id: string; name: string } | null>(
-		null
-	);
+	const [editing, setEditing] = useState<{
+		acceptSound: string | null;
+		id: string;
+		name: string;
+	} | null>(null);
 	const toggleQuest = useAdminMutation(
 		({ id, enabled }: { id: string; enabled: boolean }) =>
 			api.patch(`${BASE}/quests/${id}`, { enabled }),
@@ -318,6 +320,7 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 												<Button
 													onClick={() =>
 														setEditing({
+															acceptSound: c.acceptSound,
 															id: c.id,
 															name:
 																c.name || `#${c.legacyId ?? c.id.slice(-6)}`,
@@ -352,6 +355,7 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 				</p>
 				{editing ? (
 					<ContractTasksDialog
+						acceptSound={editing.acceptSound}
 						contractId={editing.id}
 						name={editing.name}
 						onOpenChange={(open) => {

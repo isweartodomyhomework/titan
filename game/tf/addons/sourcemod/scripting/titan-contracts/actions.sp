@@ -139,9 +139,13 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 		Actions_Unavailable(client, status);
 		return;
 	}
-	char name[96], author[64], stars[32], who[TITAN_CHAT_NAME_BYTES];
+	char name[96], author[64], stars[32], who[TITAN_CHAT_NAME_BYTES], sound[CONTRACT_SOUND_MAX];
 	if (result != null)
 	{
+		if (!result.HasKey("acceptSound") || !result.GetString("acceptSound", sound, sizeof(sound)))
+		{
+			sound[0] = '\0';
+		}
 		result.GetString("name", name, sizeof(name));
 		result.GetString("author", author, sizeof(author));
 		result.GetString("runId", s_sTakenHere[client], sizeof(s_sTakenHere[]));
@@ -153,10 +157,7 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 	Law_Progress(client, 0, LAW_TAKE_JOB);
 	Objective_ChatName(client, who, sizeof(who));
 	Titan_PrintNamed(0, "%s has claimed the '%s %s' contract from %s", who, name, stars, author);
-	for (int i = 0; i < 3; i++)
-	{
-		EmitSoundToClient(client, SND_CYOA_ACTIVATE);
-	}
+	Contracts_PlayAcceptSound(client, sound);
 	Actions_Refresh(client);
 	CreateTimer(3.5, ConTracker_Timer_Open, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 }

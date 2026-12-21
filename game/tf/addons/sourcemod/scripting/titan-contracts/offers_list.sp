@@ -44,6 +44,25 @@ static int Offers_HashRows(JSONArray offers, int total)
 	return hash;
 }
 
+/** Precache the accept voice lines of the offered contracts before anyone accepts (#328). */
+static void Offers_LearnSounds(JSONArray offers)
+{
+	char sound[CONTRACT_SOUND_MAX];
+	for (int i = 0; offers != null && i < offers.Length; i++)
+	{
+		JSONObject row = view_as<JSONObject>(offers.Get(i));
+		if (row == null)
+		{
+			continue;
+		}
+		if (row.HasKey("acceptSound") && row.GetString("acceptSound", sound, sizeof(sound)))
+		{
+			Contracts_LearnAcceptSound(sound);
+		}
+		delete row;
+	}
+}
+
 /**
  * Ask /contracts/offers in the background when memory is missing or older than
  * CONTRACT_OFFERS_FRESH. live: skip every cache (an accept just changed it).
@@ -83,6 +102,7 @@ public void Offers_OnFetched(int httpStatus, JSON body, const char[] error, any 
 		JSONArray offers = root.HasKey("offers") ? view_as<JSONArray>(root.Get("offers")) : null;
 		int total = root.HasKey("total") ? root.GetInt("total") : 0;
 		int hash = Offers_HashRows(offers, total);
+		Offers_LearnSounds(offers);
 		changed = !s_bHaveOffers || hash != s_iOffersHash;
 		delete s_Authors;
 		delete s_Offers;

@@ -210,6 +210,7 @@ export async function applyAccept(
 	);
 	ctx.touch(ctx.steamId as string, "contracts");
 	return {
+		...(info.acceptSound ? { acceptSound: info.acceptSound } : {}),
 		author: await authorFor(info.author, userId),
 		contractId: String(info.id),
 		deadline: unix(runClock(ctx.occurredAt, info).deadline),

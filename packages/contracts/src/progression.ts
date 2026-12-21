@@ -220,6 +220,8 @@ export interface AdminCampaignDto {
 export interface AdminContractDto {
 	/** @deprecated use `id` (removed after 2027-01-31). */
 	_id: string;
+	/** Voice line played in game on accept (a path under sound/), null = the generic sound (#328). */
+	acceptSound: string | null;
 	chance: number;
 	description: string;
 	enabled: boolean;

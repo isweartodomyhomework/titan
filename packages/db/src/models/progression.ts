@@ -107,6 +107,12 @@ export const STAFF_CONTRACT_FILTER: {
 const contractSchema = new Schema(
 	{
 		...legacyField, // id
+		/**
+		 * Voice line played to the player who accepts this contract (#328): a
+		 * sound path under `sound/` (stock TF2 or Titan content), for example
+		 * "vo/announcer_success.mp3". Unset = the generic accept sound.
+		 */
+		acceptSound: { type: String },
 		/** 1-100: chance (%) that each empty slot is restocked per restock run. */
 		chance: { default: 100, max: 100, min: 0, type: Number }, // chance
 		/** Not in the inferred legacy schema: display text for the new UI. */
