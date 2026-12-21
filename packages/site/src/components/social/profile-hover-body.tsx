@@ -75,6 +75,7 @@ function Identity({
 					nameColor={user.nameColor}
 					steamId={user.steamId}
 					tags={user.tags}
+					title={user.title}
 				>
 					{user.name}
 				</PlayerName>

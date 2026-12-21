@@ -7,6 +7,7 @@ import type { ContributorRepo } from "@hype/contracts/linked-accounts";
 import type { PlayerRegion } from "@hype/contracts/player-regions";
 import type { ReplyAudience } from "@hype/contracts/social";
 import type { CommentFold } from "@hype/contracts/support";
+import type { TitleRef } from "@hype/contracts/titles-catalog";
 import type { ProfileBirthday } from "@/components/birthday/birthday";
 import type { NameTags } from "@/components/name-tags/types";
 
@@ -38,6 +39,8 @@ export interface AuthorSummary {
 	steamId: string;
 	/** Name tags of the current preset (front and back), when the server sends them. */
 	tags?: NameTags | null;
+	/** The title they wear (#945), absent without one. */
+	title?: TitleRef | null;
 	username: string | null;
 }
 

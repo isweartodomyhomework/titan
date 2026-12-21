@@ -30,6 +30,7 @@ export function PlayerCell({
 				nameColor={player.nameColor}
 				steamId={player.steamId}
 				tags={player.tags}
+				title={player.title}
 			>
 				{player.name}
 			</PlayerName>
