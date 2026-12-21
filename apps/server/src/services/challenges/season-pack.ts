@@ -8,7 +8,6 @@ import {
 	ChallengeCategoryModel,
 	ChallengeModel,
 	ChallengeSetModel,
-	ChallengeSetRewardModel,
 	LawModuleModel,
 	StoreItemModel,
 } from "@hype/db";
@@ -125,8 +124,7 @@ export const SLENDER_FORTRESS: SeasonPack = {
 			points: 50,
 		},
 		{
-			description:
-				"Collect 5 pages in one round of Slender Fortress, 3 times.",
+			description: "Collect 5 pages in one round of Slender Fortress, 3 times.",
 			filter: { streak: { kind: "oneround", max: 4 }, v: 1 },
 			module: "sf_finditem",
 			name: "Five in the Dark",
