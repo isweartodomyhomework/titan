@@ -1,66 +1,75 @@
 "use client";
 
 import "./advent.css";
+import "./presents.css";
 
 import type { AdventCalendarView, AdventDoor } from "@hype/contracts/advent";
 import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, type RefObject, useMemo } from "react";
+import type { ReactNode, RefObject } from "react";
 
-import { round1, seededRandom, XMAS } from "../shared/season";
-import {
-	NightSky,
-	Pine,
-	rollingPath,
-	SnowGround,
-} from "../shared/winter-backdrop";
+import { round1, XMAS } from "../shared/season";
+import { cabinPresents, type PlacedPresent, SCENE } from "./cabin-layout";
 import { doorLabel, glyphOf } from "./copy";
-import { DoorArt, PlainWindow } from "./door-art";
-import { buildScene, type PlacedDoor, SCENE } from "./layout";
-import { BuildingArt } from "./scene-parts";
-import { BackRow, LampArt, TreeArt } from "./scene-props";
+import { Glyph } from "./door-glyphs";
+import { Hearth } from "./hearth-art";
+import { PresentArt, presentGeometry } from "./present-art";
+import { PresentDefs } from "./present-wraps";
+import {
+	CeilingGarland,
+	Curtains,
+	Painting,
+	RoomDefs,
+	RoomLight,
+	RoomWindow,
+	Walls,
+} from "./room-art";
+import { Tree } from "./tree-art";
 
-const { width: W, height: H, ground: G } = SCENE;
+const { width: W, height: H } = SCENE;
 
 /** A percentage of the scene, three decimals. */
 const pct = (value: number, of: number) =>
 	`${Math.round((value / of) * 100_000) / 1000}%`;
 
-/** Where a door's button (and anything anchored to the door) sits. */
-export function doorBoxStyle(door: PlacedDoor, pad = 4) {
+/** Where a present's button sits over the drawing. */
+export function presentBoxStyle(present: PlacedPresent, pad = 2) {
+	const { box } = present;
 	return {
-		height: pct(door.box.h + pad * 2, H),
-		left: pct(door.box.x - pad, W),
-		top: pct(door.box.y - pad, H),
-		width: pct(door.box.w + pad * 2, W),
+		height: pct(box.h + pad * 2, H),
+		left: pct(box.x - pad, W),
+		top: pct(box.y - pad, H),
+		width: pct(box.w + pad * 2, W),
 	};
 }
 
-/** The hills between the far roofs and the street, with a few pines. */
-function MiddleGround() {
-	const random = seededRandom(31);
-	const near = rollingPath({
-		amplitude: 34,
-		baseY: 452,
-		bottom: H,
-		random,
-		step: 170,
-		width: W,
-	});
+/** What an opened present gave, as a paper cut-out standing in the box. */
+function OpenedGlyph({
+	present,
+	kind,
+}: {
+	present: PlacedPresent;
+	kind: ReturnType<typeof glyphOf>;
+}) {
+	if (!kind) {
+		return null;
+	}
+	const g = presentGeometry(present.present);
+	const s = Math.max(0.8, Math.min(1.6, g.w / 46));
 	return (
-		<>
-			<path d={near} fill={XMAS.hill} />
-			<Pine fill="#0f2147" height={86} snow x={724} y={470} />
-			<Pine fill="#0f2147" height={64} snow x={756} y={462} />
-			<Pine fill="#0f2147" height={98} snow x={852} y={474} />
-		</>
+		<g
+			transform={`translate(${round1(g.cx + g.dx / 2)} ${round1(g.bodyTop + g.dy / 2 - 10 * s)}) scale(${round1(s * 10) / 10})`}
+		>
+			<circle fill={XMAS.warmPale} r="12.5" />
+			<Glyph kind={kind} />
+		</g>
 	);
 }
 
 /**
- * The town at night. The 25 doors are real buttons laid over the drawing, in
- * date order in the document (so a keyboard or a screen reader walks them 1
- * to 25) and scattered over the buildings to the eye. `children` is drawn
- * over the scene, in the scene's own coordinates (the reward card).
+ * The fireplace room. The 25 presents are real buttons laid over the
+ * drawing, in date order in the document (so a keyboard or a screen reader
+ * walks them 1 to 25) and spread over the room to the eye. `children` is
+ * drawn over the scene (the unwrap).
  */
 export function AdventScene({
 	calendar,
@@ -74,17 +83,17 @@ export function AdventScene({
 	calendar: AdventCalendarView;
 	viewer: { playedTodaySeconds: number } | null;
 	selected: number | null;
-	/** The door being opened right now, if any. */
+	/** The present being opened right now, if any. */
 	busy: number | null;
 	onPick: (day: number) => void;
 	frameRef?: RefObject<HTMLDivElement | null>;
 	children?: ReactNode;
 }) {
-	const layout = useMemo(() => buildScene(calendar.year), [calendar.year]);
+	const presents = cabinPresents();
 	const byDay = new Map<number, AdventDoor>(
 		calendar.doors.map((d) => [d.day, d])
 	);
-	const marker = layout.doors.find((d) => d.day === selected);
+	const marker = presents.find((p) => p.day === selected);
 	return (
 		<div className="adv-frame scroll-fade-x rounded-3xl" ref={frameRef}>
 			<div className="adv-canvas">
@@ -96,96 +105,83 @@ export function AdventScene({
 					xmlns="http://www.w3.org/2000/svg"
 				>
 					<defs>
-						<radialGradient id="adv-halo">
-							<stop offset="0.25" stopColor={XMAS.warm} stopOpacity="0.5" />
-							<stop offset="1" stopColor={XMAS.warm} stopOpacity="0" />
-						</radialGradient>
+						<RoomDefs />
+						<PresentDefs prefix="adv" />
 					</defs>
-					<NightSky height={H} horizon={300} seed={calendar.year} width={W} />
-					<path
-						d={rollingPath({
-							amplitude: 60,
-							baseY: 372,
-							bottom: H,
-							random: seededRandom(5),
-							step: 210,
-							width: W,
-						})}
-						fill={XMAS.hillFar}
-					/>
-					<BackRow houses={layout.backRow} />
-					<MiddleGround />
-					{layout.buildings.map((b) => (
-						<BuildingArt b={b} key={b.id}>
-							{b.decor.map((slot) => (
-								<PlainWindow
-									key={`${slot.x}:${slot.y}`}
-									slot={slot}
-									trim={b.trim}
-								/>
-							))}
-							{layout.doors
-								.filter((door) => door.building === b.id)
-								.map((door) => {
-									const view = byDay.get(door.day);
-									return (
-										<DoorArt
-											door={door}
-											glyph={glyphOf(view?.reward ?? null)}
-											key={door.day}
-											snowReady={view?.snowReady ?? false}
-											state={view?.state ?? "future"}
-											trim={b.trim}
+					<Walls />
+					<RoomWindow />
+					<Curtains />
+					<Painting />
+					<CeilingGarland />
+					<Hearth />
+					<Tree />
+					<RoomLight />
+					{presents.map((p) => {
+						const view = byDay.get(p.day);
+						const state = view?.state ?? "future";
+						return (
+							<g
+								data-snow-ready={view?.snowReady ? "true" : undefined}
+								key={p.day}
+							>
+								<PresentArt
+									box={p.present}
+									day={p.day}
+									prefix="adv"
+									state={state}
+									wrap={p.wrap}
+								>
+									{state === "opened" ? (
+										<OpenedGlyph
+											kind={glyphOf(view?.reward ?? null)}
+											present={p}
 										/>
-									);
-								})}
-						</BuildingArt>
-					))}
-					{layout.lamps.map((x) => (
-						<LampArt key={x} x={x} />
-					))}
-					<TreeArt height={layout.tree.height} x={layout.tree.x} />
-					<SnowGround height={H} width={W} y={G} />
+									) : null}
+								</PresentArt>
+							</g>
+						);
+					})}
 					{marker ? (
 						<path
-							d={`M ${round1(marker.box.x + marker.box.w / 2 - 6)} ${marker.box.y - 15} l 6 7 l 6 -7`}
+							className="adv-marker"
+							d={`M ${round1(marker.box.x + marker.box.w / 2 - 7)} ${marker.box.y - 14} l 7 8 l 7 -8`}
 							fill="none"
 							stroke={XMAS.warmPale}
 							strokeLinecap="round"
 							strokeLinejoin="round"
-							strokeWidth="2.6"
+							strokeWidth="3"
 						/>
 					) : null}
 				</svg>
-				{layout.doors.map((door) => {
-					const view = byDay.get(door.day);
-					if (!view) {
-						return null;
-					}
-					return (
-						<button
-							aria-busy={busy === door.day ? true : undefined}
-							aria-current={selected === door.day ? "true" : undefined}
-							aria-label={doorLabel(view, viewer)}
-							className={cn(
-								"adv-hit rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white"
-							)}
-							data-day={door.day}
-							data-state={view.state}
-							key={door.day}
-							onClick={() => onPick(door.day)}
-							style={doorBoxStyle(door)}
-							type="button"
-						/>
-					);
-				})}
+				{[...presents]
+					.sort((a, b) => a.day - b.day)
+					.map((p) => {
+						const view = byDay.get(p.day);
+						if (!view) {
+							return null;
+						}
+						return (
+							<button
+								aria-busy={busy === p.day ? true : undefined}
+								aria-current={selected === p.day ? "true" : undefined}
+								aria-label={doorLabel(view, viewer)}
+								className={cn(
+									"adv-hit rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-white"
+								)}
+								data-day={p.day}
+								data-state={view.state}
+								key={p.day}
+								onClick={() => onPick(p.day)}
+								style={{ ...presentBoxStyle(p), zIndex: SLOT_Z.get(p.day) }}
+								type="button"
+							/>
+						);
+					})}
 				{children}
 			</div>
 		</div>
 	);
 }
 
-/** The placed door of a day in a year's scene (for anchoring the reward card). */
-export function placedDoor(year: number, day: number): PlacedDoor | undefined {
-	return buildScene(year).doors.find((d) => d.day === day);
-}
+/** Nearer presents' buttons sit over farther ones where they touch. */
+const SLOT_Z = new Map(cabinPresents().map((p, i) => [p.day, i + 1]));

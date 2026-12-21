@@ -5,32 +5,78 @@ import { ADVENT_TOTAL_PLAY_SECONDS } from "@hype/contracts/advent-rules";
 import { Button } from "@hype/ui/components/button";
 import { useEffect, useRef } from "react";
 
-import { type PlacedDoor, SCENE } from "./layout";
-import { RewardList } from "./rewards";
+import { placedPresent } from "./cabin-layout";
+import { PresentArt } from "./present-art";
+import { PresentDefs } from "./present-wraps";
+import { RewardArt, RewardList } from "./rewards";
 
 export interface Revealed {
 	day: number;
-	/** The streak keepsake, when this door earned it. */
+	/** The streak keepsake, when this present earned it. */
 	keepsake: AdventRewardView[] | null;
 	paid: AdventRewardView[];
 	reduced: boolean;
 }
 
-const pct = (value: number, of: number) =>
-	`${Math.round((value / of) * 100_000) / 1000}%`;
+/** The stage the big present stands on, in its own SVG units. */
+const STAGE = { height: 220, width: 300 } as const;
+const BOX = { d: 70, h: 92, w: 128, x: 104, y: 200 } as const;
 
 /**
- * What came out of the door, rising from it inside the scene: each part in
- * its quality frame with its name and what it does. "Continue" (or Escape)
- * puts it with the others in the collected strip. Focus moves to the button
- * when it appears; the caller moves it back to the door afterwards.
+ * The day's present, big, unwrapping once: it shakes, the bow pops off, the
+ * ribbon lets go, the lid lifts and falls against the box, light comes up
+ * inside, and the first reward rises out of it. Same paper as in the room.
+ */
+function UnwrapStage({
+	day,
+	first,
+}: {
+	day: number;
+	first: AdventRewardView | undefined;
+}) {
+	const wrap = placedPresent(day)?.wrap ?? day;
+	return (
+		<div className="adv-stage relative aspect-[300/220] w-full">
+			<svg
+				aria-hidden="true"
+				className="absolute inset-0 size-full overflow-visible"
+				focusable="false"
+				viewBox={`0 0 ${STAGE.width} ${STAGE.height}`}
+				xmlns="http://www.w3.org/2000/svg"
+			>
+				<defs>
+					<PresentDefs prefix="rv" />
+				</defs>
+				<PresentArt
+					box={BOX}
+					className="pr-unwrap"
+					day={day}
+					prefix="rv"
+					state="opened"
+					wrap={wrap}
+				/>
+			</svg>
+			{first ? (
+				<div className="adv-rise absolute top-[2%] left-[63%]">
+					<RewardArt className="rounded-2xl shadow-xl" part={first} size="lg" />
+				</div>
+			) : null}
+		</div>
+	);
+}
+
+/**
+ * The unwrap. A dialog over the page: the present opens on a warm stage and
+ * what was inside sits on its own solid panel (name, what it does, nothing
+ * laid over a glow). On a phone the panel is a bottom sheet of at most half
+ * the screen and the present opens above it. "Continue" (or Escape) puts the
+ * reward with the others in the collected strip. Focus moves to the button
+ * when it appears; the caller moves it back to the present afterwards.
  */
 export function RevealCard({
-	door,
 	revealed,
 	onDone,
 }: {
-	door: PlacedDoor;
 	revealed: Revealed;
 	onDone: () => void;
 }) {
@@ -47,49 +93,55 @@ export function RevealCard({
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
 	}, [onDone]);
-	// High doors show the card below them, low doors above: it stays in the scene.
-	const below = door.box.y / SCENE.height < 0.5;
-	const centre = pct(door.box.x + door.box.w / 2, SCENE.width);
 	return (
-		<div
-			className="absolute z-10 w-68 max-w-[calc(100%-1rem)]"
-			style={{
-				left: `clamp(8.75rem, ${centre}, calc(100% - 8.75rem))`,
-				top: below
-					? pct(door.box.y + door.box.h + 12, SCENE.height)
-					: pct(door.box.y - 12, SCENE.height),
-				transform: below ? "translate(-50%, 0)" : "translate(-50%, -100%)",
-			}}
-		>
+		<div className="adv-veil fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
 			<div
 				aria-labelledby="advent-reveal-title"
-				className="adv-reveal space-y-3 rounded-2xl bg-popover p-4 text-popover-foreground shadow-lg"
+				aria-modal="true"
+				className="flex min-h-0 w-full flex-1 flex-col justify-end md:max-w-3xl md:flex-none md:flex-row md:overflow-hidden md:rounded-3xl md:shadow-2xl"
 				role="dialog"
 			>
-				<h3
-					className="font-display font-extrabold text-xl uppercase leading-none"
-					id="advent-reveal-title"
-				>
-					Behind door {revealed.day}
-				</h3>
-				<RewardList parts={revealed.paid} />
-				{revealed.reduced ? (
-					<p className="text-muted-foreground text-sm">
-						Your account is under {ADVENT_TOTAL_PLAY_SECONDS / 3600} hours of
-						play, so this door paid credits in place of its other rewards.
-					</p>
-				) : null}
-				{revealed.keepsake ? (
-					<div className="space-y-2 rounded-xl bg-tint p-3">
-						<p className="font-semibold text-sm">
-							You opened every door from your first one. Your keepsake:
-						</p>
-						<RewardList parts={revealed.keepsake} />
+				<div className="adv-stage-bg flex min-h-0 flex-1 items-end justify-center px-8 pb-4 md:w-1/2 md:flex-none md:items-center md:p-8">
+					<div className="w-full max-w-72 md:max-w-none">
+						<UnwrapStage day={revealed.day} first={revealed.paid[0]} />
 					</div>
-				) : null}
-				<Button className="w-full" onClick={onDone} ref={button} size="lg">
-					Continue
-				</Button>
+				</div>
+				<div className="adv-sheet flex max-h-[50dvh] flex-col rounded-t-3xl bg-popover text-popover-foreground md:max-h-[min(34rem,80dvh)] md:w-1/2 md:rounded-none">
+					<div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 md:p-7">
+						<div>
+							<p className="font-semibold text-muted-foreground text-sm">
+								Day {revealed.day}
+							</p>
+							<h3
+								className="font-display font-extrabold text-2xl uppercase leading-tight"
+								id="advent-reveal-title"
+							>
+								Inside your present
+							</h3>
+						</div>
+						<RewardList parts={revealed.paid} />
+						{revealed.reduced ? (
+							<p className="text-muted-foreground text-sm">
+								Your account is under {ADVENT_TOTAL_PLAY_SECONDS / 3600} hours
+								of play, so this present held credits in place of its other
+								rewards.
+							</p>
+						) : null}
+						{revealed.keepsake ? (
+							<div className="space-y-2 rounded-2xl bg-tint p-3">
+								<p className="font-semibold text-sm">
+									You opened every present from your first one. Your keepsake:
+								</p>
+								<RewardList parts={revealed.keepsake} />
+							</div>
+						) : null}
+					</div>
+					<div className="p-5 pt-0 md:p-7 md:pt-0">
+						<Button className="w-full" onClick={onDone} ref={button} size="lg">
+							Continue
+						</Button>
+					</div>
+				</div>
 			</div>
 		</div>
 	);

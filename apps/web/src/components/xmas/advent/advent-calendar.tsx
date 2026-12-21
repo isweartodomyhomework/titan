@@ -24,7 +24,7 @@ import { rewardListText } from "./copy";
 import { DoorPanel } from "./door-panel";
 import { RevealCard, type Revealed } from "./reveal";
 import { lastShownDay, NextDoor, RulesPanel } from "./rules-panel";
-import { AdventScene, placedDoor } from "./scene";
+import { AdventScene } from "./scene";
 
 /** Ask again while play time can still change what the viewer may open. */
 function waitingForPlay(state: AdventState | undefined): boolean {
@@ -135,8 +135,6 @@ function AdventView({
 			.getElementById("advent-door")
 			?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
 	};
-	const revealDoor = revealed ? placedDoor(calendar.year, revealed.day) : null;
-
 	return (
 		<div>
 			{todayDoor ? (
@@ -150,8 +148,8 @@ function AdventView({
 			) : null}
 			{calendar.phase === "keepsake" ? (
 				<p className="mb-3 rounded-2xl bg-tint px-4 py-3 text-[15px]">
-					The calendar is over. This wall shows what each door gave you, until{" "}
-					{lastShownDay(calendar.closesAt)}.
+					The calendar is over. This room shows what each present gave you,
+					until {lastShownDay(calendar.closesAt)}.
 				</p>
 			) : null}
 			<AdventScene
@@ -161,17 +159,12 @@ function AdventView({
 				onPick={pick}
 				selected={selected}
 				viewer={viewer}
-			>
-				{revealed && revealDoor ? (
-					<RevealCard
-						door={revealDoor}
-						onDone={finishReveal}
-						revealed={revealed}
-					/>
-				) : null}
-			</AdventScene>
+			/>
+			{revealed ? (
+				<RevealCard onDone={finishReveal} revealed={revealed} />
+			) : null}
 			<p className="mt-2 text-muted-foreground text-xs md:hidden">
-				Swipe sideways to see the whole town.
+				Swipe sideways to see the whole room.
 			</p>
 			<div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 				{door ? (
