@@ -65,6 +65,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `maps.round.end` | [maps](./api/maps.md) | `progress` | no |
 | `minigames.target.win` | [casino](./api/casino.md) | `casino` | yes |
 | `missions.complete` | [quests-law](./api/quests-law.md) | `value` | no |
+| `mvm.challenge.complete` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `value` | no |
 | `mvm.mission.complete` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `mvm.wave` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `player.settings.set` | [foundation](#foundation) | `settings` | no |
