@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Add-ons from upstream releases, pinned by sha256: StAC, RTD, WarioWare, Freak Fortress 2, Attack on Teufort, VPhysics, Bowling and Deathrun Rebalance.
+# Add-ons from upstream releases, pinned by sha256: StAC, RTD, WarioWare, Freak Fortress 2, Attack on Teufort, VPhysics, Bowling, Deathrun Rebalance and
+# Slender Fortress (CBaseNPC, CollisionHook; the plugin is built from this repo).
 # setup.sh calls addons_fetch in step 2+3 (downloads, before the game stops) and addons_install in step 4 (after
 # its own plugins). Sourced by setup.sh, never run alone: it uses the variables and the pinned, say, tf2_install,
 # as_tf2 helpers that setup.sh defines.
@@ -90,6 +91,13 @@ addons_fetch() {
 	# 20 Dec 2026, titantf/titan#1117): plugin, attribute limits and its cvars, all from the release zip.
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
 		D_ZIP=$(pinned https://github.com/titantf/Deathrun-Rebalance/releases/download/v1.0.1/deathrun-rebalance.zip 47ee2119e3c281c49adbf4b4f6df8f8c6d49541555a0a20c67d1da7df85b9557) || exit 1
+	fi
+	# TITAN_GAMEMODES=1 on x1000: the extensions Slender Fortress needs (titantf/titan#43), CBaseNPC 1.15.4.126
+	# (TF2-DMB, release of 27 May 2026, 32-bit only) and CollisionHook 1.4.0.102 (voided, SourceMod 1.12 build,
+	# release of 3 Dec 2026). The plugin itself is built from game/server/plugins/slender.
+	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
+		S_NPC=$(pinned https://github.com/TF2-DMB/CBaseNPC/releases/download/1.15.4.126/cbasenpc1.15.4.126_linux.tar.gz e2eb9b24108e7f44835421e3ceb584bfb83b9346c31de0e67ca16edd7a24a6cf) || exit 1
+		S_CH=$(pinned https://github.com/voided/CollisionHook/releases/download/v1.4.0.102/collisionhook-1.4.0.102-sm1.12-linux.tar.gz b1db85aec6ffe8138b8fe5fec64faa039ddb76a3c23ac9df04f28f6e454d4e24) || exit 1
 	fi
 	addons_dances fetch
 }
@@ -247,6 +255,28 @@ addons_install() {
 		tf2_install "$x/addons/sourcemod/plugins/deathrun-rebalance.smx" "$SM/plugins/disabled/deathrun/"
 		tf2_install "$x/addons/sourcemod/configs/deathrun-rebalance.attributes.txt" "$SM/configs/"
 		tf2_install "$x/cfg/sourcemod/plugin.deathrun-rebalance.cfg" "$TF/cfg/sourcemod/"
+	fi
+	# Slender Fortress (S_NPC, S_CH; titantf/titan#43): map-cfg/slender/slender_.cfg loads disabled/slender/sf2,
+	# built here from game/server/plugins/slender by game/scripts/compile-sf2.sh. SourceMod loads the cbasenpc
+	# and collisionhook extensions when sf2 asks for them; their gamedata comes with them (cbasenpc.txt is also
+	# this repo's copy of the same file, which setup.sh puts over it). configs/sf2 (boss profiles, packs,
+	# class stats, special rounds, restricted weapons), sf2.phrases.txt and gamedata/sf2.txt are this repo's.
+	if [[ -n ${S_NPC:-} ]]; then
+		x=$BUILD/sf2; rm -rf "$x"; mkdir -p "$x"/{npc,ch}
+		tar -xzf "$S_NPC" -C "$x/npc"; tar -xzf "$S_CH" -C "$x/ch"; a=addons/sourcemod
+		"$G/scripts/compile-sf2.sh" "$BUILD/sm/addons/sourcemod/scripting/spcomp64" "$x/sf2.smx" >>"$LOG" 2>&1 \
+			|| { say "Slender Fortress compile FAILED (see $LOG)"; exit 1; }
+		chmod -R a+rX "$x"
+		tf2_install "$x/npc/$a/extensions/cbasenpc.ext.2.tf2.so" "$x/ch/$a/extensions/collisionhook.ext.2.tf2.so" "$SM/extensions/"
+		tf2_install "$x/npc/$a/gamedata/cbasenpc.txt" "$x/ch/$a/gamedata/collisionhook.txt" "$SM/gamedata/"
+		as_tf2 mkdir -p "$SM/plugins/disabled/slender"
+		tf2_install "$x/sf2.smx" "$SM/plugins/disabled/slender/"
+		tf2_install "$G/tf/addons/sourcemod/translations/sf2.phrases.txt" "$SM/translations/"
+		s=$G/tf/addons/sourcemod/configs/sf2
+		while IFS= read -r -d '' d; do
+			p=$SM/configs/sf2${d#"$s"}; as_tf2 mkdir -p "$p"
+			if compgen -G "$d/*.cfg" >/dev/null; then tf2_install "$d"/*.cfg "$p/"; fi
+		done < <(find "$s" -type d -print0)
 	fi
 	addons_dances install
 	# titan's wording and colours for votes, nominate, rtv and menus (titantf/titan#682), over the stock phrase

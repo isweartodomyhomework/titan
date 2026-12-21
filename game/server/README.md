@@ -375,6 +375,7 @@ The old titan Hub ran every game mode on one server: on each map, a loader ran t
   `plugins/vshbots_move.sp` (the bots' walking, built into `freakfortress/` and `deathrun/`) finds
   `vshbots_logic` in its subfolder; the archive's build never did. Valve's own `vsh_maul` and
   `vsh_outburst` run as official VS Saxton Hale (`map-cfg/vsh/`), without FF2.
+- Slender Fortress (`slender_` maps, titantf/titan#43): built and installed by `setup-addons.sh`, see `plugins/slender/README.md`.
 
 - TF2Ware is TF2Ware Ultimate (titantf/titan#636), a VScript map loaded from the workshop by id
   (`workshop_3413262999`, map `tf2ware_ultimate_fix`; never on FastDL, so it keeps updating). Its script
