@@ -87,7 +87,8 @@ describe("LegendsContractCard", () => {
 		expect(html).toContain("Community contract");
 		expect(html).toContain("Defeat Front One");
 		expect(html).toContain("Weak point");
-		expect(html).toContain("1,000,000 of 4,000,000");
+		expect(html).toContain('title="1,000,000"><span aria-hidden="true">1M');
+		expect(html).toContain('title="4,000,000"><span aria-hidden="true">4M');
 		expect(html).toContain("Today&#x27;s orders");
 		expect(html).toContain("1 of 2 filled");
 		expect(html).toContain("Beat its robot 100 times");

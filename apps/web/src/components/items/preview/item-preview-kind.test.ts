@@ -39,6 +39,7 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Ubercharge Reaction", "power_up", "Power", "sound"],
 	["REM", "victory", "Victory", "sound"],
 	["Dispenser Theme", "lounge,30", "Lounge", "sound"],
+	["Spawn Music", "jingle_bells,30", "Jingle Spawn", "sound"],
 	// A trail or emote without its sprite picture: the normal picture.
 	["Trail", "materials/trails/fire.vmt", "Fire Trail", "none"],
 	["Emote", "smile", "Smile", "none"],

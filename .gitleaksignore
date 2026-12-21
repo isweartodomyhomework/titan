@@ -5,3 +5,5 @@ ce48b4166a0d305523b6ee2fe38e631f54eb564f:apps/server/src/routes/me/nav-layout.ro
 b96b2ffa589a5a469d1a3432a333c5632570517c:apps/desktop/src/lib/write-guard.test.ts:generic-api-key:93
 # The same write-guard test line as above, in the squashed root commit of the rewritten history.
 b46f266c8d67eca302da5f86b9ab900018c06997:apps/desktop/src/lib/write-guard.test.ts:generic-api-key:93
+# A stat key ("dodgeballS1Rating") in the featured stat list, not a secret.
+edf96c3433ead60b3e76c5817c40f37156ba28a5:packages/contracts/src/featured-stat-list.ts:generic-api-key:337

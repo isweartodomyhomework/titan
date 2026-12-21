@@ -346,7 +346,7 @@ export function PictureStrip({
 					</li>
 				))}
 			</ul>
-			<p aria-live="polite" className="sr-only">
+			<p aria-live="polite" className="sr-only" role="status">
 				{said}
 			</p>
 			{errors.length > 0 ? (

@@ -59,7 +59,7 @@ describe("GET /server/welcome", () => {
 });
 
 describe("GET /server/commands", () => {
-	test("categories without commas, then one category's commands (LIKE semantics)", async () => {
+	test("every category, commas included, then one whole category's commands (#1338)", async () => {
 		await ServerCommandModel.create([
 			{
 				alias: "!bal",
@@ -85,16 +85,22 @@ describe("GET /server/commands", () => {
 			sim,
 			"/server/commands"
 		);
-		expect(list.body.categories).toEqual(["Economy", "General"]);
+		expect(list.body.categories).toEqual([
+			"Economy",
+			"Economy, Fun",
+			"General",
+		]);
 		expect(list.body.items).toEqual([]);
 		const eco = await getJson<{
 			items: { alias: string; command: string; description: string }[];
 			pages: number;
 		}>(sim, "/server/commands?category=economy");
-		expect(eco.body.items.map((i) => i.command)).toEqual([
-			"!balance",
-			"!pay <target&gt;",
-		]);
+		expect(eco.body.items.map((i) => i.command)).toEqual(["!balance"]);
+		const fun = await getJson<{ items: { command: string }[] }>(
+			sim,
+			"/server/commands?category=economy%2C%20fun"
+		);
+		expect(fun.body.items.map((i) => i.command)).toEqual(["!pay <target&gt;"]);
 		const gen = await getJson<{ items: { description: string }[] }>(
 			sim,
 			"/server/commands?category=General"
