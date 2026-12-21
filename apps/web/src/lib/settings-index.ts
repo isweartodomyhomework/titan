@@ -463,3 +463,23 @@ export function searchSettings(
 		title,
 	}));
 }
+
+/** How many settings the site-wide command menu lists at most. */
+export const MENU_SETTINGS_MAX = 8;
+
+/**
+ * The settings the site-wide command menu (⌘K) lists for a query: the same
+ * matches as the settings search, in its order, as one list. Names that
+ * match come first, so a setting typed by name is never cut off by ones that
+ * only mention the words.
+ */
+export function menuSettings(
+	query: string,
+	max = MENU_SETTINGS_MAX,
+	list: readonly SettingsEntry[] = settingsEntries()
+): SettingsMatch[] {
+	const matches = searchSettings(query, list).flatMap((group) => group.matches);
+	const named = matches.filter(({ label }) => label.length > 0);
+	const rest = matches.filter(({ label }) => label.length === 0);
+	return [...named, ...rest].slice(0, max);
+}
