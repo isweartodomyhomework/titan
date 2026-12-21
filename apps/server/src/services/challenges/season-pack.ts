@@ -188,8 +188,9 @@ const GHOST_TOWN_MAP: LawFilter = {
 /**
  * Ghost Town MvM (#363): souls (`collect_soul`, TF2's Halloween soul packs),
  * robots killed, bombs reset and waves won, all on the Ghost Town map only.
- * It never ends. Made disabled: staff turn it on once soul pickups are seen
- * counting on a live Ghost Town round.
+ * It never ends. On for players: the live set, made off on 21 Dec, is
+ * switched on once by the pack job. titan-seasonal keeps Ghost Town's soul
+ * packs outside Halloween too, so the souls count all year.
  */
 export const GHOST_TOWN: SeasonPack = {
 	category: "Mann vs. Machine",
@@ -228,7 +229,6 @@ export const GHOST_TOWN: SeasonPack = {
 	],
 	description:
 		"Hold the haunted town against the robot horde: collect souls, eliminate robots, reset the bomb and win waves in Ghost Town. Finish all four for 20,000 XP, 1,000 Gems and a Chest.",
-	enabled: false,
 	expiresAt: null,
 	key: "mvm-ghost-town",
 	name: "Ghost Town",
@@ -238,6 +238,7 @@ export const GHOST_TOWN: SeasonPack = {
 		{ itemLegacyId: GEMS_ITEM, quantity: 1000 },
 		{ itemLegacyId: CHEST_ITEM, quantity: 1 },
 	],
+	switchOnIfUntouchedSince: new Date("2026-12-22T00:00:00Z"),
 	unlockAt: new Date("2026-12-21T00:00:00Z"),
 };
 

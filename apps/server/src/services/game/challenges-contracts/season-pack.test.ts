@@ -178,7 +178,7 @@ test("the live Slender Fortress set, made off, is switched on once and a later s
 	expect(await enabled()).toBe(false);
 });
 
-test("the Ghost Town pack is made once, off, with every challenge on the Ghost Town map (#363)", async () => {
+test("the Ghost Town pack is made once, on, with every challenge on the Ghost Town map (#363)", async () => {
 	await LawModuleModel.insertMany(
 		["collect_soul", "kill", "reset_bomb", "win_wave"].map((code) => ({
 			code,
@@ -198,7 +198,7 @@ test("the Ghost Town pack is made once, off, with every challenge on the Ghost T
 	const set = await ChallengeSetModel.findOne({
 		seasonKey: "mvm-ghost-town",
 	}).lean();
-	expect(set).toMatchObject({ enabled: false, expiresAt: null });
+	expect(set).toMatchObject({ enabled: true, expiresAt: null });
 	const challenges = await ChallengeModel.find({ setId: set?._id }).lean();
 	expect(challenges).toHaveLength(4);
 	for (const c of challenges) {
@@ -214,4 +214,35 @@ test("the Ghost Town pack is made once, off, with every challenge on the Ghost T
 	expect(
 		await ChallengeSetRewardModel.countDocuments({ setId: set?._id })
 	).toBe(3);
+});
+
+test("the live Ghost Town set, made off, is switched on once (#363)", async () => {
+	await LawModuleModel.insertMany(
+		["collect_soul", "kill", "reset_bomb", "win_wave"].map((code) => ({
+			code,
+		}))
+	);
+	await StoreItemModel.insertMany(
+		[2302, 2303, 2518].map((legacyId) => ({
+			legacyId,
+			name: `item ${legacyId}`,
+		}))
+	);
+	// As it went live on 21 Dec: made off, untouched since.
+	await ensureSeasonPack({ ...GHOST_TOWN, enabled: false });
+	const key = { seasonKey: "mvm-ghost-town" };
+	await ChallengeSetModel.updateOne(
+		key,
+		{ $set: { updatedAt: new Date("2026-12-21T15:40:00Z") } },
+		{ timestamps: false }
+	);
+	expect(await ensureSeasonPack(GHOST_TOWN)).toMatchObject({
+		reason: "switched-on",
+	});
+	expect(await ChallengeSetModel.findOne(key).lean()).toMatchObject({
+		enabled: true,
+	});
+	expect(await ensureSeasonPack(GHOST_TOWN)).toMatchObject({
+		reason: "exists",
+	});
 });
