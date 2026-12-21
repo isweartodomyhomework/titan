@@ -50,9 +50,26 @@ export interface ChatPresenceSource {
 	toEvent: (doc: Record<string, unknown>) => ChatPresenceEvent | null;
 }
 
+/** What the registry calls a server, to name its lines in Global (titantf/titan#1353). */
+export interface ChatServerName {
+	/** Registry alias: a display name, or a connect address on some rows. */
+	alias: string;
+	/** Hostname of its latest live state, kept while it is down ("" when never heard). */
+	hostname: string;
+	/** Channel id = "ip:port". */
+	ip: string;
+	/** Place code every screen shows ("HK", "US", "DE"; `serverPlaceCode`). */
+	place: string;
+}
+
 export interface ChatServerDirectory {
 	/** Every registered server, online or not. */
 	listServers: () => Promise<ChatServer[]>;
+	/**
+	 * Every registered server's names, listed or not, up or down (none: lines
+	 * show the name stored with them).
+	 */
+	serverNames?: () => Promise<ChatServerName[]>;
 	/** SteamID64s currently on `ip` (latest ping), or on every live server when `ip` is null. */
 	playersIn: (ip: string | null) => Promise<string[]>;
 	/**

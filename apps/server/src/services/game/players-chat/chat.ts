@@ -23,7 +23,6 @@ import {
 } from "@hype/game-contract";
 
 import { isDraining } from "../../../lib/drain";
-import { cleanServerName, globalServerLabel } from "../../chat/format";
 import { ensureChatFeed } from "../../chat/live/feed";
 import {
 	type ChatLiveEntry,
@@ -31,6 +30,11 @@ import {
 	chatHub,
 	memoOf,
 } from "../../chat/live/hub";
+import {
+	chatServerNames,
+	globalLineServer,
+	storedServerName,
+} from "../../chat/server-names";
 import { loadProfileCards } from "../../core/user-cards";
 import { registerEvent } from "../core/registry";
 import type { GameServerCtx } from "../core/types";
@@ -38,6 +42,12 @@ import { stripGameMarkup } from "./util";
 
 export function registerChat(): void {
 	registerEvent(chatMessage, async (ctx, payload, session) => {
+		// A registry row without an alias is named by its address: store the
+		// server's hostname instead (titantf/titan#1353).
+		const serverName = await storedServerName(
+			ctx.server.address,
+			ctx.server.name
+		);
 		const [doc] = await ChatMessageModel.create(
 			[
 				{
@@ -46,7 +56,7 @@ export function registerChat(): void {
 					global: payload.global,
 					map: payload.map,
 					message: payload.message,
-					serverName: ctx.server.name,
+					serverName,
 					steamId: ctx.steamId as string,
 					styled: payload.global && payload.styled ? payload.styled : undefined,
 					userId: ctx.userId ?? undefined,
@@ -92,10 +102,10 @@ const relays = (server: GameServerCtx, row: Row): boolean =>
 	row.channel === server.address ? row.web === true : row.global === true;
 
 async function toLines(rows: Row[]): Promise<GameChatLine[]> {
-	const cards = await loadProfileCards(
-		rows.map((r) => r.steamId),
-		{ by: "steamId" }
-	);
+	const [cards, names] = await Promise.all([
+		loadProfileCards(rows.map((r) => r.steamId), { by: "steamId" }),
+		chatServerNames(),
+	]);
 	return rows.map((r) => ({
 		createdAt: Math.floor(r.createdAt.getTime() / 1000),
 		global: Boolean(r.global),
@@ -104,9 +114,7 @@ async function toLines(rows: Row[]): Promise<GameChatLine[]> {
 		message: stripGameMarkup(r.message ?? ""),
 		name: stripGameMarkup(cards.get(r.steamId)?.name || "Unknown", 64),
 		serverName: stripGameMarkup(
-			r.web && !r.global
-				? "Web"
-				: globalServerLabel(cleanServerName(r.serverName ?? "")),
+			r.web && !r.global ? "Web" : globalLineServer(names, r),
 			64
 		),
 		steamId: r.steamId,

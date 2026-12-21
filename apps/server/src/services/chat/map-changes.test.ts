@@ -177,11 +177,17 @@ describe("map change lines in Global", () => {
 		expect(global.maps?.map((m) => [m.map, m.server])).toEqual([
 			[
 				"koth_harvest_final",
-				{ connectUrl: "steam://connect/sg.titan.tf:27015", name: "SG x1000" },
+				{
+					connectUrl: "steam://connect/sg.titan.tf:27015",
+					name: "[SG] x1000",
+				},
 			],
 			[
 				"pl_upward",
-				{ connectUrl: "steam://connect/sg.titan.tf:27015", name: "SG x1000" },
+				{
+					connectUrl: "steam://connect/sg.titan.tf:27015",
+					name: "[SG] x1000",
+				},
 			],
 		]);
 		// The server's own channel keeps a marker for every start, unnamed.
@@ -229,7 +235,7 @@ describe("map change lines in Global", () => {
 		expect(inGlobal?.event).toBe("map");
 		expect(
 			inGlobal?.event === "map" ? inGlobal.data.item.server?.name : null
-		).toBe("SG x1000");
+		).toBe("[SG] x1000");
 		const own = await frameOf(hub, entry, { ...viewer, channel });
 		expect(
 			own?.event === "map" ? own.data.item.server : "none"
