@@ -161,6 +161,7 @@ export function MissionMaker() {
 	const remove = () => {
 		const rest = drafts.filter((d) => d.id !== active.id);
 		const list = rest.length > 0 ? rest : [newDraft()];
+		// biome-ignore lint/suspicious/noUnnecessaryConditions: list is never empty, but its index type allows undefined
 		commit(list, list[0]?.id ?? "");
 	};
 

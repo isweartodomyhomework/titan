@@ -114056,6 +114056,114 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/tradebot/admin/trades": {
+			"get": {
+				"operationId": "get_api_tradebot_admin_trades",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cases": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {"type":["string","null"]},
+													"code": {"type":["string","null"]},
+													"hold": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"checkedAt": {"type":["string","null"]},
+																	"days": {"type":"number"},
+																	"endsAt": {"type":["string","null"]},
+																	"status": {"type":"string","enum":["clear","held","unknown"]}
+																},
+																"required": ["checkedAt","days","endsAt","status"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"id": {"type":"string"},
+													"message": {"type":"string"},
+													"orderId": {"type":["string","null"]},
+													"owed": {"type":"number"},
+													"payout": {"type":"number"},
+													"product": {"type":"string"},
+													"reason": {"type":["string","null"]},
+													"revoked": {"type":"number"},
+													"status": {"type":"string"},
+													"steamId": {"type":"string"},
+													"tradeOfferId": {"type":["string","null"]},
+													"userId": {"type":"string"}
+												},
+												"required": [
+													"at",
+													"code",
+													"hold",
+													"id",
+													"message",
+													"orderId",
+													"owed",
+													"payout",
+													"product",
+													"reason",
+													"revoked",
+													"status",
+													"steamId",
+													"tradeOfferId",
+													"userId"
+												],
+												"additionalProperties": false
+											}
+										},
+										"view": {"type":"string","enum":["held","pending","reversed","failed"]}
+									},
+									"required": ["cases","view"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tradebot"],
+				"summary": "Held, pending, reversed and failed bot trades",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "view",
+						"required": false,
+						"schema": {"type":"string","enum":["held","pending","reversed","failed"]}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/tradebot/bot/declined": {
 			"post": {
 				"operationId": "post_api_tradebot_bot_declined",
@@ -114416,6 +114524,7 @@
 										"items": {"type":"string","pattern":"^\\d{1,20}$"}
 									},
 									"item": {"type":"string","enum":["keys","refined"]},
+									"offerState": {"type":"number","const":3},
 									"orderId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
 									"receivedAt": {
 										"anyOf": [
@@ -114779,6 +114888,7 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"offerState": {"type":"integer","minimum":0,"maximum":64},
 									"tradeOfferId": {"type":"string","pattern":"^\\d{1,20}$"},
 									"tradeStatus": {"type":"integer","minimum":0,"maximum":64}
 								},
@@ -115225,6 +115335,64 @@
 				"x-required-role": "tradebot"
 			}
 		},
+		"/api/tradebot/bot/trades/escrow": {
+			"post": {
+				"operationId": "post_api_tradebot_bot_trades_escrow",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"marked":{"type":"boolean"}},
+									"required": ["marked"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tradebot"],
+				"summary": "The bot's accepted offer is in escrow on Steam",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"days": {"type":"integer","minimum":0,"maximum":30},
+									"orderId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
+									"tradeOfferId": {"type":"string","pattern":"^\\d{1,20}$"}
+								},
+								"required": ["orderId","tradeOfferId"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"bearer":[]}],
+				"x-required-role": "tradebot"
+			}
+		},
 		"/api/tradebot/chat/relays/{id}": {
 			"post": {
 				"operationId": "post_api_tradebot_chat_relays_id",
@@ -115659,6 +115827,61 @@
 					}
 				},
 				"tags": ["tradebot"],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/tradebot/trade-hold": {
+			"get": {
+				"operationId": "get_api_tradebot_trade_hold",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hold": {
+											"type": "object",
+											"properties": {
+												"checkedAt": {"type":"string"},
+												"days": {"type":"number"},
+												"endsAt": {"type":["string","null"]},
+												"reason": {"type":"string"},
+												"status": {"type":"string","enum":["clear","held","unknown"]}
+											},
+											"required": ["checkedAt","days","endsAt","status"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["hold"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tradebot"],
+				"summary": "My Steam trade hold (escrow) for a trade with the bot",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

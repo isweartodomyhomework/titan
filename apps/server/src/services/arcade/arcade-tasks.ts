@@ -143,7 +143,7 @@ async function startArcadeChallenges(
 	userId: Id,
 	challenges: ArcadeChallenge[]
 ): Promise<void> {
-	const session = ctx.session;
+	const { session } = ctx;
 	const setIds = [...new Set(challenges.map((c) => String(c.setId)))];
 	const [sets, needs, owned] = await Promise.all([
 		ChallengeSetModel.find(
@@ -214,7 +214,7 @@ async function challengeEntries(
 	codes: Map<string, ArcadeTaskCode>,
 	amounts: Map<ArcadeTaskCode, number>
 ): Promise<CounterEntryInput[]> {
-	const session = ctx.session;
+	const { session } = ctx;
 	const challenges = await ChallengeModel.find(
 		{ lawModuleId: { $in: [...codes.keys()] } },
 		{ lawModuleId: 1, points: 1, setId: 1 },

@@ -26,8 +26,10 @@ const TRADE_URL =
 	"https://steamcommunity.com/tradeoffer/new/?partner=39734272&token=AbC-12_x";
 const NOW = new Date("2026-12-21T12:00:00.000Z");
 
-const steamAnswer = (body: unknown, status = 200) => () =>
-	Promise.resolve(new Response(JSON.stringify(body), { status }));
+const steamAnswer =
+	(body: unknown, status = 200) =>
+	() =>
+		Promise.resolve(new Response(JSON.stringify(body), { status }));
 
 describe("credit rules per Steam state", () => {
 	test("only an Accepted offer with a Complete exchange pays", () => {

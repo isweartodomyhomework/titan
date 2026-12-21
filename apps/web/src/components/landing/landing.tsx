@@ -18,8 +18,8 @@ import {
 } from "./chapters";
 import { Hero } from "./hero";
 import { EarnCalculator, PracticeSafe, ScenesReel } from "./landing-lazy";
-import { type LandingProps, readLanding } from "./landing-reads";
 import { LandingPhoto } from "./landing-photo";
+import { type LandingProps, readLanding } from "./landing-reads";
 import { LastCall } from "./last-call";
 import { LiveBoard } from "./live-board";
 import { DISPLAY, KICKER, Print, TextLink } from "./parts";
@@ -106,10 +106,7 @@ function Play({
 					"tl-settle mt-8 grid @4xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-center gap-x-8 gap-y-3"
 				)}
 			>
-				<LandingPhoto
-					name="servers"
-					sizes="(min-width: 1024px) 40vw, 92vw"
-				/>
+				<LandingPhoto name="servers" sizes="(min-width: 1024px) 40vw, 92vw" />
 				<LiveBoard servers={servers} />
 			</div>
 		</Chapter>

@@ -188,8 +188,8 @@ export function parseKv(text: string): KvResult {
 }
 
 /** A word as written: bare when that reads the same, quoted otherwise. */
-export function kvWord(word: string): string {
-	return BARE_SAFE.test(word) ? word : `"${word.replaceAll('"', "'")}"`;
+export function kvWord(text: string): string {
+	return BARE_SAFE.test(text) ? text : `"${text.replaceAll('"', "'")}"`;
 }
 
 /** Nodes as KeyValues text, one tab per level. */

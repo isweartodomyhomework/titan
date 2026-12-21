@@ -35,7 +35,6 @@ export async function verifyPayments(deps: VerifyDeps): Promise<void> {
 				(error: unknown) => {
 					// The exchange status alone still catches every rollback.
 					log.debug({ ...ctx, err: error }, "offer state unavailable");
-					return undefined;
 				}
 			);
 			const res = await backend.verifyPayment({

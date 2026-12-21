@@ -46,7 +46,6 @@ export type GiantFilterPlan =
 type Extra = Record<string, unknown>;
 
 interface Row {
-	[key: string]: unknown;
 	_id: ObjectId;
 	challengeId?: ObjectId;
 	data?: Extra;
@@ -57,6 +56,7 @@ interface Row {
 	map?: unknown;
 	name?: string;
 	parameters?: unknown;
+	[key: string]: unknown;
 }
 
 const isObject = (value: unknown): value is Extra =>

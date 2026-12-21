@@ -126,6 +126,5 @@ adminTradeRoutes.get(
 		tags,
 	}),
 	validate("query", z.object({ view: z.enum(TRADE_CASE_VIEWS).optional() })),
-	async (c) =>
-		c.json(await listTradeCases(c.req.valid("query").view ?? "held"))
+	async (c) => c.json(await listTradeCases(c.req.valid("query").view ?? "held"))
 );

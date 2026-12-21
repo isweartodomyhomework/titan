@@ -195,9 +195,7 @@ async function mergeHits(
 	// Threads found only through a reply: still visible, in the category.
 	const others = [
 		...new Set(
-			replies
-				.map((r) => String(r.threadId))
-				.filter((id) => !byThread.has(id))
+			replies.map((r) => String(r.threadId)).filter((id) => !byThread.has(id))
 		),
 	];
 	if (others.length === 0) {

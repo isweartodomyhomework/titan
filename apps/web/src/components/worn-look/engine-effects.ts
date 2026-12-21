@@ -131,7 +131,7 @@ export function createFigureEffects(
 			.then(({ loadEffect }) =>
 				Promise.all(
 					placed.map(({ point, want }) =>
-						// An effect that fails to load is left off.
+						// biome-ignore lint/suspicious/noNestedPromises: an effect that fails to load is left off without failing the rest
 						loadEffect(want.base, want.id, scene, point ?? scene).catch(
 							() => null
 						)

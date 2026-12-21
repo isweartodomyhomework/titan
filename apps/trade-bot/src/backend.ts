@@ -181,6 +181,12 @@ export interface Backend extends DonationBackend {
 	}) => Promise<{ status: string }>;
 	declined: (input: DeclinePayload) => Promise<DeclineResult>;
 	fulfil: (input: FulfilPayload) => Promise<{ duplicate: boolean }>;
+	/** The accepted offer is InEscrow on Steam: tell the player (no payment until Complete). */
+	markEscrow?: (input: {
+		days?: number | undefined;
+		orderId: string;
+		tradeOfferId: string;
+	}) => Promise<{ marked: boolean }>;
 	match: (partner: string, code: string) => Promise<MatchResult>;
 	offer: (tradeOfferId: string) => Promise<OfferRecord | null>;
 	/** Fulfilled payments due for a trade-status re-check (rollback detection). */
@@ -190,12 +196,6 @@ export interface Backend extends DonationBackend {
 		reason: string;
 		tradeOfferId: string;
 	}) => Promise<void>;
-	/** The accepted offer is InEscrow on Steam: tell the player (no payment until Complete). */
-	markEscrow?: (input: {
-		days?: number | undefined;
-		orderId: string;
-		tradeOfferId: string;
-	}) => Promise<{ marked: boolean }>;
 	unfulfilled: () => Promise<UnfulfilledOrder[]>;
 	verifyPayment: (input: VerifyPayload) => Promise<{ reversed: boolean }>;
 }

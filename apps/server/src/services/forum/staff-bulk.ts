@@ -51,8 +51,7 @@ export interface BulkThreadDoc {
 	tagIds?: unknown[] | null;
 }
 
-const bulkSize = (message: string) =>
-	new ForumError(400, "BULK_SIZE", message);
+const bulkSize = (message: string) => new ForumError(400, "BULK_SIZE", message);
 
 const FLAG_ACTIONS = {
 	archive: { field: "archived", skip: "already archived", value: true },
@@ -69,8 +68,7 @@ const FLAG_ACTIONS = {
 >;
 
 type FlagAction = keyof typeof FLAG_ACTIONS;
-const isFlag = (a: ForumThreadBulkAction): a is FlagAction =>
-	a in FLAG_ACTIONS;
+const isFlag = (a: ForumThreadBulkAction): a is FlagAction => a in FLAG_ACTIONS;
 
 /**
  * Why a thread is left alone before anything is written (null: go ahead).

@@ -134,6 +134,7 @@ function ArchiveNote({ feed }: { feed: Feed }) {
 }
 
 /** Legacy forum.php list view (overview / feeds / tag pages / search). */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one view holding its filters, paging and row actions; splitting it is follow-up work
 export async function ForumListPage({
 	searchParams,
 	categoryId = null,

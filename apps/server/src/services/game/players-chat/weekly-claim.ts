@@ -195,10 +195,7 @@ export async function claimWeeklyOnSite(
 				);
 			}
 			if (!(await claimTier(ctx, steamId, tier))) {
-				ctx.reject(
-					"ALREADY_CLAIMED",
-					"You already got this reward this week."
-				);
+				ctx.reject("ALREADY_CLAIMED", "You already got this reward this week.");
 			}
 			return tier;
 		}
@@ -278,7 +275,7 @@ export async function notifyClaimableTiers(now = new Date()): Promise<number> {
 			title: "Weekly playtime reward ready",
 			type: READY_TYPE,
 		});
-		notified++;
+		notified += 1;
 	}
 	return notified;
 }
