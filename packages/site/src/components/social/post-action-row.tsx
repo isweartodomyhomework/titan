@@ -90,10 +90,7 @@ export function PostActionRow({
 	const likesMounted = useOpenedOnce(likesOpen);
 	return (
 		<div
-			className={cn(
-				"-ml-2 flex items-center gap-1 text-foreground",
-				className
-			)}
+			className={cn("-ml-2 flex items-center gap-1 text-foreground", className)}
 			data-post-actions=""
 		>
 			<LikeButton
@@ -107,11 +104,7 @@ export function PostActionRow({
 			<Button
 				aria-expanded={commentsOpen}
 				aria-label={commentsLabel(commentCount)}
-				className={cn(
-					ROUND,
-					"gap-1.5 px-[7px]",
-					commentCount > 0 && "pr-2.5"
-				)}
+				className={cn(ROUND, "gap-1.5 px-[7px]", commentCount > 0 && "pr-2.5")}
 				data-tap=""
 				onClick={onComment}
 				onPointerDown={onCommentPointerDown}

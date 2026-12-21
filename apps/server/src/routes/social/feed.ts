@@ -1,9 +1,6 @@
 // Activity feed endpoints: posts, comments, likes, subscriptions, preview, home.
 
-import {
-	POST_LIKES_PAGE,
-	postLikesPageSchema,
-} from "@hype/contracts/follows";
+import { POST_LIKES_PAGE, postLikesPageSchema } from "@hype/contracts/follows";
 import { linkCardChoiceSchema } from "@hype/contracts/link-card-schemas";
 import { FEED_SCOPES } from "@hype/contracts/news";
 import {
@@ -80,12 +77,7 @@ const commentBody = contentBody(COMMENT_MAX_LENGTH).extend({
 
 /** A page of a post's Likes list. */
 const likesQuery = cursorQuerySchema.extend({
-	limit: z.coerce
-		.number()
-		.int()
-		.min(1)
-		.max(MAX_LIMIT)
-		.default(POST_LIKES_PAGE),
+	limit: z.coerce.number().int().min(1).max(MAX_LIMIT).default(POST_LIKES_PAGE),
 });
 
 const feedQuery = cursorQuerySchema.extend({

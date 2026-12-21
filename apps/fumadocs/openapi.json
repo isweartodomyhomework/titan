@@ -49090,7 +49090,8 @@
 						"name": "page",
 						"required": false,
 						"schema": {"default":1,"type":"integer","minimum":1,"maximum":1000}
-					}
+					},
+					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":64}}
 				],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
@@ -94016,6 +94017,102 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/social/posts/{id}/likes": {
+			"get": {
+				"operationId": "get_api_social_posts_id_likes",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"following": {"type":"boolean"},
+													"followsYou": {"type":"boolean"},
+													"player": {
+														"type": "object",
+														"properties": {
+															"avatar": {"type":"string"},
+															"level": {"type":"number"},
+															"name": {"type":"string"},
+															"rebirths": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"steamId": {"type":"string"}
+														},
+														"required": ["avatar","level","name","steamId"],
+														"additionalProperties": {}
+													},
+													"likedAt": {"type":"string"}
+												},
+												"required": ["following","followsYou","player","likedAt"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Who liked a post: players you follow first, then everyone, newest first",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {"default":30,"type":"integer","minimum":1,"maximum":100}
+					}
+				]
+			}
+		},
 		"/api/social/posts/{id}/options": {
 			"patch": {
 				"operationId": "patch_api_social_posts_id_options",
@@ -94883,6 +94980,7 @@
 												{"type":"null"}
 											]
 										},
+										"pastSeason": {"type":"boolean"},
 										"rebirths": {"type":"integer","minimum":1,"maximum":9007199254740991},
 										"season": {
 											"anyOf": [

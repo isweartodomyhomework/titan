@@ -203,11 +203,7 @@ function LikesList({ postId, open }: { postId: string; open: boolean }) {
 				const titled = followed.length > 0;
 				return (
 					<div className="space-y-2">
-						<Group
-							rows={followed}
-							title="People you follow"
-							viewer={viewer}
-						/>
+						<Group rows={followed} title="People you follow" viewer={viewer} />
 						<Group
 							rows={everyone}
 							title={titled ? "Everyone" : null}
