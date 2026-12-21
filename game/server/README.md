@@ -452,7 +452,7 @@ tf_econ_data idlesystem supersprayhandler preventnsfwsprays tf_tauntem
 ```
 
 `fc` is the bunny hop. The titan plugins read the AFK state from `idlesystem`; without it nobody counts as
-AFK. `blockweapons_ma` stays in `plugins/disabled/`: the Machine Attacks map configs load it. `default-dance`
+AFK. The Machine Attacks map configs load `ma-weapon-bans` (titantf/Machine-Attacks) from `plugins/disabled/`. `default-dance`
 and `smugdance` are built from this repo (below); setup-addons.sh puts their models and music into `tf/` too.
 Left out there: `stuckdetector` (knows only maps named `machine_attacks`), `comcycle2` (same as `comcycle`),
 `sm_crashhelper` (Accelerator sends the crash reports), `TF2MvMBotControl` (its own notes say it can crash) and

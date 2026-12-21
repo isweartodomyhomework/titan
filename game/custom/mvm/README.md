@@ -70,7 +70,7 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
 - `map-cfg/` (with `TITAN_GAMEMODES=mvm`): x1000 on by default, off on Machine Attacks maps, which
   run with stock weapon stats (titantf/titan#590). `mvm_ma_ep13_3_v3.cfg` is hamn's own config of
   episode 13.
-  Their configs also load `blockweapons_ma` (titantf/titan#593) and name the server `<its name> - Machine Attacks`
+  Their configs also load `ma-weapon-bans` from titantf/Machine-Attacks (titantf/titan#1201) and name the server `<its name> - Machine Attacks`
   from `cfg/titan-ma-hostname.cfg`, which `setup.sh` writes from `TITAN_HOSTNAME` (titantf/titan#929); `server.cfg` puts the normal name back on every other map. `unload_gamemodes.cfg` runs on every map and
   keeps `sig_perf_sendprop_optimize` off, a memory leak of the sigsegv extension (titantf/titan#691).
   It also turns off the spells that episode 10b turns on (titantf/titan#643) and turns the grappling

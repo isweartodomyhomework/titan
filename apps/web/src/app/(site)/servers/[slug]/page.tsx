@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { MaWeaponBansSection } from "@/components/servers/ma-weapon-bans";
 import {
 	ServerDetail,
 	type ServerDetailResponse,
@@ -15,6 +16,7 @@ import {
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
+import { runsMachineAttacks } from "@/lib/ma-weapon-bans";
 import { pageMetadata } from "@/lib/seo";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
@@ -74,6 +76,7 @@ export default async function Page({
 		<PageContainer className="max-w-6xl">
 			<BackLink href="/servers">Servers</BackLink>
 			<ServerDetail initial={initial} />
+			{runsMachineAttacks(initial.server) ? <MaWeaponBansSection /> : null}
 		</PageContainer>
 	);
 }

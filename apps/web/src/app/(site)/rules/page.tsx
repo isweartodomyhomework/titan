@@ -7,6 +7,8 @@ import {
 	LegalTable,
 } from "@/components/core/legal-document";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
+import { MaWeaponBansTable } from "@/components/servers/ma-weapon-bans";
+import { MA_WEAPON_BANS_REPO } from "@/lib/ma-weapon-bans";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -171,7 +173,11 @@ const SECTIONS: LegalDocSection[] = [
 						],
 						[
 							"Machine Attacks",
-							"Do not try to kill teammates on elevators or keep robots out of the play area.",
+							<>
+								Do not try to kill teammates on elevators or keep robots out of
+								the play area. Some weapons are{" "}
+								<Link href="#machine-attacks-weapons">banned</Link>.
+							</>,
 						],
 					]}
 				/>
@@ -179,6 +185,30 @@ const SECTIONS: LegalDocSection[] = [
 		),
 		id: "game-servers",
 		title: "Game servers",
+	},
+	{
+		body: (
+			<>
+				<p>
+					Some weapons crash the server or other players when their Machine
+					Attacks upgrades are stacked, so they are banned on Machine Attacks
+					maps. Spawn with one and the server gives you the class&apos;s stock
+					weapon instead. In game, type <code>!weaponbans</code> or open{" "}
+					<code>!help</code>, More help, Banned Weapons.
+				</p>
+				<MaWeaponBansTable />
+				<p>
+					The list and the plugin that enforces it are public in{" "}
+					<a href={MA_WEAPON_BANS_REPO} rel="noopener">
+						titantf/Machine-Attacks
+					</a>
+					. To have a ban added or lifted, open a ticket on{" "}
+					<Link href="/support">support</Link>.
+				</p>
+			</>
+		),
+		id: "machine-attacks-weapons",
+		title: "Machine Attacks banned weapons",
 	},
 	{
 		body: (
@@ -277,7 +307,7 @@ export default function RulesPage() {
 				}
 				sections={SECTIONS}
 				title="Rules"
-				updated="2026-12-07"
+				updated="2026-12-21"
 			/>
 		</>
 	);

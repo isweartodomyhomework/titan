@@ -2,7 +2,8 @@
 // #1192; legacy titan/help.sp): gems/exchange
 // info, rules, commands, settings, report, Titan Plus, stuck in spectate, fix
 // x10 stats, about x10 / x1000 (the mod's credit, help_pure.sp; only where
-// that mod runs), voting, rank help, clear ads, support, map rotation, FAQ.
+// that mod runs), banned weapons (Machine Attacks maps), voting, rank help,
+// clear ads, support, map rotation, FAQ.
 // Entries owned by other plugins run their commands (sm_rules, sm_commands,
 // sm_fix, sm_ads, sm_plus, sm_quests, sm_challenges, sm_contracts). The
 // unreachable legacy submenus (Fun, Tasks, Web Links, Socials: their menu
@@ -59,6 +60,11 @@ void Help_ShowMore(int client)
 		char label[32];
 		Format(label, sizeof(label), "About %s", mode);
 		menu.AddItem("Mod", label);
+	}
+	// Machine Attacks maps only: their configs load ma-weapon-bans (titantf/Machine-Attacks, #1201).
+	if (CommandExists("sm_weaponbans"))
+	{
+		menu.AddItem("WeaponBans", "Banned Weapons");
 	}
 	menu.AddItem("Voting", "Vote");
 	menu.AddItem("Rank", "Rank/XP");
@@ -139,6 +145,7 @@ public int Menu_Help(Menu menu, MenuAction action, int client, int item)
 				}
 				Help_ShowMore(client);
 			}
+			else if (StrEqual(info, "WeaponBans")) FakeClientCommand(client, "sm_weaponbans");
 			else if (StrEqual(info, "Voting")) Help_ShowVoting(client);
 			else if (StrEqual(info, "Rank")) Help_ShowRank(client);
 			else if (StrEqual(info, "Ads"))

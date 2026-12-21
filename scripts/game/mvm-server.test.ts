@@ -230,7 +230,7 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 			"titan_mvm_scale_x1000_health 8",
 			"titan_mvm_scale_x1000_damage 1.5",
 			'sm_servertype "Attack on Teufort"',
-			"sm plugins unload disabled/blockweapons_ma",
+			"sm plugins unload disabled/ma-weapon-bans",
 			"sig_perf_sendprop_optimize 0",
 			"tf_spells_enabled 0",
 			"tf_grapplinghook_enable 1",
@@ -241,7 +241,7 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 				"sm plugins unload tf2x1000",
 				'sm_servertype "Machine Attacks"',
 				"exec titan-ma-hostname.cfg",
-				"sm plugins load disabled/blockweapons_ma",
+				"sm plugins load disabled/ma-weapon-bans",
 			]);
 		}
 		expect(lines("custom/mvm/map-cfg/mvm_.cfg")).toEqual([

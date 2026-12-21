@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Add-ons from upstream releases, pinned by sha256: StAC, RTD, WarioWare, Freak Fortress 2, Attack on Teufort, VPhysics, Bowling, Deathrun Rebalance and
+# Add-ons from upstream releases, pinned by sha256: StAC, Machine Attacks weapon bans, RTD, WarioWare, Freak Fortress 2, Attack on Teufort, VPhysics, Bowling, Deathrun Rebalance and
 # Slender Fortress (CBaseNPC, CollisionHook; the plugin is built from this repo).
 # setup.sh calls addons_fetch in step 2+3 (downloads, before the game stops) and addons_install in step 4 (after
 # its own plugins). Sourced by setup.sh, never run alone: it uses the variables and the pinned, say, tf2_install,
@@ -24,6 +24,9 @@ addons_fetch() {
 	# TITAN_GAMEMODES=mvm: Attack on Teufort, Mann vs. Machine on normal maps (titantf/titan#612).
 	if [[ $TITAN_GAMEMODES == mvm ]]; then
 		A_AOT=$(pinned https://github.com/AttackonTeufort/AOT/releases/download/v1.5.6/aot-1.5.6.zip 5313f37d9ed8cdb774f9fcc633a841ad50808a335c9352cb5b5c99f58a2fbad8) || exit 1
+		# Machine Attacks weapon bans (titantf/Machine-Attacks, titantf/titan#1201). This is the first install;
+		# plugin-pull (`Machine-Attacks stable`) keeps it on the newest release after that.
+		A_MAWB=$(pinned https://github.com/titantf/Machine-Attacks/releases/download/v1.0.2/machine-attacks.zip 13ea517fd7725067adc577bfbdadf0e29d320fb8de434fc873ec86b81e7c5fbe) || exit 1
 	fi
 	# TITAN_MODE=x1000: RTD 2.5.5 (Phil25): rtd.smx with its perks and phrases, all from the one release zip.
 	if [[ $TITAN_MODE == x1000 ]]; then
@@ -143,6 +146,15 @@ addons_install() {
 		tf2_install "$a/addons/sourcemod/configs/aot/missions.cfg" "$SM/configs/aot/"
 		tf2_install "$a"/addons/sourcemod/configs/aot/maps/*.ini "$SM/configs/aot/maps/"
 		tf2_install "$a"/scripts/population/*.pop "$TF/scripts/population/"
+	fi
+	# Machine Attacks weapon bans (A_MAWB): the Machine Attacks map configs load disabled/ma-weapon-bans and
+	# unload_gamemodes.cfg unloads it. A copy plugin-pull already put there is newer: leave it. The old servers'
+	# blockweapons_ma, which it replaces, goes.
+	if [[ -n ${A_MAWB:-} ]]; then
+		a=$BUILD/machine-attacks; rm -rf "$a"; mkdir -p "$a"; unzip -qo "$A_MAWB" -d "$a"; chmod -R a+rX "$a"
+		as_tf2 mkdir -p "$SM/plugins/disabled"
+		[[ -e $SM/plugins/disabled/ma-weapon-bans.smx ]] || tf2_install "$a/addons/sourcemod/plugins/ma-weapon-bans.smx" "$SM/plugins/disabled/"
+		as_tf2 rm -f "$SM/plugins/disabled/blockweapons_ma.smx"
 	fi
 	# RTD (!rtd, the Pocket RTD item): rtd.smx, perks and phrases from the pinned release (X_RTD), cvars
 	# from this repo (on, no Updater). With TITAN_GAMEMODES=1 map-cfg/load_base.cfg loads
