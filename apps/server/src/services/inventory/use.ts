@@ -1,8 +1,13 @@
 // use_item.php: Shelf Expanders (once backpack expanders), refunds, the mystery bundle, gift cards,
-// the Titan+ gift and EXP packs, plus the Golden Key (#1050). Each handler consumes the row in the caller's
-// transaction; the definition is unequipped when the last copy is used.
+// the Titan+ gift and EXP packs, plus the Golden Key (#1050) and the Lunar New Year red packet (#187).
+// Each handler consumes the row in the caller's transaction; the definition is unequipped when the last
+// copy is used.
 import type { FoundSurface } from "@hype/contracts/found";
 import type { UseResult } from "@hype/contracts/inventory";
+import {
+	formatCredits,
+	RED_PACKET_FUNCTION,
+} from "@hype/contracts/lunar-new-year";
 import {
 	SHELF_EXPANDER_FUNCTION,
 	SHELF_RULES,
@@ -39,6 +44,7 @@ import {
 	type StoreItemDoc,
 } from "./items";
 import { pruneLoadout } from "./loadout";
+import { drawRedPacket } from "./red-packet";
 
 const GIFT_RE = /^Item_Gift(\d+)$/u;
 const EXP_RE = /Item_EXPPack(\d+)/u;
@@ -248,6 +254,29 @@ async function applyExpPack(ctx: UseContext): Promise<UseResult> {
 	};
 }
 
+/**
+ * Item_RedPacket (#187): opened for a random amount of credits, one fair
+ * draw from the published odds (@hype/contracts/lunar-new-year). It opens
+ * any time, not only in the festival, so a kept or gifted packet never spoils.
+ */
+async function applyRedPacket(ctx: UseContext): Promise<UseResult> {
+	await consume(ctx.owner, ctx.inventoryId, ctx.session, {
+		event: "used",
+		via: "opened",
+	});
+	const cents = drawRedPacket();
+	await credit(ctx.owner.userId, "credits", cents, {
+		meta: { cents },
+		reason: "inventory.use.redpacket",
+		ref: { id: String(ctx.inventoryId), type: "InventoryItem" },
+		session: ctx.session,
+	});
+	return {
+		consumed: true,
+		message: `Your red packet held ${formatCredits(cents)} of credits. Happy Lunar New Year!`,
+	};
+}
+
 /** Item_GoldenKey (#1050): the next chest rolls twice; refused while one waits. */
 async function applyGoldenKey({
 	inventoryId,
@@ -272,6 +301,9 @@ function applyHandler(
 	}
 	if (fn === "Item_Refund") {
 		return applyRefund;
+	}
+	if (fn === RED_PACKET_FUNCTION) {
+		return applyRedPacket;
 	}
 	if (fn === "Item_Mystery") {
 		return applyMysteryBundle;
