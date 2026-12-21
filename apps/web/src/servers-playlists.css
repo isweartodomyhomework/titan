@@ -121,6 +121,11 @@
 			filter 200ms ease,
 			scale 400ms ease;
 	}
+	/* Row art in the drawer shows full colour. */
+	.playlist-row-art .playlist-art {
+		opacity: 1;
+		filter: none;
+	}
 	.playlist-tile-scrim {
 		position: absolute;
 		inset: 0;
@@ -292,10 +297,6 @@
 		overflow: clip;
 		border-radius: 0.625rem;
 		isolation: isolate;
-	}
-	.playlist-row-art .playlist-art {
-		opacity: 1;
-		filter: none;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.playlist-tile,

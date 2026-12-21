@@ -89,6 +89,68 @@ function PlayFooter() {
 	);
 }
 
+type Lobby = ReturnType<typeof usePlaylistLobby>;
+
+/** A server picked in the list stays the target while its playlist is up. */
+function playlistTarget(playlist: Lobby["current"], picked: Row | null) {
+	if (!playlist) {
+		return null;
+	}
+	const kept = picked && playlist.rows.includes(picked) ? picked : null;
+	return kept ?? playlist.best ?? playlist.lead;
+}
+
+/** Only a region page names its place; the main page says nothing. */
+function placeOf(region: string): string | null {
+	if (region === "dev") {
+		return "Game version";
+	}
+	if (region === "") {
+		return null;
+	}
+	return REGIONS.find((r) => r.slug === region)?.name ?? null;
+}
+
+/** The stage when no server can be put on it. */
+function StageFallback({
+	favorites,
+	none,
+	rows,
+	signedIn,
+	statusKnown,
+}: {
+	favorites: ListFavorites;
+	none: ReturnType<typeof noServer>;
+	rows: readonly Row[];
+	signedIn: boolean;
+	statusKnown: boolean;
+}) {
+	if (!statusKnown && rows.length > 0) {
+		return (
+			<NoServerPanel
+				text="Our check of the game servers has stopped, so we cannot tell which are up. You can still try to join one from the list below."
+				title="Status unknown"
+			/>
+		);
+	}
+	if (none.elsewhere > 0) {
+		return (
+			<NoServerPanel
+				link={{ href: "/servers", label: "See every server" }}
+				text={`${none.line}. Elsewhere ${countLabel(none.elsewhere, "server")} ${none.elsewhere === 1 ? "is" : "are"} up.`}
+				title="None up here"
+			/>
+		);
+	}
+	return (
+		<StartServerPanel
+			favorites={favorites.byId}
+			rows={rows}
+			signedIn={signedIn}
+		/>
+	);
+}
+
 export interface PlayViewProps {
 	/** The account's favourites, read once for the page (server-lobby.tsx). */
 	favorites: ListFavorites;
@@ -160,12 +222,7 @@ export function PlayView({
 		thumbnails,
 	});
 	const playlist = lobby.current;
-	// A server picked in the list stays the target while its playlist is up.
-	const target = playlist
-		? ((picked && playlist.rows.includes(picked) ? picked : null) ??
-			playlist.best ??
-			playlist.lead)
-		: null;
+	const target = playlistTarget(playlist, picked);
 	const row = target ?? picked ?? quick ?? featuredRows(scoped)[0] ?? null;
 
 	const { look, setClass, setTeam } = useLobbyLook({
@@ -175,13 +232,7 @@ export function PlayView({
 	});
 	const slots = flankSlots(row?.server ?? null, me?.steamId);
 
-	// Only a region page names its place; the main page says nothing.
-	let place: string | null = null;
-	if (region === "dev") {
-		place = "Game version";
-	} else if (region !== "") {
-		place = REGIONS.find((r) => r.slug === region)?.name ?? null;
-	}
+	const place = placeOf(region);
 
 	const pick = (next: Row) => {
 		setPickedId(next.server.serverId);
@@ -195,29 +246,15 @@ export function PlayView({
 		});
 	};
 
-	let fallback = (
-		<StartServerPanel
-			favorites={favorites.byId}
+	const fallback = (
+		<StageFallback
+			favorites={favorites}
+			none={none}
 			rows={scoped}
 			signedIn={me !== null}
+			statusKnown={statusKnown}
 		/>
 	);
-	if (!statusKnown && scoped.length > 0) {
-		fallback = (
-			<NoServerPanel
-				text="Our check of the game servers has stopped, so we cannot tell which are up. You can still try to join one from the list below."
-				title="Status unknown"
-			/>
-		);
-	} else if (none.elsewhere > 0) {
-		fallback = (
-			<NoServerPanel
-				link={{ href: "/servers", label: "See every server" }}
-				text={`${none.line}. Elsewhere ${countLabel(none.elsewhere, "server")} ${none.elsewhere === 1 ? "is" : "are"} up.`}
-				title="None up here"
-			/>
-		);
-	}
 
 	return (
 		<div className="space-y-8">

@@ -35,10 +35,12 @@ const DEFAULT_SIZES = [
  * `SHOT_SIZES`, optional: "1440x900,820x1180,390x844". Under 600 wide is a
  * phone (touch, 2x); a tablet or a launcher window is shot like a desktop.
  */
+const SIZE_PART = /^\s*(\d{3,4})x(\d{3,4})\s*$/;
+
 function sizesOf(text) {
 	const sizes = [];
 	for (const part of text.split(",")) {
-		const match = /^\s*(\d{3,4})x(\d{3,4})\s*$/.exec(part);
+		const match = SIZE_PART.exec(part);
 		if (match) {
 			const width = Number(match[1]);
 			sizes.push({ height: Number(match[2]), phone: width < 600, width });
