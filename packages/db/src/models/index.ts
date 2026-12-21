@@ -76,6 +76,8 @@ export * from "./media-uploads";
 export * from "./member-numbers";
 export * from "./nav-layout";
 export * from "./news";
+// Partner servers that pay titan XP (#1146).
+export * from "./partner-servers";
 export * from "./platform";
 export * from "./player-contracts";
 export * from "./progression";
