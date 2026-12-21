@@ -1,8 +1,8 @@
 // Challenge packs the server keeps in place: the Smissmas pack goes live with
 // the Christmas season and pays a year of Titan Plus once every challenge in
 // it is done (the set bonus: game/challenges-contracts); the Slender Fortress
-// (#361) and Ghost Town MvM (#363) packs stay for good. The
-// `challenges-ensure-season-pack` job creates
+// (#361), Ghost Town MvM (#363) and Halloween spell (#364, spell-packs.ts)
+// packs stay for good. The `challenges-ensure-season-pack` job creates
 // each one once; after that staff own it (edits in the Challenge Factory stay).
 import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
 import {
@@ -16,6 +16,12 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 import type { LawFilter } from "@hype/game-contract";
+
+import { ROAD_TO_A_ROBOTIC_WIZARD, ROAD_TO_A_WIZARD } from "./spell-packs";
+
+// The season challenge check (scripts/game/season-challenges.test.ts) reads
+// every pack this module exports.
+export { ROAD_TO_A_ROBOTIC_WIZARD, ROAD_TO_A_WIZARD } from "./spell-packs";
 
 export interface SeasonChallenge {
 	description: string;
@@ -240,6 +246,8 @@ export const SEASON_PACKS: readonly SeasonPack[] = [
 	SMISSMAS_2026,
 	SLENDER_FORTRESS,
 	GHOST_TOWN,
+	ROAD_TO_A_WIZARD,
+	ROAD_TO_A_ROBOTIC_WIZARD,
 ];
 
 export type EnsurePackResult =
