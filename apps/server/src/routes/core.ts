@@ -16,6 +16,7 @@ import { toMeProfileDto } from "../services/core/dto";
 import { seenBadgesOf } from "../services/core/seen-badges";
 import { isPlus } from "../services/core/settings";
 import { rebirthsOf, shownLevel } from "../services/core/shown-level";
+import { playingOf } from "../services/social/playing";
 import { accountDataRoutes } from "./core/account-data";
 import { ageRoutes, ageStatusOf } from "./core/age";
 import { avatarRoutes } from "./core/avatar";
@@ -59,6 +60,8 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		balances: balancesOf(profile),
 		level,
 		levelProgress: progress,
+		// The launcher's "Playing on" line (#758): the game session's status.
+		playing: profile ? playingOf(profile) : null,
 		plus: isPlus(profile, user.role),
 		profile: profile ? toMeProfileDto(profile) : null,
 		...rebirthsOf(profile),

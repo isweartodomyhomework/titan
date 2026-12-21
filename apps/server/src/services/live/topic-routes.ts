@@ -102,6 +102,8 @@ const VIEWER_PROFILE_FIELDS = [
 	"nameColor",
 	"plusUntil",
 	"score",
+	// Set on joining a game server, cleared on leaving: `Me.playing` (#758).
+	"status",
 	"username",
 ] as const;
 
