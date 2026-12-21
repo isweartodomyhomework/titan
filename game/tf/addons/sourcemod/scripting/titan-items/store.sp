@@ -22,7 +22,7 @@ static const char g_StoreEntries[][] =
 	"casino|Casino|sm_casino|/casino"
 };
 
-/** Hub entries behind the 18+ / `arcade` flag gate (include/titan/arcade.inc). */
+/** Hub entries behind the 18+ casino gate (include/titan/arcade.inc). */
 static bool Store_IsArcadeEntry(const char[] id)
 {
 	return StrEqual(id, "chests") || StrEqual(id, "lottery") || StrEqual(id, "giveaways") || StrEqual(id, "casino");
@@ -61,14 +61,9 @@ void Store_Menu(int client)
 	}
 	Titan_MenuTitle(menu, "Store\nWallet Balance: %s\n \n", balance);
 	char parts[4][64];
-	bool arcade = TitanArcade_Shown(client);
 	for (int i = 0; i < sizeof(g_StoreEntries); i++)
 	{
 		ExplodeString(g_StoreEntries[i], "|", parts, sizeof(parts), sizeof(parts[]));
-		if (!arcade && Store_IsArcadeEntry(parts[0]))
-		{
-			continue;
-		}
 		menu.AddItem(g_StoreEntries[i], parts[1]);
 	}
 	menu.ExitBackButton = true;

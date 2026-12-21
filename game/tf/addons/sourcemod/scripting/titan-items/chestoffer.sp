@@ -35,11 +35,6 @@ void ChestOffer_Show(int client, const char[] name)
 	{
 		return;
 	}
-	// Chests open only where the arcade is on (titan-store Use_Chest, !chests).
-	if (!ChestOffer_IsFragment(name) && !TitanArcade_Shown(client))
-	{
-		return;
-	}
 	if (g_flChestOfferClosedAt[client] > 0.0 && GetEngineTime() - g_flChestOfferClosedAt[client] < CHEST_OFFER_QUIET
 		&& StrEqual(g_sChestOfferName[client], name))
 	{

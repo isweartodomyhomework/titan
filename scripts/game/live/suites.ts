@@ -138,7 +138,6 @@ const ARCADE_COMMANDS = [
 
 /** The gate's states (enum TitanArcade) and what a gated command then does. */
 const ARCADE_STATES = [
-	{ name: "flag off", outcome: "continue", state: 0 },
 	{ name: "not confirmed 18+", outcome: "handled", state: 1 },
 	{ name: "confirmed 18+", outcome: "pass", state: 2 },
 ];

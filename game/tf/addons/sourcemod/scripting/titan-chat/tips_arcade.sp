@@ -1,10 +1,7 @@
 // titan-chat: chat tips for the bounties and the casino games (#185, #1157). The
 // tip rotation (tips_data.sp) has %ARCADE% entries; each one shows the next tip
 // below, in the same `command` format (Tips_Format). A tip is skipped while
-// the plugin with its command is not loaded on this server (CommandExists),
-// and it goes only to players who see the casino at all: when the `arcade`
-// flag is off for a player, <titan/arcade> hides the commands and the menu
-// rows, and this hides the tips the same way (TitanArcade_Shown).
+// the plugin with its command is not loaded on this server (CommandExists).
 
 static const char g_sArcadeTipCommands[][] = { "sm_bounties", "sm_rps", "sm_coinflip", "sm_jackpot", "sm_towers", "sm_casino", "sm_setbounty" };
 
@@ -42,7 +39,7 @@ static void TipsArcade_Print(const char[] text)
 	Tips_Format(text, tip, sizeof(tip));
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (Chat_IsHuman(client) && g_Cache[client].tips && TitanArcade_Shown(client))
+		if (Chat_IsHuman(client) && g_Cache[client].tips)
 		{
 			PrintToChat(client, "\x01%s%s", C_GREY, tip);
 		}

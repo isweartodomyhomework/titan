@@ -31,7 +31,6 @@
 #include <titan/common/format>
 #include <titan/common/chatsplit>
 #include <titan/events/players-chat>
-#include <titan/arcade>
 
 #undef REQUIRE_PLUGIN
 #include <basecomm>

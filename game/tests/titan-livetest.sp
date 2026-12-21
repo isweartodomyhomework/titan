@@ -12,9 +12,9 @@
 //   sm_titantest_arcade the in-game casino gate (include/titan/arcade.inc):
 //                       its decision for each `arcade` section the API can
 //                       send, and the refusal line players read
-//   sm_titantest_arcade_as <0|1|2> <command>
+//   sm_titantest_arcade_as <1|2> <command>
 //                       runs a gated command as the first bot with the gate
-//                       forced to hidden (0), refused (1) or allowed (2); the
+//                       forced to refused (1) or allowed (2); the
 //                       plugin's gate prints "[TITAN ARCADE] <cmd> ... -> <outcome>"
 //   sm_titantest_chatcolors
 //                       chat lines end in text, not a colour code, and fit one
@@ -53,7 +53,7 @@ public void OnPluginStart()
 	RegServerCmd("sm_titantest_arcade", Command_Arcade, "Live test: the casino gate's decisions and refusal line");
 	RegServerCmd("sm_titantest_arcade_as", Command_ArcadeAs, "Live test: run a gated command as a bot with the gate forced");
 	RegServerCmd("sm_titantest_chatcolors", Command_ChatColors, "Live test: chat lines end in text, not a colour code (#747)");
-	g_cvArcade = CreateConVar("titan_livetest_arcade", "-1", "Live test only: the casino gate state forced on bots (-1 none, 0 hidden, 1 refused, 2 allowed)", 0, true, -1.0, true, 2.0);
+	g_cvArcade = CreateConVar("titan_livetest_arcade", "-1", "Live test only: the casino gate state forced on bots (-1 none, 1 refused, 2 allowed)", 0, true, -1.0, true, 2.0);
 	PinBotClasses();
 }
 
@@ -178,10 +178,6 @@ void Arcade_Case(const char[] body, bool online, TitanArcade expected, const cha
 	{
 		strcopy(want, sizeof(want), "allowed");
 	}
-	else if (expected == TitanArcade_Hidden)
-	{
-		strcopy(want, sizeof(want), "hidden");
-	}
 	TitanArcade got = TitanArcade_FromSection(section, online);
 	delete section;
 	TitanTest_Equal(view_as<int>(got), view_as<int>(expected), "%s: %s -> %s", name, shown, want);
@@ -193,8 +189,9 @@ public Action Command_Arcade(int args)
 	Arcade_Case("{\"adult\":false,\"enabled\":true}", true, TitanArcade_Refused, "no linked answer or under 18");
 	Arcade_Case("{\"adult\":true,\"enabled\":true}", true, TitanArcade_Allowed, "confirmed 18+");
 	Arcade_Case("{\"adult\":true,\"enabled\":true}", false, TitanArcade_Refused, "confirmed 18+, API down");
-	Arcade_Case("{\"adult\":true,\"enabled\":false}", true, TitanArcade_Hidden, "flag off, 18+");
-	Arcade_Case("{\"adult\":false,\"enabled\":false}", true, TitanArcade_Hidden, "flag off, not 18+");
+	// `enabled` (the old `arcade` flag, always true since #1377) is ignored.
+	Arcade_Case("{\"adult\":true,\"enabled\":false}", true, TitanArcade_Allowed, "confirmed 18+, old enabled:false ignored");
+	Arcade_Case("{\"adult\":true}", true, TitanArcade_Allowed, "confirmed 18+, no enabled field");
 	Arcade_Case("{\"error\":\"NOT_PRESENT\"}", true, TitanArcade_Refused, "not in game on this server");
 	Arcade_Case("", true, TitanArcade_Refused, "status unknown (cache or no session)");
 	char plain[128];

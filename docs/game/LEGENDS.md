@@ -5,11 +5,11 @@ launch, as giant boss robots on the Mann vs. Machine and Attack on Teufort serve
 server hits the same health pool per legend. A legend still standing when the season ends got
 away. The roster is data loaded by an admin, never code (the repo is public).
 
-## Switch
+## Rollout
 
-- Flag `legendsHunt` (off by default). While it is off the public routes 404 and are left out
-  of `/api/openapi.json`, `GET /api/game/v1/legends` answers an empty list, and the game
-  intake below is ignored.
+- Always on: the `legendsHunt` flag was removed in #1377. The public routes are listed in
+  `/api/openapi.json`, `GET /api/game/v1/legends` answers the roster, and the game intake
+  below always counts.
 - The site's update page (`/return-of-the-legends`) shows the hunt only when
   `GET /api/legends` answers a full roster; any failure keeps the old hall of banners.
 
@@ -17,16 +17,14 @@ away. The roster is data loaded by an admin, never code (the repo is public).
 
 | Route | Who | What |
 |---|---|---|
-| `GET /api/legends` | anyone (flag) | each legend's card, health, final blow and top 10, cached 10 s |
-| `GET /api/legends/me` | user (flag) | the viewer's damage, tier, vote, final blows and banners |
-| `POST /api/legends/vote` | user (flag) | `{slot, choice: "bounty" \| "rally"}`: vote on an awake legend's modifier while its vote is open (409 `LEGENDS_VOTE_CLOSED`) |
-| `GET /api/legends/admin` | root | roster, health, plugin fields and the flag |
+| `GET /api/legends` | anyone | each legend's card, health, final blow and top 10, cached 10 s |
+| `GET /api/legends/me` | user | the viewer's damage, tier, vote, final blows and banners |
+| `POST /api/legends/vote` | user | `{slot, choice: "bounty" \| "rally"}`: vote on an awake legend's modifier while its vote is open (409 `LEGENDS_VOTE_CLOSED`) |
+| `GET /api/legends/admin` | root | roster, health and plugin fields |
 | `PUT /api/legends/admin/roster` | root | load the seven (replace only before the first hit) |
 | `PATCH /api/legends/admin/legends/:slot` | root | change one legend (class, loadout and looks, health, wake time) |
 | `GET /api/legends/admin/ledger/:slot` | root | a legend's contribution ledger as a CSV download ([ledger](#contribution-ledger-870)) |
-| `GET /api/legends/stats/...` | anyone (flag) | ledger, leaderboard, legend and player stats ([ledger](#contribution-ledger-870)) |
-
-The admin routes answer while the flag is off, so a roster can be loaded and checked first.
+| `GET /api/legends/stats/...` | anyone | ledger, leaderboard, legend and player stats ([ledger](#contribution-ledger-870)) |
 
 Each awake legend's card has `fight`: its `phase` (with `phaseLabel` and `phaseText`), today's
 `orders` (code, label, goal, progress, status, endsAt) and the `vote` (options with counts,
@@ -113,10 +111,10 @@ those kinds.
 
 | Route | Who | What |
 |---|---|---|
-| `GET /api/legends/stats/:slot?season&unit` | anyone (flag) | A legend's stats: `totals` (damage, kills, assists, übers, robot kills, events, `healed`, `healPrevented`, `orders`), damage by class, weapon, server, team, mode and map (`share`, `players` per row, top 50 each), a `timeline` (`unit` `minute`/`hour`/`day`, default `hour`; damage, heals, orders, players per bucket, newest 1,000 buckets, `truncated`), the `finalBlow`, `participants`, `firstAt`/`lastAt` and the `top` 10. Cached 30 s. |
-| `GET /api/legends/stats/:slot/players?season&page&limit&sort&order` | anyone (flag) | The full leaderboard, a numbered page (`limit` 1–100, default 50; `items`, `page`, `pages`, `total`). `sort`: `damage` (default), `kills`, `assists`, `ubers`, `legendKills`, `events` or `lastAt`; `order` `desc` (default) or `asc`. `rank` is always by damage (ties share it); `share` is of all players' damage. Cached 30 s. |
-| `GET /api/legends/stats/:slot/ledger?season&cursor&limit&steamId&kind` | anyone (flag) | The legend's statement: ledger rows newest minute first, a cursor page (`nextCursor`; `total` on the first page). Filter by player (`steamId`) and `kind`. Each row: `at` (the minute), `kind`, `code`, `amount` (negative for a heal), `units`, `events`, `player`, `server` (`#12 (EU)`), `map`, `mode`, `className`, `weapon`, `team`. |
-| `GET /api/legends/stats/players/:steamId?season&slot&unit` | anyone (flag) | A player's stats: every legend they hit (no query), one season (`season`) or one legend (`slot`, of `season` or the latest hunt). `legends` (per legend: damage and counts, `rank`, `percentile`, `topPercent`, `participants`, `share`, best minute, `finalBlow`), `totals`, `season` (rank and percentile over the season's legends summed; the latest season without a scope), `bestMinute`, `bestRobotLife`, `classes`/`weapons`/`maps`/`servers` with `favouriteClass` and `favouriteWeapon`, a `timeline` (default `hour` for one legend, else `day`) and `loot` (#863 rows: drops, items, credits in dollars, gems, defeat and robot payouts). |
+| `GET /api/legends/stats/:slot?season&unit` | anyone | A legend's stats: `totals` (damage, kills, assists, übers, robot kills, events, `healed`, `healPrevented`, `orders`), damage by class, weapon, server, team, mode and map (`share`, `players` per row, top 50 each), a `timeline` (`unit` `minute`/`hour`/`day`, default `hour`; damage, heals, orders, players per bucket, newest 1,000 buckets, `truncated`), the `finalBlow`, `participants`, `firstAt`/`lastAt` and the `top` 10. Cached 30 s. |
+| `GET /api/legends/stats/:slot/players?season&page&limit&sort&order` | anyone | The full leaderboard, a numbered page (`limit` 1–100, default 50; `items`, `page`, `pages`, `total`). `sort`: `damage` (default), `kills`, `assists`, `ubers`, `legendKills`, `events` or `lastAt`; `order` `desc` (default) or `asc`. `rank` is always by damage (ties share it); `share` is of all players' damage. Cached 30 s. |
+| `GET /api/legends/stats/:slot/ledger?season&cursor&limit&steamId&kind` | anyone | The legend's statement: ledger rows newest minute first, a cursor page (`nextCursor`; `total` on the first page). Filter by player (`steamId`) and `kind`. Each row: `at` (the minute), `kind`, `code`, `amount` (negative for a heal), `units`, `events`, `player`, `server` (`#12 (EU)`), `map`, `mode`, `className`, `weapon`, `team`. |
+| `GET /api/legends/stats/players/:steamId?season&slot&unit` | anyone | A player's stats: every legend they hit (no query), one season (`season`) or one legend (`slot`, of `season` or the latest hunt). `legends` (per legend: damage and counts, `rank`, `percentile`, `topPercent`, `participants`, `share`, best minute, `finalBlow`), `totals`, `season` (rank and percentile over the season's legends summed; the latest season without a scope), `bestMinute`, `bestRobotLife`, `classes`/`weapons`/`maps`/`servers` with `favouriteClass` and `favouriteWeapon`, a `timeline` (default `hour` for one legend, else `day`) and `loot` (#863 rows: drops, items, credits in dollars, gems, defeat and robot payouts). |
 | `GET /api/legends/admin/ledger/:slot?season` | root | Every ledger row of the legend as CSV, oldest first, streamed (`legend-<season>-<slot>-ledger.csv`, `no-store`). 10 per 10 minutes. |
 
 - **Ranks**: by damage on the legend, ties share a rank (1, 2, 2, 4). `percentile` is the share of
@@ -141,8 +139,6 @@ those kinds.
   be dropped once the new ones are built.
 - **CSV columns**: `minute, steamId, userId, kind, code, amount, units, events, className, weapon,
   team, serverId, map, mode` (RFC 4180, CRLF; text starting with `= + - @` is prefixed with `'`).
-- The public routes are behind the `legendsHunt` flag, so they stay out of `/api/openapi.json`
-  like the rest of the hunt.
 
 ## Jobs
 
@@ -208,8 +204,8 @@ and the roll's seed, so an audit can replay it. Only damage counts, never the te
 
 | Route | Who | What |
 |---|---|---|
-| `GET /api/legends/loot/:slot` | anyone (flag) | Boss page: the newest 100 drops of that legend (player, moment, rank, damage, drops), `minDamage` and `defeatPlayers`. Cached 30 s. Private players show as "A private player". |
-| `GET /api/legends/loot/players/:steamId` | anyone (flag) | Profile: the player's newest 100 legend drops. `hidden` (and empty) when their items are private, except to that player. |
+| `GET /api/legends/loot/:slot` | anyone | Boss page: the newest 100 drops of that legend (player, moment, rank, damage, drops), `minDamage` and `defeatPlayers`. Cached 30 s. Private players show as "A private player". |
+| `GET /api/legends/loot/players/:steamId` | anyone | Profile: the player's newest 100 legend drops. `hidden` (and empty) when their items are private, except to that player. |
 
 Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), `name`, `quality`,
 `amount` (credits in dollars, or gems), `itemId`, and the rarity colour as `color` (RGB) and
@@ -234,8 +230,7 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
 2. **Legend beaten.** When the legend falls, call `GET /api/game/v1/legend-loot/:legendId`
    about 15 s later, and again if `players` is still empty. It returns
    `{beaten, legendId, name, players[]}` with the same player shape. Print each present
-   player's line. The route sits behind the `legendsHunt` flag (404 while it is off) and
-   allows 60 calls per server and minute.
+   player's line. The route allows 60 calls per server and minute.
 
 ## Plugin (`titan-legends`)
 

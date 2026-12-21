@@ -31,6 +31,7 @@
 #include <titan/settings>
 #include <titan/version>
 #include <titan/common/format>
+#include <titan/common/chat>
 #include <titan/common/time>
 #include <titan/common/utc>
 #include <titan/common/loading>
@@ -42,7 +43,6 @@
 #include <idlesystem>
 #include <tf2attributes>
 #include <titan/items>
-#include <titan/arcade>
 #define REQUIRE_PLUGIN
 
 #include "titan-players/globals.sp"
