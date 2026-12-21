@@ -10,11 +10,13 @@
 #define NEUTRAL_STILL_TICKS     20
 #define NEUTRAL_CAMP_UNITS      768.0
 #define NEUTRAL_CAMP_TICKS      10
+#define NEUTRAL_SPOT_PICKS      8      // spot finder picks tried for a giant
+#define NEUTRAL_OBJECTIVE_CLEAR 160.0  // around an objective, not on it
 
-/** Spots tried around an objective (x, y), the objective first. */
+/** Spots tried around an objective (x, y), nearest first. */
 static const float s_fNeutralOffsets[][] =
 {
-	{ 0.0, 0.0 }, { 192.0, 0.0 }, { -192.0, 0.0 }, { 0.0, 192.0 }, { 0.0, -192.0 },
+	{ 192.0, 0.0 }, { -192.0, 0.0 }, { 0.0, 192.0 }, { 0.0, -192.0 },
 	{ 320.0, 320.0 }, { -320.0, 320.0 }, { 320.0, -320.0 }, { -320.0, -320.0 }
 };
 
@@ -284,8 +286,43 @@ static bool Neutral_NearSpawn(const float pos[3])
 	return false;
 }
 
-/** A place for the legend near a random objective (control point, flag, cart) with room for a giant and away from the spawns. */
+/**
+ * A place for the legend with room for a giant and away from the spawns, from
+ * the shared spot finder (titan/spots, #948): first a spot around a random
+ * objective (control point, flag, cart) so it comes where the fight is, then
+ * any spot the finder picks (nav mesh, near a player, near a pack). Every one
+ * gets the finder's checks (ground, water, spawn rooms, hurt triggers, players,
+ * fair to both teams) and a giant's hull.
+ */
 bool Neutral_FindSpot(int client, float out[3])
+{
+	TitanSpotOptions opt;
+	opt.Init();
+	opt.objectiveClear = NEUTRAL_OBJECTIVE_CLEAR;
+	opt.remember = false;
+	if (Neutral_ObjectiveSpot(client, opt, out))
+	{
+		return true;
+	}
+	opt.Init();
+	opt.count = NEUTRAL_SPOT_PICKS;
+	opt.minSpacing = 128.0;
+	opt.remember = false;
+	float spots[NEUTRAL_SPOT_PICKS][3];
+	TitanSpotSource sources[NEUTRAL_SPOT_PICKS];
+	int found = TitanSpots_Find(spots, sources, opt);
+	for (int i = 0; i < found; i++)
+	{
+		if (Neutral_GiantFits(client, spots[i], out))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** A spot around a random objective that passes the finder's checks and fits a giant. */
+static bool Neutral_ObjectiveSpot(int client, const TitanSpotOptions opt, float out[3])
 {
 	int candidates[64];
 	int count = Neutral_AddCandidates("team_control_point", candidates, 0);
@@ -295,6 +332,8 @@ bool Neutral_FindSpot(int client, float out[3])
 	{
 		return false;
 	}
+	TitanSpots_ReadMap();
+	float none[1][3], at[3], ground[3], spot[3];
 	int first = GetURandomInt() % count;
 	for (int n = 0; n < count; n++)
 	{
@@ -302,11 +341,10 @@ bool Neutral_FindSpot(int client, float out[3])
 		GetEntPropVector(candidates[(first + n) % count], Prop_Data, "m_vecAbsOrigin", base);
 		for (int k = 0; k < sizeof(s_fNeutralOffsets); k++)
 		{
-			float at[3];
 			at[0] = base[0] + s_fNeutralOffsets[k][0];
 			at[1] = base[1] + s_fNeutralOffsets[k][1];
 			at[2] = base[2];
-			if (Neutral_SpotFits(client, at, out))
+			if (Neutral_Floor(client, at, ground) && TitanSpots_Check(ground, opt, none, 0, spot) && Neutral_GiantFits(client, spot, out))
 			{
 				return true;
 			}
@@ -325,7 +363,8 @@ static int Neutral_AddCandidates(const char[] classname, int[] candidates, int c
 	return count;
 }
 
-static bool Neutral_SpotFits(int client, const float at[3], float out[3])
+/** The floor under an objective offset (an objective's origin may float above it). */
+static bool Neutral_Floor(int client, const float at[3], float ground[3])
 {
 	float start[3], end[3];
 	start[0] = at[0];
@@ -339,8 +378,15 @@ static bool Neutral_SpotFits(int client, const float at[3], float out[3])
 	{
 		return false;
 	}
-	float ground[3];
 	TR_GetEndPosition(ground);
+	return true;
+}
+
+/** A giant's hull fits a step above the floor point `spot`, out of the spawn camp radius; `out` is where it goes. */
+static bool Neutral_GiantFits(int client, const float spot[3], float out[3])
+{
+	float ground[3];
+	ground = spot;
 	ground[2] += 8.0;
 	float mins[3], maxs[3];
 	mins[0] = -24.0 * LEGENDS_GIANT_SCALE;

@@ -41,9 +41,9 @@
 #include <titan/common/tag>
 #include <titan/events/presentation-gamemodes>
 #include <titan/seasonal>
+#include <titan/spots>
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
-#include <idlesystem>
 #include <titan/law>
 #include <titan/economy>
 #define REQUIRE_PLUGIN
@@ -97,7 +97,6 @@ public void OnPluginStart()
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
 	g_bEconomy = LibraryExists("titan-economy");
-	g_bIdle = LibraryExists("idlesystem");
 	g_bAttrib = LibraryExists("tf2attributes");
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -125,10 +124,6 @@ public void OnLibraryAdded(const char[] name)
 	{
 		g_bEconomy = true;
 	}
-	else if (StrEqual(name, "idlesystem"))
-	{
-		g_bIdle = true;
-	}
 	else if (StrEqual(name, "tf2attributes"))
 	{
 		g_bAttrib = true;
@@ -149,10 +144,6 @@ public void OnLibraryRemoved(const char[] name)
 	{
 		g_bEconomy = false;
 	}
-	else if (StrEqual(name, "idlesystem"))
-	{
-		g_bIdle = false;
-	}
 	else if (StrEqual(name, "tf2attributes"))
 	{
 		g_bAttrib = false;
@@ -162,6 +153,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Calendar_Refresh();
+	TitanSpots_OnMapStart();
 	Halloween_OnMapStart();
 	Spells_OnMapStart();
 	Horde_OnMapStart();
@@ -185,6 +177,11 @@ public void OnClientDisconnect(int client)
 {
 	Winter_KillSnow(client);
 	Seasonal_ResetClient(client);
+}
+
+public void OnPluginEnd()
+{
+	TitanSpots_Cleanup(); // the spot finder's script entity
 }
 
 public void TitanAPI_OnBootstrap()
@@ -217,7 +214,6 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 
 public void OnEntityCreated(int entity, const char[] classname)
 {
-	Seasonal_OnEntityCreated(entity, classname);
 	Halloween_OnEntityCreated(entity, classname);
 	Horde_OnEntityCreated(entity, classname);
 	ZombieMob_OnEntityCreated(entity, classname);

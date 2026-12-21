@@ -78,7 +78,7 @@ void Horde_OnMapStart()
 
 public Action Timer_SaveHordePosition(Handle timer)
 {
-	Seasonal_SavePosition(g_flHordePos, true);
+	Seasonal_SaveSpot(g_flHordePos);
 	return Plugin_Continue;
 }
 

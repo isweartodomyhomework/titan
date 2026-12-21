@@ -71,6 +71,7 @@
 #include <titan/common/particle>
 #include <titan/common/worldtext>
 #include <titan/common/tf2>
+#include <titan/spots>
 #include <titan/events/presentation-gamemodes>
 #include <titan/legends>
 #undef REQUIRE_PLUGIN
@@ -299,4 +300,5 @@ public void OnPluginEnd()
 		}
 	}
 	Neutral_Shutdown();
+	TitanSpots_Cleanup();
 }
