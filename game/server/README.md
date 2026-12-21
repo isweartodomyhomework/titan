@@ -33,8 +33,7 @@ TCP there), and SSH only from admin addresses. The script opens no ports. Any da
 schedule is set on the VM in the cloud, not here.
 
 For a production server, pin the commit: `TITAN_REF=<sha>` (or `--ref <sha>`) and the `curl`
-URL at that sha instead of `main`, so a push to `main` does not reach the server's root shell on
-its next setup run.
+URL at that sha instead of `main`, so a push to `main` does not reach the server's root shell on its next setup run.
 
 `setup.sh` runs as root, but everything it writes under `/srv/tf2` (SteamCMD, the Metamod and
 SourceMod install, plugins, configs, maps) is written by the `tf2` user. Root keeps only
