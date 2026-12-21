@@ -869,7 +869,6 @@
         "jump_twist_beta" {}
     }
     
-    // bowl_alley_rc1 (Bowling) waits for pins without sv_cheats (titantf/titan#322).
     "Minigames"
     {
         "maps_invote"   "1"
@@ -885,6 +884,7 @@
         "balloon_race_v2b" {}
         "workshop_2711756614" { "display" "steamboat_race" }
         "beerpong_b1" {}
+        "bowl_alley_rc1" {}
         "billiards" {}
         "billiards2_a2" {}
         "workshop_2208694027" { "display" "cp_hexagone" }
