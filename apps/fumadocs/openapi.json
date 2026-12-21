@@ -76252,7 +76252,10 @@
 													"connect": {"type":"string"},
 													"endsAt": {"type":"string"},
 													"goal": {"type":"string"},
-													"kind": {"type":"string","enum":["escort","protect","defend","destroy","capture"]},
+													"kind": {
+														"type": "string",
+														"enum": ["escort","protect","defend","destroy","capture","extract","line"]
+													},
 													"server": {"type":"string"},
 													"startedAt": {"type":"string"},
 													"team": {"type":"string","enum":["red","blue"]}
