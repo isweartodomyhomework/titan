@@ -50,7 +50,7 @@ import {
 	useState,
 } from "react";
 
-import { proseClassName } from "@/components/site/prose";
+import { proseClassName } from "@/components/site/prose-class";
 
 import {
 	ImageElement,
