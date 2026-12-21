@@ -80694,7 +80694,8 @@
 															"tank",
 															"sniper",
 															"supply",
-															"laststand"
+															"laststand",
+															"fort"
 														]
 													},
 													"server": {"type":"string"},
