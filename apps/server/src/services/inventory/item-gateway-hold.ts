@@ -20,6 +20,7 @@ import {
 	mongoose,
 } from "@hype/db";
 
+import { assertNoMedals } from "../medals/locked";
 import { recordGiftDrops } from "./item-drops";
 import { type InventoryRowLean, pickCopyData } from "./item-gateway";
 import {
@@ -120,6 +121,8 @@ export async function holdFromInventory(
 	) {
 		return null;
 	}
+	// A medal is never staked or given away (#769).
+	await assertNoMedals(found.map((row) => row.itemId), session);
 	const byId = new Map(found.map((row) => [String(row._id), row]));
 	const rows = ids.flatMap((id) => {
 		const row = byId.get(String(id));

@@ -52,6 +52,7 @@ import {
 	slotIntoCollection,
 	toItemDefView,
 } from "../../services/inventory";
+import { refreshMedalItems } from "../../services/medals/items";
 import {
 	findProfile,
 	idParam,
@@ -121,6 +122,11 @@ export const itemRoutes = new Hono<AppEnv>()
 			const query = c.req.valid("query");
 			// Quick modes only apply to your own inventory.
 			const mode = owner.isOwner ? query.mode : "inspect";
+			// Medals as items (#769): the owner's first page grants the medals they
+			// earned since the last look (throttled, bounded wait, never throws).
+			if (owner.isOwner && query.page === 1) {
+				await refreshMedalItems(profile.userId);
+			}
 			const [page, summary] = await Promise.all([
 				listInventory(profile.userId, { ...query, mode }, viewerOf(c)),
 				inventorySummary(profile.userId),

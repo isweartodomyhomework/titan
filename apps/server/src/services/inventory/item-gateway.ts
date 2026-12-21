@@ -18,6 +18,7 @@
 // field lists ITEM_COPY_FIELDS / BANK_COPY_FIELDS (packages/db items model).
 import { InventoryItemModel, ITEM_COPY_FIELDS, mongoose } from "@hype/db";
 
+import { assertNoMedals } from "../medals/locked";
 import { recordDrops, recordGiftDrops } from "./item-drops";
 import {
 	type ItemCause,
@@ -281,6 +282,15 @@ export async function handOver(
 	session: ClientSession,
 	extra: Record<string, unknown> = {}
 ): Promise<number | null> {
+	// A medal never changes hands (#769).
+	const row = await InventoryItemModel.findOne(
+		{ _id: rowId },
+		{ itemId: 1 },
+		{ session }
+	).lean<{ itemId: ObjectId }>();
+	if (row) {
+		await assertNoMedals([row.itemId], session);
+	}
 	const before = await InventoryItemModel.findOneAndUpdate(
 		{ ...extra, _id: rowId, userId: from },
 		{
@@ -340,6 +350,13 @@ export async function moveToMarket(
 	listing: { id: Id; price: number },
 	session: ClientSession
 ): Promise<{ row: InventoryRowLean; snapshot: ListingSnapshot } | null> {
+	// A medal is never listed (#769).
+	const first = await InventoryItemModel.findOne(filter, { itemId: 1 }, {
+		session,
+	}).lean<{ itemId: ObjectId }>();
+	if (first) {
+		await assertNoMedals([first.itemId], session);
+	}
 	const removed = await InventoryItemModel.findOneAndDelete(filter, {
 		session,
 	}).lean<InventoryRowLean>();

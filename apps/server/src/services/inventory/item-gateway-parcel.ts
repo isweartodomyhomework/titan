@@ -10,6 +10,7 @@
 // item level, the shop price paid…), so a copy comes out as it went in.
 import { InventoryItemModel, ITEM_COPY_FIELDS, type mongoose } from "@hype/db";
 
+import { assertNoMedals } from "../medals/locked";
 import { recordGiftDrops } from "./item-drops";
 import { type InventoryRowLean, pickCopyData } from "./item-gateway";
 import { type ItemRef, recordItemEvents } from "./item-history";
@@ -58,6 +59,8 @@ export async function wrapInParcel(
 	if (rows.length !== ids.length) {
 		return null;
 	}
+	// A medal is never given (#769).
+	await assertNoMedals(rows.map((row) => row.itemId), session);
 	const removed = await InventoryItemModel.deleteMany(filter, { session });
 	if (removed.deletedCount !== ids.length) {
 		return null;

@@ -66,6 +66,8 @@ export * from "./maps";
 export * from "./maps-stats";
 export * from "./market";
 export * from "./market-exchange";
+// Medals as items (#769): one grant per player and medal.
+export * from "./medal-grants";
 // Picture uploads to the media bucket (/api/media/uploads).
 export * from "./media-uploads";
 // Titan 3 numbers (user.titan3Number): the counter document.
