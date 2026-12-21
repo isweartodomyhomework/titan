@@ -5,12 +5,14 @@
 import type { FlairLoadout } from "./flair-catalog";
 import type { NameTags } from "./name-tags";
 import type { CursorPage } from "./pagination";
+import type { PlayerMarkFields } from "./player-marks";
 import type { CommentFold } from "./support";
 import type { TitleRef } from "./titles-catalog";
 
 export type ForumBadge = "root" | "admin" | "mod" | "plus";
 
-export interface ForumAuthor {
+/** `contributor` and `guild`: the marks beside the name (#766). */
+export interface ForumAuthor extends PlayerMarkFields {
 	avatar: string;
 	badge: ForumBadge | null;
 	/** True while it is this player's birthday in their own time zone. */

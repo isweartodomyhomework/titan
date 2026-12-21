@@ -98,14 +98,14 @@ export const MORE: readonly MoreTile[] = [
 	{
 		group: "earn",
 		href: "/contracts",
-		line: "Jobs, side contracts, class contracts and quests, claimed in one place",
+		line: "Daily contracts, campaigns and bounties, claimed in one place",
 		name: "Contracts",
 	},
 	{
 		group: "earn",
-		href: "/contracts?view=pool",
-		line: "Every quest that can drop while you play",
-		name: "Quest pool",
+		href: "/contracts/daily?view=pool",
+		line: "Every daily contract that can drop while you play",
+		name: "Daily pool",
 	},
 	{
 		group: "earn",

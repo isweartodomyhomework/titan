@@ -45,6 +45,7 @@
 #include <titan/hud>
 #include <titan/law>
 #include <titan/spots>
+#include <titan/items>
 #include <idlesystem>
 
 #include "titan-supply/globals.sp"

@@ -234,7 +234,7 @@ function RankTile({
 			aria-current={here ? "true" : undefined}
 			className={cn(
 				"relative flex min-w-0 flex-col items-center rounded-2xl px-2 pt-3 pb-2.5 text-center",
-				here ? "bg-muted ring-2 ring-ring/60" : "bg-muted/40",
+				here ? "bg-muted ring-2 ring-ring" : "bg-muted/40",
 				next && "ring-1 ring-border"
 			)}
 			data-earned={earned ? "" : undefined}

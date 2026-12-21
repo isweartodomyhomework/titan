@@ -21,6 +21,7 @@ export * from "./domains/presentation-gamemodes";
 export * from "./domains/quests-law";
 export * from "./domains/server-admin";
 export * from "./domains/server-admin-anticheat";
+export * from "./domains/server-admin-events";
 export * from "./domains/server-admin-staff";
 export * from "./domains/server-hop";
 export * from "./domains/server-plugins";

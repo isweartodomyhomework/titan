@@ -1,6 +1,7 @@
 // Legacy titan.tf URLs the web app keeps answering (next.config.ts
 // `redirects()`); unit-tested in legacy-redirects.test.ts. The legacy
 // sources themselves are listed in legacy-sources.ts.
+import { CONTRACTS_PATH_REDIRECTS } from "./legacy-redirects-contracts";
 
 /** Off-site targets linked from the web app and the docs. */
 export const EXTERNAL_LINKS = {
@@ -48,12 +49,13 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/posts/:id", "/activity/:id"],
 	// Pages folded into another one (12 Dec 2026): the /blog and /patches
 	// lists are the /updates hub filtered to their type, /home is the
-	// activity timeline, the quest pool is a view of /contracts. The detail
-	// pages (/blog/<id>, /patches/<n>) stay.
+	// activity timeline. The detail pages (/blog/<id>, /patches/<n>) stay.
 	["/blog", "/updates?type=blog"],
 	["/patches", "/updates?type=patch"],
 	["/home", "/activity"],
-	["/quests", "/contracts?view=pool"],
+	// The one Contracts page (#62, 21 Dec 2026): the old quests, challenges
+	// and LAW modules addresses lead to its Daily and Campaign tabs.
+	...CONTRACTS_PATH_REDIRECTS,
 	// Parties are a tab of Servers (13 Dec 2026); /lfg was their old address.
 	["/lfg", "/servers/parties"],
 	["/lfg/new", "/servers/parties/new"],
@@ -104,13 +106,6 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/trade/:path*", "/trading"],
 	["/exchange", "/gems"],
 	["/exchange/:path*", "/gems"],
-	["/challenge", "/challenges"],
-	["/challengefactory", "/challenges"],
-	[
-		"/challenges/:tab(active|community|completed|disabled|expired|faq|leaderboards)",
-		"/challenges",
-	],
-	["/law/modules", "/challenges/law-modules"],
 	["/countries", "/leaderboards/countries"],
 	["/dbl", "/leaderboards/dodgeball"],
 	// Couples became a tab of the leaderboards (Dec 2026); Next adds the

@@ -48,7 +48,7 @@
 // Modules (titan-legends/*.sp): pure, pure-scale, globals, poll, spawn,
 // spawn-items, fight, fight-log, fight-rules, larper, powers, signature, signature-skills, weapon-pure,
 // weapon-hold, weapon-drop, robot-loot, target-pure, target, scale,
-// neutral-place, neutral-bots, neutral, neutral-fight, admin, egg-pure, egg,
+// neutral-place, neutral-bots, neutral, neutral-fight, neutral-log, admin, egg-pure, egg,
 // stats, spawn-options, bossbar, killfeed.
 #pragma semicolon 1
 #pragma newdecls required
@@ -71,6 +71,7 @@
 #include <titan/common/particle>
 #include <titan/common/worldtext>
 #include <titan/common/tf2>
+#include <titan/spots>
 #include <titan/events/presentation-gamemodes>
 #include <titan/legends>
 #undef REQUIRE_PLUGIN
@@ -106,6 +107,7 @@
 #include "titan-legends/neutral-bots.sp"
 #include "titan-legends/neutral.sp"
 #include "titan-legends/neutral-fight.sp"
+#include "titan-legends/neutral-log.sp"
 #include "titan-legends/admin.sp"
 #include "titan-legends/egg.sp"
 #include "titan-legends/stats.sp"
@@ -128,6 +130,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Signature_MarkOptional();
 	WeaponDrop_MarkOptional();
 	Egg_RegisterNatives();
+	NeutralLog_RegisterNatives();
 	return APLRes_Success;
 }
 
@@ -163,6 +166,7 @@ public void OnPluginStart()
 	Target_Init();
 	Scale_Init();
 	Neutral_Init();
+	NeutralLog_Init();
 	Admin_Register();
 	Egg_Init();
 
@@ -296,4 +300,5 @@ public void OnPluginEnd()
 		}
 	}
 	Neutral_Shutdown();
+	TitanSpots_Cleanup();
 }

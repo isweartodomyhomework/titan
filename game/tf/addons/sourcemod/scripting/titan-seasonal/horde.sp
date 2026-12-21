@@ -78,7 +78,7 @@ void Horde_OnMapStart()
 
 public Action Timer_SaveHordePosition(Handle timer)
 {
-	Seasonal_SavePosition(g_flHordePos, true);
+	Seasonal_SaveSpot(g_flHordePos);
 	return Plugin_Continue;
 }
 
@@ -132,14 +132,22 @@ public Action Timer_HordeSpawn(Handle timer)
 	return Plugin_Stop;
 }
 
-void Horde_SpawnZombie(int type, float pos[3])
+/** One zombie around the horde point; a point in a spawn room or out of reach (TitanSpots_PointOk, #1265) puts it on the horde point. */
+void Horde_SpawnZombie(int type, const float base[3])
 {
 	if (!Titan_CanSpawnEntity())
 	{
 		return;
 	}
+	float pos[3];
+	char why[64];
+	pos = base;
 	pos[0] += GetRandomFloat(-100.0, 100.0);
 	pos[1] += GetRandomFloat(-100.0, 100.0);
+	if (!TitanSpots_PointOk(pos, "horde", why, sizeof(why), false))
+	{
+		pos = base;
+	}
 	pos[2] += GetRandomFloat(10.0, 50.0);
 	int skeleton = CreateEntityByName("tf_zombie");
 	if (skeleton <= MaxClients)

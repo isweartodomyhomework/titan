@@ -12,11 +12,12 @@ import {
 	StoreItemModel,
 	UserChallengeModel,
 } from "@hype/db";
-import { ChallengesSectionSchema } from "@hype/game-contract";
+import { ChallengesSectionSchema, LawFilterSchema } from "@hype/game-contract";
 
 import { startLiveSets } from "../../challenges/auto-start";
 import {
 	ensureSeasonPack,
+	GHOST_TOWN,
 	SLENDER_FORTRESS,
 	SMISSMAS_2026,
 } from "../../challenges/season-pack";
@@ -138,4 +139,42 @@ test("the Slender Fortress pack is made once, off, with its rules and set bonus 
 	expect(rewards.map((r) => r.quantity).sort((a, b) => a - b)).toEqual([
 		1, 1000, 20_000,
 	]);
+});
+
+test("the Ghost Town pack is made once, off, with every challenge on the Ghost Town map (#363)", async () => {
+	await LawModuleModel.insertMany(
+		["collect_soul", "kill", "reset_bomb", "win_wave"].map((code) => ({
+			code,
+		}))
+	);
+	await StoreItemModel.insertMany(
+		[2302, 2303, 2518].map((legacyId) => ({
+			legacyId,
+			name: `item ${legacyId}`,
+		}))
+	);
+	expect((await ensureSeasonPack(GHOST_TOWN)).created).toBe(true);
+	expect(await ensureSeasonPack(GHOST_TOWN)).toMatchObject({
+		reason: "exists",
+	});
+
+	const set = await ChallengeSetModel.findOne({
+		seasonKey: "mvm-ghost-town",
+	}).lean();
+	expect(set).toMatchObject({ enabled: false, expiresAt: null });
+	const challenges = await ChallengeModel.find({ setId: set?._id }).lean();
+	expect(challenges).toHaveLength(4);
+	for (const c of challenges) {
+		expect(LawFilterSchema.parse(c.filter).maps?.any?.[0]).toMatchObject({
+			match: "contains",
+			pattern: "mvm_ghost_town",
+		});
+	}
+	const robots = challenges.find((c) => c.name === "Exorcist");
+	expect(LawFilterSchema.parse(robots?.filter).target).toMatchObject({
+		kind: "robot",
+	});
+	expect(
+		await ChallengeSetRewardModel.countDocuments({ setId: set?._id })
+	).toBe(3);
 });

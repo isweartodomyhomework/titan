@@ -1,4 +1,4 @@
-// One player job: tasks, slots, completions, whether the viewer can take it;
+// One player bounty: tasks, slots, completions, whether the viewer can take it;
 // the author also sees the escrow and can cancel. Anyone signed in can report it.
 import type { PlayerContractDetail } from "@hype/contracts/player-contracts";
 import { Badge } from "@hype/ui/components/badge";
@@ -44,7 +44,7 @@ const load = cache(async (id: string) => {
 	return job;
 });
 
-/** "Player job by Heavy paying $20: Get 10 kills as Scout on any map, and 2 more tasks. 3 of 5 slots left." */
+/** "Player bounty by Heavy paying $20: Get 10 kills as Scout on any map, and 2 more tasks. 3 of 5 slots left." */
 function jobDescription(job: PlayerContractDetail): string {
 	const [first, ...rest] = job.tasks;
 	const more =
@@ -52,7 +52,7 @@ function jobDescription(job: PlayerContractDetail): string {
 			? `, and ${rest.length} more task${rest.length === 1 ? "" : "s"}`
 			: "";
 	return sentences(
-		`Player job by ${job.author.name} paying ${dollars(job.rewardCents)}${first ? `: ${taskSentence(first)}${more}` : ""}.`,
+		`Player bounty by ${job.author.name} paying ${dollars(job.rewardCents)}${first ? `: ${taskSentence(first)}${more}` : ""}.`,
 		job.status === "live"
 			? `${job.slotsLeft} of ${job.slots} slots left.`
 			: `${STATUS_LABEL[job.status]}.`,
@@ -64,10 +64,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const job = await load((await params).id);
 	return pageMetadata({
 		description: describe(jobDescription(job)),
-		// Only a live job can be taken; pending, rejected, ended and the rest are not.
+		// Only a live bounty can be taken; pending, rejected, ended and the rest are not.
 		noindex: job.status !== "live",
 		path: `/workshop/contracts/${job.id}`,
-		title: `${job.name} · Player jobs`,
+		title: `${job.name} · Player bounties`,
 	});
 }
 
@@ -96,11 +96,11 @@ export default async function PlayerJobPage({ params }: Props) {
 			<JsonLd
 				data={breadcrumbList([
 					{ name: "Workshop", path: "/workshop" },
-					{ name: "Player jobs", path: "/workshop/contracts" },
+					{ name: "Player bounties", path: "/workshop/contracts" },
 					{ name: job.name, path: `/workshop/contracts/${job.id}` },
 				])}
 			/>
-			<BackLink href="/workshop/contracts">Player jobs</BackLink>
+			<BackLink href="/workshop/contracts">Player bounties</BackLink>
 			<PageHeader
 				actions={
 					<>
@@ -188,8 +188,8 @@ export default async function PlayerJobPage({ params }: Props) {
 						<Panel
 							title={
 								job.eligibility.ok
-									? "You can take this job"
-									: "You cannot take this job"
+									? "You can take this contract"
+									: "You cannot take this contract"
 							}
 						>
 							{job.eligibility.ok ? (
@@ -208,7 +208,7 @@ export default async function PlayerJobPage({ params }: Props) {
 						</Panel>
 					) : null}
 					{job.eligibility === null && job.status === "live" ? (
-						<Panel title="Take this job">
+						<Panel title="Take this contract">
 							<p className="text-muted-foreground text-sm">
 								Sign in to see whether you can take it.
 							</p>

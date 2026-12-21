@@ -2,6 +2,7 @@
 
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import { mentionSearchTerm } from "@hype/contracts/mentions";
+import type { NameTags } from "@hype/contracts/name-tags";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -11,8 +12,16 @@ import { api } from "@/lib/api-client";
 export interface MentionCandidate {
 	avatar: string | null;
 	flair?: FlairLoadout | null;
+	/** Career level, shown as the level chip (#1224). */
+	level?: number;
 	name: string;
+	/** Titan+ name colour ("RRGGBB" or ""). */
+	nameColor?: string | null;
+	rebirths?: number;
 	steamId: string;
+	tags?: NameTags | null;
+	/** The title they wear now: who they are at a glance. */
+	title?: { color?: string; id: string; name?: string } | null;
 	username?: string | null;
 }
 

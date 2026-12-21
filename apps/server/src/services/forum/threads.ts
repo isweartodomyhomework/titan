@@ -19,6 +19,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { newlyMentionedUserIds } from "../core/mention-links";
+import { blockersAmong } from "../social/block-checks";
 import { assertNotArchived } from "./archive";
 import { authorOf, loadAuthors } from "./authors";
 import { ForumError, isDuplicateKey, threadNotFound } from "./errors";
@@ -172,7 +173,11 @@ async function notifyThreadMentions(opts: {
 	threadId: ObjectId | string;
 }): Promise<void> {
 	const ids = await newlyMentionedUserIds(opts.text, opts.previous);
-	const recipients = ids.filter((id) => String(id) !== String(opts.authorId));
+	// Nobody who blocked the author is told (#216).
+	const blockers = await blockersAmong(opts.authorId, ids);
+	const recipients = ids.filter(
+		(id) => String(id) !== String(opts.authorId) && !blockers.has(String(id))
+	);
 	if (recipients.length === 0) {
 		return;
 	}

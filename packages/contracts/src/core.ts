@@ -58,6 +58,16 @@ export interface SeenBadgesResponse {
 	seenBadges: string[];
 }
 
+/** `Me.playing`: the server a signed-in player is in a game on (#758). */
+export interface MePlaying {
+	/** The server's address (`host:port`), as the server list has it. */
+	address: string;
+	/** Two-letter region prefix of the name ("SG"). */
+	country: string;
+	/** The server's name without the region prefix. */
+	server: string;
+}
+
 /** `GET /api/core/me` (401 when signed out). */
 export interface Me {
 	/**
@@ -69,6 +79,12 @@ export interface Me {
 	level: number;
 	/** 0 to 1 inside the level. Absent from an older server. */
 	levelProgress?: number;
+	/**
+	 * The game server this player is on right now (#758), from the game
+	 * session (the profile's "Playing on" status); null when not in a game.
+	 * Absent from an older server.
+	 */
+	playing?: MePlaying | null;
 	plus: boolean;
 	profile: MeProfile | null;
 	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */

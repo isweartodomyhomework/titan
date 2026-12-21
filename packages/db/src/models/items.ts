@@ -48,6 +48,12 @@ const storeItemSchema = new Schema(
 		loadoutSlot: { default: 0, type: Number }, // loadoutid (in-game slot id)
 		/** Level range rolled at grant (0 and 0: no level; see itemLevelRange). */
 		maxLevel: { default: 0, type: Number }, // item_maxlevel
+		/**
+		 * Medals as items (#769): the medal id of the medal collection
+		 * (`@hype/contracts/medal-items`, "career-0-1", "donor-3"...). Unset on
+		 * every other item. Unique where set.
+		 */
+		medalKey: { type: String },
 		minLevel: { default: 0, type: Number }, // item_minlevel
 		name: { required: true, type: String }, // item_name
 		/**
@@ -108,6 +114,15 @@ storeItemSchema.index(
 	{
 		name: "store_items_title_key_unique",
 		partialFilterExpression: { titleKey: { $type: "string" } },
+		unique: true,
+	}
+);
+// One definition per medal (services/medals/items.ts finds it by medal id).
+storeItemSchema.index(
+	{ medalKey: 1 },
+	{
+		name: "store_items_medal_key_unique",
+		partialFilterExpression: { medalKey: { $type: "string" } },
 		unique: true,
 	}
 );

@@ -4,6 +4,7 @@ import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill"
 import { ensureCardSeries } from "../services/inventory/card-series";
 import { fixAreaConsumableDurations } from "../services/inventory/consumable-durations";
 import { backfillGiftDrops } from "../services/inventory/gift-drops-backfill";
+import { renameOldTypePrefixes } from "../services/inventory/item-name-prefixes";
 import { backfillItemOrigins } from "../services/inventory/item-origin-backfill";
 import { ensureReleasedItems } from "../services/inventory/released-items";
 import { defineJob, type Job } from "./types";
@@ -52,7 +53,9 @@ export const ensureCardSeriesJob = defineJob({
  * minutes (UTC), adds any released item the catalog is missing once the game
  * contract knows its function, so the item goes on sale with the game deploy
  * that can deliver it. Nothing to do (no read at all) while no item is ready.
- * It also sets the area consumables' descriptions to 60 seconds (#896).
+ * It also sets the area consumables' descriptions to 60 seconds (#896) and
+ * swaps old type names at the start of item names for the new ones
+ * ("Battle Call: X" -> "Battle Cry: X", #846).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -65,7 +68,11 @@ export const ensureReleasedItemsJob = defineJob({
 		if (durations > 0) {
 			ctx.log("set area consumable descriptions to 60 seconds", { durations });
 		}
-		return { added, durations };
+		const renamed = await renameOldTypePrefixes();
+		if (renamed > 0) {
+			ctx.log("renamed old type names in item names", { renamed });
+		}
+		return { added, durations, renamed };
 	},
 	schedule: "*/10 * * * *",
 });

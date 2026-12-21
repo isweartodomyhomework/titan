@@ -18,6 +18,7 @@ import { cursorFilter, cursorPage, cursorRange } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { mentionedUserIds } from "../core/mention-links";
+import { blockedIdsOf, blockersAmong } from "../social/block-checks";
 import { withFolds } from "../support/reported-comments";
 import { assertNotArchived, NOT_ARCHIVED } from "./archive";
 import {
@@ -152,7 +153,7 @@ export async function listComments(
 		parentId: null,
 		threadId: thread._id,
 	};
-	const [docs, total] = await Promise.all([
+	const [docs, total, blocked] = await Promise.all([
 		ForumCommentModel.find({
 			...topFilter,
 			...cursorRange(page.cursor, "createdAt", 1),
@@ -165,11 +166,18 @@ export async function listComments(
 			.limit(limit + 1)
 			.lean<CommentDoc[]>(),
 		ForumCommentModel.countDocuments(topFilter),
+		blockedIdsOf(viewer?.id),
 	]);
-	const { items: top, nextCursor } = cursorPage(docs, limit, (d) => ({
+	const pageRows = cursorPage(docs, limit, (d) => ({
 		id: d._id,
 		v: d.createdAt,
 	}));
+	const { nextCursor } = pageRows;
+	// Comments by players the viewer blocked are left out (#216); the cursor
+	// stays on the rows read, so a run of them is still paged past.
+	const hidden = new Set(blocked.map(String));
+	const shown = (d: CommentDoc) => !hidden.has(String(d.authorId));
+	const top = pageRows.items.filter(shown);
 	const replies = top.length
 		? await ForumCommentModel.find({
 				deleted: FORUM_DELETED.none,
@@ -178,6 +186,7 @@ export async function listComments(
 				.sort({ createdAt: 1, _id: 1 })
 				.limit(COMMENTS_MAX_REPLIES)
 				.lean<CommentDoc[]>()
+				.then((rows) => rows.filter(shown))
 		: [];
 	const dtos = await withFolds(
 		"forum_comment",
@@ -325,6 +334,10 @@ export async function createComment(
 			});
 		}
 		notes.delete(viewer.id);
+		// Nobody who blocked the writer hears from them (#216).
+		for (const blocker of await blockersAmong(userId, [...notes.keys()])) {
+			notes.delete(blocker);
+		}
 		await notifyForum([...notes.values()], session);
 
 		const claimed = await claimDailyForumReward(userId, "forumComment", {

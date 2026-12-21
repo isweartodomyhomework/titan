@@ -331,8 +331,8 @@ The old titan Hub ran every game mode on one server: on each map, a loader ran t
   their extensions, gamedata, translations and plugin configs added only where missing.
 - Exception: WarioWare (`warioware_redux_v6rc`) comes from pinned releases, replaced on every run
   with `TITAN_MODE=x1000`: gemidyne MicroTF2 v6.0.0 (`plugins/disabled/warioware/AS-MicroTF2.smx`,
-  `data/microtf2`, phrases) and tf_econ_data 0.19.1.8 (`plugins/disabled/tf_econ_data.smx` and its
-  gamedata). Its TF2Items extension is the build `game/vendor/lock.json` pins (limetech's 1.6.4-hg279
+  `data/microtf2`, phrases) and tf_econ_data 0.19.1.10 (`plugins/disabled/tf_econ_data.smx` and its
+  gamedata, for TF2 11345174 of 16 Dec 2026). Its TF2Items extension is the build `game/vendor/lock.json` pins (limetech's 1.6.4-hg279
   stopped loading after the 23 Nov 2026 TF2 update, titantf/titan#593). The gamedata of MicroTF2 and
   TF2Items is this repo's (`gamedata/microtf2.txt`, `tf2.items.txt`): the release's EquipWearable offset is one
   slot off for today's 32-bit server (440, not 439), checked against `bin/server_srv.so` on 15 Dec

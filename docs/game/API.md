@@ -65,6 +65,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `maps.round.end` | [maps](./api/maps.md) | `progress` | no |
 | `minigames.target.win` | [casino](./api/casino.md) | `casino` | yes |
 | `missions.complete` | [quests-law](./api/quests-law.md) | `value` | no |
+| `mvm.challenge.complete` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `value` | no |
 | `mvm.mission.complete` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `mvm.wave` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `player.settings.set` | [foundation](#foundation) | `settings` | no |
@@ -132,6 +133,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `presenceUncorroboratedRetrySeconds` | 300 |
 | `maxCountersPerEvent` | 200 |
 | `maxPlaytimeSecondsPerDay` | 86400 |
+| `maxTimeXpPerDay` | 12500 |
 | `tokenGraceSeconds` | 900 |
 
 ## Foundation
@@ -752,6 +754,21 @@ Payload:
             }
           ]
         },
+        "respawnEffectUntilDeath": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "roundNotifications": {
           "anyOf": [
             {
@@ -1126,7 +1143,7 @@ _None declared yet._
 
 #### Section `profile` (public)
 
-Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday, the title they hold right now, the admin XP badge of a staff member and their own time zone.
+Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday, the title they wear (shown over the head), the admin XP badge of a staff member, the staff and contributor icons before their name in chat and their own time zone.
 
 Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.rebirth.*`
 
@@ -1157,6 +1174,59 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
     },
     "birthday": {
       "type": "boolean"
+    },
+    "chatIcons": {
+      "type": "object",
+      "properties": {
+        "contributor": {
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "color": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "glyph": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2
+              }
+            },
+            "required": [
+              "color",
+              "glyph"
+            ]
+          }
+        },
+        "staff": {
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "color": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "glyph": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2
+              }
+            },
+            "required": [
+              "color",
+              "glyph"
+            ]
+          }
+        }
+      },
+      "required": [
+        "contributor",
+        "staff"
+      ]
     },
     "country": {
       "type": "string"
@@ -1321,6 +1391,7 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
   "required": [
     "adminBadge",
     "birthday",
+    "chatIcons",
     "country",
     "description",
     "joinedAt",
@@ -1490,6 +1561,9 @@ Hot paths: none
     "reloadConsumable": {
       "type": "boolean"
     },
+    "respawnEffectUntilDeath": {
+      "type": "boolean"
+    },
     "roundNotifications": {
       "type": "boolean"
     },
@@ -1584,6 +1658,7 @@ Hot paths: none
     "radioVolume",
     "reanimators",
     "reloadConsumable",
+    "respawnEffectUntilDeath",
     "roundNotifications",
     "shortChatPrefix",
     "snow",

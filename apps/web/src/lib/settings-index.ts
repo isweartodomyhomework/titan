@@ -119,6 +119,28 @@ function build(): SettingsEntry[] {
 				label: "User ID",
 			},
 		]),
+		...card("general", "Titan+ profile", "plus-profile", [
+			{
+				anchor: "setting-plus-url",
+				description:
+					"A short address for your profile, like titan.tf/p/yourname.",
+				label: "Profile URL",
+			},
+			{
+				anchor: "setting-plus-banner",
+				description: "The picture across the top of your profile.",
+				label: "Profile banner",
+			},
+		]),
+		...listed(
+			"general",
+			"Titan+ profile",
+			"plus-profile",
+			settingsIn("plus", "site").filter(
+				({ usedBy }) => !usedBy.includes("game")
+			),
+			sentenceLabel
+		),
 		...card("general", "Featured stats", "featured-stats", [
 			{
 				anchor: "setting-featured-stats",
@@ -146,6 +168,17 @@ function build(): SettingsEntry[] {
 				anchor: "setting-email-news",
 				description: "Site news and major updates.",
 				label: "News",
+			},
+			{
+				anchor: "setting-email-digest",
+				description:
+					"One email a day with the notifications you have not read.",
+				label: "Daily digest",
+			},
+			{
+				description:
+					"Turn off email for one kind of notification: trading, market, forum, support and more.",
+				label: "Email by notification type",
 			},
 		]),
 		...card("general", "Notifications", "notifications", [
@@ -209,6 +242,21 @@ function build(): SettingsEntry[] {
 			{
 				description: "Devices that are signed in to your account.",
 				label: "Sessions",
+			},
+		]),
+		// The staff rows show to staff only; search finds the one anyone may use.
+		...listed(
+			"privacy",
+			"Badges",
+			"badges",
+			settingsIn("badges").filter(({ access }) => access === "everyone"),
+			sentenceLabel
+		),
+		...card("privacy", "Blocked players", "blocked-players", [
+			{
+				description:
+					"Players you blocked: they can't follow, reply to, mention, gift or trade with you. Unblock them here.",
+				label: "Blocked players",
 			},
 		]),
 		...card("customization", "Theme", "theme", [

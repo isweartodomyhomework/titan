@@ -38,6 +38,7 @@ const CONVERTED = [
 	"components/forum/thread-feed.tsx",
 	"components/home-widgets/widgets/events.tsx",
 	"components/home-widgets/widgets/friends.tsx",
+	"components/home-widgets/widgets/guild-parts.tsx",
 	"components/home-widgets/widgets/servers.tsx",
 	"components/home-widgets/widgets/tracked.tsx",
 	"components/market/trading-views.tsx",

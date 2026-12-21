@@ -362,11 +362,12 @@ if ! as_tf2 grep -Eq '^[[:space:]]*"DisableAutoUpdate"[[:space:]]+"yes"' "$CORE"
 fi
 as_tf2 cp -rn "$BUILD/sm/cfg/sourcemod" "$TF/cfg/" 2>/dev/null || true
 # TITAN_GAMEMODES=1: the Hub's per-map configs (game/custom/hub/map-cfg); mvm: game/custom/mvm/map-cfg
-# and its cfg/ (cash regen), map script guards (setup-mvm-vscripts.sh, #905), subtitles, talk timing (setup-ma-talk.sh, #715). map-cfg is replaced as a whole.
+# and its cfg/ (cash regen), map script guards (setup-mvm-vscripts.sh, #905), subtitles, talk timing (setup-ma-talk.sh, #715), challenges (setup-mvm-challenges.sh, #934). map-cfg is replaced as a whole.
 if [[ $TITAN_GAMEMODES != 0 ]]; then
 	mc=$G/custom/hub/map-cfg
 	[[ $TITAN_GAMEMODES == mvm ]] && { mc=$G/custom/mvm/map-cfg; tf2_install "$G"/custom/mvm/cfg/*.cfg "$TF/cfg/sourcemod/"; . "$G/server/setup-mvm-vscripts.sh"; }
 	[[ $TITAN_GAMEMODES == mvm ]] && { as_tf2 mkdir -p "$SM/configs/maps_translation"; tf2_install "$G"/custom/mvm/maps_translation/*.cfg "$SM/configs/maps_translation/"; . "$G/server/setup-ma-talk.sh"; }
+	[[ $TITAN_GAMEMODES == mvm ]] && . "$G/server/setup-mvm-challenges.sh"
 	as_tf2 rm -rf "$TF/cfg/sourcemod/map-cfg.new"
 	as_tf2 cp -r "$mc" "$TF/cfg/sourcemod/map-cfg.new"
 	as_tf2 rm -rf "$TF/cfg/sourcemod/map-cfg"

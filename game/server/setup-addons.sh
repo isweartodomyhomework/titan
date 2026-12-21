@@ -33,15 +33,15 @@ addons_fetch() {
 		X_RTD=$(pinned https://github.com/Phil25/RTD/releases/download/2.5.5/rtd-2.5.5.zip eeab7a400b77f43b14a91df1d2c5b200c1826cb66c8eedaad0b1a1eee000dcc7) || exit 1
 	fi
 	# TITAN_GAMEMODES=1 on x1000: WarioWare (gemidyne MicroTF2 v6.0.0, map warioware_redux_v6rc, last
-	# upstream release) and tf_econ_data 0.19.1.8 (nosoop; the archive's gamedata has outdated offsets), which
-	# it requires. Its TF2Items extension is the one game/vendor/lock.json pins (vendor.sh installs it): the
+	# upstream release) and tf_econ_data 0.19.1.10 (nosoop, release of 16 Dec 2026: gamedata for TF2 11345174, whose
+	# CEconItemSchema offsets moved; the archive's and 0.19.1.8's are outdated), which it requires. Its TF2Items extension is the one game/vendor/lock.json pins (vendor.sh installs it): the
 	# limetech 1.6.4-hg279 build stopped loading after the 23 Nov 2026 TF2 update (titantf/titan#593).
 	# MicroTF2's gamedata comes from this repo, checked against the server binary (gamedata/microtf2.txt).
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
 		W_ZIP=$(pinned https://github.com/gemidyne/microtf2/releases/download/v6.0.0/warioware.zip 17bf4e6f3bb1ebc217b6b865097d9fecd7d169e0b9816e31e9fd18f1be3aa68b) || exit 1
-		u=https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.8
-		W_ECON=$(pinned "$u/tf_econ_data.smx" bcabda17e600c5bd878872abbc81945e2d84091f40974cd9b3b0de59714eb369) || exit 1
-		W_ECON_GD=$(pinned "$u/tf2.econ_data.txt" 252616eb4d70e6da88029702fa69ab51f68611e7a5c01557bd2f52b8020fc1a6) || exit 1
+		u=https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.10
+		W_ECON=$(pinned "$u/tf_econ_data.smx" 80fc257d32165fd14fa71cb8616a66dcf2e233a0ee0155e78bc36be85180ca67) || exit 1
+		W_ECON_GD=$(pinned "$u/tf2.econ_data.txt" cdeb0421fa235e208d9df394f147e559a32e684345e9b0a70a8f71906eec7abe) || exit 1
 	fi
 	# TITAN_GAMEMODES=1 on x1000: Freak Fortress 2 Rewrite 1.3.319 (Batfoxkid, release of 9 Dec 2026, GPL-3.0)
 	# and its three boss packs, for the vsh_ and ff2_ maps (titantf/titan#626).

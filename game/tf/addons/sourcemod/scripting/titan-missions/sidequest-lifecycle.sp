@@ -2,7 +2,9 @@
 // the start, the tick timer, the end and the plugin, map, client and round
 // hooks. A side quest never changes the match result: when it fails only its
 // reward is lost. Ends with the round, the map or the plugin. What starts one
-// (draws, MvM reactions, sm_sidequest) is in sidequest-director.sp.
+// (draws, MvM reactions, sm_forcecontract) is in sidequest-director.sp.
+// Players see each one as a team contract (#1251). A race kind (#941,
+// sidequest-race.sp) goes to RED and BLU at once.
 
 void SideQuest_Init()
 {
@@ -10,7 +12,10 @@ void SideQuest_Init()
 	SideQuestNpc_Init();
 	SideQuestHud_Init();
 	LoadTranslations("common.phrases");
-	RegAdminCmd("sm_sidequest", Command_SideQuest, ADMFLAG_ROOT, "Start or stop a side quest now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|defuse|tank|sniper|supply|laststand|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
+	// #1251: one staff command; sm_sidequest is only its old name (same help, so
+	// the docs list it as an alias, not a second command).
+	RegAdminCmd("sm_forcecontract", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
+	RegAdminCmd("sm_sidequest", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
 	HookEvent("player_death", SideQuest_OnPlayerDeath);
 	HookEvent("teamplay_round_win", SideQuest_OnRoundWin);
 	HookEvent("teamplay_round_stalemate", SideQuest_OnRoundEnd);
@@ -23,9 +28,13 @@ void SideQuest_OnMapStart()
 {
 	g_iSqKind = SQ_KIND_NONE;
 	g_iSqLastKind = SQ_KIND_NONE;
+	g_bSqRace = false;
 	g_hSqTimer = null;
 	g_flSqNextDraw = 0.0;
 	SideQuestZone_OnMapStart();
+	SideQuestCrate_OnMapStart();
+	SideQuestKills_OnMapStart();
+	SideQuestPickups_OnMapStart();
 	SideQuestNpc_OnMapStart();
 	SideQuestHud_OnMapStart();
 	SideQuestBar_OnMapStart();
@@ -54,12 +63,14 @@ void SideQuest_OnPluginEnd()
 	{
 		SideQuestHud_Clear();
 	}
+	SideQuestKinds_End();
 	SideQuestNpc_OnPluginEnd();
 	TitanSpots_Cleanup();
 }
 
 void SideQuest_OnClientDisconnect(int client)
 {
+	SideQuestHeist_OnClientDisconnect(client); // a leaving carrier drops the briefcase first
 	g_bSqContributor[client] = false;
 	g_bSqCritGiven[client] = false;
 	g_bSqBot[client] = false;
@@ -70,7 +81,7 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 {
 	if (SideQuest_IsActive())
 	{
-		strcopy(why, maxlen, "a side quest is already running");
+		strcopy(why, maxlen, "a team contract is already running");
 		return false;
 	}
 	for (int client = 1; client <= MaxClients; client++)
@@ -79,6 +90,7 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 	}
 	g_iSqTeam = team;
 	g_iSqKind = kind;
+	g_bSqRace = SideQuest_IsRaceKind(kind);
 	g_iSqTargetClass = 0;
 	g_bSqBarWarned = false;
 	SideQuestMvM_Reset();
@@ -91,7 +103,7 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 		SideQuestMvM_Reset();
 		SideQuestKinds_End();
 		g_iSqKind = SQ_KIND_NONE;
-		LogMessage("Side quest %s skipped for team %d: %s", g_sSqKindIds[kind], team, why);
+		LogMessage("Team contract %s skipped for team %d: %s", g_sSqKindIds[kind], team, why);
 		return false;
 	}
 	g_flSqGiantWaitUntil = 0.0;
@@ -100,7 +112,10 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 	g_flSqEndsAt = GetGameTime() + float(g_iSqSeconds);
 	FormatEx(g_sSqRunKey, sizeof(g_sSqRunKey), "sq-%d-%04x", g_iSqStartedAt, GetRandomInt(0, 0xFFFF));
 	g_iSqLastKind = kind;
-	g_iSqLastTeam = team;
+	if (!g_bSqRace)
+	{
+		g_iSqLastTeam = team; // a race is both teams': the turn stays
+	}
 	g_flSqNextLabel = 0.0;
 	SideQuestApi_Start();
 	SideQuestHud_Announce();
@@ -108,7 +123,7 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 	{
 		g_hSqTimer = CreateTimer(SQ_TICK, SideQuest_TickTimer, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	}
-	LogMessage("Side quest %s started for team %d: %s", g_sSqKindIds[kind], team, g_sSqGoal);
+	LogMessage("Team contract %s started for team %d (run %s): %s", g_sSqKindIds[kind], team, g_sSqRunKey, g_sSqGoal);
 	return true;
 }
 
@@ -127,7 +142,9 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 	int count = 0;
 	for (int client = 1; client <= MaxClients && count < 64; client++)
 	{
-		if (g_bSqContributor[client] && QL_IsHuman(client) && GetClientTeam(client) == g_iSqTeam)
+		// A won race pays the winning team (g_iSqTeam); a failed one lists both teams' helpers.
+		int team = QL_IsHuman(client) ? GetClientTeam(client) : 0;
+		if (g_bSqContributor[client] && (team == g_iSqTeam || (g_bSqRace && !won && team > view_as<int>(TFTeam_Spectator))))
 		{
 			contributors[count++] = client;
 		}
@@ -142,7 +159,17 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 	SideQuestNpc_RemoveAll();
 	SideQuestEscort_Reset();
 	SideQuestKinds_End();
-	LogMessage("Side quest %s %s (%d contributors): %s", g_sSqKindIds[g_iSqKind], won ? "won" : "failed", count, why);
+	if (won)
+	{
+		// #1251: the payout line; the API grants it and each player's
+		// `sidequests.rewarded` notice logs again (sidequest-hud.sp).
+		LogMessage("Team contract %s won, paying %d XP each to %d contributors (run %s): %s", g_sSqKindIds[g_iSqKind],
+			SideQuest_KindXp(g_iSqKind), count, g_sSqRunKey, why);
+	}
+	else
+	{
+		LogMessage("Team contract %s failed (%d contributors, run %s): %s", g_sSqKindIds[g_iSqKind], count, g_sSqRunKey, why);
+	}
 	SideQuestMvM_Reset();
 	g_iSqKind = SQ_KIND_NONE;
 	g_flSqNextDraw = GetGameTime() + g_cvSqInterval.FloatValue;
@@ -176,6 +203,11 @@ public Action SideQuest_TickTimer(Handle timer)
 
 public void SideQuest_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
+	if (SideQuest_IsKillRace(g_iSqKind))
+	{
+		SideQuestKills_OnDeath(event); // kill races (#941) read the whole event
+		return;
+	}
 	if (g_iSqKind == SQ_KIND_ESCORT || g_iSqKind == SQ_KIND_PROTECT)
 	{
 		SideQuestNpc_OnDeath(GetClientOfUserId(event.GetInt("userid")), event.GetInt("death_flags"));

@@ -113,6 +113,12 @@ export const USER_HIT_FIELDS = {
 	username: 1,
 } as const;
 
+const MARKS_RE = /\p{M}+/gu;
+
+/** A name as the search compares it: case and accents ignored. */
+const foldName = (name: string) =>
+	name.normalize("NFD").replace(MARKS_RE, "").toLowerCase().trim();
+
 /**
  * Player autocomplete (legacy search.php / search_mentions.php /
  * search_recipients.php): name or username starts with q (legacy: name
@@ -163,15 +169,24 @@ export async function searchUsers(
 		return true;
 	});
 	const exactIds = new Set(exact.map((p) => p.steamId));
-	merged.sort((a, b) => {
-		const ea = exactIds.has(a.steamId) ? 0 : 1;
-		const eb = exactIds.has(b.steamId) ? 0 : 1;
-		return (
-			ea - eb ||
+	// Best matches first (#1224): the SteamID64 typed, then a name or username
+	// that is exactly what was typed, then the rest by score.
+	const typed = foldName(term);
+	const rank = (p: (typeof merged)[number]) => {
+		if (exactIds.has(p.steamId)) {
+			return 0;
+		}
+		return foldName(p.name ?? "") === typed ||
+			foldName(p.username ?? "") === typed
+			? 1
+			: 2;
+	};
+	merged.sort(
+		(a, b) =>
+			rank(a) - rank(b) ||
 			(b.score ?? 0) - (a.score ?? 0) ||
 			(a.name ?? "").length - (b.name ?? "").length
-		);
-	});
+	);
 	return toUserHits(merged.slice(0, limit));
 }
 

@@ -256,6 +256,7 @@ const forumCommentSchema = new Schema(
 		deletedById: { ref: "User", type: ObjectId },
 		/** Why staff removed it (deleted = 2, staff console; new). */
 		deletedReason: { type: String },
+		editedAt: { type: Date }, // (new, #908)
 		likeCount: { default: 0, min: 0, type: Number }, // cache of ForumCommentLike rows
 		message: { default: "", type: String }, // message (markdown)
 		parentId: { ref: "ForumComment", type: ObjectId }, // reply (0 → unset = top-level)
