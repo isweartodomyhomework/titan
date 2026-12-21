@@ -5,6 +5,7 @@ import { ClockIcon } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 
 import { Highlight } from "@/components/site/highlight";
+import { scrollBehavior } from "@/lib/a11y";
 
 import type { HubCategory, HubSet } from "../types";
 import { artOf, CampaignArt, CampaignThumb } from "./campaign-art";
@@ -193,7 +194,7 @@ export function CampaignStrip({
 		const left = card.offsetLeft - box.offsetLeft - 16;
 		const right = left + card.offsetWidth + 32;
 		if (left < box.scrollLeft || right > box.scrollLeft + box.clientWidth) {
-			box.scrollTo({ behavior: "smooth", left });
+			box.scrollTo({ behavior: scrollBehavior(), left });
 		}
 	}, [selected]);
 	return (
