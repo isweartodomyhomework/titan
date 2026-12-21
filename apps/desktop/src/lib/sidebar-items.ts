@@ -6,6 +6,8 @@
 // on the site since 18 Dec. Studio (with the HUD builder as its tab) is in the
 // account menu; the bell sits beside the account button. Servers is the
 // site's Play page (titan.tf/servers, #944), with the launcher's own ping.
+// Account and Settings are in the account menu (signed out: the gear beside
+// Sign in), not in this list (#1137).
 import {
 	CalendarIcon,
 	ChartColumnIcon,
@@ -23,9 +25,7 @@ import {
 	NewspaperIcon,
 	PackageOpenIcon,
 	ServerIcon,
-	SettingsIcon,
 	StoreIcon,
-	UserIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -82,8 +82,6 @@ export const SIDEBAR_ITEMS: readonly NavItem[] = [
 	{ icon: CrosshairIcon, id: "huds", label: "HUDs" },
 	{ icon: FolderOpenIcon, id: "custom", label: "Installations" },
 	{ icon: ServerIcon, id: "servers", label: "Servers", site: "/servers" },
-	{ icon: UserIcon, id: "account", label: "Account" },
-	{ icon: SettingsIcon, id: "settings", label: "Settings" },
 ];
 
 /** Where an item leads, as the address shows it: `site/forum`, `chat`. */

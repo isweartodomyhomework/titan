@@ -1,6 +1,12 @@
 import { Button } from "@hype/ui/components/button";
 import { cn } from "cn";
-import { CloudOffIcon, LogInIcon, type LucideIcon } from "lucide-react";
+import {
+	CloudOffIcon,
+	LogInIcon,
+	type LucideIcon,
+	SettingsIcon,
+} from "lucide-react";
+import type { ReactNode } from "react";
 
 import { useAccount } from "../lib/queries";
 import { AccountMenu } from "./account-menu";
@@ -35,10 +41,39 @@ function FooterButton({
 	);
 }
 
+/** A signed-out footer button with the Settings gear where the bell would be. */
+function WithSettings({
+	children,
+	onOpenSettings,
+	rail,
+}: {
+	children: ReactNode;
+	onOpenSettings: () => void;
+	rail: boolean;
+}) {
+	return (
+		<div className={cn("flex items-center gap-1", rail && "flex-col")}>
+			<div className="min-w-0 flex-1">{children}</div>
+			<Button
+				aria-label="Settings"
+				className="size-9 shrink-0 rounded-full"
+				data-tip-side={rail ? "right" : undefined}
+				onClick={onOpenSettings}
+				size="icon"
+				title="Settings"
+				variant="ghost"
+			>
+				<SettingsIcon />
+			</Button>
+		</div>
+	);
+}
+
 /**
  * Sidebar footer: who is signed in, with the bell beside them and a menu to
  * the account, their profile, settings, the theme and sign out; when signed
- * out, a way to the sign-in card on the Account page.
+ * out, a way to the sign-in card on the Account page with the Settings gear
+ * beside it (the sidebar's list has no Settings row, #1137).
  */
 export function SidebarAccount({
 	onOpenAccount,
@@ -61,22 +96,26 @@ export function SidebarAccount({
 	// would replace a working session (same rule as the Account page).
 	if (account.isError && me === undefined) {
 		return (
-			<FooterButton
-				icon={CloudOffIcon}
-				label="Can't reach Titan"
-				onClick={onOpenAccount}
-				rail={rail}
-			/>
+			<WithSettings onOpenSettings={onOpenSettings} rail={rail}>
+				<FooterButton
+					icon={CloudOffIcon}
+					label="Can't reach Titan"
+					onClick={onOpenAccount}
+					rail={rail}
+				/>
+			</WithSettings>
 		);
 	}
 	if (!me) {
 		return (
-			<FooterButton
-				icon={LogInIcon}
-				label="Sign in"
-				onClick={onOpenAccount}
-				rail={rail}
-			/>
+			<WithSettings onOpenSettings={onOpenSettings} rail={rail}>
+				<FooterButton
+					icon={LogInIcon}
+					label="Sign in"
+					onClick={onOpenAccount}
+					rail={rail}
+				/>
+			</WithSettings>
 		);
 	}
 	return (

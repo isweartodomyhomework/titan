@@ -31,8 +31,6 @@ const DEFAULT = [
 	"huds",
 	"custom",
 	"servers",
-	"account",
-	"settings",
 ];
 
 async function dragTo(page: Page, grip: Locator, y: number) {
@@ -186,7 +184,8 @@ test.describe("right-click menus", () => {
 	}) => {
 		await open(page, "downloads", ["no-auto-update"]);
 		const title = page.getByRole("heading", { level: 1 });
-		await navOf(page).getByRole("button", { name: "Settings" }).click();
+		// Signed out, Settings is the gear beside Sign in (#1137).
+		await page.getByRole("button", { exact: true, name: "Settings" }).click();
 		await expect(title).toHaveText("Settings");
 		await title.click({ button: "right" });
 		const back = rowsOf(page).filter({ hasText: "Back" });
@@ -246,8 +245,8 @@ test.describe("customise the sidebar", () => {
 		await expect(navOf(page)).toBeVisible();
 		expect((await navLabels(page))[0]).toBe("Servers");
 		await expect(item("Feed")).toHaveCount(0);
-		// The open page and Settings can't be hidden.
-		await item("Settings").click({ button: "right" });
+		// The open page can't be hidden.
+		await item("Downloads").click({ button: "right" });
 		await expect(rowsOf(page).filter({ hasText: "Hide" })).toHaveAttribute(
 			"aria-disabled",
 			"true"
@@ -291,14 +290,11 @@ test.describe("customise the sidebar", () => {
 		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
 		await page.keyboard.press("ArrowDown");
 		await expect(customiseOf(page).getByRole("status")).toHaveText(
-			"Home, 2 of 12"
+			"Home, 2 of 10"
 		);
 		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
 		await page.getByRole("button", { name: "Hide Feed" }).click();
 		await expect(page.getByRole("button", { name: "Show Feed" })).toBeVisible();
-		await expect(
-			page.getByRole("button", { name: "Hide Settings" })
-		).toHaveCount(0);
 		await page.keyboard.press("Escape");
 		await expect(customiseOf(page)).toHaveCount(0);
 		expect(await navLabels(page)).toEqual([
@@ -311,8 +307,6 @@ test.describe("customise the sidebar", () => {
 			"HUDs",
 			"Installations",
 			"Servers",
-			"Account",
-			"Settings",
 		]);
 	});
 

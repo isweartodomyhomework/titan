@@ -29,10 +29,16 @@ test.describe("home", () => {
 		await expect(home).toHaveClass(/\brail-row\b/u);
 		await expect(home).toHaveAttribute("data-active", "true");
 		await expect(home).toHaveCSS("font-weight", "700");
-		for (const name of ["Downloads", "HUDs", "Installations", "Settings"]) {
+		for (const name of ["Downloads", "HUDs", "Installations"]) {
 			const row = nav.getByRole("button", { exact: true, name });
 			await expect(row).toHaveClass(/\brail-row\b/u);
 			await expect(row).not.toHaveAttribute("data-active");
+		}
+		// Account and Settings live in the account menu, not the list (#1137).
+		for (const name of ["Account", "Settings"]) {
+			await expect(nav.getByRole("button", { exact: true, name })).toHaveCount(
+				0
+			);
 		}
 		const downloads = nav.getByRole("button", {
 			exact: true,

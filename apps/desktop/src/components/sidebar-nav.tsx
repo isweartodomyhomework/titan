@@ -8,8 +8,11 @@
  * The rows are titan.tf's rail rows (#1137): the same shape, icons, pill and
  * bold current section, drawn from the website's own pieces
  * (packages/site/src/components/site/nav-row.tsx and apps/web/src/rail.css),
- * with the launcher's own pages (Downloads, HUDs, Installations, Settings) in
- * the same list. The list sits in the middle of the column, as on the site.
+ * with the launcher's own pages (Downloads, HUDs, Installations) in the same
+ * list. The list sits in the middle of the column, as on the site. Account and
+ * Settings are in the account menu below, not here. The spacing is the open
+ * rail's (apps/web/src/rail.css, app-sidebar.tsx, nav-list.tsx): 1rem from
+ * the window edge (`--rail-pad`), 3rem rows 2px apart (`space-y-0.5`).
  * The sidebar is always open, so `--rail-open` is 1; the narrow window's rail
  * of icons (#736) is the closed rail, its names in tooltips.
  */
@@ -44,13 +47,13 @@ const OPEN = { "--rail-open": 1 } as CSSProperties;
 const CLOSED = { "--rail-open": 0 } as CSSProperties;
 
 /**
- * The site's rows are 3rem tall at 19px. With names showing, a short window
- * tightens them to 2.5rem so the whole list still fits above PLAY, and the
- * sidebar's narrow end (under 14.5rem) takes 16px words so every name stays
- * whole.
+ * The site's rows are 3rem tall at 19px, as at the default 760px window. With
+ * names showing, a window under 720px tightens them to 2.5rem so the whole
+ * list still fits above PLAY, and the sidebar's narrow end (under 14.5rem)
+ * takes 16px words so every name stays whole.
  */
 const FIT =
-	"[@media(max-height:50rem)]:h-10 @max-[14.5rem]:pr-3 @max-[14.5rem]:text-base";
+	"[@media(max-height:45rem)]:h-10 @max-[14.5rem]:pr-3 @max-[14.5rem]:text-base";
 
 /**
  * The narrow window's rail: the icon's 3rem circle (rows stay 3rem tall, so
@@ -136,7 +139,12 @@ export function SidebarNav({
 	return (
 		<nav
 			aria-label="Pages"
-			className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-3"
+			className={cn(
+				"flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden",
+				// The rail's 1rem from the window edge; the narrow window's 72px
+				// rail centres its 3rem icons.
+				rail ? "px-3" : "px-4"
+			)}
 			style={rail ? CLOSED : OPEN}
 		>
 			{/* In the middle of the column, as on titan.tf; `my-auto` (not

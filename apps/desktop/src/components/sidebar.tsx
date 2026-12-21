@@ -75,12 +75,16 @@ export function Sidebar({
 			<div
 				className={cn(
 					"flex items-center gap-2.5 pb-5 [&_*]:pointer-events-none",
-					rail ? "justify-center px-3" : "px-5",
+					// The rows' 1rem from the edge, the mark centred over their
+					// 3rem icon column, as titan.tf's logo over its rail.
+					rail ? "justify-center px-3" : "px-4",
 					SIDEBAR_TOP[caption]
 				)}
 				data-tauri-drag-region
 			>
-				<TitanMark className="h-9" small />
+				<span className="grid w-12 shrink-0 place-items-center">
+					<TitanMark className="h-9" small />
+				</span>
 				{rail ? null : (
 					<div className="leading-none">
 						<div className="font-display font-extrabold text-[15px] uppercase tracking-tight">

@@ -24,8 +24,8 @@ test("a site page sits beside the sidebar and closes on leaving", async ({
 	expect(box && Math.round(box.x + box.width)).toBe(900);
 	expect(await seriousViolations(page)).toEqual([]);
 
-	const nav = page.getByRole("navigation", { name: "Pages" });
-	await nav.getByRole("button", { name: "Settings" }).click();
+	await page.getByRole("button", { name: /^Account menu for /u }).click();
+	await page.getByRole("menuitem", { name: "Settings" }).click();
 	await expect(view(page)).toHaveCount(0);
 	expect(problems).toEqual([]);
 });
