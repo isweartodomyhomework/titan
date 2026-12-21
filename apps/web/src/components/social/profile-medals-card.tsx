@@ -1,5 +1,7 @@
 "use client";
 
+import type { AdminBadge } from "@hype/contracts/admin-xp";
+import type { ContributorLevel } from "@hype/contracts/contributor-levels";
 import type { PlayerMedals } from "@hype/contracts/medal-progress";
 import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
 import type {
@@ -39,6 +41,8 @@ import {
 	SHELF_SHOWN,
 	windowFamily,
 } from "./profile-medals-model";
+import { StaffLevelShelfView } from "./profile-medals-staff";
+import { staffLevelShelves } from "./profile-medals-staff-model";
 
 // The big view (ramka on a desktop, a half-screen sheet on a phone) loads
 // when a medal is first opened.
@@ -84,18 +88,26 @@ function hrefWith(id: string | null): string {
  * for any visitor. A career, season or rebirth medal opens a popover on that
  * one medal (#1331), a bottom sheet on a phone; the badge window with its
  * whole family (#773) opens from the level chips in the profile header. The
- * others open the medal big, a half-screen sheet on a phone. The owner gets
- * a link to every medal, earned or not. Draws nothing until the medals are
- * read, or when they can't be (private).
+ * others open the medal big, a half-screen sheet on a phone. The level
+ * badges of a staff member's Team level and a contributor's level (#1240)
+ * lead the card, every rank or level reached, each with its own popover
+ * (#1333). The owner gets a link to every medal, earned or not. Draws
+ * nothing until the medals are read, or when they can't be (private).
  */
 export function ProfileMedalsCard({
+	adminBadge = null,
 	career,
+	contributorLevel = null,
 	isOwner,
 	name,
 	rebirths,
 	steamId,
 }: {
+	/** A staff member's Team level (rank, level, XP), null for players. */
+	adminBadge?: AdminBadge | null;
 	career: number;
+	/** A contributor's level from GitHub work, null when none or hidden. */
+	contributorLevel?: ContributorLevel | null;
 	isOwner: boolean;
 	name: string;
 	rebirths?: number;
@@ -139,6 +151,10 @@ export function ProfileMedalsCard({
 		() => (sources ? earnedShelves(sources) : []),
 		[sources]
 	);
+	const levelShelves = useMemo(
+		() => staffLevelShelves({ adminBadge, contributorLevel }),
+		[adminBadge, contributorLevel]
+	);
 	const params = useSearchParams();
 	// Opening a medal adds a history entry, so Back closes it; one that was
 	// in the address on arrival closes without leaving the page.
@@ -155,10 +171,13 @@ export function ProfileMedalsCard({
 		setViewerUsed(true);
 	}
 
-	if (!sources || shelves.length === 0) {
+	if (!sources || shelves.length + levelShelves.length === 0) {
 		return null;
 	}
-	const earned = shelves.reduce((n, s) => n + s.medals.length, 0);
+	const earned =
+		shelves.reduce((n, s) => n + s.medals.length, 0) +
+		levelShelves.reduce((n, s) => n + s.items.length, 0);
+	const who = isOwner ? "You" : name;
 	const inspect = (m: Medal) => inspectMedal(m, sources, { career, rebirths });
 	const select = (m: Medal) =>
 		window.history.replaceState(window.history.state, "", hrefWith(m.id));
@@ -179,6 +198,9 @@ export function ProfileMedalsCard({
 				) : null}
 			</CardHeader>
 			<CardContent className="space-y-4">
+				{levelShelves.map((s) => (
+					<StaffLevelShelfView key={s.id} shelf={s} who={who} />
+				))}
 				{shelves.map((s) => (
 					<Shelf
 						inspect={inspect}
@@ -188,7 +210,7 @@ export function ProfileMedalsCard({
 							window.history.pushState(null, "", hrefWith(m.id));
 						}}
 						shelf={s}
-						who={isOwner ? "You" : name}
+						who={who}
 					/>
 				))}
 			</CardContent>
