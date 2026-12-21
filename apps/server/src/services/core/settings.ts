@@ -132,6 +132,8 @@ export const gameSettingsSchema = z
 		roundNotifications: z.boolean(),
 		shortChatPrefix: z.boolean(),
 		snow: z.boolean(),
+		// Respawn effect stays until death instead of 7 seconds (#331)
+		respawnEffectUntilDeath: z.boolean(),
 		spectators: zeroTo(2),
 		supplyFaucets: z.boolean(),
 		syncNotifications: z.boolean(),

@@ -204,6 +204,10 @@ export const PLAYER_SETTINGS = [
 		pick("levelHudAnimation", "Level Hud Animation", 1, [
 			"Static",
 			"Basic",
+		flag("respawnEffectUntilDeath", "Respawn Effect Until Death", false, {
+			description:
+				"Keep your respawn effect on until you die. Off, it shows for 7 seconds after you spawn. Pick the effect in game with !re.",
+		}),
 			"Inverse",
 			"Matrix",
 		]),

@@ -47,6 +47,7 @@ export const gameSettingsSchema = new Schema(
 		reloadConsumable: { default: false, type: Boolean }, // reloadconsumable
 		roundNotifications: { default: true, type: Boolean }, // roundnotifications
 		shortChatPrefix: { default: false, type: Boolean }, // shortchatprefix
+		respawnEffectUntilDeath: { default: false, type: Boolean }, // (new) respawn effect kept until death, not 7 s
 		snow: { default: true, type: Boolean }, // snow
 		spectators: { default: 1, type: Number }, // spectators
 		supplyFaucets: { default: true, type: Boolean }, // supplyfaucets

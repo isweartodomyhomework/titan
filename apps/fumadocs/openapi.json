@@ -29224,6 +29224,10 @@
 													"type": "boolean",
 													"description": "Bunny Hop. Keep your speed when you jump again as you land, on servers with bunny hopping such as Deathrun. In game: !bhop. Used by: game."
 												},
+												"respawnEffectUntilDeath": {
+													"type": "boolean",
+													"description": "Respawn Effect Until Death. Keep your respawn effect on until you die. Off, it shows for 7 seconds after you spawn. Pick the effect in game with !re. Used by: game."
+												},
 												"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 												"targetHudSpawn": {
 													"type": "boolean",
@@ -29436,6 +29440,7 @@
 												"questNotifications",
 												"challengeNotifications",
 												"missionProgress",
+												"respawnEffectUntilDeath",
 												"jobProgress",
 												"spectators",
 												"supplyFaucets",
@@ -29621,6 +29626,10 @@
 													"type": "boolean",
 													"description": "Logo. Shows the logo bottom-left 5 seconds after respawning. Used by: game."
 												},
+												"respawnEffectUntilDeath": {
+													"type": "boolean",
+													"description": "Respawn Effect Until Death. Keep your respawn effect on until you die. Off, it shows for 7 seconds after you spawn. Pick the effect in game with !re. Used by: game."
+												},
 												"dropXp": {"type":"number","enum":[0,1,2,3],"description":"XP. Used by: game."},
 												"dropGems": {"type":"number","enum":[0,1,2,3],"description":"Gems. Used by: game."},
 												"dropLucky": {"type":"number","enum":[0,1,2,3],"description":"Lucky Coins. Used by: game."},
@@ -29833,6 +29842,7 @@
 												"shortChatPrefix",
 												"itemNotifications",
 												"connectNotifications",
+												"respawnEffectUntilDeath",
 												"unreadNotifications",
 												"roundNotifications",
 												"waveNotifications",
@@ -30002,6 +30012,10 @@
 									"globalChat": {"type":"boolean","description":"Global Chat. Used by: game."},
 									"hideChat": {"type":"boolean","description":"Server Chat. True is off. Used by: game."},
 									"botChat": {"type":"boolean","description":"Bot Chat. Used by: game."},
+									"respawnEffectUntilDeath": {
+										"type": "boolean",
+										"description": "Respawn Effect Until Death. Keep your respawn effect on until you die. Off, it shows for 7 seconds after you spawn. Pick the effect in game with !re. Used by: game."
+									},
 									"voiceChat": {
 										"type": "boolean",
 										"description": "Voice Commands. Show teammates' voice commands in chat. Used by: game."
@@ -31598,6 +31612,7 @@
 						"description": "Error (`{ error: { code, message, details? } }`)"
 					}
 				},
+									"respawnEffectUntilDeath": {"type":"boolean"},
 				"tags": ["core"],
 				"requestBody": {
 					"content": {

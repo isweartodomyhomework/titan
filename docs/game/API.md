@@ -762,6 +762,21 @@ Payload:
               "const": 0
             },
             {
+        "respawnEffectUntilDeath": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
               "type": "number",
               "const": 1
             }
@@ -1510,6 +1525,9 @@ Hot paths: none
     "syncNotifications": {
       "type": "boolean"
     },
+    "respawnEffectUntilDeath": {
+      "type": "boolean"
+    },
     "tankNotifications": {
       "type": "boolean"
     },
@@ -1606,4 +1624,5 @@ Hot paths: none
 
 ### Server sections
 
+    "respawnEffectUntilDeath",
 _None declared yet._

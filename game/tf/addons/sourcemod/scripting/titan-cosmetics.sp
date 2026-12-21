@@ -106,6 +106,7 @@ public void OnPluginStart()
 
 	HookEvent("player_spawn", Event_PlayerSpawn);
 	HookEvent("player_death", Event_PlayerDeath);
+	HookEvent("player_team", Event_PlayerTeam);
 	HookEvent("post_inventory_application", Event_Inventory);
 	HookEvent("player_class", Event_PlayerClass);
 
@@ -232,6 +233,16 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 	}
 }
 
+/** A team change ends the respawn effect too (it may last until death, #331). */
+public void Event_PlayerTeam(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (Cosmetics_IsHuman(client))
+	{
+		Respawn_Remove(client);
+	}
+}
+
 public void Event_Inventory(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
@@ -270,8 +281,16 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
 {
-	if (condition == TFCond_Zoomed && Cosmetics_IsHuman(client) && IsPlayerAlive(client))
+	if (!Cosmetics_IsHuman(client) || !IsPlayerAlive(client))
+	{
+		return;
+	}
+	if (condition == TFCond_Zoomed)
 	{
 		ThirdPerson_OnZoom(client, false);
+	}
+	else if (condition == TFCond_Cloaked || condition == TFCond_DeadRingered || condition == TFCond_Stealthed)
+	{
+		Respawn_OnUncloak(client);
 	}
 }

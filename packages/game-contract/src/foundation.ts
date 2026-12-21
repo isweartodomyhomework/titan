@@ -69,6 +69,7 @@ export const GAME_SETTINGS_SHAPE = {
 	reloadConsumable: flag,
 	roundNotifications: flag,
 	shortChatPrefix: flag,
+	respawnEffectUntilDeath: flag,
 	snow: flag,
 	spectators: small,
 	supplyFaucets: flag,
