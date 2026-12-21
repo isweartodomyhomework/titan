@@ -17,8 +17,8 @@ const FAQ = [
 		q: "My campaign isn't showing any new progress here!",
 	},
 	{
-		a: "Check the step's rules first: some steps only count on certain maps, modes or classes, or once an earlier campaign is done. The servers and this website sync once every minute, and you can force a sync through the !campaign menu in-game. If a contract still does not count, please report it as a bug.",
-		q: "A contract isn't tracking!",
+		a: "Check the step's rules first: some steps only count on certain maps, modes or classes, or once an earlier campaign is done. The servers and this website sync once every minute, and you can force a sync through the !campaign menu in-game. If a step still does not count, please report it as a bug.",
+		q: "A step isn't tracking!",
 		report: true,
 	},
 	{
@@ -33,7 +33,7 @@ const FAQ = [
 
 export function ChallengesFaq() {
 	return (
-		<Accordion className="rounded-lg border">
+		<Accordion className="rounded-2xl bg-card">
 			{FAQ.map((item) => (
 				<AccordionItem key={item.q} value={item.q}>
 					<AccordionTrigger className="px-4">{item.q}</AccordionTrigger>
