@@ -67,17 +67,32 @@ void Inspect_ForgetAll()
  */
 static void Inspect_SanitizeLines(char[] text, int maxlen)
 {
-	char lines[INSPECT_MAX_LINES][INSPECT_TEXT_LEN];
-	int count = ExplodeString(text, "\n", lines, sizeof(lines), sizeof(lines[]), true);
+	// One line at a time (no line array on the plugin's small stack).
+	char[] source = new char[maxlen];
+	strcopy(source, maxlen, text);
 	text[0] = '\0';
-	for (int i = 0; i < count; i++)
+	char line[INSPECT_TEXT_LEN];
+	int start = 0;
+	for (;;)
 	{
-		TitanAPI_SanitizeRemoteText(lines[i], sizeof(lines[]));
-		if (i > 0)
+		int end = start;
+		while (source[end] != '\0' && source[end] != '\n')
+		{
+			end++;
+		}
+		int size = end - start + 1;
+		strcopy(line, size < sizeof(line) ? size : sizeof(line), source[start]);
+		TitanAPI_SanitizeRemoteText(line, sizeof(line));
+		if (start > 0)
 		{
 			StrCat(text, maxlen, "\n");
 		}
-		StrCat(text, maxlen, lines[i]);
+		StrCat(text, maxlen, line);
+		if (source[end] == '\0')
+		{
+			break;
+		}
+		start = end + 1;
 	}
 }
 
