@@ -321,7 +321,7 @@ export function StackRing({
 					</button>
 				) : null}
 			</div>
-			<p aria-live="polite" className="sr-only">
+			<p aria-live="polite" className="sr-only" role="status">
 				Picture {front + 1} of {count}
 			</p>
 		</div>

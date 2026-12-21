@@ -85,7 +85,7 @@ function touches(mask, i, w, h) {
 const REACH = [];
 for (let dy = -2; dy <= 2; dy += 1) {
 	for (let dx = -4; dx <= 4; dx += 1) {
-		if (dx || dy) {
+		if (dx !== 0 || dy !== 0) {
 			REACH.push([dx, dy, 1 / (dx * dx + 9 * dy * dy)]);
 		}
 	}

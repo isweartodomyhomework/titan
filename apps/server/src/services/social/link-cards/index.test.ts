@@ -119,6 +119,7 @@ describe("buildLinkCard", () => {
 				[PAGE]: answer(PAGE, "text/html", html(STORY_HEAD)),
 				[PICTURE]: picture,
 			});
+			// biome-ignore lint/performance/noAwaitInLoops: one case at a time, each with its own fakes
 			const card = await buildLinkCard(PAGE, deps);
 			expect(card?.image).toBeNull();
 			expect(card?.layout).toBe("text");
@@ -163,6 +164,7 @@ describe("createLinkCards", () => {
 			"ftp://example.com/",
 			"not a link",
 		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: each refusal is checked on its own
 			expect(await cards.cardFor(raw)).toBeNull();
 		}
 		expect(asked).toEqual([]);

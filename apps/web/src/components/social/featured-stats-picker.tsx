@@ -348,7 +348,7 @@ export function FeaturedStatsPicker({
 			<div className="space-y-5">
 				<Chosen data={data} keys={keys} onChange={change} />
 				<Choices data={data} keys={keys} onToggle={toggle} />
-				<p aria-live="polite" className="sr-only">
+				<p aria-live="polite" className="sr-only" role="status">
 					{said}
 				</p>
 			</div>

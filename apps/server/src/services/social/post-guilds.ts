@@ -1,5 +1,5 @@
 // The guild labels (name, tag, colour) shown on posts written on a guild
-// page, loaded once for a page of posts.
+// page, loaded once for a page of posts, and a post's own guild flags.
 import type { PostGuild } from "@hype/contracts/guild-social";
 import { GuildModel, type mongoose } from "@hype/db";
 
@@ -23,4 +23,19 @@ export async function loadPostGuilds(
 			{ color, name, tag },
 		])
 	);
+}
+
+/** A post's guild with its flags; null without one or when it is gone. */
+export function postGuildOf(
+	p: {
+		guildId?: mongoose.Types.ObjectId | null;
+		guildOnly?: boolean | null;
+		guildPinnedAt?: Date | null;
+	},
+	guilds: Map<string, GuildLabel>
+): PostGuild | null {
+	const guild = p.guildId ? guilds.get(String(p.guildId)) : undefined;
+	return guild
+		? { ...guild, only: Boolean(p.guildOnly), pinned: Boolean(p.guildPinnedAt) }
+		: null;
 }

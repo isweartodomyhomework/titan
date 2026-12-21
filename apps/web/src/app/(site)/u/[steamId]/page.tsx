@@ -107,6 +107,13 @@ function legendStatsOf(steamId: string): Promise<LegendPlayerStats | null> {
 	}).catch(() => null);
 }
 
+/** The stats the player features in the hero (#963), read live. */
+function featuredStatsOf(steamId: string): Promise<FeaturedStatsView | null> {
+	return STEAMID64_RE.test(steamId)
+		? apiGet<FeaturedStatsView>(featuredStatsPath(steamId)).catch(() => null)
+		: Promise.resolve(null);
+}
+
 /** Legacy profiles.php: public player profile. */
 export default async function UserProfilePage({
 	params,
@@ -162,10 +169,7 @@ export default async function UserProfilePage({
 				).catch(() => null)
 			: null,
 		legendStatsOf(steamId),
-		// The stats the player features in the hero (#963), read live.
-		STEAMID64_RE.test(steamId)
-			? apiGet<FeaturedStatsView>(featuredStatsPath(steamId)).catch(() => null)
-			: null,
+		featuredStatsOf(steamId),
 	]);
 	if (!data) {
 		notFound();

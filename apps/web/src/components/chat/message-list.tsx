@@ -29,7 +29,7 @@ export {
  * view re-renders on every scroll and live count, the list only when its
  * lines change.
  */
-export const MessageList = memo(function MessageList({
+export const MessageList = memo(function MessageListLines({
 	entries,
 	emotes,
 	showServer,

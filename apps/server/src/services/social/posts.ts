@@ -41,7 +41,7 @@ import {
 import { isObjectIdString } from "./ids";
 import { loadNewsItems } from "./news/serialize";
 import { notifyMentions } from "./notify";
-import { type GuildLabel, loadPostGuilds } from "./post-guilds";
+import { type GuildLabel, loadPostGuilds, postGuildOf } from "./post-guilds";
 import { loadRefs, type Refs, refKey } from "./post-refs";
 import { replyAllowed, replyAudienceOf } from "./reply-rules";
 import { describeSystemPost, type SystemDescription } from "./system-posts";
@@ -163,7 +163,6 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 	const key = refKey(p) ?? "";
 	const visible = (p.deleted ?? 0) === DELETED.visible;
 	const body = p.kind === "user" && visible ? contentText(p) : "";
-	const guild = p.guildId ? ctx.guilds.get(String(p.guildId)) : undefined;
 	const html = body ? renderContentHtml(p, ctx.text) : "";
 	return {
 		...permissionsFor(p, ctx, visible),
@@ -183,13 +182,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 					postId: id,
 				})
 			: null,
-		guild: guild
-			? {
-					...guild,
-					only: Boolean(p.guildOnly),
-					pinned: Boolean(p.guildPinnedAt),
-				}
-			: null,
+		guild: postGuildOf(p, ctx.guilds),
 		homePinned: Boolean(p.homePinnedAt),
 		html,
 		id,
