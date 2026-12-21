@@ -23,14 +23,13 @@ import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SkeletonBox } from "skullet/react";
-
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { errorMessage } from "@/components/core/use-settings";
 import { BackdropArt } from "@/components/flair/art";
 import { ownerAttr } from "@/components/flair/flair-owner";
 import { ClassIcon } from "@/components/servers/player-faces";
 import { RelativeTime } from "@/components/site/relative-time";
+import { LoadingBox } from "@/components/site/skullet";
 import { classTitle } from "@/components/tf2/classes";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { useCatalog } from "@/components/tf2/use-catalog";
@@ -98,7 +97,7 @@ function WornStage({
 			) : null}
 			{loading ? (
 				<>
-					<SkeletonBox
+					<LoadingBox
 						className="worn-card-cover"
 						height="100%"
 						radius={0}
@@ -132,7 +131,7 @@ function WornItems({
 	names: string[];
 }) {
 	if (loading && look.items.length > 0) {
-		return <SkeletonBox height="1rem" radius={6} width="60%" />;
+		return <LoadingBox height="1rem" radius={6} width="60%" />;
 	}
 	if (names.length === 0) {
 		return null;

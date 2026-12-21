@@ -6,10 +6,23 @@
 // content lands. A component drawn from sample data only sets that layout:
 // the sample is never shown, and a part inside it asks useIsSample() to skip
 // its fetches, renders and pictures.
+//
+// The engine is a chunk of its own (skullet-engine.tsx), loaded by the first
+// skeleton a page draws: a page that draws none never downloads it, and a
+// skeleton in the server HTML is already drawn by Skullet's inline script
+// before the chunk arrives (the chunk is preloaded and hydrates it after).
+// Import skeletons from here, never from `skullet/react`.
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createContext, type ReactNode, useContext } from "react";
-import { Skeleton, SkulletProvider } from "skullet/react";
+import dynamic from "next/dynamic";
+import type { ComponentProps, ReactNode } from "react";
+import { Suspense, useContext } from "react";
+import type { SkeletonBox } from "skullet/react";
+
+import type { LoadingPartProps, SkeletonOfProps } from "./skullet-context";
+import { SampleContext, SkulletNonce } from "./skullet-context";
+
+export type { LoadingPartProps, SkeletonOfProps } from "./skullet-context";
 
 /**
  * Spread on an element Skullet should draw as one solid block while it
@@ -19,18 +32,10 @@ import { Skeleton, SkulletProvider } from "skullet/react";
 export const SKULLET_BLOCK = { "skullet-block": "" } as const;
 
 /**
- * The skeleton is the site's muted fill with a sweep a shade off it. Both
- * colours are the theme's own custom properties, so the one set follows the
- * light and dark themes on <html> by itself.
+ * Skullet's settings for the whole site: the nonce its inline script
+ * carries. The theme is a style tag the server writes once (SkulletShell in
+ * apps/web, components/site/skullet-shell.tsx).
  */
-const THEME = {
-	light: {
-		base: "var(--muted)",
-		highlight: "color-mix(in oklch, var(--foreground) 7%, var(--muted))",
-	},
-};
-
-/** Skullet's settings for the whole site; its inline script carries the page's CSP nonce. */
 export function SiteSkullet({
 	children,
 	nonce,
@@ -39,54 +44,96 @@ export function SiteSkullet({
 	nonce?: string;
 }) {
 	return (
-		<SkulletProvider mode="light" nonce={nonce} theme={THEME}>
-			{children}
-		</SkulletProvider>
+		<SkulletNonce.Provider value={nonce}>{children}</SkulletNonce.Provider>
 	);
 }
-
-const SampleContext = createContext(false);
 
 /** True inside a skeleton drawn from sample data: fetch, render and load nothing. */
 export function useIsSample(): boolean {
 	return useContext(SampleContext);
 }
 
+const loadEngine = () => import("./skullet-engine");
+const EngineSkeletonOf = dynamic(() =>
+	loadEngine().then((m) => m.EngineSkeletonOf)
+) as <T>(props: SkeletonOfProps<T>) => ReactNode;
+const EngineLoadingPart = dynamic(() =>
+	loadEngine().then((m) => m.EngineLoadingPart)
+);
+const EngineLoadingBox = dynamic(() =>
+	loadEngine().then((m) => m.EngineLoadingBox)
+);
+
+/** Content, or its unseen layout, until the engine's chunk has loaded. */
+function Waiting({
+	busy,
+	children,
+	className,
+	label,
+}: {
+	busy: boolean;
+	children: ReactNode;
+	className?: string;
+	label: string;
+}) {
+	if (!busy) {
+		return <div className={className}>{children}</div>;
+	}
+	return (
+		<div aria-busy className={className}>
+			<span className="sr-only">{label}</span>
+			<div aria-hidden className="invisible" inert>
+				{children}
+			</div>
+		</div>
+	);
+}
+
 /**
  * Skullet's skeleton over what `children` draws from `data`; while `data` is
  * empty it is measured from `sample`, which is never shown.
  */
-export function SkeletonOf<T>({
-	children,
-	className,
-	data,
-	error,
-	label,
-	sample,
-}: {
-	children: (value: T, isSample: boolean) => ReactNode;
-	className?: string;
-	data: T | null | undefined;
-	/** Shown instead of the content when set. */
-	error?: ReactNode;
-	/** Read to screen readers while loading. */
-	label: string;
-	sample: T;
-}) {
+export function SkeletonOf<T>(props: SkeletonOfProps<T>) {
+	const { children, className, data, error, label, sample } = props;
+	const failed = error !== null && error !== undefined;
+	const busy = !failed && (data === null || data === undefined);
+	let waiting: ReactNode = error;
+	if (!failed) {
+		waiting = (
+			<SampleContext.Provider value={busy}>
+				{children(data ?? sample, busy)}
+			</SampleContext.Provider>
+		);
+	}
 	return (
-		<Skeleton
-			className={className}
-			data={data}
-			error={error}
-			label={label}
-			sample={sample}
+		<Suspense
+			fallback={
+				<Waiting busy={busy} className={className} label={label}>
+					{waiting}
+				</Waiting>
+			}
 		>
-			{(value) => (
-				<SampleContext.Provider value={value === sample}>
-					{children(value, value === sample)}
-				</SampleContext.Provider>
-			)}
-		</Skeleton>
+			<EngineSkeletonOf {...props} />
+		</Suspense>
+	);
+}
+
+/** Skullet's skeleton over `children` while `loading`; its engine loads on first use. */
+function EnginePart(props: LoadingPartProps) {
+	return (
+		<Suspense
+			fallback={
+				<Waiting
+					busy={props.loading}
+					className={props.className}
+					label={props.label}
+				>
+					{props.children}
+				</Waiting>
+			}
+		>
+			<EngineLoadingPart {...props} />
+		</Suspense>
 	);
 }
 
@@ -131,13 +178,13 @@ export function SampleSkeleton({
 	label: string;
 }) {
 	return (
-		<Skeleton className={className} id={id} label={label} loading>
+		<EnginePart className={className} id={id} label={label} loading>
 			<SampleContext.Provider value={true}>
 				<QueryClientProvider client={sampleQueryClient()}>
 					{children}
 				</QueryClientProvider>
 			</SampleContext.Provider>
-		</Skeleton>
+		</EnginePart>
 	);
 }
 
@@ -146,24 +193,37 @@ export function SampleSkeleton({
  * being read): Skullet's skeleton over it while `loading`. Inside a sample it
  * is the part itself, which the outer skeleton already measures.
  */
-export function LoadingPart({
-	children,
-	className,
-	label,
-	loading,
-}: {
-	children: ReactNode;
-	className?: string;
-	label: string;
-	loading: boolean;
-}) {
+export function LoadingPart(props: LoadingPartProps) {
 	const sample = useIsSample();
 	if (sample) {
-		return <div className={className}>{children}</div>;
+		return <div className={props.className}>{props.children}</div>;
 	}
+	return <EnginePart {...props} />;
+}
+
+/**
+ * Skullet's shimmer as a box of its own (its SkeletonBox): over a stage or
+ * a picture still being drawn. An empty box of its size until the engine's
+ * chunk has loaded.
+ */
+export function LoadingBox(props: ComponentProps<typeof SkeletonBox>) {
+	const { className, height, radius, style, width } = props;
 	return (
-		<Skeleton className={className} label={label} loading={loading}>
-			{children}
-		</Skeleton>
+		<Suspense
+			fallback={
+				<span
+					className={className}
+					style={{
+						borderRadius: radius,
+						display: "inline-block",
+						height,
+						width,
+						...style,
+					}}
+				/>
+			}
+		>
+			<EngineLoadingBox {...props} />
+		</Suspense>
 	);
 }

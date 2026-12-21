@@ -1,6 +1,4 @@
 import { RssIcon } from "lucide-react";
-import { Skeleton } from "skullet/react";
-
 import { LiveBadge } from "@/components/forum/forum-list-page";
 import {
 	ForumFeedSubNav,
@@ -15,6 +13,7 @@ import {
 import { PinnedThreadCard } from "@/components/forum/thread-card";
 import { ThreadRows } from "@/components/forum/thread-feed";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { LoadingPart } from "@/components/site/skullet";
 
 /**
  * The forum's own layout (ForumListPage) drawn from layout samples, which
@@ -24,7 +23,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 export default function ForumLoading() {
 	return (
 		<PageContainer>
-			<Skeleton id="forum-feed" label="Loading the forum" loading>
+			<LoadingPart id="forum-feed" label="Loading the forum" loading>
 				<ForumFeedSubNav activeCategory={null} activeFeed="overview" />
 				<PageHeader
 					actions={
@@ -58,7 +57,7 @@ export default function ForumLoading() {
 						<ThreadRows threads={SAMPLE_THREADS} />
 					</section>
 				</div>
-			</Skeleton>
+			</LoadingPart>
 		</PageContainer>
 	);
 }

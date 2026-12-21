@@ -26,8 +26,6 @@ import { CheckIcon, LockIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { SkeletonBox } from "skullet/react";
-
 import { siteShopHref } from "@/components/commerce/shop-filters";
 import { siteShopRef } from "@/components/commerce/site-shop";
 import { wornId } from "@/components/flair/flair-model";
@@ -39,6 +37,7 @@ import {
 	seasonProgressMap,
 } from "@/components/flair/flair-preview";
 import { useMyFlair } from "@/components/flair/use-my-flair";
+import { LoadingBox } from "@/components/site/skullet";
 import { portraitOf } from "@/components/tf2/loadouts/portraits";
 import { cutBust } from "./bust-cut";
 import { WornAvatar } from "./worn-avatar";
@@ -235,7 +234,7 @@ export function BackdropPicker({
 		<ul aria-busy="true" className={TILES}>
 			{SAMPLE_TILES.map((key) => (
 				<li key={key}>
-					<SkeletonBox
+					<LoadingBox
 						className="aspect-square"
 						height="auto"
 						radius={14}

@@ -11,10 +11,9 @@ import { fullNumber } from "@hype/contracts/number-format";
 import type { MercSpec } from "@hype/tf-stage";
 import dynamic from "next/dynamic";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
-import { SkeletonBox } from "skullet/react";
-
 import { PlayerName } from "@/components/flair/player-name";
 import { ClassIcon } from "@/components/servers/player-faces";
+import { LoadingBox } from "@/components/site/skullet";
 import { classTitle } from "@/components/tf2/classes";
 import { BACKDROP } from "@/components/tf2/merc-poster";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
@@ -83,7 +82,7 @@ function SevenStage({ legend }: { legend: SevenLegend }) {
 			) : null}
 			{loading ? (
 				<>
-					<SkeletonBox
+					<LoadingBox
 						className="rotl-seven-cover"
 						height="100%"
 						radius={0}

@@ -1,6 +1,5 @@
-import { Skeleton } from "skullet/react";
-
 import { PageHeader } from "@/components/site/page-header";
+import { LoadingPart } from "@/components/site/skullet";
 import { ScopeBarView } from "@/components/stats/board-scope-bar";
 import { OverallTable } from "@/components/stats/leaderboard-tables";
 import { SAMPLE_OVERALL_ROWS, SAMPLE_SCOPE } from "@/components/stats/samples";
@@ -25,7 +24,7 @@ const SHAPE_FIXES =
  */
 export default function Loading() {
 	return (
-		<Skeleton
+		<LoadingPart
 			className={SHAPE_FIXES}
 			id="leaderboards"
 			label="Loading the leaderboards"
@@ -42,6 +41,6 @@ export default function Loading() {
 				scope={SAMPLE_SCOPE}
 			/>
 			<OverallTable rows={LOADING_ROWS} />
-		</Skeleton>
+		</LoadingPart>
 	);
 }
