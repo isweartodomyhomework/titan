@@ -8,6 +8,8 @@ import {
 	casinoStakeGroupsSchema,
 	casinoStakeItemsSchema,
 	type GiveawayDetail,
+	LOTTERY_BATCH_MAX,
+	lotteryBatchResultSchema,
 	SAFE_BATCH_MAX,
 	safeBatchResultSchema,
 } from "@hype/contracts/casino";
