@@ -76,15 +76,16 @@ static void Menu_PrintList()
 		PrintToServer("[titan-mvm] This map has no mission list.");
 		return;
 	}
-	char running[PLATFORM_MAX_PATH], tier[16];
+	char running[PLATFORM_MAX_PATH], tier[16], length[32];
 	Mvm_Popfile(running, sizeof(running));
 	MissionEntry entry;
 	for (int i = 0; i < list.Length; i++)
 	{
 		list.GetArray(i, entry);
 		Catalog_TierName(entry.tier, tier, sizeof(tier));
-		PrintToServer("[titan-mvm] %s: %s [%s, %d wave%s]%s", entry.name, entry.label, tier, entry.waves,
-			entry.waves == 1 ? "" : "s", StrEqual(entry.name, running, false) ? ", running" : "");
+		Catalog_Length(entry, length, sizeof(length));
+		PrintToServer("[titan-mvm] %s: %s [%s, %s]%s", entry.name, entry.label, tier, length[0] != '\0' ? length : "waves not known",
+			StrEqual(entry.name, running, false) ? ", running" : "");
 	}
 	PrintToServer("[titan-mvm] %d missions", list.Length);
 }
@@ -196,9 +197,11 @@ static void Menu_ShowMissions(int client, int tier)
 		}
 		bool current = StrEqual(entry.name, running, false);
 		strcopy(text, sizeof(text), entry.label);
-		if (entry.waves > 0)
+		char length[32];
+		Catalog_Length(entry, length, sizeof(length));
+		if (length[0] != '\0')
 		{
-			Format(text, sizeof(text), "%s (%d wave%s)", text, entry.waves, entry.waves == 1 ? "" : "s");
+			Format(text, sizeof(text), "%s (%s)", text, length);
 		}
 		if (current)
 		{

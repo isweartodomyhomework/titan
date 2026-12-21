@@ -18,6 +18,7 @@ bool Run_Entry(const char[] id, MissionEntry entry)
 	FormatEx(entry.label, sizeof(entry.label), "the %s run", g_sRunNames[kind]);
 	entry.tier = 0;
 	entry.waves = 0;
+	entry.kind = MISSION_WAVES;
 	return true;
 }
 
