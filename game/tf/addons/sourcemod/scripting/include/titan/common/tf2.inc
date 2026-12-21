@@ -75,6 +75,14 @@ stock bool Titan_IsInvisible(int client)
 		&& !TF2_IsPlayerInCondition(client, TFCond_CloakFlicker);
 }
 
+/**
+ * The player (or bot) switches to the weapon in `slot` the way TF2 switches:
+ * the old one holsters and the new one deploys, at once. Setting
+ * m_hActiveWeapon by hand first made the queued "use" a no-op, so the weapon
+ * was held but never deployed and could not fire; a bot then never switched
+ * away (it already held its best weapon) and could not attack at all (#1162).
+ * By hand only when TF2 refused the switch.
+ */
 stock void Titan_SwitchToSlot(int client, int slot)
 {
 	if (slot < 0 || slot > 5 || !Titan_IsValidClient(client) || !IsPlayerAlive(client))
@@ -85,8 +93,11 @@ stock void Titan_SwitchToSlot(int client, int slot)
 	char classname[64];
 	if (weapon > MaxClients && IsValidEdict(weapon) && GetEdictClassname(weapon, classname, sizeof(classname)))
 	{
-		FakeClientCommandEx(client, "use %s", classname);
-		SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", weapon);
+		FakeClientCommand(client, "use %s", classname);
+		if (GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") != weapon)
+		{
+			SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", weapon);
+		}
 	}
 }
 
