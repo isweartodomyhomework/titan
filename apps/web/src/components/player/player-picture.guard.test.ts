@@ -41,6 +41,8 @@ const OWN_PICTURE_ALLOWED: Record<string, string> = {
 };
 
 const NO_LEVEL_ALLOWED: Record<string, string> = {
+	"apps/web/src/components/events/event-people.tsx":
+		"the event's Going faces: a stack of faces with no names beside them",
 	"apps/web/src/components/flair/avatar-picker.tsx":
 		"your own picture at three sizes while you pick it, with no name beside it",
 	"apps/web/src/components/flair/avatar-slot.tsx":
