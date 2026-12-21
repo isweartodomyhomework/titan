@@ -65,6 +65,10 @@ static void Natives_ReasonLabel(const char[] reason, char[] label, int maxlen)
 	{
 		strcopy(label, maxlen, "Wave Completed");
 	}
+	else if (StrEqual(reason, "revive"))
+	{
+		strcopy(label, maxlen, "Revived Teammate");
+	}
 	else
 	{
 		strcopy(label, maxlen, reason);

@@ -1,0 +1,33 @@
+// titan-revives (#901): TF2's MvM revive marker heal, CTFReviveMarker::AddMarkerHealth.
+// Ported from Renown's own gamedata, found in the TF2 server binaries
+// (PatchVersion 11278981, 30 Nov 2026; windows64 again on 11326272, 15 Dec 2026).
+//
+// Finding it again after a TF2 update: the string "revive_player_complete" is
+// used only by CTFReviveMarker::ReviveOwner, which has two direct callers.
+// AddMarkerHealth is the one that takes one float, returns early when the
+// reviver or m_hOwner is empty, adds the float to the heal accumulator, adds
+// the whole part to m_iHealth and calls ReviveOwner once m_iHealth reaches
+// GetMaxHealth(). Linux keeps the symbol in .symtab.
+//
+// The reviver is not in this file: titan-revives/native.sp finds it from the
+// networked m_hOwner and m_nRevives (an entity handle between the two). When
+// the signature or that layout no longer matches, revives use the plugin's own
+// heal and log it once, so a TF2 update never breaks revives.
+"Games"
+{
+	"tf"
+	{
+		"Signatures"
+		{
+			// void CTFReviveMarker::AddMarkerHealth(float flAmount)
+			"CTFReviveMarker::AddMarkerHealth"
+			{
+				"library"	"server"
+				"windows"	"\x55\x8B\xEC\x51\x53\x56\x8B\xF1\x8B\x9E\x2A\x2A\x2A\x2A\x85\xDB\x0F\x84\x2A\x2A\x2A\x2A\x8B\x8E"
+				"windows64"	"\x40\x53\x48\x83\xEC\x30\x48\x8B\xD9\x0F\x29\x7C\x24\x20\x8B\x89\x2A\x2A\x2A\x2A\x0F\x28\xF9\x85\xC9\x0F\x84"
+				"linux"		"@_ZN15CTFReviveMarker15AddMarkerHealthEf"
+				"linux64"	"@_ZN15CTFReviveMarker15AddMarkerHealthEf"
+			}
+		}
+	}
+}

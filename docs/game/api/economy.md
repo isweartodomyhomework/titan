@@ -256,6 +256,7 @@ Result:
 | `xp:missionCompleted` | 2000000 | 16000000 | MvM mission completed. Base 2000 XP. |
 | `xp:oddity` | 125000 | 5000000 | Oddity collectible picked up. Base 25 XP. |
 | `xp:pinKnocked` | 12000 | 5000000 | Bowling pin knocked. Base 0.1 XP. |
+| `xp:revive` | 60000 | 6000000 | Teammate revived at their revive marker (titan-revives). Base 15 XP. |
 | `xp:robotAssist` | 48900 | 16300000 | Assist on a robot (MvM). Base 0.1625 XP. |
 | `xp:robotKill` | 97500 | 32500000 | Robot destroyed (MvM). Base 0.325 XP. |
 | `xp:roundComplete` | 600000 | 300000000 | Round finished on the losing team. Base 300 XP. |

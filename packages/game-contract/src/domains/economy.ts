@@ -44,6 +44,7 @@ export const ECONOMY_XP_BASE = {
 	missionCompleted: 2000,
 	oddity: 25,
 	pinKnocked: 0.1,
+	revive: 15,
 	robotAssist: 0.1625,
 	robotKill: 0.325,
 	roundComplete: 300,
@@ -99,6 +100,11 @@ const XP_REASON_RATES: Record<EconomyXpReason, XpReasonRate> = {
 		description: "Bowling pin knocked.",
 		perDay: 50_000,
 		perMinute: 120,
+	},
+	revive: {
+		description: "Teammate revived at their revive marker (titan-revives).",
+		perDay: 400,
+		perMinute: 4,
 	},
 	robotAssist: {
 		description: "Assist on a robot (MvM).",

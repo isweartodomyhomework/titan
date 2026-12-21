@@ -31,6 +31,7 @@ export const PLUGIN_SECTIONS: Record<string, string> = {
 	"titan-players": "Profile, settings and stats",
 	"titan-plus": "Titan+",
 	"titan-quests": "Your contracts (pool)",
+	"titan-revives": "Revives",
 	"titan-seasonal": "Seasonal events",
 	"titan-server": "Server, links and fun",
 	"titan-store": "Shop and website",

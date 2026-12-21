@@ -35,6 +35,7 @@
 #define TITAN_XP_MISSION_COMPLETED "xp:missionCompleted"
 #define TITAN_XP_ODDITY "xp:oddity"
 #define TITAN_XP_PIN_KNOCKED "xp:pinKnocked"
+#define TITAN_XP_REVIVE "xp:revive"
 #define TITAN_XP_ROBOT_ASSIST "xp:robotAssist"
 #define TITAN_XP_ROBOT_KILL "xp:robotKill"
 #define TITAN_XP_ROUND_COMPLETE "xp:roundComplete"
