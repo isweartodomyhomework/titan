@@ -227,6 +227,7 @@ public void OnEntityCreated(int entity, const char[] classname)
 public void OnEntityDestroyed(int entity)
 {
 	SideQuestMvM_OnEntityDestroyed(entity);
+	SideQuestPumpkin_OnEntityDestroyed(entity); // a harvested pumpkin scores (#1306)
 }
 
 public void TitanAPI_OnReady()

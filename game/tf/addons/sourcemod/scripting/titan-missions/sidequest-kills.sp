@@ -256,7 +256,7 @@ void SideQuestKills_Score(char[] out, int maxlen)
 		}
 		default:
 		{
-			SideQuest_KillScoreText(g_flSqRaceScore[SQ_TEAM_RED], g_flSqRaceScore[SQ_TEAM_BLU], "pumpkin kills", out, maxlen);
+			SideQuestPumpkin_Score(out, maxlen);
 		}
 	}
 }

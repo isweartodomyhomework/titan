@@ -34,6 +34,8 @@ public void OnPluginStart()
 	Tests_Run("SideQuest_KingWinner", Test_KingWinner);
 	Tests_Run("SideQuest_PumpkinTarget", Test_PumpkinTarget);
 	Tests_Run("SideQuest_KillScoreText", Test_KillScoreText);
+	Tests_Run("SideQuest_PumpkinScoreText", Test_PumpkinScoreText);
+	Tests_Run("SQ_PUMPKIN_GOAL", Test_PumpkinGoal);
 	Tests_End();
 }
 
@@ -157,4 +159,22 @@ void Test_KillScoreText()
 	AssertStrEq("score", text, "RED 3 / BLU 1 headshots");
 	SideQuest_KillScoreText(0.0, 0.0, "pumpkin kills", text, sizeof(text));
 	AssertStrEq("zero", text, "RED 0 / BLU 0 pumpkin kills");
+}
+
+void Test_PumpkinScoreText()
+{
+	char text[64];
+	SideQuest_PumpkinScoreText(0.0, 0.0, 0, 0, text, sizeof(text));
+	AssertStrEq("start", text, "RED 0 / BLU 0 points (0 / 0 pumpkins)");
+	// RED destroyed 4 and its blasts killed 1 enemy; BLU destroyed 1.
+	SideQuest_PumpkinScoreText(4.0 * SQ_PUMPKIN_HARVEST_POINTS + SQ_PUMPKIN_BLAST_POINTS, SQ_PUMPKIN_HARVEST_POINTS, 4, 1, text, sizeof(text));
+	AssertStrEq("harvest and bonus", text, "RED 5 / BLU 1 points (4 / 1 pumpkins)");
+}
+
+void Test_PumpkinGoal()
+{
+	AssertEq("says destroy pumpkins", StrContains(SQ_PUMPKIN_GOAL, "Destroy pumpkins"), 0);
+	AssertTrue("fits the goal line (SQ_GOAL_LEN 96)", strlen(SQ_PUMPKIN_GOAL) < 96);
+	AssertEq("a destroy scores", RoundToFloor(SQ_PUMPKIN_HARVEST_POINTS), 1);
+	AssertEq("a blast kill is a bonus", RoundToFloor(SQ_PUMPKIN_BLAST_POINTS), 1);
 }

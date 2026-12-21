@@ -29,7 +29,7 @@ events of #670 are the same code (`titan_sidequests_random 1`).
 | `wanted` | Race: the top fragger of both teams is WANTED; kill them if they are the enemy's, keep them alive if they are yours (120 s clock) | an enemy kills the WANTED player (the killer's team wins), or they live to the end (their team wins) | the WANTED player leaves and nobody is left to carry the bounty |
 | `king` | Race: one random player of each team is King and glows; kill the other King first (180 s clock) | an enemy kills the other team's King | the clock runs out with both Kings standing, or a team has nobody left to crown |
 | `wager` | Race: Merasmus calls melee kills, headshots or airshots; more such kills of the enemy (120 s clock) | the clock runs out and one team has more | the clock runs out on a tie or with no score |
-| `pumpkin` | Race: stock pumpkin bombs appear on both sides; more enemies killed by pumpkin blasts (120 s clock) | the clock runs out and one team has more | the clock runs out on a tie or with no score |
+| `pumpkin` | Race: stock pumpkin bombs appear on both sides; destroy them: 1 point a pumpkin, 1 more for each enemy its blast kills (120 s clock) | the clock runs out and one team has more points | the clock runs out on a tie or with no score |
 | `goldrush` | Race: grab more Australium bars than the other team (60 s clock) | the clock runs out and one team has more bars | the clock runs out on a tie or with no bar |
 | `ducks` | Race: catch more bonus ducks than the other team (90 s clock) | the last duck is caught, a team leads by more than the ducks left, or the clock runs out, with one team ahead | it ends on a tie or with no duck |
 | `heist` | Race: bring the neutral briefcase from the middle to your spawn exit (120 s clock) | a carrier reaches the own drop-off or own spawn room; at the clock, the team that carried it longer | the clock runs out on a tie or with no carry |
@@ -166,9 +166,13 @@ one-team quest.
   enemy). Each such kill scores 1 for the killer's team; more when the clock runs out wins.
 - Pumpkin harvest (item 9): 6 stock pumpkin bombs (`tf_pumpkin_bomb`, one more for every 3
   players, at most 12) appear at free nav spots, half on each side, and are topped up every
-  10 s. Each enemy killed by a pumpkin blast scores 1 for the team of the player who set it
-  off; more when the clock runs out wins. Pumpkins left are removed at the end, on round
-  end, on map change and when the plugin unloads.
+  10 s. Destroying (harvesting) a pumpkin scores 1 for the team of the player who set it off
+  (the last player to hit it; bots count for their team, only humans are paid), and each
+  enemy its blast kills is 1 more (#1306). The HUD shows both teams' points and pumpkins
+  destroyed, redrawn at once on every harvest; the server log has a "Side quest pumpkin:"
+  line for each. More points when the clock runs out wins; a tie fails. Pumpkins left are
+  removed (not set off, so not scored) at the end, on round end, on map change and when the
+  plugin unloads.
 - Kill races ignore Dead Ringer feign deaths and our own NPCs. Outlines are taken off at every
   end.
 - Gold rush (item 4): Australium bars (TF2's gold ingot `models/props_mining/ingot001.mdl`:
