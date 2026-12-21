@@ -12,6 +12,9 @@ const XP_ITEM = 2302;
 const GEMS_ITEM = 2303;
 
 export const ARCADE_PACK: SeasonPack = {
+	// Titan Farm's Harvest backdrop (apps/web/public/arcade/farm/tf2), the
+	// arcade's own art, as the Arcade category banner (#1329).
+	banner: "/arcade/farm/tf2/harvest-day-1280.webp",
 	category: "Arcade",
 	challenges: [
 		{

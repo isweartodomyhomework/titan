@@ -41,6 +41,12 @@ export interface SeasonReward {
 }
 
 export interface SeasonPack {
+	/**
+	 * The category's banner art (a site path or https URL): set when the
+	 * category is made, and on an existing one while its banner is empty,
+	 * so a campaign never shows without art (#1329). Staff edits stay.
+	 */
+	banner?: string;
 	/** Category by name; made (enabled) when missing. */
 	category: string;
 	challenges: SeasonChallenge[];
@@ -193,6 +199,8 @@ const GHOST_TOWN_MAP: LawFilter = {
  * packs outside Halloween too, so the souls count all year.
  */
 export const GHOST_TOWN: SeasonPack = {
+	// Ghost Town's own TF2 map picture, as the servers page shows it (#1329).
+	banner: "/servers/stock/mvm_ghost_town.webp",
 	category: "Mann vs. Machine",
 	challenges: [
 		{
@@ -265,7 +273,18 @@ export type EnsurePackResult =
 			missing?: string[];
 	  };
 
-async function categoryId(name: string) {
+/** Gives the pack's category its banner while the category has none. */
+async function fillCategoryBanner(pack: SeasonPack) {
+	if (!pack.banner) {
+		return;
+	}
+	await ChallengeCategoryModel.updateOne(
+		{ banner: { $in: ["", null] }, name: pack.category },
+		{ $set: { banner: pack.banner } }
+	);
+}
+
+async function categoryId(name: string, banner = "") {
 	const found = await ChallengeCategoryModel.findOne(
 		{ name },
 		{ _id: 1 }
@@ -273,7 +292,9 @@ async function categoryId(name: string) {
 	if (found) {
 		return found._id;
 	}
-	const [made] = await ChallengeCategoryModel.create([{ enabled: true, name }]);
+	const [made] = await ChallengeCategoryModel.create([
+		{ banner, enabled: true, name },
+	]);
 	if (!made) {
 		throw new Error(`could not make the challenge category ${name}`);
 	}
@@ -313,6 +334,7 @@ export async function ensureSeasonPack(
 	pack: SeasonPack = SMISSMAS_2026,
 	now = new Date()
 ): Promise<EnsurePackResult> {
+	await fillCategoryBanner(pack);
 	if (await ChallengeSetModel.exists({ seasonKey: pack.key })) {
 		if (pack.switchOnIfUntouchedSince) {
 			const on = await ChallengeSetModel.updateOne(
@@ -356,7 +378,7 @@ export async function ensureSeasonPack(
 			reason: "missing-items",
 		};
 	}
-	const category = await categoryId(pack.category);
+	const category = await categoryId(pack.category, pack.banner);
 	const unlockAt =
 		pack.unlockAt.getTime() > now.getTime() ? pack.unlockAt : now;
 	try {
