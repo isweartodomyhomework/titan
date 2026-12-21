@@ -14,11 +14,12 @@
 // turns Chaos off.
 //
 // Players learn about !chaos the first time they spawn on a map where it can run.
+// Where it can run (Chaos_Here), judged on the current mission after a switch: chaos-mission.sp.
 
 #define CHAOS_VOTE_TIME 30
 #define CHAOS_SOUND "misc/halloween/spell_lightning_ball_cast.wav"
 
-static ConVar g_cvChaos;
+ConVar g_cvChaos;                        // chaos-mission.sp reads it too
 static ConVar g_cvChaosPercent;
 static ConVar g_cvChaosCooldown;
 static ConVar g_cvChaosCycle;
@@ -55,6 +56,7 @@ void Chaos_Init()
 void Chaos_OnMapStart()
 {
 	Chaos_Reset();
+	ChaosMission_OnMapStart();
 	PrecacheSound(CHAOS_SOUND, true);
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -71,19 +73,6 @@ void Chaos_OnDisconnect(int client)
 {
 	g_bChaosTold[client] = false;
 	ChaosFx_OnDisconnect(client);
-}
-
-/** Chaos may run here: the convar, and a Machine Attacks map, a Nightmare mission or titan_mvm_ma_vanilla (#307). */
-bool Chaos_Here()
-{
-	if (!g_cvChaos.BoolValue || !Mvm_Playing())
-	{
-		return false;
-	}
-	char map[PLATFORM_MAX_PATH], popfile[PLATFORM_MAX_PATH];
-	GetCurrentMap(map, sizeof(map));
-	Mvm_Popfile(popfile, sizeof(popfile));
-	return Chaos_AllowedOn(map, popfile) || MaVanilla_On();
 }
 
 bool Chaos_RedHas(int effect)
@@ -128,6 +117,9 @@ public Action Command_Chaos(int client, int args)
 	}
 	if (!g_bChaosOn && !Chaos_Here())
 	{
+		char when[96];
+		Format(when, sizeof(when), "!chaos by %N", client);
+		Chaos_LogCheck(when);
 		Titan_PrintToChat(client, "Chaos mode runs only on Machine Attacks maps and Nightmare missions.");
 		return Plugin_Handled;
 	}
@@ -296,6 +288,7 @@ static void Chaos_VoteResult(int yes)
 
 static void Chaos_TurnOn()
 {
+	Chaos_LogCheck("the vote to turn it on passed");
 	if (!Chaos_Here())
 	{
 		Titan_PrintToChatAll("The Chaos vote passed, but this mission is no Nightmare one: Chaos stays off.");
@@ -346,6 +339,11 @@ public void Event_ChaosSpawn(Event event, const char[] name, bool dontBroadcast)
 
 public Action Timer_Chaos(Handle timer)
 {
+	// Every new mission (map start, menu, vote or Warden switch) logs whether Chaos may run on it.
+	if (Chaos_NewMission())
+	{
+		Chaos_LogCheck("new mission");
+	}
 	if (!g_bChaosOn)
 	{
 		return Plugin_Continue;

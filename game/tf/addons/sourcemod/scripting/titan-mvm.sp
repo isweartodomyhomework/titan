@@ -33,6 +33,7 @@
 // which MvM itself never lets defenders pick up (#987).
 // chaos, chaos-pure and chaos-effects: Chaos mode on Machine Attacks maps and
 // Nightmare missions, voted on with !chaos, with an effect vote every minute (#693).
+// chaos-mission: where Chaos may run, judged on the mission running now (#1291).
 // ma-vanilla: the Machine Attacks features that need no Machine Attacks map (Chaos) on
 // every mvm_ map (titan_mvm_ma_vanilla, #307), with a log line per map of what runs.
 // ready: AFK defenders are readied up between waves (#1154). fast: Fast mode,
@@ -92,6 +93,7 @@
 #include "titan-mvm/chaos-pure.sp"
 #include "titan-mvm/chaos.sp"
 #include "titan-mvm/chaos-effects.sp"
+#include "titan-mvm/chaos-mission.sp"
 #include "titan-mvm/fast.sp"
 #include "titan-mvm/ready.sp"
 #if defined TITAN_LIVETEST

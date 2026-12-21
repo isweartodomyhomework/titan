@@ -55,10 +55,21 @@ char g_sChaosBotInfo[CHAOS_BOT_COUNT][] = {
 #define CHAOS_RED_BOOST_NAME "Power Surge"
 #define CHAOS_BOT_BOOST_NAME "Overclock"
 
-/** Chaos runs on Machine Attacks maps (mvm_ma_) and on Nightmare missions of any map. */
-stock bool Chaos_AllowedOn(const char[] map, const char[] popfile)
+/**
+ * A Nightmare mission: the mission list's difficulty `tier` is "666" (catalog.sp: TF2's
+ * mvm_ghost_town and mvm_ghost_town_666, and community missions such as mvm_x_666_y), or the
+ * popfile's name has "nightmare" in it. `tier` is "" when not known. (#1291: the popfile's name
+ * alone missed Ghost Town 666.)
+ */
+stock bool Chaos_IsNightmare(const char[] popfile, const char[] tier)
 {
-	return StrContains(map, "mvm_ma_", false) == 0 || StrContains(popfile, "nightmare", false) != -1;
+	return StrEqual(tier, "666") || StrContains(popfile, "nightmare", false) != -1;
+}
+
+/** Chaos runs on Machine Attacks maps (mvm_ma_) and on Nightmare missions of any map. */
+stock bool Chaos_AllowedOn(const char[] map, const char[] popfile, const char[] tier = "")
+{
+	return StrContains(map, "mvm_ma_", false) == 0 || Chaos_IsNightmare(popfile, tier);
 }
 
 /** Yes votes of a yes/no vote: item 0 is "yes"; `votes` are the winner's, `total` all cast. */

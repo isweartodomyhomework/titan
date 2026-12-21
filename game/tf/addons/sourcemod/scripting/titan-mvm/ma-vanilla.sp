@@ -40,13 +40,13 @@ public Action Timer_MaVanillaLog(Handle timer)
 	{
 		return Plugin_Stop;
 	}
-	char map[PLATFORM_MAX_PATH], popfile[PLATFORM_MAX_PATH];
+	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
-	Mvm_Popfile(popfile, sizeof(popfile));
 	bool ma = Mvm_MapContains("mvm_ma_");
 	ConVar chaos = FindConVar("titan_mvm_chaos");
 	ConVar progress = FindConVar("titan_mvm_scale_progress");
-	bool chaosOn = chaos != null && chaos.BoolValue && (Chaos_AllowedOn(map, popfile) || MaVanilla_On());
+	char label[64], why[64];
+	bool chaosOn = chaos != null && chaos.BoolValue && Chaos_MissionAllowed(label, sizeof(label), why, sizeof(why));
 	int mode = progress == null ? 0 : progress.IntValue;
 	bool progressOn = mode == 2 || (mode == 1 && ma);
 	LogMessage("Machine Attacks features (#307) on %s (%s, titan_mvm_ma_vanilla %d): Chaos vote %s, progress scaling %s, !upgrades menu on, buff intel %s",
