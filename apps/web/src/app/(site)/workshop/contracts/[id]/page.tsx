@@ -4,7 +4,7 @@ import type { PlayerContractDetail } from "@hype/contracts/player-contracts";
 import { Badge } from "@hype/ui/components/badge";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import { cache, type ReactNode } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import {
@@ -17,12 +17,15 @@ import {
 	STATUS_LABEL,
 	taskSentence,
 } from "@/components/player-contracts/format";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { apiGetOrNull } from "@/lib/api";
+import { describe, pageMetadata } from "@/lib/seo";
+import { sentences } from "@/lib/seo-schema-workshop";
 
 interface Props {
 	params: Promise<{ id: string }>;
@@ -30,20 +33,42 @@ interface Props {
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
-async function load(id: string) {
-	return OBJECT_ID.test(id)
+/** The job for metadata and page (one read); a bad or unknown id → 404. */
+const load = cache(async (id: string) => {
+	const job = OBJECT_ID.test(id)
 		? await apiGetOrNull<PlayerContractDetail>(`/api/player-contracts/${id}`)
 		: null;
+	if (!job) {
+		notFound();
+	}
+	return job;
+});
+
+/** "Player job by Heavy paying $20: Get 10 kills as Scout on any map, and 2 more tasks. 3 of 5 slots left." */
+function jobDescription(job: PlayerContractDetail): string {
+	const [first, ...rest] = job.tasks;
+	const more =
+		rest.length > 0
+			? `, and ${rest.length} more task${rest.length === 1 ? "" : "s"}`
+			: "";
+	return sentences(
+		`Player job by ${job.author.name} paying ${dollars(job.rewardCents)}${first ? `: ${taskSentence(first)}${more}` : ""}.`,
+		job.status === "live"
+			? `${job.slotsLeft} of ${job.slots} slots left.`
+			: `${STATUS_LABEL[job.status]}.`,
+		job.description
+	);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const job = await load((await params).id);
-	return job
-		? {
-				description: job.description.slice(0, 200),
-				title: `${job.name} - Player jobs`,
-			}
-		: { title: "Player jobs" };
+	return pageMetadata({
+		description: describe(jobDescription(job)),
+		// Only a live job can be taken; pending, rejected, ended and the rest are not.
+		noindex: job.status !== "live",
+		path: `/workshop/contracts/${job.id}`,
+		title: `${job.name} · Player jobs`,
+	});
 }
 
 function Panel({ children, title }: { children: ReactNode; title: string }) {
@@ -66,11 +91,15 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 
 export default async function PlayerJobPage({ params }: Props) {
 	const job = await load((await params).id);
-	if (!job) {
-		notFound();
-	}
 	return (
 		<PageContainer className="max-w-5xl">
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Workshop", path: "/workshop" },
+					{ name: "Player jobs", path: "/workshop/contracts" },
+					{ name: job.name, path: `/workshop/contracts/${job.id}` },
+				])}
+			/>
 			<BackLink href="/workshop/contracts">Player jobs</BackLink>
 			<PageHeader
 				actions={
