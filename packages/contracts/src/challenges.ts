@@ -2,6 +2,7 @@
  * Challenges API contracts (`/api/challenges/*`), shared by the server, web
  * and native. The server's challenges services return exactly these shapes.
  */
+import type { LawMapRule, TfClassName } from "./contracts-hub";
 
 export type UserChallengeStatus = "active" | "completed" | "disabled";
 export type SetBucket =
@@ -173,6 +174,24 @@ export interface RewardItemOption {
 	type: string;
 }
 
+/**
+ * The rules a step is played under, read from its Titan Law filter: the chips
+ * under its task on the Campaign tab (titan#1329).
+ */
+export interface HubStepRules {
+	/** The classes it counts for. Empty: any class. */
+	classes: TfClassName[];
+	/** The maps it counts on: a name ("pl_badwater") or part of one ("arena_"). */
+	maps: LawMapRule[];
+	/** The game modes it counts in, as the rules name them ("payload"). */
+	modes: string[];
+	/**
+	 * The events have to fall within `seconds`: from the round start when
+	 * `fromStart`, else of each other. Null: no time limit.
+	 */
+	timeLimit: { fromStart: boolean; seconds: number } | null;
+}
+
 export interface HubChallenge {
 	description: string | null;
 	id: string;
@@ -188,6 +207,8 @@ export interface HubChallenge {
 	points: number | null;
 	progress: number;
 	rewards: RewardView[];
+	/** Absent when the step has no class, map, mode or time rule (or is hidden). */
+	rules?: HubStepRules;
 	status: UserChallengeStatus | null;
 	/** null on legacy challenges imported without an unlock date (always locked). */
 	unlockAt: string | null;

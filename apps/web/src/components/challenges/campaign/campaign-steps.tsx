@@ -25,6 +25,7 @@ import {
 	hasBonus,
 } from "./campaign-model";
 import { PlusTile, RewardWords, StepReward, TrophyMark } from "./step-reward";
+import { RuleChips, stepRuleNotes } from "./step-rules";
 
 /** The colour of the rings and bars: titan blue. */
 const ACCENT = {
@@ -40,11 +41,11 @@ function viewOf(step: CampaignStep): StepView {
 	const c = step.challenge;
 	const paid = c.rewards.length > 0;
 	return {
-		classes: [],
+		classes: c.rules?.classes ?? [],
 		detail: "",
 		goal: step.goal,
 		id: c.id,
-		notes: [],
+		notes: stepRuleNotes(c.rules),
 		progress: step.progress,
 		reward: null,
 		rewardLarge: paid ? <RewardWords rewards={c.rewards} /> : null,
@@ -169,6 +170,7 @@ function StepRow({
 								/>
 							</span>
 						) : null}
+						<RuleChips rules={c.rules} />
 					</span>
 					<StepReward paid={step.state === "done"} rewards={c.rewards} />
 				</button>

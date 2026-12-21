@@ -25,6 +25,7 @@ import {
 	unescapeNewlines,
 	unlockTime,
 } from "./rules";
+import { stepRules } from "./step-rules";
 import {
 	challengeRewards,
 	type RewardView,
@@ -49,7 +50,11 @@ const compareName = (a: { name: string }, b: { name: string }) =>
 interface ChallengeDoc {
 	_id: Id;
 	description?: string | null;
+	/** Titan Law filter and the legacy columns it is read from (step rules). */
+	filter?: unknown;
+	map?: string | null;
 	name: string;
+	parameters?: string | null;
 	points: number;
 	setId: Id;
 	/** Absent or null on 189 challenges of the legacy import. */
@@ -166,6 +171,7 @@ function challengeView(
 		points: c.points,
 		progress: row?.progress ?? 0,
 		rewards: rewards.get(String(c._id)) ?? [],
+		rules: stepRules(c),
 		status: (row?.status as UserChallengeStatus | undefined) ?? null,
 		unlockAt: isoOrNull(c.unlockAt),
 	};
@@ -267,7 +273,16 @@ export async function buildHub(
 		await Promise.all([
 			ChallengeModel.find(
 				{ setId: { $in: setIds } },
-				{ description: 1, name: 1, points: 1, setId: 1, unlockAt: 1 }
+				{
+					description: 1,
+					filter: 1,
+					map: 1,
+					name: 1,
+					parameters: 1,
+					points: 1,
+					setId: 1,
+					unlockAt: 1,
+				}
 			).lean<ChallengeDoc[]>(),
 			UserChallengeModel.find(
 				{ userId },
