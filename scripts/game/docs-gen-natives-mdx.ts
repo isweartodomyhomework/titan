@@ -68,11 +68,7 @@ export function paragraphs(doc: string): string[] {
 }
 
 /** A Markdown table; throws when it has no rows (no empty sections ship). */
-export function table(
-	what: string,
-	head: string[],
-	rows: string[][]
-): string {
+export function table(what: string, head: string[], rows: string[][]): string {
 	if (rows.length === 0) {
 		throw new Error(`docs-gen-natives: ${what} has no rows`);
 	}

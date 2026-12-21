@@ -32,7 +32,7 @@ export async function verifyPayments(deps: VerifyDeps): Promise<void> {
 			const exchange = await steam.getExchange(tradeOfferId);
 			const offerState = await steam.getOffer(tradeOfferId).then(
 				(offer) => offer.state,
-				(error: unknown) => {
+				(error: unknown): undefined => {
 					// The exchange status alone still catches every rollback.
 					log.debug({ ...ctx, err: error }, "offer state unavailable");
 				}

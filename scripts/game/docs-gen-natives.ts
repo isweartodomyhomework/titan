@@ -195,9 +195,7 @@ function counts(doc: IncludeDoc): string {
 	return [
 		plural(count(doc, "native"), "native"),
 		plural(count(doc, "forward"), "forward"),
-		...(count(doc, "stock") > 0
-			? [plural(count(doc, "stock"), "stock")]
-			: []),
+		...(count(doc, "stock") > 0 ? [plural(count(doc, "stock"), "stock")] : []),
 	].join(", ");
 }
 
@@ -216,10 +214,7 @@ function includePages(inc: Include): Page[] {
 		let head = true;
 		for (const d of section.decls) {
 			const body = bodies.at(-1) as string[];
-			const intro = [
-				`## ${text(section.title)}`,
-				...paragraphs(section.note),
-			];
+			const intro = [`## ${text(section.title)}`, ...paragraphs(section.note)];
 			const add = [...(head ? intro : []), declBlock(d)];
 			const trial = renderPage(frame([...body, ...add]));
 			if (decls > 0 && lineCount(trial) > MAX_PAGE_LINES) {
@@ -297,9 +292,7 @@ function indexPage(includes: Include[]): Page {
 export function nativePages(dir = TITAN_INCLUDE): [string, string][] {
 	const includes = publicIncludes(dir);
 	if (includes.length === 0) {
-		throw new Error(
-			`docs-gen-natives: no include in ${dir} declares a native`
-		);
+		throw new Error(`docs-gen-natives: no include in ${dir} declares a native`);
 	}
 	const pages = [indexPage(includes), ...includes.flatMap(includePages)];
 	const meta = { pages: pages.map((p) => p.slug), title: "Plugin natives" };

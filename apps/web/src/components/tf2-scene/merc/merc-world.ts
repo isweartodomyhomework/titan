@@ -67,11 +67,11 @@ export interface MercWorld {
 	/** Draws one frame with a full trail laid out behind him. */
 	layStill: () => void;
 	resize: (width: number, height: number) => void;
-	/** Swaps the merc; resolves once the new one is in. */
-	setMerc: (pick: MercPick) => Promise<void>;
 	/** Shows an emote's sprite over his head (null takes it off); resolves
 	 * once its texture is in. */
 	setEmote: (url: string | null) => Promise<void>;
+	/** Swaps the merc; resolves once the new one is in. */
+	setMerc: (pick: MercPick) => Promise<void>;
 	/** Changes the trail's sprite and colour; resolves once its texture is
 	 * in. The points already laid stay. */
 	setTrail: (look: TrailLook) => Promise<void>;
@@ -142,16 +142,14 @@ export async function createMercWorld(
 	function texture(url: string): Promise<Three.Texture> {
 		let loading = textures.get(url);
 		if (!loading) {
-			loading = new THREE.TextureLoader()
-				.loadAsync(url)
-				.then((made) => {
-					made.colorSpace = THREE.SRGBColorSpace;
-					// The sprites carry no clamp flag, so they wrap as in game.
-					made.wrapS = THREE.RepeatWrapping;
-					made.wrapT = THREE.RepeatWrapping;
-					made.needsUpdate = true;
-					return made;
-				});
+			loading = new THREE.TextureLoader().loadAsync(url).then((made) => {
+				made.colorSpace = THREE.SRGBColorSpace;
+				// The sprites carry no clamp flag, so they wrap as in game.
+				made.wrapS = THREE.RepeatWrapping;
+				made.wrapT = THREE.RepeatWrapping;
+				made.needsUpdate = true;
+				return made;
+			});
 			textures.set(url, loading);
 		}
 		return loading;

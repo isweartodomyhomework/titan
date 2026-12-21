@@ -133,12 +133,7 @@ describe("typeMayPreview", () => {
 	});
 
 	test("is false for types that never do, and true for an unknown type", () => {
-		for (const type of [
-			"Hat",
-			"Chest",
-			"Consumable",
-			"Miscellaneous",
-		]) {
+		for (const type of ["Hat", "Chest", "Consumable", "Miscellaneous"]) {
 			expect(typeMayPreview(type)).toBe(false);
 		}
 		expect(typeMayPreview(null)).toBe(true);

@@ -50,6 +50,8 @@ export interface Decl {
 }
 
 export interface IncludeDoc {
+	/** True when the SharedPlugin is never required (no REQUIRE_PLUGIN switch). */
+	alwaysOptional: boolean;
 	decls: Decl[];
 	defines: Map<string, string>;
 	enums: EnumDecl[];
@@ -59,8 +61,6 @@ export interface IncludeDoc {
 	header: string[];
 	/** `name` of the SharedPlugin block (defines resolved), else null. */
 	library: string | null;
-	/** True when the SharedPlugin is never required (no REQUIRE_PLUGIN switch). */
-	alwaysOptional: boolean;
 	/** `file` of the SharedPlugin block ("titan-api.smx"), else null. */
 	pluginFile: string | null;
 	typesets: TypesetDecl[];
