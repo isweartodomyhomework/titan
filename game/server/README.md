@@ -62,7 +62,7 @@ Written with defaults on the first run and never overwritten (new keys are appen
 | `TITAN_LOCK` | `1` | load `titan-lock` (below); `0` only on a production server that wants sprays and map server commands |
 | `TITAN_MODE` | empty | `x1000`: the TF2x1000 game mode (weapon stats x1000, `plugins/tf2x1000.sp`, stats from `configs/x1000.default.txt`) with tf2attributes 1.7.5.1 (release build, sha256 pinned in `setup.sh`). tf2attributes has no 64-bit build, so this mode runs the 32-bit server (`srcds_run`). It also sets up RTD (`!rtd`): RTD 2.5.5 (Phil25's release zip, sha256 pinned in `setup.sh`) with its perks and phrases into `plugins/disabled/rtd.smx`, and `cfg/sourcemod/plugin.rtd.cfg` from this repo; with `TITAN_GAMEMODES=0` or `mvm` it also goes into `plugins/` (loads on every map), with `1` the game mode config loads it |
 | `TITAN_GAMEMODES` | `0` | `1`: the old Hub's game modes, see [Game modes](#game-modes-old-hub); `mvm`: the MvM server's map configs and cash regen, see [MvM x1000 server](#mvm-x1000-server) |
-| `TITAN_HUB_PLUGINS` | empty | the old Hub's and Multi-Mod server's always-on plugins to load, by name from `plugins/disabled/hub/`, `plugins/disabled/` or `plugins/disabled/archive/{multi-mod,aot,freak-fortress}/`, see [Hub plugins](#hub-plugins) |
+| `TITAN_HUB_PLUGINS` | empty | the old Hub's and Multi-Mod server's always-on plugins to load, by name from `plugins/disabled/hub/`, `plugins/disabled/` or `plugins/disabled/archive/{multi-mod,aot,freak-fortress,hub-aot,hub-dev}/`, see [Hub plugins](#hub-plugins) |
 | `TITAN_MVM_DEFENDERS` | `6` | most human defenders (RED) on MvM maps, `6` to `10`; written to `cfg/titan-mvm.cfg` (run from `server.cfg`) as TF2's own `tf_mvm_defenders_team_size`, with `tf_mvm_max_connected_players 10`, through `sm_cvar`; leave room for the robots in `TITAN_MAXPLAYERS` (10 + 22 = 32). titan-mvm scales the robots to the human defenders on `mvm_` maps: 6 play as designed, fewer take robot health and damage down, more add robot health (`titan_mvm_scale*` convars, docs/game/CONVARS.md) |
 | `TITAN_SV_REGION` | `4` | Steam server browser region, written to `server.cfg` as `sv_region`: `0` US East, `1` US West, `3` Europe, `4` Asia, `255` world. The US servers use `0`, the EU servers `3` |
 | `TITAN_PLACE` | empty | where the machine runs (`VA`, `DE`, `HK`: 2 or 3 capital letters), shown instead of the region in the server name (`titan.tf VA \| x1000`, the Machine Attacks name too) and written to `server.cfg` as titan-server's `titan_place`. Empty: `setup.sh` asks Azure's instance metadata for the VM's location and looks it up in `places.tsv` (generated from `packages/game-contract/src/server-places.ts` by `gen-sp.ts`, do not edit), and leaves it empty off Azure. `sv_region` and the website's region (HK/US/EU) do not change |
@@ -420,7 +420,7 @@ voice_amount downloadtable_statistics listcmd nuke addcond tf2_modelmanager
 
 and `clientprefs adminhelp` in `TITAN_SM_STOCK`. setup.sh looks for a name in `plugins/disabled/hub/`,
 then `plugins/disabled/`, then `plugins/disabled/archive/multi-mod/`, `archive/aot/` and
-`archive/freak-fortress/` (`tf2_modelmanager`, `!mm`, reads `configs/tf2modelmanager/`). `trailgun` needs
+`archive/freak-fortress/` (`tf2_modelmanager`, `!mm`, reads `configs/tf2modelmanager/`), `archive/hub-aot/`, `archive/hub-dev/`. `trailgun` needs
 the VPhysics extension: setup-addons.sh installs the pinned build (gaejuck/vphysics v1.0.0-r100) when the
 list names it. `GiveBotsMoreWeapons` stays always-on: some mode configs unload it for their map.
 
