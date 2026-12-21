@@ -23,6 +23,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `casino.duel.create` | [casino](./api/casino.md) | `casino` | yes |
 | `casino.jackpot.deposit` | [casino](./api/casino.md) | `casino` | yes |
 | `casino.jackpot.draw` | [casino](./api/casino.md) | `casino` | yes |
+| `casino.jackpot.refund` | [casino](./api/casino.md) | `casino` | no |
 | `casino.mapEnd` | [casino](./api/casino.md) | `casino` | no |
 | `casino.towers.cashout` | [casino](./api/casino.md) | `casino` | yes |
 | `casino.towers.start` | [casino](./api/casino.md) | `casino` | yes |
