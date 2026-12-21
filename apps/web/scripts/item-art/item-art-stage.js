@@ -3,7 +3,9 @@
 // Encore Ticket (encore-ticket-scene.js), so every item picture sits in the
 // same family. Each item is a small scene file that hands renderItem() a
 // model, a pose, a glow colour and optional 2D touches drawn over the render
-// (sparkles, smoke). render-item-art.ts draws them in headless Chromium.
+// (sparkles, smoke). Items that are real game models (titan#1130) fetch them
+// in load() first; items made of finished 2D renders use composeItem().
+// render-item-art.ts draws them in headless Chromium.
 import {
 	ACESFilmicToneMapping,
 	Box3,
@@ -184,24 +186,45 @@ export function renderItem(px, font, item) {
 	};
 
 	const [out, ctx] = canvas2d(big, big);
-	const [r, g, b] = item.glow ?? [255, 170, 90];
-	const halo = ctx.createRadialGradient(
-		big / 2,
-		big / 2,
-		0,
-		big / 2,
-		big / 2,
-		big * 0.5
-	);
-	halo.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.34)`);
-	halo.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, 0.12)`);
-	halo.addColorStop(0.85, `rgba(${r}, ${g}, ${b}, 0)`);
-	ctx.fillStyle = halo;
-	ctx.fillRect(0, 0, big, big);
+	halo(ctx, big, item.glow);
 	item.underlay?.(ctx, at, big);
 	ctx.drawImage(canvas, 0, 0);
 	item.overlay?.(ctx, at, big);
 	renderer.dispose();
 	renderer.forceContextLoss();
+	return shrink(out, px);
+}
+
+/** The soft glow behind every item picture, `glow` as [r, g, b]. */
+function halo(ctx, size, glow) {
+	const [r, g, b] = glow ?? [255, 170, 90];
+	const fill = ctx.createRadialGradient(
+		size / 2,
+		size / 2,
+		0,
+		size / 2,
+		size / 2,
+		size * 0.5
+	);
+	fill.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.34)`);
+	fill.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, 0.12)`);
+	fill.addColorStop(0.85, `rgba(${r}, ${g}, ${b}, 0)`);
+	ctx.fillStyle = fill;
+	ctx.fillRect(0, 0, size, size);
+}
+
+/**
+ * Draws an item made of finished 2D renders (no 3D model to light) into a
+ * `px` square canvas on the same glow and 4x supersampling as renderItem.
+ * `item`:
+ *   glow             [r, g, b] of the soft glow behind it
+ *   draw(ctx, size)  draws the renders onto the size x size canvas
+ */
+export function composeItem(px, item) {
+	const big = px * 4;
+	const [out, ctx] = canvas2d(big, big);
+	halo(ctx, big, item.glow);
+	ctx.imageSmoothingQuality = "high";
+	item.draw(ctx, big);
 	return shrink(out, px);
 }

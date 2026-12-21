@@ -1,0 +1,57 @@
+# Item pictures (titan#1130): runs apps/web/scripts/item-art/render-item-art.ts
+# in headless Chromium on a GitHub-hosted runner and uploads the WebP (the
+# picture for public/art/items) and a PNG copy for review as the `item-art`
+# artifact. It never pushes: download, look, commit the WebP. Some items fetch
+# real game art over the network (titan.tf models, TF2 Wiki renders), which
+# is why this runs here and not on a dev PC. Read-only token, no secrets.
+#   gh workflow run item-art.yml -f items="medal-shower mvm-cash-pack"
+#   gh run download <run id> -n item-art
+name: Item art
+
+on:
+  workflow_dispatch:
+    inputs:
+      items:
+        description: "Item names split by spaces (empty draws every item)"
+        required: false
+        default: "medal-shower mvm-cash-pack"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render item pictures
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: Install Chromium for Playwright
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium
+      - name: Render
+        env:
+          ITEMS: ${{ inputs.items }}
+        # ITEMS is split into names on purpose.
+        run: bun apps/web/scripts/item-art/render-item-art.ts --out "$RUNNER_TEMP/item-art" $ITEMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: item-art
+          path: ${{ runner.temp }}/item-art/
+          if-no-files-found: error
+          retention-days: 7

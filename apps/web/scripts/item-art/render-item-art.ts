@@ -13,6 +13,12 @@
 // Ticket (render-encore-ticket.ts). Lettering
 // uses the site's display font (public/fonts/og/MonaSans-ExtraBold-Wide.ttf).
 // With --out, a PNG copy is written too, for review.
+//
+// Medal Shower and MvM Cash Pack are real game art (titan#1130): the cash
+// pickup model titan.tf serves and TF2 Wiki renders of the badge model. The
+// page fetches them through /remote/<host>/<path> here (only the hosts in
+// REMOTE), so those two need the network. On GitHub Actions:
+//   gh workflow run item-art.yml -f items="medal-shower mvm-cash-pack"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
@@ -39,9 +45,37 @@ const code = await built.outputs[0]?.text();
 const font = readFileSync(
 	join(import.meta.dir, "../../public/fonts/og/MonaSans-ExtraBold-Wide.ttf")
 );
+/** Hosts the page may fetch real game art from, over HTTPS. */
+const REMOTE = new Set(["titan.tf", "wiki.teamfortress.com"]);
+
+async function remote(path: string): Promise<Response> {
+	const [host = "", ...rest] = path.slice("/remote/".length).split("/");
+	if (!REMOTE.has(host)) {
+		return new Response(`not an art host: ${host}`, { status: 403 });
+	}
+	const url = `https://${host}/${rest.join("/")}`;
+	const res = await fetch(url, {
+		headers: { "user-agent": "titan-item-art/1.0" },
+	});
+	if (!res.ok) {
+		console.error(`${url}: HTTP ${res.status}`);
+		return new Response(`${url}: HTTP ${res.status}`, { status: 502 });
+	}
+	console.log(`fetched ${url}`);
+	return new Response(await res.arrayBuffer(), {
+		headers: {
+			"content-type":
+				res.headers.get("content-type") ?? "application/octet-stream",
+		},
+	});
+}
+
 const server = serve({
 	fetch: (req) => {
 		const path = new URL(req.url).pathname;
+		if (path.startsWith("/remote/")) {
+			return remote(path);
+		}
 		if (path === "/items.js") {
 			return new Response(code, {
 				headers: { "content-type": "text/javascript" },

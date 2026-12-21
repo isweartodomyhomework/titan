@@ -1,6 +1,8 @@
 // Runs in the browser for render-item-art.ts: loads the site's display font,
 // draws each item named in ?items= and hands them back as WebP (the item
-// picture) and PNG (for review), or an error message.
+// picture) and PNG (for review), or an error message. An item with load()
+// fetches its real model or renders first (titan#1130); one with draw() is
+// made of finished 2D renders and goes through composeItem().
 import { chatMegaphone } from "./chat-megaphone-scene.js";
 import { contractBooster } from "./contract-booster-scene.js";
 import { deflator } from "./deflator-scene.js";
@@ -8,7 +10,7 @@ import { dudNuke } from "./dud-nuke-scene.js";
 import { goldenKey } from "./golden-key-scene.js";
 import { horsemannEgg } from "./horsemann-egg-scene.js";
 import { hotPotato } from "./hot-potato-scene.js";
-import { renderItem } from "./item-art-stage.js";
+import { composeItem, renderItem } from "./item-art-stage.js";
 import {
 	legendEgg1,
 	legendEgg2,
@@ -27,7 +29,13 @@ import { partyPopper } from "./party-popper-scene.js";
 import { pinata } from "./pinata-scene.js";
 import { weatherMachine } from "./weather-machine-scene.js";
 
-const items: Record<string, unknown> = {
+interface ItemArt {
+	draw?: unknown;
+	load?: () => Promise<void>;
+	[key: string]: unknown;
+}
+
+const items: Record<string, ItemArt> = {
 	"chat-megaphone": chatMegaphone,
 	"contract-booster": contractBooster,
 	deflator,
@@ -64,10 +72,14 @@ try {
 	).split(",");
 	const pictures: Record<string, string> = {};
 	for (const name of wanted) {
-		if (!items[name]) {
+		const item = items[name];
+		if (!item) {
 			throw new Error(`unknown item ${name}`);
 		}
-		const still = renderItem(512, "ItemDisplay", items[name]);
+		await item.load?.();
+		const still = item.draw
+			? composeItem(512, item)
+			: renderItem(512, "ItemDisplay", item);
 		pictures[`${name}.png`] = still.toDataURL("image/png");
 		pictures[`${name}.webp`] = still.toDataURL("image/webp", 0.9);
 	}
