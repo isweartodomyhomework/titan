@@ -283,7 +283,12 @@ addons_install() {
 		"$G/scripts/compile-sf2.sh" "$BUILD/sm/addons/sourcemod/scripting/spcomp64" "$x/sf2.smx" >>"$LOG" 2>&1 \
 			|| { say "Slender Fortress compile FAILED (see $LOG)"; exit 1; }
 		chmod -R a+rX "$x"
-		tf2_install "$x/npc/$a/extensions/cbasenpc.ext.2.tf2.so" "$x/ch/$a/extensions/collisionhook.ext.2.tf2.so" "$SM/extensions/"
+		# CBaseNPC 1.15.4 crashes TF2 build 11345174 (16 Dec) on the first slender_ map: it reads TheNavMesh and
+		# TheNavAreas as fixed addresses inside CNavMesh::Load, and the 32-bit server_srv.so now reaches them through
+		# the GOT, so it gets 0 and garbage (x1000 SIGSEGV, 21 Dec 15:10 UTC). Held back until a build that finds them
+		# by symbol exists: sf2 then refuses to load and a slender_ map plays as a plain map instead of crashing.
+		as_tf2 rm -f "$SM/extensions/cbasenpc.ext.2.tf2.so"
+		tf2_install "$x/ch/$a/extensions/collisionhook.ext.2.tf2.so" "$SM/extensions/"
 		tf2_install "$x/npc/$a/gamedata/cbasenpc.txt" "$x/ch/$a/gamedata/collisionhook.txt" "$SM/gamedata/"
 		as_tf2 mkdir -p "$SM/plugins/disabled/slender"
 		tf2_install "$x/sf2.smx" "$SM/plugins/disabled/slender/"
