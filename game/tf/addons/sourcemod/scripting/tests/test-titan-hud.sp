@@ -9,6 +9,7 @@
 #include "harness.sp"
 #include "../titan-hud/pure.sp"
 #include <titan/common/shimmer>
+#include <titan/common/utf8>
 
 public Plugin myinfo =
 {
@@ -29,6 +30,7 @@ public void OnPluginStart()
 	Tests_Run("Panel_Find", Test_PanelFind);
 	Tests_Run("Panel_AppendLines", Test_PanelAppend);
 	Tests_Run("Panel_Clip", Test_PanelClip);
+	Tests_Run("Titan_HintSafe", Test_HintSafe);
 	Tests_Run("Hud_ParseRgb", Test_ParseRgb);
 	Tests_Run("Hud_TitleColor", Test_TitleColor);
 	Tests_Run("Titan_ShimmerColor", Test_Shimmer);
@@ -178,6 +180,25 @@ void Test_PanelClip()
 	strcopy(text, sizeof(text), "aaaaaaaa★★★★");
 	Panel_Clip(text, 12);
 	AssertStrEq("one long line keeps whole characters", text, "aaaaaaaa★");
+}
+
+void Test_HintSafe()
+{
+	char text[64];
+	strcopy(text, sizeof(text), "Defusing 40%\nReward: 500 XP each\n \n");
+	Titan_HintSafe(text, sizeof(text));
+	AssertStrEq("percent spelt out (#1283)", text, "Defusing 40 percent\nReward: 500 XP each\n \n");
+	strcopy(text, sizeof(text), "ab★");
+	text[4] = '\0';
+	Titan_HintSafe(text, sizeof(text));
+	AssertStrEq("a cut character is dropped (#1307)", text, "ab");
+	strcopy(text, sizeof(text), "★x");
+	text[0] = 'y';
+	AssertEq("stray continuation bytes are dropped", Titan_Utf8Clean(text), 2);
+	AssertStrEq("only whole characters stay", text, "yx");
+	strcopy(text, sizeof(text), "Team ★ King's Guard");
+	Titan_HintSafe(text, sizeof(text));
+	AssertStrEq("whole text stays", text, "Team ★ King's Guard");
 }
 
 void Test_ParseRgb()

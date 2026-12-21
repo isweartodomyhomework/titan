@@ -39,6 +39,7 @@
 #include <titan/perf>
 #include <titan/common/worldtext>
 #include <titan/common/shimmer>
+#include <titan/common/utf8>
 #undef REQUIRE_PLUGIN
 #include <idlesystem>
 #include <titan/chat>

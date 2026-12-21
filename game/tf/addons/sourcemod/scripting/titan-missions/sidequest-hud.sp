@@ -1,6 +1,8 @@
-// titan-missions: what players see of a side quest (#865). The status line
-// (objective health, the clock) is on everyone's screen while it runs, the
-// side panel tracks it (#748), markers are TF2 annotations over the Civilian,
+// titan-missions: what players see of a side quest (#865). A side quest is a
+// team contract (#1251): the side panel (#748) shows it in the contract block
+// style with a [Team] badge, next to the player's own contract; the status
+// line on screen is only the fallback without titan-hud. Every panel and
+// marker text is key hint safe (#1307). Markers are TF2 annotations over the Civilian,
 // the Engineers, the zone and the targets, and chat lines name the
 // contributors with their styled names (#747). The objective's health is also
 // on TF2's boss bar (sidequest-bossbar.sp, #1092). On MvM the last robots of a
@@ -8,6 +10,8 @@
 // marker off; a player with mission progress off sees none. A race (#941)
 // shows both teams' scores ("RED 12 s / BLU 7 s") in gold instead of one
 // team's colour.
+
+#include <titan/common/utf8>
 
 #define SQ_HUD_OWNER "sidequests"
 #define SQ_HUD_ORDER 11
@@ -162,51 +166,75 @@ void SideQuestHud_Rewarded(int client, JSONObject data)
 	QL_Number(data.GetInt("xp"), xp, sizeof(xp));
 	Titan_PrintPlain(client, "You earned %s%s XP\x01 from the team contract.", QL_COLOR_MYTHIC, xp);
 	LogMessage("Team contract reward paid: %L got %d XP", client, data.GetInt("xp"));
+	// A finished team contract is a finished contract (#1251): it counts for
+	// "finish N contracts" objectives like titan-contracts' own completions
+	// (a one-task, level 1 contract finished on time).
+	Law_Progress(client, 0, LAW_FINISH_JOB);
+	Law_Progress(client, 0, LAW_FINISH_JOB_SINGLE);
+	Law_Progress(client, 0, LAW_FINISH_JOB_LVL1);
+}
+
+/** The kind's title as a contract name: "DEFUSE THE BOMB" reads "Defuse the Bomb". */
+static void SideQuestHud_Title(int kind, char[] out, int maxlen)
+{
+	strcopy(out, maxlen, g_sSqKindTitles[kind]);
+	for (int i = 1; out[i] != '\0'; i++)
+	{
+		if (out[i - 1] != ' ')
+		{
+			out[i] = CharToLower(out[i]);
+		}
+	}
+	ReplaceString(out, maxlen, " The ", " the ");
+	ReplaceString(out, maxlen, " And ", " and ");
 }
 
 /**
- * Every tick: the status line on screen for everyone with mission progress
- * on, and the side panel block for everyone with mission stats on.
+ * Every tick: the team contract's block in the side panel for everyone with
+ * mission stats on, in the contract block style (name and badge, giver,
+ * time, progress, reward; #1251). Without titan-hud the status line on
+ * screen stands in for it. Buffers start empty and every text is key hint
+ * safe: no "%" and whole UTF-8 characters only (#1307).
  */
 void SideQuestHud_Tick(const char[] status)
 {
-	char clock[16];
-	char label[8];
-	char line[256];
-	char block[256];
-	char xp[16];
+	char clock[16] = "";
+	char when[24] = "";
+	char label[8] = "";
+	char title[48] = "";
+	char line[256] = "";
+	char block[256] = "";
+	char xp[16] = "";
 	if (g_iSqKind == SQ_KIND_NOUPGRADES)
 	{
 		strcopy(clock, sizeof(clock), "ONE WAVE"); // not on a clock
+		strcopy(when, sizeof(when), "This wave");
 	}
 	else
 	{
 		SideQuest_FormatClock(SideQuest_Left(), clock, sizeof(clock));
+		FormatEx(when, sizeof(when), "%s left", clock);
 	}
-	// The Team contracts group (#1251): its heading unless the team mission's
-	// block above already has it; then progress and the reward.
+	SideQuestHud_Title(g_iSqKind, title, sizeof(title));
 	QL_Number(SideQuest_KindXp(g_iSqKind), xp, sizeof(xp));
-	char header[32];
-	if (!Mission_IsActive())
-	{
-		strcopy(header, sizeof(header), TEAM_CONTRACTS_HEADER);
-	}
+	SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
 	int color[4] = { 140, 190, 255, 255 };
 	if (g_bSqRace)
 	{
 		// Both scores are in `status` ("RED 12 s / BLU 7 s").
 		FormatEx(line, sizeof(line), "CONTRACT RACE: %s  %s\n%s", g_sSqKindTitles[g_iSqKind], clock, status);
-		FormatEx(block, sizeof(block), "%sRED vs BLU race: %s  %s\n%s\nReward: %s XP each\n \n", header, g_sSqKindTitles[g_iSqKind], clock, status, xp);
+		FormatEx(block, sizeof(block), "%s [Team]\nRED vs BLU race\n%s\n%s\nReward: %s XP each\n \n", title, when, status, xp);
 		color[0] = 255;
 		color[1] = 215;
 		color[2] = 90;
 	}
 	else
 	{
-		SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
 		FormatEx(line, sizeof(line), "%s TEAM CONTRACT: %s  %s\n%s", label, g_sSqKindTitles[g_iSqKind], clock, status);
-		FormatEx(block, sizeof(block), "%s%s: %s  %s\n%s\nReward: %s XP each\n \n", header, label, g_sSqKindTitles[g_iSqKind], clock, status, xp);
+		FormatEx(block, sizeof(block), "%s [Team]\n%s team contract\n%s\n%s\nReward: %s XP each\n \n", title, label, when, status, xp);
 	}
+	Titan_HintSafe(line, sizeof(line));
+	Titan_HintSafe(block, sizeof(block));
 	if (!g_bSqRace && g_iSqTeam == view_as<int>(TFTeam_Red))
 	{
 		color[0] = 255;
@@ -220,20 +248,20 @@ void SideQuestHud_Tick(const char[] status)
 		{
 			continue;
 		}
-		if (g_bProgress[client])
+		if (!g_bHud)
 		{
-			ShowSyncHudText(client, g_hSqHud, "%s", line);
+			if (g_bProgress[client])
+			{
+				ShowSyncHudText(client, g_hSqHud, "%s", line);
+			}
 		}
-		if (g_bHud)
+		else if (g_bStats[client])
 		{
-			if (g_bStats[client])
-			{
-				TitanHud_SetPanelLine(client, SQ_HUD_OWNER, SQ_HUD_ORDER, block);
-			}
-			else
-			{
-				TitanHud_ClearPanel(client, SQ_HUD_OWNER);
-			}
+			TitanHud_SetPanelLine(client, SQ_HUD_OWNER, SQ_HUD_ORDER, block);
+		}
+		else
+		{
+			TitanHud_ClearPanel(client, SQ_HUD_OWNER);
 		}
 	}
 }
@@ -295,10 +323,11 @@ static void SideQuestHud_Annotate(int id, int follow, const float pos[3], const 
 		}
 	}
 	// The client reads %...% in annotation text as a key bind and prints
-	// "< NOT BOUND >" for anything else, so "45%" is spelt out (#1283).
-	char shown[192];
+	// "< NOT BOUND >" for anything else, so "45%" is spelt out (#1283); a
+	// stray "%" or half a character draws a random glyph (#1307).
+	char shown[192] = "";
 	strcopy(shown, sizeof(shown), text);
-	ReplaceString(shown, sizeof(shown), "%", " percent");
+	Titan_HintSafe(shown, sizeof(shown));
 	event.SetFloat("worldPosX", pos[0]);
 	event.SetFloat("worldPosY", pos[1]);
 	event.SetFloat("worldPosZ", pos[2] + 72.0);
