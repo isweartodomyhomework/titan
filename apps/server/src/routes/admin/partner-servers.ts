@@ -3,7 +3,8 @@
 //
 //   GET  /partner-servers              admin  every partner server, newest first
 //   POST /partner-servers              admin  register one (answers its key, shown once)
-//   PATCH /partner-servers/:id         admin  tier, note, pause or resume
+//   PATCH /partner-servers/:id         admin  tier, note, pause or resume, titanStaff
+//                                             (titan's staff are admins there, #57)
 //   POST /partner-servers/:id/rotate   admin  a new key (the old one stops at once)
 //   POST /partner-servers/:id/revoke   admin  for good
 //
@@ -76,9 +77,12 @@ export const partnerServersAdminRoutes = new Hono<AppEnv>()
 	.patch(
 		"/partner-servers/:id",
 		describe({
+			description:
+				"`titanStaff: true` makes titan's staff SourceMod admins on the partner server (titan-partner pulls them from `GET /api/partner/v1/staff`); turn it on only for partners titan trusts, such as Renown and its Attack on Teufort servers.",
 			errors: [...notFoundError],
 			response: partnerServerSchema,
-			summary: "Change a partner server's tier or note, pause or resume it",
+			summary:
+				"Change a partner server's tier or note, pause or resume it, or make titan's staff admins there",
 		}),
 		requireRole("admin"),
 		writeLimit,

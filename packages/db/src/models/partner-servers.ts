@@ -35,6 +35,11 @@ const partnerServerSchema = new Schema(
 		reports: { default: 0, type: Number },
 		status: { default: "active", enum: PARTNER_STATUSES, type: String },
 		tier: { default: "trial", enum: PARTNER_TIERS, type: String },
+		/**
+		 * titan's staff get SourceMod admin on this server (titantf/titan#57):
+		 * staff turn it on for partners titan trusts (Renown, AOT).
+		 */
+		titanStaff: { default: false, type: Boolean },
 		/** XP paid to players since the server joined (held XP not included). */
 		xpPaid: { default: 0, type: Number },
 	},

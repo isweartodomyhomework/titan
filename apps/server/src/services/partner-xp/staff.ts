@@ -23,6 +23,7 @@ interface PartnerServerDoc {
 	reports?: number;
 	status: PartnerStatus;
 	tier: PartnerTier;
+	titanStaff?: boolean;
 	xpPaid?: number;
 }
 
@@ -38,6 +39,7 @@ export function toPartnerServerView(doc: PartnerServerDoc): PartnerServerView {
 		reports: doc.reports ?? 0,
 		status: doc.status,
 		tier: doc.tier,
+		titanStaff: doc.titanStaff ?? false,
 		xpPaid: doc.xpPaid ?? 0,
 	};
 }
@@ -81,7 +83,12 @@ export async function createPartnerServer(
 export async function updatePartnerServer(
 	actor: StaffActor,
 	id: string,
-	input: { note?: string; status?: "active" | "paused"; tier?: PartnerTier }
+	input: {
+		note?: string;
+		status?: "active" | "paused";
+		tier?: PartnerTier;
+		titanStaff?: boolean;
+	}
 ): Promise<PartnerServerView> {
 	const set: Record<string, unknown> = {};
 	if (input.note !== undefined) {
@@ -89,6 +96,10 @@ export async function updatePartnerServer(
 	}
 	if (input.tier) {
 		set.tier = input.tier;
+	}
+	if (input.titanStaff !== undefined) {
+		// titan's staff get (or lose) SourceMod admin there (#57).
+		set.titanStaff = input.titanStaff;
 	}
 	if (input.status) {
 		set.status = input.status;

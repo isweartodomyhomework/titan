@@ -142,6 +142,21 @@ Renown's flat `GET /api/game/staff` list maps one to one: `admins[]` = `roles` p
    banned player is kicked. A server with the command already waiting is not queued twice.
    Offline servers need nothing: they fetch fresh sections when players join.
 
+## Partner servers (Renown, AOT)
+
+titan's staff are SourceMod admins on partner servers titan trusts too (#57), without a hand-edited
+`admins_simple.ini`. Staff set `titanStaff: true` on the server's row
+(`PATCH /api/admin/partner-servers/:id`); its titan-partner plugin then pulls
+`GET /api/partner/v1/staff` (signed with the partner key like the XP reports, empty payload) at
+every map start and every 5 minutes, and adds the list in `OnRebuildAdminCache`, rebuilding the
+admin cache when it changed. The list is the site's mods, admins and root with the `roles` flags
+of a server in no mode (`services/partner-xp/titan-staff.ts`): grants limited to some servers or
+modes give nothing there, admins and root get `a` to `t`, never `z`, Titan+ is left out. A staff
+change reaches a partner within 5 minutes (no RCON queue: titan has no RCON on those servers).
+titan.tf down keeps the last list; a revoked key (401) or `titanStaff: false` empties it. Proof
+on the server: the log line `titan-partner: N titan.tf staff are SourceMod admins on this server`
+and `sm_titan_partner`. Test: `apps/server/src/services/partner-xp/titan-staff.test.ts`.
+
 ## Fail open
 
 - A join is never blocked on an API error. Without a live `bans` answer the player joins,

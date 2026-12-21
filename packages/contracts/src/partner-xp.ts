@@ -159,6 +159,8 @@ export const partnerServerSchema = z.object({
 	reports: z.number().int(),
 	status: z.enum(PARTNER_STATUSES),
 	tier: z.enum(PARTNER_TIERS),
+	/** titan's staff get SourceMod admin there (`GET /api/partner/v1/staff`). */
+	titanStaff: z.boolean(),
 	/** XP paid to players since the server joined. */
 	xpPaid: z.number().int(),
 });
@@ -180,4 +182,37 @@ export const partnerServerUpdateSchema = z.object({
 	note: z.string().trim().max(300).optional(),
 	status: z.enum(["active", "paused"]).optional(),
 	tier: z.enum(PARTNER_TIERS).optional(),
+	titanStaff: z.boolean().optional(),
 });
+
+/* ------------------------------- titan staff ------------------------------- */
+// titan's staff on partner servers titan trusts (Renown and its Attack on
+// Teufort servers, titantf/titan#57): the plugin pulls the list with a signed
+// GET (the payload is the empty string) and makes each one a SourceMod admin
+// with the flags they hold on titan's own servers (grants for every server
+// only; Titan+ flags stay on titan). Staff turn it on per server
+// (`titanStaff`); a staff change reaches the server at its next refresh.
+
+/** The plugin asks again after this many seconds (and at every map start). */
+export const PARTNER_STAFF_REFRESH_S = 300;
+
+export const partnerStaffAdminSchema = z.object({
+	/** SourceMod flag letters, never `z`. */
+	flags: z.string(),
+	immunity: z.number().int().min(0).max(100),
+	name: z.string(),
+	/** titan site role: mod, admin or root. */
+	role: z.string(),
+	/** `[U:1:<account id>]`, the identity SourceMod binds the admin to. */
+	steamId3: z.string(),
+	steamId64: z.string(),
+});
+export type PartnerStaffAdmin = z.infer<typeof partnerStaffAdminSchema>;
+
+export const partnerStaffSchema = z.object({
+	admins: z.array(partnerStaffAdminSchema),
+	/** False until titan staff turn `titanStaff` on for this server (no admins then). */
+	enabled: z.boolean(),
+	refreshSeconds: z.number().int(),
+});
+export type PartnerStaff = z.infer<typeof partnerStaffSchema>;

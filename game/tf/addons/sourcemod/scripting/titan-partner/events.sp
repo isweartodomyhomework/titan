@@ -118,6 +118,7 @@ public Action Command_Status(int client, int args)
 	}
 	ReplyToCommand(client, "[titan-partner] partner %s, %s map, %d report(s) queued, last answer %d, next try in %d s",
 		g_sPartnerId, g_bMvM ? "MvM" : "PvP", queued, Queue_LastStatus(), Queue_NextTryIn());
+	Staff_Status(client);
 	return Plugin_Handled;
 }
 

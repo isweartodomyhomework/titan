@@ -12,6 +12,9 @@
 // the REST in Pawn extension (ripext). Does nothing on titan's own servers
 // (titan-api loaded) or without a key.
 //
+// On partner servers titan trusts, titan.tf staff are also SourceMod admins
+// here, kept in sync with titan.tf (titan-partner/admins.sp, titantf/titan#57).
+//
 // Setup (docs: titan.tf/docs/servers/partners): put the key staff gave you in
 // cfg/sourcemod/titan-partner.cfg as titan_partner_key, then change the map.
 #pragma semicolon 1
@@ -78,6 +81,7 @@ ConVar g_cvKey;
 ConVar g_cvUrl;
 ConVar g_cvInterval;
 ConVar g_cvNotify;
+ConVar g_cvAdmins;
 bool g_bKeyOk;
 bool g_bTitanServer;
 bool g_bMvM;
@@ -94,6 +98,7 @@ bool g_bToldHeld[MAXPLAYERS + 1];
 
 #include "titan-partner/sha256.sp"
 #include "titan-partner/queue.sp"
+#include "titan-partner/admins.sp"
 
 public void OnPluginStart()
 {
@@ -101,12 +106,15 @@ public void OnPluginStart()
 	g_cvUrl = CreateConVar("titan_partner_url", "https://titan.tf/api/partner/v1/xp-reports", "Where XP reports go", FCVAR_PROTECTED);
 	g_cvInterval = CreateConVar("titan_partner_interval", "300", "Seconds between XP reports", _, true, 60.0, true, 900.0);
 	g_cvNotify = CreateConVar("titan_partner_notify", "1", "Tell players in chat what titan XP they earned", _, true, 0.0, true, 1.0);
+	g_cvAdmins = CreateConVar("titan_partner_admins", "1", "Make titan.tf staff SourceMod admins here when titan.tf staff turned it on for this server", _, true, 0.0, true, 1.0);
 	AutoExecConfig(true, "titan-partner");
 	g_cvKey.AddChangeHook(OnKeyChanged);
+	g_cvAdmins.AddChangeHook(OnAdminsChanged);
 
 	g_hLines = new ArrayList(sizeof(PartnerLine));
 	g_iWindowFrom = GetTime();
 	Queue_Init();
+	Staff_Init();
 
 	HookEvent("player_death", Event_PlayerDeath);
 	HookEvent("teamplay_round_win", Event_RoundWin);
@@ -132,11 +140,18 @@ public void OnAllPluginsLoaded()
 public void OnConfigsExecuted()
 {
 	Key_Load();
+	Staff_Fetch();
 }
 
 public void OnKeyChanged(ConVar convar, const char[] oldValue, const char[] newValue)
 {
 	Key_Load();
+	Staff_Fetch();
+}
+
+public void OnAdminsChanged(ConVar convar, const char[] oldValue, const char[] newValue)
+{
+	Staff_Fetch();
 }
 
 /** Reads `tpk_<24 hex>_<secret>`; keeps the partner id and the secret's sha256, never the secret. */
@@ -320,6 +335,7 @@ public Action Timer_Tick(Handle timer)
 		Report_Build();
 	}
 	Queue_Flush();
+	Staff_Tick();
 	return Plugin_Continue;
 }
 

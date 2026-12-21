@@ -43,6 +43,7 @@ XP as your server. If it leaks, staff rotate it and give you a new one.
 | `titan_partner_key` | empty | The partner key. Without one the plugin reports nothing. |
 | `titan_partner_interval` | `300` | Seconds between reports (60 to 900). A report is also made at map end. |
 | `titan_partner_notify` | `1` | Tell players in chat what titan XP they earned. |
+| `titan_partner_admins` | `1` | Make titan.tf staff admins here when titan staff turned it on for this server (see below). `0` turns it off. |
 | `titan_partner_url` | titan.tf | Where reports go. Leave it as it is. |
 
 ### How reports work
@@ -57,3 +58,20 @@ XP as your server. If it leaks, staff rotate it and give you a new one.
 - A server whose reports go far over what a full server can earn is paused until staff look at
   it. While paused, reports stay queued.
 - The server's clock must be right (within 5 minutes), or titan.tf refuses the signature.
+
+### titan staff as admins
+
+On partner servers titan trusts, such as Renown and its Attack on Teufort servers, titan.tf
+staff are SourceMod admins too, so nobody edits `admins_simple.ini` for them.
+
+- titan staff turn it on for the server on titan.tf. Until then the plugin adds no admins.
+- The plugin asks titan.tf for its staff at every map change and every 5 minutes. titan's mods,
+  admins and root get the flags they have on titan's own servers (admins get `a` to `t`, nobody
+  gets root `z`). Staff whose rights on titan are limited to some servers get nothing here.
+- When titan.tf adds or removes staff, the server follows within 5 minutes: the admin list is
+  reloaded and players in game are checked again. Your own admins (`admins_simple.ini`,
+  `admins.cfg`, other plugins) stay as they are; one who is also titan staff keeps their flags
+  and gains titan's.
+- When titan.tf cannot be reached, the last list stays.
+- The server log shows `titan-partner: N titan.tf staff are SourceMod admins on this server`
+  each time the list changes, and `sm_titan_partner` shows the count.
