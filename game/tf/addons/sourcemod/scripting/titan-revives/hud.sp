@@ -7,14 +7,17 @@
 //   Heavy is reviving you  52%
 //   Heavy and 2 more are reviving you  52%
 // Helpers get it lower centre, under TF2's hint box. The dead player gets it
-// just above TF2's revive panel (resource/ui/revivedialog.res: ypos 285 of 480,
-// 70 tall, its health meter reaching 372, so 0.59 to 0.78 of the screen), which
-// covered the old 0.82 line (#1297). The hold is a little over one tick, and
-// the line is cleared on the tick a helper steps away (Hud_End).
+// bottom centre, in the free strip between TF2's revive panel and the spectator
+// bottom bar (#1297): resource/ui/revivedialog.res puts the panel at ypos 285
+// of 480, 70 tall, with its health meter reaching 372 (0.59 to 0.775 of the
+// screen), and resource/ui/spectator.res starts the bottom bar at r70 (0.854).
+// Screen-height fractions, so the same at 16:9 and 4:3. The hold is a little
+// over one tick, and the line is cleared on the tick a helper steps away
+// (Hud_End).
 
 #define REVIVE_HUD_X -1.0
 #define REVIVE_HUD_Y 0.82
-#define REVIVE_HUD_OWNER_Y 0.55
+#define REVIVE_HUD_OWNER_Y 0.79
 #define REVIVE_HUD_HOLD 0.5
 #define REVIVE_HUD_CELLS 10
 
