@@ -71977,6 +71977,73 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/progression/dailies/playtime": {
+			"post": {
+				"operationId": "post_api_progression_dailies_playtime",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"credited": {"type":"boolean"},
+										"granted": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"hours": {"type":"number"},
+													"items": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {"name":{"type":"string"},"quality":{"type":"string"},"qty":{"type":"number"}},
+															"required": ["name","quality","qty"],
+															"additionalProperties": false
+														}
+													},
+													"label": {"type":"string"},
+													"tier": {"type":"string"}
+												},
+												"required": ["hours","items","label","tier"],
+												"additionalProperties": false
+											}
+										},
+										"weeklyHours": {"type":"number"}
+									},
+									"required": ["credited","granted","weeklyHours"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["progression"],
+				"summary": "Active-time heartbeat: one minute on titan.tf or in the launcher toward the weekly playtime rewards",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/progression/hub": {
 			"get": {
 				"operationId": "get_api_progression_hub",

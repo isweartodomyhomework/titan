@@ -163,7 +163,7 @@ describe("web active time", () => {
 });
 
 describe("weekly sum and wording", () => {
-	test("each day counts at most 24 h, game and web together", () => {
+	test("web time only fills a day up to 24 h", () => {
 		expect(
 			mergeDaySeconds(
 				[
@@ -177,6 +177,13 @@ describe("weekly sum and wording", () => {
 			)
 		).toBe(24 * H + 3 * H);
 		expect(mergeDaySeconds([], [{ day: "2026-12-21", seconds: -5 }])).toBe(0);
+		// Game time is never cut, even on a day a counter over-reported.
+		expect(
+			mergeDaySeconds(
+				[{ day: "2026-12-20", seconds: 30 * H }],
+				[{ day: "2026-12-20", seconds: H }]
+			)
+		).toBe(30 * H);
 	});
 
 	test("the announcement uses the plugin's words", () => {
