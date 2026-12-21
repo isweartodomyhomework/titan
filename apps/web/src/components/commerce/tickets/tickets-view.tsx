@@ -26,12 +26,13 @@ import Link from "next/link";
 
 import { toastError } from "@/components/commerce/use-api-error";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { Num } from "@/components/core/num";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { SectionTitle } from "@/components/site/section-title";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
-import { countLabel, formatDate, formatNumberFull } from "@/lib/format";
+import { countLabel, formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { TicketEntries, ticketEntriesKey } from "./ticket-entries";
@@ -74,7 +75,7 @@ function Stat({ label, value }: { label: string; value: number }) {
 		<div className="rounded-xl bg-card p-4">
 			<p className="text-muted-foreground text-sm">{label}</p>
 			<p className="mt-1 font-display font-extrabold text-3xl tabular-nums leading-none">
-				{formatNumberFull(value)}
+				<Num value={value} />
 			</p>
 		</div>
 	);
