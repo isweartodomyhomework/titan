@@ -3,6 +3,7 @@ import { PlayerName } from "@/components/flair/player-name";
 import { GuildTag } from "@/components/guilds/guild-tag";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { ContributorBadge } from "@/components/social/contributor-badge";
 import { PlayerLink } from "@/components/social/profile-hover";
 
 /**
@@ -34,6 +35,7 @@ export function PlayerCell({
 			>
 				{player.name}
 			</PlayerName>
+			<ContributorBadge contributor={player.contributor} />
 			{showLevel ? <PlayerLevel steamId={player.steamId} /> : null}
 		</PlayerLink>
 	);

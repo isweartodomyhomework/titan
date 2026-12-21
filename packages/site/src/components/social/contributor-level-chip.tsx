@@ -3,10 +3,9 @@ import {
 	contributorLevelLabel,
 } from "@hype/contracts/contributor-levels";
 import { CONTRIBUTOR_NAME } from "@hype/contracts/linked-accounts";
-import { ROLE_MARKS } from "@hype/contracts/role-marks";
 import { cn } from "@hype/ui/lib/utils";
-import { GitMergeIcon } from "lucide-react";
 import { LevelNum } from "@/components/core/num";
+import { StaffLevelBadge } from "@/components/progression/staff-level-badge";
 
 /** The contributor level a profile payload carries, if any (#676). */
 export function contributorLevelOf(
@@ -22,8 +21,8 @@ export function contributorLevelOf(
 /**
  * A player's contributor level from their GitHub work on titantf (#676):
  * merged pull requests and completed issues. A chip in the profile's levels
- * row next to the admin level, laid out like it: the symbol in the colour of
- * the Contributor mark, "Contributor", the level's name (left out at level 1,
+ * row next to the admin level, laid out like it: the level's own badge
+ * (#1240, staff-level-badge.tsx), "Contributor", the level's name (left out at level 1,
  * which is called Contributor too), then "Lv" and the level. The tooltip
  * counts the work. Renders nothing without a level.
  */
@@ -46,11 +45,11 @@ export function ContributorLevelChip({
 			)}
 			title={label}
 		>
-			<GitMergeIcon
-				aria-hidden="true"
-				className="size-4 shrink-0"
-				strokeWidth={2.25}
-				style={{ color: ROLE_MARKS.contributor.color }}
+			<StaffLevelBadge
+				decorative
+				kind="contributor"
+				level={level.level}
+				size={20}
 			/>
 			<span
 				aria-hidden="true"

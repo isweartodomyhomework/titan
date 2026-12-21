@@ -1,35 +1,26 @@
-import {
-	ADMIN_RANK_COLORS,
-	type AdminBadge,
-	type AdminRank,
-} from "@hype/contracts/admin-xp";
+import { ADMIN_RANKS, type AdminBadge } from "@hype/contracts/admin-xp";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	CrownIcon,
-	GemIcon,
-	type LucideIcon,
-	MedalIcon,
-	ShieldCheckIcon,
-	ShieldIcon,
-	ShieldPlusIcon,
-} from "lucide-react";
 import { LevelNum } from "@/components/core/num";
+import { StaffLevelBadge } from "@/components/progression/staff-level-badge";
 import { formatNumberFull } from "@/lib/format";
 
 /**
- * Each admin rank's symbol and colour (#1164; the rank title has the same
- * colour). The colour is only on the symbol, which keeps at least 3:1
- * contrast on the light and the dark page; the rank's name is in the theme's
+ * The rank's badge (#1240, Designer 2's art in staff-level-badge.tsx), in
+ * the rank's colour like the rank title. The rank's name is in the theme's
  * own text colour.
  */
-const RANK_LOOK: Record<AdminRank, { color: string; icon: LucideIcon }> = {
-	marshal: { color: ADMIN_RANK_COLORS.marshal, icon: MedalIcon },
-	overseer: { color: ADMIN_RANK_COLORS.overseer, icon: CrownIcon },
-	paragon: { color: ADMIN_RANK_COLORS.paragon, icon: GemIcon },
-	recruit: { color: ADMIN_RANK_COLORS.recruit, icon: ShieldIcon },
-	sentinel: { color: ADMIN_RANK_COLORS.sentinel, icon: ShieldPlusIcon },
-	warden: { color: ADMIN_RANK_COLORS.warden, icon: ShieldCheckIcon },
-};
+function RankArt({ badge, size }: { badge: AdminBadge; size: number }) {
+	return (
+		<StaffLevelBadge
+			decorative
+			kind="admin"
+			level={badge.level}
+			rank={badge.rank}
+			showNumber={false}
+			size={size}
+		/>
+	);
+}
 
 /**
  * "Warden, admin level 7" (staff see the level) or "Warden admin rank", and
@@ -57,8 +48,6 @@ function AdminLevelChip({
 	badge: AdminBadge & { level: number };
 	className?: string;
 }) {
-	const look = RANK_LOOK[badge.rank] ?? RANK_LOOK.recruit;
-	const Icon = look.icon;
 	const label = adminBadgeLabel(badge);
 	return (
 		<span
@@ -68,12 +57,7 @@ function AdminLevelChip({
 			)}
 			title={label}
 		>
-			<Icon
-				aria-hidden="true"
-				className="size-4 shrink-0"
-				strokeWidth={2.25}
-				style={{ color: look.color }}
-			/>
+			<RankArt badge={badge} size={20} />
 			<span
 				aria-hidden="true"
 				className="whitespace-nowrap text-muted-foreground"
@@ -103,7 +87,7 @@ function AdminLevelChip({
 /** The admin badge a payload carries, if any (profiles, the team list). */
 export function adminBadgeOf(data: object): AdminBadge | null {
 	const badge = (data as { adminBadge?: AdminBadge | null }).adminBadge;
-	return badge?.rank && badge.rank in RANK_LOOK ? badge : null;
+	return badge?.rank && ADMIN_RANKS.includes(badge.rank) ? badge : null;
 }
 
 /**
@@ -132,8 +116,6 @@ export function AdminRankBadge({
 			/>
 		);
 	}
-	const look = RANK_LOOK[badge.rank] ?? RANK_LOOK.recruit;
-	const Icon = look.icon;
 	const label = adminBadgeLabel(badge);
 	return (
 		<span
@@ -143,12 +125,7 @@ export function AdminRankBadge({
 			)}
 			title={label}
 		>
-			<Icon
-				aria-hidden="true"
-				className="size-3.5 shrink-0"
-				strokeWidth={2.25}
-				style={{ color: look.color }}
-			/>
+			<RankArt badge={badge} size={18} />
 			<span aria-hidden="true">{badge.rankName}</span>
 			{badge.level === undefined ? null : (
 				<span aria-hidden="true" className="text-muted-foreground tabular-nums">

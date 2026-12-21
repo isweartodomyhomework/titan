@@ -3,6 +3,7 @@
 import { highestRole, type Role } from "@hype/auth";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { NameTags } from "@hype/contracts/name-tags";
+import type { PlayerMarkFields } from "@hype/contracts/player-marks";
 import type { TitleRef } from "@hype/contracts/titles-catalog";
 import type { mongoose } from "@hype/db";
 
@@ -11,6 +12,7 @@ import {
 	isBirthdayToday,
 	type StoredBirthday,
 } from "../core/birthday";
+import { loadPlayerMarks } from "../core/player-marks";
 import { levelTag, type ShownLevelSource } from "../core/shown-level";
 import {
 	isPlusActive,
@@ -45,7 +47,8 @@ export function badgeFor(
 	return kind ? { kind, label: USER_BADGE_LABELS[kind] } : null;
 }
 
-export interface AuthorSummary {
+/** `contributor` and `guild`: the marks beside the name (#766). */
+export interface AuthorSummary extends PlayerMarkFields {
 	avatar: string;
 	badge: Badge | null;
 	/** True while it is this player's birthday (core/birthday.ts). */
@@ -124,16 +127,24 @@ export async function toAuthorSummaries<P extends ProfileLean>(
 	roleOf: (profile: P) => string | null | undefined,
 	fallbackOf?: (profile: P) => { name?: string; image?: string | null }
 ): Promise<AuthorSummary[]> {
-	const tags = await loadNameTags(
-		profiles.map((p) => ({
-			preset: activeLoadoutPreset(p.gameSettings),
-			userId: p.userId,
-		}))
-	);
-	return profiles.map((p) => ({
-		...toAuthorSummary(p, roleOf(p), fallbackOf?.(p)),
-		tags: tags.get(String(p.userId)) ?? null,
-	}));
+	const [tags, marks] = await Promise.all([
+		loadNameTags(
+			profiles.map((p) => ({
+				preset: activeLoadoutPreset(p.gameSettings),
+				userId: p.userId,
+			}))
+		),
+		loadPlayerMarks(profiles.map((p) => String(p.userId))),
+	]);
+	return profiles.map((p) => {
+		const mark = marks.get(String(p.userId));
+		return {
+			...toAuthorSummary(p, roleOf(p), fallbackOf?.(p)),
+			contributor: mark?.contributor ?? null,
+			guild: mark?.guild ?? null,
+			tags: tags.get(String(p.userId)) ?? null,
+		};
+	});
 }
 
 /** Batch-load author summaries keyed by user id string. */
@@ -150,7 +161,9 @@ export async function loadAuthors(
 					? { kind: card.badge, label: USER_BADGE_LABELS[card.badge] }
 					: null,
 				birthday: card.birthday,
+				contributor: card.contributor ?? null,
 				flair: card.flair,
+				guild: card.guild ?? null,
 				id,
 				legacyId: card.legacyId,
 				level: card.level,
