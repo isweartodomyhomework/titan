@@ -14,7 +14,7 @@
  *
  * A file comes from the first of: stock, core, mode-mvm, potato-memes
  * (potato-memes/content.txt), the bsp of every map whose missions name it,
- * mode-mvm-additions.txt (mode-mvm-next). Anything else is `missing: <why>`,
+ * mode-mvm-additions.txt (fastdl). Anything else is `missing: <why>`,
  * keeping the why already in the list.
  */
 import { createHash } from "node:crypto";
@@ -38,6 +38,7 @@ const ROOT = join(import.meta.dir, "..", "..");
 const MEMES_CONTENT = "game/custom/mvm/potato-memes/content.txt";
 const VPK_DIRECTORY = /_dir\.vpk$/iu;
 const NEWLINE = /\r?\n/u;
+const RELEASE = "release:";
 
 const HEADER = `# Files the played MvM missions name (titantf/titan#805): wave bar icons (ClassIcon), warning sounds and
 # models, through the templates they use and the files they #base. One per line: <path below tf/>\t<where>.
@@ -45,7 +46,7 @@ const HEADER = `# Files the played MvM missions name (titantf/titan#805): wave b
 #   core, mode-mvm the published launcher packs (and their FastDL copies)
 #   potato-memes   potato-memes/content.txt, on FastDL for the maps that use it
 #   map            packed inside the bsp of every map whose missions name it
-#   mode-mvm-next  mode-mvm-additions.txt: in the mode-mvm pack from its next build
+#   fastdl         mode-mvm-additions.txt: on FastDL (content-20261221-mvm-icons), in mode-mvm from its next build
 #   missing: <why> no known source; the mission shows a blank icon or plays no sound there
 # Written by scripts/game/mvm-assets-gen.ts; scripts/game/mvm-assets.test.ts fails when a mission names a file
 # this list lacks.
@@ -65,12 +66,12 @@ const gitBlob = (data: Uint8Array) =>
 	createHash("sha1").update(`blob ${data.length}\0`).update(data).digest("hex");
 
 async function readSource(add: Addition): Promise<Uint8Array> {
-	if (add.source === "titan") {
-		return new Uint8Array(readFileSync(join(ROOT, add.sourcePath)));
-	}
-	const [repo, commit] = add.source.split("@");
 	const path = add.sourcePath.split("/").map(encodeURIComponent).join("/");
-	const url = `https://raw.githubusercontent.com/${repo}/${commit}/${path}`;
+	// release:<tag>: an asset of that titantf/titan release (game files stay out of git).
+	const [repo, commit] = add.source.split("@");
+	const url = add.source.startsWith(RELEASE)
+		? `https://github.com/titantf/titan/releases/download/${add.source.slice(RELEASE.length)}/${path}`
+		: `https://raw.githubusercontent.com/${repo}/${commit}/${path}`;
 	const response = await fetch(url);
 	if (!response.ok) {
 		throw new Error(`${url}: HTTP ${response.status}`);
@@ -172,7 +173,7 @@ function where(path: string, missions: ReadonlySet<string>): string {
 		return "map";
 	}
 	if (additions.has(path)) {
-		return "mode-mvm-next";
+		return "fastdl";
 	}
 	const before = previous.get(path);
 	return before && isMissing(before)

@@ -39,8 +39,8 @@ export const SHIPS_IN = [
 	"potato-memes",
 	// Packed inside the bsp of every map whose missions name it.
 	"map",
-	// mode-mvm-additions.txt: in the pack from its next build.
-	"mode-mvm-next",
+	// mode-mvm-additions.txt: on FastDL (content-20261221-mvm-icons), in the pack from its next build.
+	"fastdl",
 ] as const;
 export type ShipsIn = (typeof SHIPS_IN)[number];
 /** A file nobody ships, with why: `missing: <why>`. */

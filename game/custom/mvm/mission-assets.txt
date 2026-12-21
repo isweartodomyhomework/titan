@@ -4,7 +4,7 @@
 #   core, mode-mvm the published launcher packs (and their FastDL copies)
 #   potato-memes   potato-memes/content.txt, on FastDL for the maps that use it
 #   map            packed inside the bsp of every map whose missions name it
-#   mode-mvm-next  mode-mvm-additions.txt: in the mode-mvm pack from its next build
+#   fastdl         mode-mvm-additions.txt: on FastDL (content-20261221-mvm-icons), in mode-mvm from its next build
 #   missing: <why> no known source; the mission shows a blank icon or plays no sound there
 # Written by scripts/game/mvm-assets-gen.ts; scripts/game/mvm-assets.test.ts fails when a mission names a file
 # this list lacks.
@@ -74,7 +74,7 @@ materials/hud/leaderboard_class_boss_medicbro_1.vmt	core
 materials/hud/leaderboard_class_boss_medicbro_2.vmt	core
 materials/hud/leaderboard_class_boss_medicbro_3.vmt	core
 materials/hud/leaderboard_class_boss_merasmus_strapped.vmt	mode-mvm
-materials/hud/leaderboard_class_boss_metal_gear_crusader.vmt	mode-mvm-next
+materials/hud/leaderboard_class_boss_metal_gear_crusader.vmt	fastdl
 materials/hud/leaderboard_class_boss_pharaoh.vmt	core
 materials/hud/leaderboard_class_boss_pyro_shiverpeak.vmt	core
 materials/hud/leaderboard_class_boss_sergeant_blitzkrieg.vmt	core
@@ -107,7 +107,7 @@ materials/hud/leaderboard_class_cc_stove_face.vmt	potato-memes
 materials/hud/leaderboard_class_cc_thief.vmt	potato-memes
 materials/hud/leaderboard_class_cc_war_machine.vmt	potato-memes
 materials/hud/leaderboard_class_chicken.vmt	core
-materials/hud/leaderboard_class_chief_heavy_meat_sgtc.vmt	mode-mvm-next
+materials/hud/leaderboard_class_chief_heavy_meat_sgtc.vmt	fastdl
 materials/hud/leaderboard_class_chip.vmt	core
 materials/hud/leaderboard_class_christianbrutalsniper.vmt	core
 materials/hud/leaderboard_class_civilian.vmt	mode-mvm
@@ -143,8 +143,8 @@ materials/hud/leaderboard_class_demo_bird_random.vmt	potato-memes
 materials/hud/leaderboard_class_demo_blast.vmt	core
 materials/hud/leaderboard_class_demo_blast_giant.vmt	core
 materials/hud/leaderboard_class_demo_bomber.vmt	stock
-materials/hud/leaderboard_class_demo_bomber_hyper.vmt	mode-mvm-next
-materials/hud/leaderboard_class_demo_bomber_hyper_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_demo_bomber_hyper.vmt	fastdl
+materials/hud/leaderboard_class_demo_bomber_hyper_giant.vmt	fastdl
 materials/hud/leaderboard_class_demo_boss_bomberknight.vmt	core
 materials/hud/leaderboard_class_demo_bumper_car.vmt	potato-memes
 materials/hud/leaderboard_class_demo_burst.vmt	stock
@@ -165,8 +165,8 @@ materials/hud/leaderboard_class_demo_caber.vmt	core
 materials/hud/leaderboard_class_demo_caber_giant.vmt	core
 materials/hud/leaderboard_class_demo_caber_hyper_scallops_red.vmt	map
 materials/hud/leaderboard_class_demo_caber_mega_blast.vmt	core
-materials/hud/leaderboard_class_demo_caber_nuke.vmt	mode-mvm-next
-materials/hud/leaderboard_class_demo_caber_nuke_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_demo_caber_nuke.vmt	fastdl
+materials/hud/leaderboard_class_demo_caber_nuke_giant.vmt	fastdl
 materials/hud/leaderboard_class_demo_caber_nys.vmt	core
 materials/hud/leaderboard_class_demo_caber_nys_bright.vmt	mode-mvm
 materials/hud/leaderboard_class_demo_caber_nys_giant.vmt	mode-mvm
@@ -202,8 +202,8 @@ materials/hud/leaderboard_class_demo_landmine_giant.vmt	core
 materials/hud/leaderboard_class_demo_loch.vmt	core
 materials/hud/leaderboard_class_demo_loch_burst.vmt	core
 materials/hud/leaderboard_class_demo_loch_giant.vmt	core
-materials/hud/leaderboard_class_demo_loch_hyper.vmt	mode-mvm-next
-materials/hud/leaderboard_class_demo_loch_hyper_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_demo_loch_hyper.vmt	fastdl
+materials/hud/leaderboard_class_demo_loch_hyper_giant.vmt	fastdl
 materials/hud/leaderboard_class_demo_loch_nys.vmt	core
 materials/hud/leaderboard_class_demo_loch_nys_scallops_red.vmt	map
 materials/hud/leaderboard_class_demo_lochload.vmt	mode-mvm
@@ -231,8 +231,8 @@ materials/hud/leaderboard_class_demo_scallops_blue.vmt	map
 materials/hud/leaderboard_class_demo_scallops_red.vmt	map
 materials/hud/leaderboard_class_demo_scatter.vmt	core
 materials/hud/leaderboard_class_demo_scatter_giant.vmt	core
-materials/hud/leaderboard_class_demo_scatter_hyper.vmt	mode-mvm-next
-materials/hud/leaderboard_class_demo_scatter_hyper_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_demo_scatter_hyper.vmt	fastdl
+materials/hud/leaderboard_class_demo_scatter_hyper_giant.vmt	fastdl
 materials/hud/leaderboard_class_demo_scotch.vmt	mode-mvm
 materials/hud/leaderboard_class_demo_single.vmt	core
 materials/hud/leaderboard_class_demo_skullcutter.vmt	core
@@ -240,7 +240,7 @@ materials/hud/leaderboard_class_demo_skullcutter_giant.vmt	core
 materials/hud/leaderboard_class_demo_skullcutter_lite.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_demo_spammer.vmt	core
 materials/hud/leaderboard_class_demo_spammer_giant.vmt	core
-materials/hud/leaderboard_class_demo_spammer_hyper.vmt	mode-mvm-next
+materials/hud/leaderboard_class_demo_spammer_hyper.vmt	fastdl
 materials/hud/leaderboard_class_demo_spammer_package.vmt	potato-memes
 materials/hud/leaderboard_class_demo_splendid_lite.vmt	core
 materials/hud/leaderboard_class_demo_stat_clock.vmt	mode-mvm
@@ -311,7 +311,7 @@ materials/hud/leaderboard_class_dispenser.vmt	core
 materials/hud/leaderboard_class_dispenser_giant.vmt	core
 materials/hud/leaderboard_class_dispenser_lite.vmt	mode-mvm
 materials/hud/leaderboard_class_egas.vmt	potato-memes
-materials/hud/leaderboard_class_elite.vmt	mode-mvm-next
+materials/hud/leaderboard_class_elite.vmt	fastdl
 materials/hud/leaderboard_class_ender_dragon.vmt	map
 materials/hud/leaderboard_class_enderman.vmt	map
 materials/hud/leaderboard_class_enderman_giant.vmt	map
@@ -381,22 +381,22 @@ materials/hud/leaderboard_class_hadtodo.vmt	core
 materials/hud/leaderboard_class_heavy.vmt	stock
 materials/hud/leaderboard_class_heavy_accurate.vmt	core
 materials/hud/leaderboard_class_heavy_accurate_giant.vmt	core
-materials/hud/leaderboard_class_heavy_accurate_hyper.vmt	mode-mvm-next
-materials/hud/leaderboard_class_heavy_accurate_hyper_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_heavy_accurate_hyper.vmt	fastdl
+materials/hud/leaderboard_class_heavy_accurate_hyper_giant.vmt	fastdl
 materials/hud/leaderboard_class_heavy_accurate_lite.vmt	mode-mvm
 materials/hud/leaderboard_class_heavy_accurate_lite_giant.vmt	mode-mvm
 materials/hud/leaderboard_class_heavy_aggressor.vmt	core
 materials/hud/leaderboard_class_heavy_ambush.vmt	core
 materials/hud/leaderboard_class_heavy_ambush_giant.vmt	core
 materials/hud/leaderboard_class_heavy_apocofist.vmt	core
-materials/hud/leaderboard_class_heavy_apocofist_armored.vmt	mode-mvm-next
+materials/hud/leaderboard_class_heavy_apocofist_armored.vmt	fastdl
 materials/hud/leaderboard_class_heavy_armored.vmt	core
-materials/hud/leaderboard_class_heavy_armored_deflector.vmt	mode-mvm-next
+materials/hud/leaderboard_class_heavy_armored_deflector.vmt	fastdl
 materials/hud/leaderboard_class_heavy_armored_shotgun_crin.vmt	core
 materials/hud/leaderboard_class_heavy_atomic.vmt	core
 materials/hud/leaderboard_class_heavy_atomic_giant.vmt	core
-materials/hud/leaderboard_class_heavy_atomic_rocket.vmt	mode-mvm-next
-materials/hud/leaderboard_class_heavy_atomic_v2.vmt	mode-mvm-next
+materials/hud/leaderboard_class_heavy_atomic_rocket.vmt	fastdl
+materials/hud/leaderboard_class_heavy_atomic_v2.vmt	fastdl
 materials/hud/leaderboard_class_heavy_banana.vmt	potato-memes
 materials/hud/leaderboard_class_heavy_beast.vmt	map
 materials/hud/leaderboard_class_heavy_beast_h.vmt	core
@@ -417,7 +417,7 @@ materials/hud/leaderboard_class_heavy_brassbeast_giant.vmt	core
 materials/hud/leaderboard_class_heavy_brassbeast_hyper.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_heavy_brassbeast_hyper_giant.vmt	missing: the vmt is in RussiaTails/stuff-for-a-mvm-server, its texture nowhere
 materials/hud/leaderboard_class_heavy_bread.vmt	mode-mvm
-materials/hud/leaderboard_class_heavy_bread_bleed.vmt	mode-mvm-next
+materials/hud/leaderboard_class_heavy_bread_bleed.vmt	fastdl
 materials/hud/leaderboard_class_heavy_bread_giant.vmt	map
 materials/hud/leaderboard_class_heavy_breadbite_nys.vmt	core
 materials/hud/leaderboard_class_heavy_breadbite_nys_giant.vmt	core
@@ -439,7 +439,7 @@ materials/hud/leaderboard_class_heavy_d.vmt	stock
 materials/hud/leaderboard_class_heavy_deflector.vmt	stock
 materials/hud/leaderboard_class_heavy_deflector_accurate.vmt	core
 materials/hud/leaderboard_class_heavy_deflector_accurate_yoovy.vmt	mode-mvm
-materials/hud/leaderboard_class_heavy_deflector_booster.vmt	mode-mvm-next
+materials/hud/leaderboard_class_heavy_deflector_booster.vmt	fastdl
 materials/hud/leaderboard_class_heavy_deflector_booster2.vmt	mode-mvm
 materials/hud/leaderboard_class_heavy_deflector_crit.vmt	core
 materials/hud/leaderboard_class_heavy_deflector_d.vmt	core
@@ -449,8 +449,8 @@ materials/hud/leaderboard_class_heavy_deflector_giant.vmt	core
 materials/hud/leaderboard_class_heavy_deflector_healonall.vmt	core
 materials/hud/leaderboard_class_heavy_deflector_healonkill.vmt	stock
 materials/hud/leaderboard_class_heavy_deflector_healonkill_crit.vmt	stock
-materials/hud/leaderboard_class_heavy_deflector_healonkill_hyper.vmt	mode-mvm-next
-materials/hud/leaderboard_class_heavy_deflector_healonkill_hyper_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_heavy_deflector_healonkill_hyper.vmt	fastdl
+materials/hud/leaderboard_class_heavy_deflector_healonkill_hyper_giant.vmt	fastdl
 materials/hud/leaderboard_class_heavy_deflector_healonkill_normal.vmt	core
 materials/hud/leaderboard_class_heavy_deflector_heater.vmt	core
 materials/hud/leaderboard_class_heavy_deflector_kritonkill.vmt	map
@@ -477,8 +477,8 @@ materials/hud/leaderboard_class_heavy_firework_giant.vmt	core
 materials/hud/leaderboard_class_heavy_firework_giant_crit.vmt	map
 materials/hud/leaderboard_class_heavy_fist_nys.vmt	core
 materials/hud/leaderboard_class_heavy_fist_nys_giant.vmt	core
-materials/hud/leaderboard_class_heavy_fists.vmt	mode-mvm-next
-materials/hud/leaderboard_class_heavy_fists_nys.vmt	mode-mvm-next
+materials/hud/leaderboard_class_heavy_fists.vmt	fastdl
+materials/hud/leaderboard_class_heavy_fists_nys.vmt	fastdl
 materials/hud/leaderboard_class_heavy_fix.vmt	mode-mvm
 materials/hud/leaderboard_class_heavy_focus.vmt	core
 materials/hud/leaderboard_class_heavy_franken.vmt	mode-mvm
@@ -491,8 +491,8 @@ materials/hud/leaderboard_class_heavy_giant_scallops_mix.vmt	missing: not in TF2
 materials/hud/leaderboard_class_heavy_goliath.vmt	core
 materials/hud/leaderboard_class_heavy_grapple.vmt	core
 materials/hud/leaderboard_class_heavy_grapple_giant.vmt	core
-materials/hud/leaderboard_class_heavy_grapple_move.vmt	mode-mvm-next
-materials/hud/leaderboard_class_heavy_grapple_move_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_heavy_grapple_move.vmt	fastdl
+materials/hud/leaderboard_class_heavy_grapple_move_giant.vmt	fastdl
 materials/hud/leaderboard_class_heavy_gru.vmt	stock
 materials/hud/leaderboard_class_heavy_gru_chili.vmt	core
 materials/hud/leaderboard_class_heavy_gru_giant.vmt	stock
@@ -519,7 +519,7 @@ materials/hud/leaderboard_class_heavy_knuckle.vmt	core
 materials/hud/leaderboard_class_heavy_knuckle_giant.vmt	core
 materials/hud/leaderboard_class_heavy_launcher.vmt	core
 materials/hud/leaderboard_class_heavy_ludmila_herp.vmt	core
-materials/hud/leaderboard_class_heavy_ludmila_herp_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_heavy_ludmila_herp_giant.vmt	fastdl
 materials/hud/leaderboard_class_heavy_mafiaboss.vmt	core
 materials/hud/leaderboard_class_heavy_magnet.vmt	map
 materials/hud/leaderboard_class_heavy_metalsmasher.vmt	core
@@ -528,7 +528,7 @@ materials/hud/leaderboard_class_heavy_minibooster_giant.vmt	core
 materials/hud/leaderboard_class_heavy_minigun.vmt	core
 materials/hud/leaderboard_class_heavy_mittens.vmt	stock
 materials/hud/leaderboard_class_heavy_mittens_para.vmt	core
-materials/hud/leaderboard_class_heavy_mobster.vmt	mode-mvm-next
+materials/hud/leaderboard_class_heavy_mobster.vmt	fastdl
 materials/hud/leaderboard_class_heavy_natascha.vmt	core
 materials/hud/leaderboard_class_heavy_natascha_grapple_nys.vmt	core
 materials/hud/leaderboard_class_heavy_natascha_nys.vmt	core
@@ -558,8 +558,8 @@ materials/hud/leaderboard_class_heavy_shotgun_armourbreaker.vmt	core
 materials/hud/leaderboard_class_heavy_shotgun_burst.vmt	core
 materials/hud/leaderboard_class_heavy_shotgun_burst_crit.vmt	core
 materials/hud/leaderboard_class_heavy_shotgun_burst_giant.vmt	core
-materials/hud/leaderboard_class_heavy_shotgun_burst_hyper.vmt	mode-mvm-next
-materials/hud/leaderboard_class_heavy_shotgun_burst_hyper_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_heavy_shotgun_burst_hyper.vmt	fastdl
+materials/hud/leaderboard_class_heavy_shotgun_burst_hyper_giant.vmt	fastdl
 materials/hud/leaderboard_class_heavy_shotgun_burst_lite.vmt	mode-mvm
 materials/hud/leaderboard_class_heavy_shotgun_caustic.vmt	core
 materials/hud/leaderboard_class_heavy_shotgun_conch_yoovy.vmt	mode-mvm
@@ -626,7 +626,7 @@ materials/hud/leaderboard_class_heavy_winston.vmt	potato-memes
 materials/hud/leaderboard_class_heavy_winston_primal_rage.vmt	potato-memes
 materials/hud/leaderboard_class_heavy_winton.vmt	potato-memes
 materials/hud/leaderboard_class_heavy_zarya.vmt	potato-memes
-materials/hud/leaderboard_class_heavyweapons.vmt	mode-mvm-next
+materials/hud/leaderboard_class_heavyweapons.vmt	fastdl
 materials/hud/leaderboard_class_hellmet_bigheal.vmt	core
 materials/hud/leaderboard_class_hellmet_nail.vmt	core
 materials/hud/leaderboard_class_hellmet_nail_crit.vmt	core
@@ -830,7 +830,7 @@ materials/hud/leaderboard_class_medic_uber_armored.vmt	core
 materials/hud/leaderboard_class_medic_uber_armored_giant.vmt	core
 materials/hud/leaderboard_class_medic_uber_giant.vmt	core
 materials/hud/leaderboard_class_medic_uber_hat.vmt	core
-materials/hud/leaderboard_class_medic_uber_hyper.vmt	mode-mvm-next
+materials/hud/leaderboard_class_medic_uber_hyper.vmt	fastdl
 materials/hud/leaderboard_class_medic_uber_inf.vmt	core
 materials/hud/leaderboard_class_medic_uber_infinite.vmt	mode-mvm
 materials/hud/leaderboard_class_medic_uber_para.vmt	core
@@ -858,7 +858,7 @@ materials/hud/leaderboard_class_minecraft_sword.vmt	core
 materials/hud/leaderboard_class_mini_sentry.vmt	core
 materials/hud/leaderboard_class_muddy_boss.vmt	map
 materials/hud/leaderboard_class_multiplebombs.vmt	core
-materials/hud/leaderboard_class_newbe_reaper.vmt	mode-mvm-next
+materials/hud/leaderboard_class_newbe_reaper.vmt	fastdl
 materials/hud/leaderboard_class_newspaper.vmt	core
 materials/hud/leaderboard_class_no.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_not_to_worry.vmt	missing: not in TF2, a pack, the map or a known source
@@ -870,7 +870,7 @@ materials/hud/leaderboard_class_o_hell_yea.vmt	missing: a joke icon of What Have
 materials/hud/leaderboard_class_obamacare.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_orb.vmt	potato-memes
 materials/hud/leaderboard_class_paintrain_lite.vmt	potato-memes
-materials/hud/leaderboard_class_pan_lite.vmt	mode-mvm-next
+materials/hud/leaderboard_class_pan_lite.vmt	fastdl
 materials/hud/leaderboard_class_pathblu.vmt	core
 materials/hud/leaderboard_class_pathrandom.vmt	core
 materials/hud/leaderboard_class_pathred.vmt	core
@@ -900,7 +900,7 @@ materials/hud/leaderboard_class_pyro.vmt	stock
 materials/hud/leaderboard_class_pyro_airblast.vmt	core
 materials/hud/leaderboard_class_pyro_ambush.vmt	core
 materials/hud/leaderboard_class_pyro_ambush_teleport.vmt	core
-materials/hud/leaderboard_class_pyro_armored.vmt	mode-mvm-next
+materials/hud/leaderboard_class_pyro_armored.vmt	fastdl
 materials/hud/leaderboard_class_pyro_armored2.vmt	mode-mvm
 materials/hud/leaderboard_class_pyro_armored_volcano.vmt	map
 materials/hud/leaderboard_class_pyro_axtinguish.vmt	core
@@ -933,7 +933,7 @@ materials/hud/leaderboard_class_pyro_dragon_fury_giant_crit_swordstone.vmt	core
 materials/hud/leaderboard_class_pyro_dragon_fury_giant_swordstone.vmt	core
 materials/hud/leaderboard_class_pyro_dragon_fury_heal.vmt	core
 materials/hud/leaderboard_class_pyro_dragon_fury_heal_giant.vmt	core
-materials/hud/leaderboard_class_pyro_dragon_fury_hyper_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_pyro_dragon_fury_hyper_giant.vmt	fastdl
 materials/hud/leaderboard_class_pyro_dragon_fury_swordstone.vmt	core
 materials/hud/leaderboard_class_pyro_dragon_fury_swordstone_caustic.vmt	core
 materials/hud/leaderboard_class_pyro_dragon_fury_swordstone_giant.vmt	core
@@ -976,7 +976,7 @@ materials/hud/leaderboard_class_pyro_gaspasser_explode_tind.vmt	mode-mvm
 materials/hud/leaderboard_class_pyro_gaspasser_tind.vmt	mode-mvm
 materials/hud/leaderboard_class_pyro_gaspasser_tind_giant.vmt	map
 materials/hud/leaderboard_class_pyro_gastog_blu.vmt	core
-materials/hud/leaderboard_class_pyro_gastog_slow.vmt	mode-mvm-next
+materials/hud/leaderboard_class_pyro_gastog_slow.vmt	fastdl
 materials/hud/leaderboard_class_pyro_giant.vmt	stock
 materials/hud/leaderboard_class_pyro_giant_crit.vmt	map
 materials/hud/leaderboard_class_pyro_hammer_bro.vmt	potato-memes
@@ -985,18 +985,18 @@ materials/hud/leaderboard_class_pyro_heal.vmt	core
 materials/hud/leaderboard_class_pyro_heal_giant.vmt	core
 materials/hud/leaderboard_class_pyro_homewrecker_giant.vmt	map
 materials/hud/leaderboard_class_pyro_hook.vmt	core
-materials/hud/leaderboard_class_pyro_hyper_v2.vmt	mode-mvm-next
-materials/hud/leaderboard_class_pyro_hyper_v2_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_pyro_hyper_v2.vmt	fastdl
+materials/hud/leaderboard_class_pyro_hyper_v2_giant.vmt	fastdl
 materials/hud/leaderboard_class_pyro_igniter.vmt	core
 materials/hud/leaderboard_class_pyro_igniter_giant.vmt	core
 materials/hud/leaderboard_class_pyro_jug_axtinguisher.vmt	core
 materials/hud/leaderboard_class_pyro_jug_volcanofrag.vmt	core
 materials/hud/leaderboard_class_pyro_jumping.vmt	core
 materials/hud/leaderboard_class_pyro_madame_dixie.vmt	mode-mvm
-materials/hud/leaderboard_class_pyro_magnet.vmt	mode-mvm-next
+materials/hud/leaderboard_class_pyro_magnet.vmt	fastdl
 materials/hud/leaderboard_class_pyro_manmelter.vmt	core
 materials/hud/leaderboard_class_pyro_manmelter_giant.vmt	core
-materials/hud/leaderboard_class_pyro_maul.vmt	mode-mvm-next
+materials/hud/leaderboard_class_pyro_maul.vmt	fastdl
 materials/hud/leaderboard_class_pyro_minion.vmt	missing: the vmt is in RussiaTails/stuff-for-a-mvm-server, its texture nowhere
 materials/hud/leaderboard_class_pyro_neon.vmt	core
 materials/hud/leaderboard_class_pyro_neon_giant.vmt	core
@@ -1069,7 +1069,7 @@ materials/hud/leaderboard_class_scout_accu.vmt	core
 materials/hud/leaderboard_class_scout_alien.vmt	core
 materials/hud/leaderboard_class_scout_ambush.vmt	core
 materials/hud/leaderboard_class_scout_ambush_teleport.vmt	core
-materials/hud/leaderboard_class_scout_armored.vmt	mode-mvm-next
+materials/hud/leaderboard_class_scout_armored.vmt	fastdl
 materials/hud/leaderboard_class_scout_atomizer_h.vmt	map
 materials/hud/leaderboard_class_scout_backscatt_h.vmt	core
 materials/hud/leaderboard_class_scout_backscatter_lite.vmt	core
@@ -1080,7 +1080,7 @@ materials/hud/leaderboard_class_scout_bat.vmt	stock
 materials/hud/leaderboard_class_scout_bat_armored.vmt	mode-mvm
 materials/hud/leaderboard_class_scout_bat_giant.vmt	core
 materials/hud/leaderboard_class_scout_bat_nys.vmt	core
-materials/hud/leaderboard_class_scout_bat_nys_armored.vmt	mode-mvm-next
+materials/hud/leaderboard_class_scout_bat_nys_armored.vmt	fastdl
 materials/hud/leaderboard_class_scout_bat_nys_buff.vmt	mode-mvm
 materials/hud/leaderboard_class_scout_bat_nys_giant.vmt	core
 materials/hud/leaderboard_class_scout_bat_nys_scallops_red.vmt	map
@@ -1098,8 +1098,8 @@ materials/hud/leaderboard_class_scout_blaster.vmt	core
 materials/hud/leaderboard_class_scout_blaster_giant.vmt	core
 materials/hud/leaderboard_class_scout_blaster_nys.vmt	core
 materials/hud/leaderboard_class_scout_blaster_nys_bright.vmt	mode-mvm
-materials/hud/leaderboard_class_scout_blaster_push.vmt	mode-mvm-next
-materials/hud/leaderboard_class_scout_blaster_push_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_scout_blaster_push.vmt	fastdl
+materials/hud/leaderboard_class_scout_blaster_push_giant.vmt	fastdl
 materials/hud/leaderboard_class_scout_blaster_tind_giant.vmt	core
 materials/hud/leaderboard_class_scout_bleed.vmt	map
 materials/hud/leaderboard_class_scout_bombrunner.vmt	core
@@ -1142,10 +1142,10 @@ materials/hud/leaderboard_class_scout_fan_crit.vmt	map
 materials/hud/leaderboard_class_scout_fan_giant.vmt	stock
 materials/hud/leaderboard_class_scout_fan_giant_anc.vmt	core
 materials/hud/leaderboard_class_scout_fan_giant_crit.vmt	mode-mvm
-materials/hud/leaderboard_class_scout_fan_hyper.vmt	mode-mvm-next
-materials/hud/leaderboard_class_scout_fan_hyper_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_scout_fan_hyper.vmt	fastdl
+materials/hud/leaderboard_class_scout_fan_hyper_giant.vmt	fastdl
 materials/hud/leaderboard_class_scout_fan_push.vmt	mode-mvm
-materials/hud/leaderboard_class_scout_fan_push_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_scout_fan_push_giant.vmt	fastdl
 materials/hud/leaderboard_class_scout_fan_titanium.vmt	core
 materials/hud/leaderboard_class_scout_fan_tree.vmt	core
 materials/hud/leaderboard_class_scout_fan_upgraded.vmt	core
@@ -1153,13 +1153,13 @@ materials/hud/leaderboard_class_scout_fanowar.vmt	core
 materials/hud/leaderboard_class_scout_fast.vmt	core
 materials/hud/leaderboard_class_scout_fast_fastcapture.vmt	core
 materials/hud/leaderboard_class_scout_fast_giant_hyper.vmt	missing: not in TF2, a pack, the map or a known source
-materials/hud/leaderboard_class_scout_fast_hyper.vmt	mode-mvm-next
+materials/hud/leaderboard_class_scout_fast_hyper.vmt	fastdl
 materials/hud/leaderboard_class_scout_fast_missing.vmt	potato-memes
 materials/hud/leaderboard_class_scout_fast_scallops_blue.vmt	map
 materials/hud/leaderboard_class_scout_fast_scallops_mix.vmt	map
 materials/hud/leaderboard_class_scout_fast_scallops_red.vmt	map
 materials/hud/leaderboard_class_scout_fast_uberkritcan.vmt	potato-memes
-materials/hud/leaderboard_class_scout_fastball_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_scout_fastball_giant.vmt	fastdl
 materials/hud/leaderboard_class_scout_fastcapture.vmt	core
 materials/hud/leaderboard_class_scout_fish.vmt	core
 materials/hud/leaderboard_class_scout_fish_giant.vmt	core
@@ -1227,8 +1227,8 @@ materials/hud/leaderboard_class_scout_popper2.vmt	mode-mvm
 materials/hud/leaderboard_class_scout_popper2_giant.vmt	mode-mvm
 materials/hud/leaderboard_class_scout_publicenemy.vmt	core
 materials/hud/leaderboard_class_scout_publicenemy_giant.vmt	core
-materials/hud/leaderboard_class_scout_publicenemy_hyper.vmt	mode-mvm-next
-materials/hud/leaderboard_class_scout_publicenemy_hyper_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_scout_publicenemy_hyper.vmt	fastdl
+materials/hud/leaderboard_class_scout_publicenemy_hyper_giant.vmt	fastdl
 materials/hud/leaderboard_class_scout_publicenemy_push.vmt	core
 materials/hud/leaderboard_class_scout_publicenemy_push_giant.vmt	core
 materials/hud/leaderboard_class_scout_racer.vmt	map
@@ -1251,7 +1251,7 @@ materials/hud/leaderboard_class_scout_specialdelivery.vmt	core
 materials/hud/leaderboard_class_scout_stun.vmt	stock
 materials/hud/leaderboard_class_scout_stun_armored.vmt	stock
 materials/hud/leaderboard_class_scout_stun_armored_scallops_blue.vmt	map
-materials/hud/leaderboard_class_scout_stun_armored_yoovy.vmt	mode-mvm-next
+materials/hud/leaderboard_class_scout_stun_armored_yoovy.vmt	fastdl
 materials/hud/leaderboard_class_scout_stun_bonk.vmt	core
 materials/hud/leaderboard_class_scout_stun_caustic.vmt	core
 materials/hud/leaderboard_class_scout_stun_chili.vmt	core
@@ -1264,9 +1264,9 @@ materials/hud/leaderboard_class_scout_sunstick_giant.vmt	core
 materials/hud/leaderboard_class_scout_sunstick_swordstone.vmt	mode-mvm
 materials/hud/leaderboard_class_scout_sunstick_swordstone_giant.vmt	mode-mvm
 materials/hud/leaderboard_class_scout_superbonk.vmt	core
-materials/hud/leaderboard_class_scout_superbonk_giant.vmt	mode-mvm-next
-materials/hud/leaderboard_class_scout_superbonk_hyper.vmt	mode-mvm-next
-materials/hud/leaderboard_class_scout_superbonk_hyper_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_scout_superbonk_giant.vmt	fastdl
+materials/hud/leaderboard_class_scout_superbonk_hyper.vmt	fastdl
+materials/hud/leaderboard_class_scout_superbonk_hyper_giant.vmt	fastdl
 materials/hud/leaderboard_class_scout_tagger.vmt	core
 materials/hud/leaderboard_class_scout_tagger_giant.vmt	core
 materials/hud/leaderboard_class_scout_threerune_daan.vmt	core
@@ -1381,16 +1381,16 @@ materials/hud/leaderboard_class_sniper_bow_fire.vmt	core
 materials/hud/leaderboard_class_sniper_bow_fire_yoovy.vmt	mode-mvm
 materials/hud/leaderboard_class_sniper_bow_giant.vmt	core
 materials/hud/leaderboard_class_sniper_bow_hat.vmt	core
-materials/hud/leaderboard_class_sniper_bow_hyper.vmt	mode-mvm-next
+materials/hud/leaderboard_class_sniper_bow_hyper.vmt	fastdl
 materials/hud/leaderboard_class_sniper_bow_ignite.vmt	core
 materials/hud/leaderboard_class_sniper_bow_multi.vmt	stock
 materials/hud/leaderboard_class_sniper_bow_multi_crit.vmt	mode-mvm
 materials/hud/leaderboard_class_sniper_bow_multi_fire_yoovy.vmt	mode-mvm
 materials/hud/leaderboard_class_sniper_bow_multi_giant.vmt	core
-materials/hud/leaderboard_class_sniper_bow_multi_hyper.vmt	mode-mvm-next
-materials/hud/leaderboard_class_sniper_bow_multi_penetrator_hyper_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_sniper_bow_multi_hyper.vmt	fastdl
+materials/hud/leaderboard_class_sniper_bow_multi_penetrator_hyper_giant.vmt	fastdl
 materials/hud/leaderboard_class_sniper_bow_multi_scallops_mix.vmt	map
-materials/hud/leaderboard_class_sniper_bow_penetrate.vmt	mode-mvm-next
+materials/hud/leaderboard_class_sniper_bow_penetrate.vmt	fastdl
 materials/hud/leaderboard_class_sniper_bow_penetrator.vmt	core
 materials/hud/leaderboard_class_sniper_bow_penetrator_giant.vmt	core
 materials/hud/leaderboard_class_sniper_bow_penetrator_hyper.vmt	mode-mvm
@@ -1418,7 +1418,7 @@ materials/hud/leaderboard_class_sniper_headshot_deadly.vmt	core
 materials/hud/leaderboard_class_sniper_hitman.vmt	mode-mvm
 materials/hud/leaderboard_class_sniper_huntsman_armored_rapidfire.vmt	core
 materials/hud/leaderboard_class_sniper_huntsman_bleed.vmt	core
-materials/hud/leaderboard_class_sniper_huntsman_bleed_penetrator_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_sniper_huntsman_bleed_penetrator_giant.vmt	fastdl
 materials/hud/leaderboard_class_sniper_jarate.vmt	stock
 materials/hud/leaderboard_class_sniper_jarate_spammer.vmt	mode-mvm
 materials/hud/leaderboard_class_sniper_jug_king.vmt	core
@@ -1430,7 +1430,7 @@ materials/hud/leaderboard_class_sniper_kukri_lite.vmt	mode-mvm
 materials/hud/leaderboard_class_sniper_lean.vmt	potato-memes
 materials/hud/leaderboard_class_sniper_m4a1_lite.vmt	mode-mvm
 materials/hud/leaderboard_class_sniper_machina.vmt	core
-materials/hud/leaderboard_class_sniper_machina1.vmt	mode-mvm-next
+materials/hud/leaderboard_class_sniper_machina1.vmt	fastdl
 materials/hud/leaderboard_class_sniper_machina_nys.vmt	mode-mvm
 materials/hud/leaderboard_class_sniper_para.vmt	map
 materials/hud/leaderboard_class_sniper_penetrator_fix.vmt	mode-mvm
@@ -1441,15 +1441,15 @@ materials/hud/leaderboard_class_sniper_smg.vmt	core
 materials/hud/leaderboard_class_sniper_smg_accu.vmt	map
 materials/hud/leaderboard_class_sniper_smg_giant.vmt	core
 materials/hud/leaderboard_class_sniper_smg_spammer.vmt	core
-materials/hud/leaderboard_class_sniper_smg_spammer_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_sniper_smg_spammer_giant.vmt	fastdl
 materials/hud/leaderboard_class_sniper_smg_stun.vmt	core
 materials/hud/leaderboard_class_sniper_smg_tind.vmt	core
 materials/hud/leaderboard_class_sniper_smg_tind_giant.vmt	core
 materials/hud/leaderboard_class_sniper_stop.vmt	map
 materials/hud/leaderboard_class_sniper_sydney_sleeper.vmt	missing: a joke icon of What Have I Done, never released as a file
 materials/hud/leaderboard_class_sniper_sydneysleeper.vmt	stock
-materials/hud/leaderboard_class_sniper_sydneysleeper_bleed.vmt	mode-mvm-next
-materials/hud/leaderboard_class_sniper_sydneysleeper_headshot.vmt	mode-mvm-next
+materials/hud/leaderboard_class_sniper_sydneysleeper_bleed.vmt	fastdl
+materials/hud/leaderboard_class_sniper_sydneysleeper_headshot.vmt	fastdl
 materials/hud/leaderboard_class_sniper_tanky.vmt	core
 materials/hud/leaderboard_class_sniper_terrorist.vmt	mode-mvm
 materials/hud/leaderboard_class_sniper_titanium.vmt	core
@@ -1465,7 +1465,7 @@ materials/hud/leaderboard_class_soldier_airstrike_giant.vmt	core
 materials/hud/leaderboard_class_soldier_airstrike_para.vmt	core
 materials/hud/leaderboard_class_soldier_airstrike_para_g.vmt	map
 materials/hud/leaderboard_class_soldier_airstrike_para_giant.vmt	missing: not in TF2, a pack, the map or a known source
-materials/hud/leaderboard_class_soldier_airstrike_para_hyper.vmt	mode-mvm-next
+materials/hud/leaderboard_class_soldier_airstrike_para_hyper.vmt	fastdl
 materials/hud/leaderboard_class_soldier_ambush.vmt	core
 materials/hud/leaderboard_class_soldier_ambush_giant.vmt	core
 materials/hud/leaderboard_class_soldier_and_demo.vmt	mode-mvm
@@ -1490,7 +1490,7 @@ materials/hud/leaderboard_class_soldier_backup_spammer_giant.vmt	core
 materials/hud/leaderboard_class_soldier_banner_trio.vmt	core
 materials/hud/leaderboard_class_soldier_banner_trio_giant.vmt	core
 materials/hud/leaderboard_class_soldier_barrage.vmt	stock
-materials/hud/leaderboard_class_soldier_barrage_backup.vmt	mode-mvm-next
+materials/hud/leaderboard_class_soldier_barrage_backup.vmt	fastdl
 materials/hud/leaderboard_class_soldier_barrage_buff.vmt	core
 materials/hud/leaderboard_class_soldier_barrage_charged.vmt	mode-mvm
 materials/hud/leaderboard_class_soldier_barrage_conch_seel.vmt	core
@@ -1515,7 +1515,7 @@ materials/hud/leaderboard_class_soldier_bird_giant.vmt	potato-memes
 materials/hud/leaderboard_class_soldier_bison.vmt	core
 materials/hud/leaderboard_class_soldier_bison_airblast.vmt	core
 materials/hud/leaderboard_class_soldier_bison_airblast_giant.vmt	core
-materials/hud/leaderboard_class_soldier_bison_b.vmt	mode-mvm-next
+materials/hud/leaderboard_class_soldier_bison_b.vmt	fastdl
 materials/hud/leaderboard_class_soldier_bison_bullet.vmt	core
 materials/hud/leaderboard_class_soldier_bison_cannon.vmt	core
 materials/hud/leaderboard_class_soldier_bison_canteen_giant.vmt	core
@@ -1551,9 +1551,9 @@ materials/hud/leaderboard_class_soldier_blackbox_backup.vmt	core
 materials/hud/leaderboard_class_soldier_blackbox_backup_giant.vmt	core
 materials/hud/leaderboard_class_soldier_blackbox_conch_lite.vmt	mode-mvm
 materials/hud/leaderboard_class_soldier_blackbox_giant.vmt	stock
-materials/hud/leaderboard_class_soldier_blackbox_hyper.vmt	mode-mvm-next
+materials/hud/leaderboard_class_soldier_blackbox_hyper.vmt	fastdl
 materials/hud/leaderboard_class_soldier_blackbox_scallops_red.vmt	map
-materials/hud/leaderboard_class_soldier_blackup.vmt	mode-mvm-next
+materials/hud/leaderboard_class_soldier_blackup.vmt	fastdl
 materials/hud/leaderboard_class_soldier_blast.vmt	map
 materials/hud/leaderboard_class_soldier_bobby.vmt	mode-mvm
 materials/hud/leaderboard_class_soldier_bomber.vmt	core
@@ -1625,7 +1625,7 @@ materials/hud/leaderboard_class_soldier_directhit_buff_lite.vmt	mode-mvm
 materials/hud/leaderboard_class_soldier_directhit_giant.vmt	core
 materials/hud/leaderboard_class_soldier_directhit_infinite.vmt	mode-mvm
 materials/hud/leaderboard_class_soldier_directhit_infinite_buff_giant.vmt	mode-mvm
-materials/hud/leaderboard_class_soldier_directhit_infinite_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_soldier_directhit_infinite_giant.vmt	fastdl
 materials/hud/leaderboard_class_soldier_directhit_lite.vmt	mode-mvm
 materials/hud/leaderboard_class_soldier_directhit_nys.vmt	map
 materials/hud/leaderboard_class_soldier_directhit_scallops_red.vmt	map
@@ -1634,10 +1634,10 @@ materials/hud/leaderboard_class_soldier_directhit_spammer_giant.vmt	core
 materials/hud/leaderboard_class_soldier_disciplinary.vmt	core
 materials/hud/leaderboard_class_soldier_dumpster.vmt	core
 materials/hud/leaderboard_class_soldier_dumpster_giant.vmt	core
-materials/hud/leaderboard_class_soldier_dumpster_hyper.vmt	mode-mvm-next
+materials/hud/leaderboard_class_soldier_dumpster_hyper.vmt	fastdl
 materials/hud/leaderboard_class_soldier_egg_robo.vmt	potato-memes
 materials/hud/leaderboard_class_soldier_equalizer.vmt	core
-materials/hud/leaderboard_class_soldier_equalizer_backup.vmt	mode-mvm-next
+materials/hud/leaderboard_class_soldier_equalizer_backup.vmt	fastdl
 materials/hud/leaderboard_class_soldier_escape.vmt	core
 materials/hud/leaderboard_class_soldier_escape_giant.vmt	core
 materials/hud/leaderboard_class_soldier_escapeplan.vmt	core
@@ -1688,11 +1688,11 @@ materials/hud/leaderboard_class_soldier_major_crits.vmt	stock
 materials/hud/leaderboard_class_soldier_major_crits_2.vmt	core
 materials/hud/leaderboard_class_soldier_mangler.vmt	core
 materials/hud/leaderboard_class_soldier_mangler_chief.vmt	core
-materials/hud/leaderboard_class_soldier_mangler_conch.vmt	mode-mvm-next
+materials/hud/leaderboard_class_soldier_mangler_conch.vmt	fastdl
 materials/hud/leaderboard_class_soldier_mangler_giant.vmt	core
 materials/hud/leaderboard_class_soldier_mangler_spammer.vmt	core
 materials/hud/leaderboard_class_soldier_mangler_spammer_giant.vmt	core
-materials/hud/leaderboard_class_soldier_mangler_v2.vmt	mode-mvm-next
+materials/hud/leaderboard_class_soldier_mangler_v2.vmt	fastdl
 materials/hud/leaderboard_class_soldier_mantreads.vmt	core
 materials/hud/leaderboard_class_soldier_marsia.vmt	potato-memes
 materials/hud/leaderboard_class_soldier_marsia_boss.vmt	potato-memes
@@ -1717,7 +1717,7 @@ materials/hud/leaderboard_class_soldier_reimu.vmt	potato-memes
 materials/hud/leaderboard_class_soldier_risingsun_nys.vmt	map
 materials/hud/leaderboard_class_soldier_robot.vmt	core
 materials/hud/leaderboard_class_soldier_rocketrain.vmt	core
-materials/hud/leaderboard_class_soldier_rocketrain_explosive.vmt	mode-mvm-next
+materials/hud/leaderboard_class_soldier_rocketrain_explosive.vmt	fastdl
 materials/hud/leaderboard_class_soldier_rocketrain_giant.vmt	core
 materials/hud/leaderboard_class_soldier_rocketrain_homing_nys.vmt	mode-mvm
 materials/hud/leaderboard_class_soldier_rocketrain_missing.vmt	potato-memes
@@ -1730,7 +1730,7 @@ materials/hud/leaderboard_class_soldier_scallops_blue.vmt	map
 materials/hud/leaderboard_class_soldier_scallops_red.vmt	map
 materials/hud/leaderboard_class_soldier_scatter.vmt	core
 materials/hud/leaderboard_class_soldier_scatter_giant.vmt	core
-materials/hud/leaderboard_class_soldier_scatter_hyper.vmt	mode-mvm-next
+materials/hud/leaderboard_class_soldier_scatter_hyper.vmt	fastdl
 materials/hud/leaderboard_class_soldier_scatter_hyper_giant.vmt	missing: not in TF2, a pack, the map or a known source
 materials/hud/leaderboard_class_soldier_self.vmt	potato-memes
 materials/hud/leaderboard_class_soldier_sergeant_crits.vmt	stock
@@ -1754,14 +1754,14 @@ materials/hud/leaderboard_class_soldier_spammer_scallops_blue.vmt	map
 materials/hud/leaderboard_class_soldier_spammer_scallops_mix.vmt	map
 materials/hud/leaderboard_class_soldier_spammer_scallops_red.vmt	map
 materials/hud/leaderboard_class_soldier_spammer_small.vmt	core
-materials/hud/leaderboard_class_soldier_specialist.vmt	mode-mvm-next
+materials/hud/leaderboard_class_soldier_specialist.vmt	fastdl
 materials/hud/leaderboard_class_soldier_stat_clock.vmt	mode-mvm
 materials/hud/leaderboard_class_soldier_stun.vmt	core
 materials/hud/leaderboard_class_soldier_stun_giant.vmt	core
-materials/hud/leaderboard_class_soldier_stun_infinite.vmt	mode-mvm-next
+materials/hud/leaderboard_class_soldier_stun_infinite.vmt	fastdl
 materials/hud/leaderboard_class_soldier_stun_spammer.vmt	core
 materials/hud/leaderboard_class_soldier_stun_spammer_giant.vmt	core
-materials/hud/leaderboard_class_soldier_stun_spammer_hyper_giant.vmt	mode-mvm-next
+materials/hud/leaderboard_class_soldier_stun_spammer_hyper_giant.vmt	fastdl
 materials/hud/leaderboard_class_soldier_suluconom.vmt	core
 materials/hud/leaderboard_class_soldier_tankbuster.vmt	core
 materials/hud/leaderboard_class_soldier_tankbuster_giant.vmt	core
@@ -1829,7 +1829,7 @@ materials/hud/leaderboard_class_tank_scallops_blue.vmt	map
 materials/hud/leaderboard_class_tank_scallops_mix.vmt	map
 materials/hud/leaderboard_class_tank_scallops_red.vmt	map
 materials/hud/leaderboard_class_tank_tree.vmt	core
-materials/hud/leaderboard_class_tank_uber.vmt	mode-mvm-next
+materials/hud/leaderboard_class_tank_uber.vmt	fastdl
 materials/hud/leaderboard_class_tboi_siren.vmt	potato-memes
 materials/hud/leaderboard_class_tdcd.vmt	potato-memes
 materials/hud/leaderboard_class_teleporter.vmt	stock
@@ -1885,7 +1885,7 @@ materials/hud/leaderboard_class_ult_stinger.vmt	potato-memes
 materials/hud/leaderboard_class_ult_twitter.vmt	core
 materials/hud/leaderboard_class_ult_zero.vmt	core
 materials/hud/leaderboard_class_uno_reverse.vmt	core
-materials/hud/leaderboard_class_upgraded.vmt	mode-mvm-next
+materials/hud/leaderboard_class_upgraded.vmt	fastdl
 materials/hud/leaderboard_class_vex_demo_caber.vmt	potato-memes
 materials/hud/leaderboard_class_vex_mvm_timer.vmt	core
 materials/hud/leaderboard_class_vindicator.vmt	map

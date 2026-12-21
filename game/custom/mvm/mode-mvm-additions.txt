@@ -1,11 +1,14 @@
 # Files to add to the Mann vs Machine pack (mode-mvm) at its next build (titantf/titan#805): icons the played
-# missions name that no pack, map or TF2 itself ships (mission-assets.txt marks them mode-mvm-next). One per line,
+# missions name that no pack, map or TF2 itself ships (mission-assets.txt marks them fastdl). One per line,
 # tab separated: <git blob SHA-1>\t<bytes>\t<source>\t<path at the source>\t<path below tf/>.
-# <source> is a public GitHub repository at a commit (owner/repo@commit), or `titan` for a file of this repository
-# (mode-mvm-additions/, taken from the pakfile of mvm_ma_ep13_3_v3.bsp, which packs them for its own missions only).
+# <source> is a public GitHub repository at a commit (owner/repo@commit), or `release:<tag>` for an asset of that
+# titantf/titan release (game files stay out of git): the ones taken from the pakfile of mvm_ma_ep13_3_v3.bsp, which
+# packs them for its own missions only.
 # `bun scripts/game/mvm-assets-gen.ts --fetch <content root>/tf` puts them in the pack's content folder, each
 # checked against its blob hash. Sources in order of preference: potato.tf's archives (potato-tf/ArchiveAssets,
 # MemesAssets), then public GitHub copies of other MvM servers' content (RussiaTails/stuff-for-a-mvm-server, AManWithManyIssues/noollbas-mvm-fastdl).
+# All of them are on FastDL since the content-20261221-mvm-icons release. Four names there hold an older copy that
+# the upload never replaces: leaderboard_class_heavy_ludmila_herp.vtf, _scout_fan_push.vtf, _tank_uber.vmt and .vtf.
 c6dc73b02e1839caf04af441331191051cc68af6	171	RussiaTails/stuff-for-a-mvm-server@4a8c62b32eca7867fe252c5a95c90450aad7f019	tf/materials/hud/leaderboard_class_boss_metal_gear_crusader.vmt	materials/hud/leaderboard_class_boss_metal_gear_crusader.vmt
 5d2654e204b8d59bccf341c65ce94f92b23a4689	5712	RussiaTails/stuff-for-a-mvm-server@4a8c62b32eca7867fe252c5a95c90450aad7f019	tf/materials/hud/leaderboard_class_boss_metal_gear_crusader.vtf	materials/hud/leaderboard_class_boss_metal_gear_crusader.vtf
 2bf76647b9b76ff5c18655be016446f6a46490a2	169	RussiaTails/stuff-for-a-mvm-server@4a8c62b32eca7867fe252c5a95c90450aad7f019	tf/materials/hud/leaderboard_class_chief_heavy_meat_sgtc.vmt	materials/hud/leaderboard_class_chief_heavy_meat_sgtc.vmt
@@ -24,8 +27,8 @@ c6dc73b02e1839caf04af441331191051cc68af6	171	RussiaTails/stuff-for-a-mvm-server@
 16357730785cd6b2bb2f5ff5c5b7dfae141dcd33	363	RussiaTails/stuff-for-a-mvm-server@4a8c62b32eca7867fe252c5a95c90450aad7f019	tf/materials/hud/leaderboard_class_demo_scatter_hyper_giant.vmt	materials/hud/leaderboard_class_demo_scatter_hyper_giant.vmt
 2413c4f676093732d77fb3ef1b96c7e2bcd92b07	357	potato-tf/ArchiveAssets@2214b3dd3ec2c98ea6013cbe0f015084c3980fc2	materials/hud/leaderboard_class_demo_spammer_hyper.vmt	materials/hud/leaderboard_class_demo_spammer_hyper.vmt
 493bc70d858ad237b01a8865bd936229e89eca2b	131296	potato-tf/ArchiveAssets@2214b3dd3ec2c98ea6013cbe0f015084c3980fc2	materials/hud/leaderboard_class_demo_spammer_hyper.vtf	materials/hud/leaderboard_class_demo_spammer_hyper.vtf
-df353eb462d7c08dc17bdc92661ffce6dffe4f1c	141	titan	game/custom/mvm/mode-mvm-additions/materials/hud/leaderboard_class_elite.vmt	materials/hud/leaderboard_class_elite.vmt
-c6473d774544aa959d4042081acf92a3bdab4749	5696	titan	game/custom/mvm/mode-mvm-additions/materials/hud/leaderboard_class_elite.vtf	materials/hud/leaderboard_class_elite.vtf
+df353eb462d7c08dc17bdc92661ffce6dffe4f1c	141	release:content-20261221-mvm-icons	leaderboard_class_elite.vmt	materials/hud/leaderboard_class_elite.vmt
+c6473d774544aa959d4042081acf92a3bdab4749	5696	release:content-20261221-mvm-icons	leaderboard_class_elite.vtf	materials/hud/leaderboard_class_elite.vtf
 6342fea90a2caca305fe9d00e557cecbadb10717	365	potato-tf/ArchiveAssets@2214b3dd3ec2c98ea6013cbe0f015084c3980fc2	materials/hud/leaderboard_class_heavy_accurate_hyper.vmt	materials/hud/leaderboard_class_heavy_accurate_hyper.vmt
 c840021588fbcb6438c724fd26935ab71d70ca68	983248	potato-tf/ArchiveAssets@2214b3dd3ec2c98ea6013cbe0f015084c3980fc2	materials/hud/leaderboard_class_heavy_accurate_hyper.vtf	materials/hud/leaderboard_class_heavy_accurate_hyper.vtf
 6342fea90a2caca305fe9d00e557cecbadb10717	365	RussiaTails/stuff-for-a-mvm-server@4a8c62b32eca7867fe252c5a95c90450aad7f019	tf/materials/hud/leaderboard_class_heavy_accurate_hyper_giant.vmt	materials/hud/leaderboard_class_heavy_accurate_hyper_giant.vmt
@@ -62,8 +65,8 @@ e6de1515d591fba04287a0cec59f2fc3cf62a10d	160	potato-tf/ArchiveAssets@2214b3dd3ec
 53d1bc63fcc0a47262677021a9a4047bb1ec1fa0	4304	potato-tf/ArchiveAssets@2214b3dd3ec2c98ea6013cbe0f015084c3980fc2	materials/hud/leaderboard_class_heavyweapons.vtf	materials/hud/leaderboard_class_heavyweapons.vtf
 c8448d8fda112cc1a41999c4e19e87bdc21eb14a	361	RussiaTails/stuff-for-a-mvm-server@4a8c62b32eca7867fe252c5a95c90450aad7f019	tf/materials/hud/leaderboard_class_medic_uber_hyper.vmt	materials/hud/leaderboard_class_medic_uber_hyper.vmt
 adbf953e3208796ca4db41f5315bc59d691a84fd	983248	RussiaTails/stuff-for-a-mvm-server@4a8c62b32eca7867fe252c5a95c90450aad7f019	tf/materials/hud/leaderboard_class_medic_uber_hyper.vtf	materials/hud/leaderboard_class_medic_uber_hyper.vtf
-5ac56f1c383b54356be2aece79e56217888c81b7	160	titan	game/custom/mvm/mode-mvm-additions/materials/hud/leaderboard_class_newbe_reaper.vmt	materials/hud/leaderboard_class_newbe_reaper.vmt
-558613df882039fa588476afc81304ccf915377f	5696	titan	game/custom/mvm/mode-mvm-additions/materials/hud/leaderboard_class_newbe_reaper.vtf	materials/hud/leaderboard_class_newbe_reaper.vtf
+5ac56f1c383b54356be2aece79e56217888c81b7	160	release:content-20261221-mvm-icons	leaderboard_class_newbe_reaper.vmt	materials/hud/leaderboard_class_newbe_reaper.vmt
+558613df882039fa588476afc81304ccf915377f	5696	release:content-20261221-mvm-icons	leaderboard_class_newbe_reaper.vtf	materials/hud/leaderboard_class_newbe_reaper.vtf
 b442cf9f1e1cdc9c2f7588819ea52938253a06f0	156	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	materials/hud/leaderboard_class_pan_lite.vmt	materials/hud/leaderboard_class_pan_lite.vmt
 18b20182c19af17e2f5b80a3c2b2c2952bc989fc	22052	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	materials/hud/leaderboard_class_pan_lite.vtf	materials/hud/leaderboard_class_pan_lite.vtf
 704e7b57aa314d15e274bcbd6964d5bc27f99569	161	potato-tf/ArchiveAssets@2214b3dd3ec2c98ea6013cbe0f015084c3980fc2	materials/hud/leaderboard_class_pyro_armored.vmt	materials/hud/leaderboard_class_pyro_armored.vmt
@@ -154,5 +157,5 @@ da6e0152b926699f76ea2cc2005ac61f61821220	167	AManWithManyIssues/noollbas-mvm-fas
 054b24c48cc2b7d7e4b41b8f373bc0c924f2899f	369	RussiaTails/stuff-for-a-mvm-server@4a8c62b32eca7867fe252c5a95c90450aad7f019	tf/materials/hud/leaderboard_class_soldier_stun_spammer_hyper_giant.vmt	materials/hud/leaderboard_class_soldier_stun_spammer_hyper_giant.vmt
 18d790ea1aeaf1a2cdfdb977f1e5c3388436a391	156	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	materials/hud/leaderboard_class_tank_uber.vmt	materials/hud/leaderboard_class_tank_uber.vmt
 104b54e741354e64d9b9a17c5b10ca1b842b0a0f	5696	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	materials/hud/leaderboard_class_tank_uber.vtf	materials/hud/leaderboard_class_tank_uber.vtf
-a4dc4ef9cc904c6a92b5781567b1b25e5fc53596	156	titan	game/custom/mvm/mode-mvm-additions/materials/hud/leaderboard_class_upgraded.vmt	materials/hud/leaderboard_class_upgraded.vmt
-0fa61ed4751be306b9a435b48af128e7c98c3f03	5696	titan	game/custom/mvm/mode-mvm-additions/materials/hud/leaderboard_class_upgraded.vtf	materials/hud/leaderboard_class_upgraded.vtf
+a4dc4ef9cc904c6a92b5781567b1b25e5fc53596	156	release:content-20261221-mvm-icons	leaderboard_class_upgraded.vmt	materials/hud/leaderboard_class_upgraded.vmt
+0fa61ed4751be306b9a435b48af128e7c98c3f03	5696	release:content-20261221-mvm-icons	leaderboard_class_upgraded.vtf	materials/hud/leaderboard_class_upgraded.vtf

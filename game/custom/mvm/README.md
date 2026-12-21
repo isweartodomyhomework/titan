@@ -56,7 +56,7 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
 - `mission-assets.txt`: every wave bar icon, warning sound and model the played missions name (with the
   templates they use and the files they `#base`), and where players get it: TF2, the `core` or `mode-mvm`
   pack, `potato-memes/content.txt`, the map's own bsp, or `mode-mvm-additions.txt` (files from known sources
-  that go into the `mode-mvm` pack at its next build; `mode-mvm-additions/` holds the ones taken from a map).
+  on FastDL since content-20261221-mvm-icons, and in the `mode-mvm` pack from its next build).
   `bun run game:test` fails when a mission names a file the list lacks (titantf/titan#805); rewrite it with
   `scripts/game/mvm-assets-gen.ts`, which also fetches the additions for a pack build (`--fetch`).
 - `scripts/ma_pu/`: the upgrade stations that episodes 7 and 8 switch to, one per class. The maps

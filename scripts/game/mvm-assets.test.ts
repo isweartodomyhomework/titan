@@ -1,6 +1,5 @@
 // Every file a played MvM mission names ships somewhere (titantf/titan#805). `bun run game:test`.
 import { describe, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -23,9 +22,7 @@ const ROOT = join(import.meta.dir, "..", "..");
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
 const BLOB_SHA = /^[0-9a-f]{40}$/u;
 const ICON_FILE = /^materials\/hud\/leaderboard_class_[^/]+\.(vmt|vtf)$/u;
-const SOURCE = /^(titan|[\w.-]+\/[\w.-]+@[0-9a-f]{40})$/u;
-const gitBlob = (data: Buffer) =>
-	createHash("sha1").update(`blob ${data.length}\0`).update(data).digest("hex");
+const SOURCE = /^(release:content-[\w.-]+|[\w.-]+\/[\w.-]+@[0-9a-f]{40})$/u;
 
 const BASE = `WaveSchedule
 {
@@ -113,9 +110,9 @@ describe("mission-assets.txt: every file a mission names ships (#805)", () => {
 		expect(bad).toEqual([]);
 	});
 
-	test("mode-mvm-next files are in mode-mvm-additions.txt, well formed", () => {
+	test("fastdl files are in mode-mvm-additions.txt, well formed", () => {
 		const added = new Set(additions.map((a) => a.path));
-		const next = rows.filter((r) => r.where === "mode-mvm-next");
+		const next = rows.filter((r) => r.where === "fastdl");
 		expect(next.filter((r) => !added.has(r.path))).toEqual([]);
 		expect(added.size).toBe(additions.length);
 		for (const add of additions) {
@@ -123,9 +120,6 @@ describe("mission-assets.txt: every file a mission names ships (#805)", () => {
 			expect(add.source).toMatch(SOURCE);
 			expect(add.bytes).toBeGreaterThan(0);
 			expect(add.path).toMatch(ICON_FILE);
-			if (add.source === "titan") {
-				expect(gitBlob(readFileSync(join(ROOT, add.sourcePath)))).toBe(add.sha);
-			}
 		}
 	});
 
