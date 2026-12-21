@@ -170,7 +170,7 @@ public Action Command_FastMode(int client, int args)
 {
 	if (client == 0 || !Mvm_IsHuman(client))
 	{
-		ReplyToCommand(client, "[SM] Fast mode is %s (titan_mvm_fast).", g_cvFast.BoolValue ? "on" : "off");
+		ReplyToCommand(client, "%sFast mode is %s (titan_mvm_fast).", TITAN_CHAT_TAG, g_cvFast.BoolValue ? "on" : "off");
 		return Plugin_Handled;
 	}
 	if (!Mvm_Playing())

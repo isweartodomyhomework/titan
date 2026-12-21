@@ -64,6 +64,7 @@
 #undef REQUIRE_PLUGIN
 #include <titan/hud>
 #include <titan/revives>
+#include <titan/chat>
 
 #include "titan-quests-law/shared.sp"
 #include "titan-missions/globals.sp"

@@ -145,7 +145,9 @@ static void SideQuestHeist_Take(int client, int prop)
 	char label[8];
 	SideQuest_TeamColor(s_iSqCarrierTeam, color, sizeof(color));
 	SideQuest_TeamLabel(s_iSqCarrierTeam, label, sizeof(label));
-	Titan_PrintPlainAll("%s%s\x01 has the briefcase (%N)! Stop the carrier.", color, label, client);
+	char name[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, name, sizeof(name));
+	Titan_PrintPlainAll("%s%s\x01 has the briefcase (%s)! Stop the carrier.", color, label, name);
 	SideQuestHeist_Markers();
 }
 

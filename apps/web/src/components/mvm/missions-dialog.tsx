@@ -215,8 +215,8 @@ export function MissionsDialog({
 				<DialogHeader>
 					<DialogTitle>Missions</DialogTitle>
 					<DialogDescription>
-						Open a saved mission to edit it. Someone else's opens as your
-						draft; Save a copy keeps it in your missions.
+						Open a saved mission to edit it. Someone else's opens as your draft;
+						Save a copy keeps it in your missions.
 					</DialogDescription>
 				</DialogHeader>
 				{signedIn ? (
