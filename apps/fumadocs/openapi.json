@@ -71885,12 +71885,23 @@
 															{"type":"null"}
 														]
 													},
-													"skip": {"anyOf":[{"type":"string","enum":["banned","deleted"]},{"type":"null"}]},
+													"skip": {"anyOf":[{"type":"string","enum":["banned","deleted","excluded"]},{"type":"null"}]},
 													"status": {"type":"string","enum":["paid","skipped"]}
 												},
 												"required": ["at","player","rank","reward","skip","status"],
 												"additionalProperties": false
 											}
+										},
+										"preview": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"chestsReady":{"type":"boolean"}},
+													"required": ["chestsReady"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
 										},
 										"season": {
 											"type": "object",
@@ -71916,7 +71927,7 @@
 											"additionalProperties": false
 										}
 									},
-									"required": ["items","season","totals"],
+									"required": ["items","preview","season","totals"],
 									"additionalProperties": false
 								}
 							}
@@ -71943,7 +71954,7 @@
 					}
 				},
 				"tags": ["progression"],
-				"summary": "A season's top 100 rewards: paid and skipped places",
+				"summary": "A season's top 100 rewards: paid and skipped places (while it runs, what would be paid if it froze now)",
 				"parameters": [
 					{
 						"in": "path",
