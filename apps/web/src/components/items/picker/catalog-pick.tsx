@@ -113,13 +113,14 @@ export function CatalogPickerDialog<T>({
 		[found, pickedItems, toItem]
 	);
 	const hint = `Type at least ${minSearch} letters of the name.`;
+	const emptyText = searching ? "No item matches." : hint;
 	return (
 		<ItemPickerDialog
 			defaultSort="name"
 			description={description}
 			empty={
 				<p className="text-muted-foreground text-sm">
-					{searching ? "No item matches." : hint}
+					{emptyText}
 				</p>
 			}
 			error={results.error}
