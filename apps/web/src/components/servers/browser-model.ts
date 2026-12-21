@@ -407,7 +407,9 @@ export function withoutKind(
 
 /**
  * The player's favourites first, each part in the chosen order. A server
- * that never answered still goes last, favourite or not.
+ * that never answered still goes last, favourite or not. Only the default
+ * Best order pins them (#1168): Most players, Ping and Name sort the whole
+ * list.
  */
 export function favoritesFirst(
 	compare: (a: Row, b: Row) => number,
@@ -429,7 +431,10 @@ export function visibleRows(
 	const kept = withoutKind(rows, f, favorites).filter(
 		(row) => !kind || row.kinds.includes(kind)
 	);
-	return kept.sort(favoritesFirst(COMPARE[f.sort], favorites));
+	const compare = COMPARE[f.sort];
+	return kept.sort(
+		f.sort === "best" ? favoritesFirst(compare, favorites) : compare
+	);
 }
 
 /**

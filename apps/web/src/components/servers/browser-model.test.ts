@@ -327,7 +327,7 @@ describe("favourites", () => {
 	const fav = (...ns: number[]) =>
 		new Set(ns.map((n) => String(n).padStart(24, "0")));
 
-	test("favourites go first, each part in the chosen order", () => {
+	test("in the Best order favourites go first, each part in that order", () => {
 		expect(ids(visibleRows(rows, all))).toEqual(["1", "5", "2", "3", "4"]);
 		expect(ids(visibleRows(rows, all, fav(3, 2)))).toEqual([
 			"2",
@@ -336,12 +336,20 @@ describe("favourites", () => {
 			"5",
 			"4",
 		]);
+	});
+
+	test("Most players, Ping and Name sort the whole list, favourites or not (#1168)", () => {
 		expect(ids(visibleRows(rows, { ...all, sort: "name" }, fav(5, 3)))).toEqual(
-			["3", "5", "1", "2", "4"]
+			["1", "2", "3", "5", "4"]
 		);
 		expect(
 			ids(visibleRows(rows, { ...all, sort: "players" }, fav(2))).slice(0, 2)
-		).toEqual(["2", "1"]);
+		).toEqual(["1", "5"]);
+		for (const sort of ["name", "players", "ping"] as const) {
+			expect(visibleRows(rows, { ...all, sort }, fav(2, 3, 4))).toEqual(
+				visibleRows(rows, { ...all, sort })
+			);
+		}
 	});
 
 	test("a favourite that is down still goes after every server that is up", () => {
