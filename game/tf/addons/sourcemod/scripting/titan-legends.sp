@@ -37,6 +37,8 @@
 // #862). Admins spawn, remove and list legends (admin.sp, #898), a spawn with
 // its own health and size (spawn-options.sp, #1081). A legend shows TF2's boss
 // health bar at the top of the screen (bossbar.sp, #1082).
+// A scheduled raid (#383) of this server keeps a legend coming from start to
+// end; `!raids` lists every server's raids with a connect box (raids.sp).
 // The Legend Eggs of titan-consumables hatch a legend by slot through the
 // natives of <titan/legends> on the same spawn path; an egg legend drops robot
 // loot but never touches the pool (egg.sp, #1075).
@@ -56,7 +58,7 @@
 // spawn-items, fight, fight-log, fight-rules, larper, powers, signature, signature-skills, weapon-pure,
 // weapon-hold, weapon-drop, robot-loot, target-pure, target, scale,
 // neutral-place, neutral-bots, neutral, neutral-fight, neutral-log, admin, egg-pure, egg,
-// stats, spawn-options, bossbar, killfeed, unstick, mvm-boss, escort.
+// stats, spawn-options, bossbar, killfeed, unstick, mvm-boss, escort, raids.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -124,6 +126,7 @@
 #include "titan-legends/killfeed.sp"
 #include "titan-legends/unstick.sp"
 #include "titan-legends/mvm-boss.sp"
+#include "titan-legends/raids.sp"
 
 public Plugin myinfo =
 {
@@ -180,6 +183,7 @@ public void OnPluginStart()
 	Admin_Register();
 	Egg_Init();
 	Escort_Init(); // the healer escort: a Medic robot by the legend on robot servers (#1002)
+	Raids_Init(); // !raids: the scheduled raids of every server (#383)
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -237,6 +241,7 @@ public void OnMapStart()
 	Target_OnMapStart();
 	Neutral_OnMapStart();
 	Unstick_OnMapStart(); // the spot finder's spawn room self check (#1265)
+	Raids_OnMapStart();
 	g_iLastSlot = -1;
 	g_bWindowOpen = false;
 	Poll_Start();

@@ -11,6 +11,7 @@ import Link from "next/link";
 import { OpenSection } from "@/components/core/open-section";
 import { EventsNav } from "@/components/events/events-nav";
 import type { RaidsResponse } from "@/components/events/types";
+import { formatEventRange, steamConnectUrl } from "@/components/events/utils";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
@@ -73,6 +74,45 @@ export default async function RaidsPage() {
 							</EmptyHeader>
 						</Empty>
 					)}
+					{data.scheduled.length > 0 ? (
+						<section>
+							<h2 className="mb-2 font-semibold text-sm">Scheduled raids</h2>
+							<ul className="divide-y rounded-lg border">
+								{data.scheduled.map((r) => (
+									<li
+										className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
+										key={r.id}
+									>
+										<div className="min-w-0">
+											<Link
+												className="font-medium hover:underline"
+												href={`/events/${r.id}`}
+											>
+												{r.title}
+											</Link>
+											<p className="text-muted-foreground text-xs">
+												{r.server} ·{" "}
+												{formatEventRange({
+													allDay: false,
+													endAt: r.endsAt,
+													startAt: r.startsAt,
+												})}
+											</p>
+										</div>
+										<div className="flex items-center gap-2">
+											{r.live ? <Badge>Live now</Badge> : null}
+											<a
+												className="inline-flex h-7 items-center rounded-lg border px-2.5 font-medium text-xs"
+												href={steamConnectUrl(r.address)}
+											>
+												Connect
+											</a>
+										</div>
+									</li>
+								))}
+							</ul>
+						</section>
+					) : null}
 					<section>
 						<h2 className="mb-2 font-semibold text-sm">Previous raids</h2>
 						{data.history.length > 1 ? (

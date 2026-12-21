@@ -21,6 +21,7 @@ import {
 	isStaff,
 	mustLoad,
 } from "./access";
+import { raidTagPolicy } from "./raid-tag";
 import { generateOccurrences } from "./schedule";
 import type { ObjectIdT, Session } from "./types";
 import type { BoostInput, EventInput } from "./validation";
@@ -108,7 +109,7 @@ export async function createEvent(
 		repeatEnd,
 		repeatInterval,
 		serverIp: input.serverIp,
-		tags: normalizeTags(input.tags),
+		tags: normalizeTags(raidTagPolicy(input.tags, staff)),
 		title: input.title,
 	};
 
@@ -246,7 +247,7 @@ export async function updateEvent(
 			repeatEnd,
 			repeatInterval,
 			serverIp: input.serverIp,
-			tags: normalizeTags(input.tags),
+			tags: normalizeTags(raidTagPolicy(input.tags, staff, root.tags)),
 			title: input.title,
 			// Players' edits go back through review (legacy skipped re-review).
 			...(staff || root.deleted ? {} : { pending: true }),

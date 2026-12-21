@@ -75,6 +75,14 @@ export function EventForm({
 		value: EventFormValues[K]
 	) => setValues((v) => ({ ...v, [key]: value }));
 	const allDay = isAllDay(values);
+	// A scheduled raid on the event's server (#383): the `raid` tag.
+	const isRaidTag = (tag: string) => tag.toLowerCase() === "raid";
+	const raid = values.tags.some(isRaidTag);
+	const setRaid = (on: boolean) =>
+		set(
+			"tags",
+			on ? [...values.tags, "raid"] : values.tags.filter((t) => !isRaidTag(t))
+		);
 
 	const form = useFormErrors();
 	const save = useSaveEvent(eventId);
@@ -206,6 +214,15 @@ export function EventForm({
 						value={values.tags}
 					/>
 				</FieldBox>
+				{staff ? (
+					<SwitchField
+						checked={raid}
+						id="raid"
+						label="Scheduled raid"
+						note="A raid on the Titan server picked above: legends keep coming from start to end, and it is listed in game (!raids) and on the Raids page. Add a bonus below for its boost."
+						onCheckedChange={setRaid}
+					/>
+				) : null}
 				<SwitchField
 					checked={values.canRegister}
 					id="registration"

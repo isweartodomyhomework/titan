@@ -269,7 +269,8 @@ static void Neutral_Check()
 	{
 		return;
 	}
-	if (!Legends_NormalDue(now - s_fNeutralLastGone, Neutral_Interval(), Legends_CountHumans(), s_cvNeutralMinHumans.IntValue, false))
+	// A scheduled raid here (#383, raids.sp): the next one comes a minute after the last left.
+	if (!Legends_NormalDue(now - s_fNeutralLastGone, Raids_Interval(Neutral_Interval()), Legends_CountHumans(), Raids_MinHumans(s_cvNeutralMinHumans.IntValue), false))
 	{
 		return;
 	}

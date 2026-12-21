@@ -1,5 +1,6 @@
 // /api/events/calendar/** (Townhall posts, legacy calendar.php) and
-// /api/events/raids (legacy dailyraid.php).
+// /api/events/raids (legacy dailyraid.php, plus the scheduled raids of #383:
+// services/legends/raid-schedule.ts).
 
 import { DAILY_RAID_GAMEMODES } from "@hype/db";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
@@ -24,6 +25,7 @@ import {
 } from "../../services/events/calendar";
 import { currentRaid, raidHistory } from "../../services/events/reports";
 import { calendarInputSchema } from "../../services/events/validation";
+import { openRaids } from "../../services/legends/raid-schedule";
 import { actorOf, idParam, mustActor } from "./shared";
 
 const calendarQuery = cursorQuerySchema.extend({
@@ -93,15 +95,18 @@ export const calendarRoutes = new Hono<AppEnv>()
 	);
 
 export const raidRoutes = new Hono<AppEnv>()
-	/** GET /api/events/raids → { current, history, pool } */
+	/** GET /api/events/raids → { current, history, pool, scheduled } */
 	.get(
 		"/",
 		describe({ summary: "Today's daily raid and history" }),
 		async (c) => {
-			const [current, history] = await Promise.all([
+			const now = new Date();
+			const [current, history, scheduled] = await Promise.all([
 				currentRaid(),
 				raidHistory(30),
+				openRaids(now),
 			]);
+			const iso = (unix: number) => new Date(unix * 1000).toISOString();
 			const dto = (r: NonNullable<typeof current>) => ({
 				day: r.day,
 				gamemode: r.gamemode,
@@ -113,6 +118,15 @@ export const raidRoutes = new Hono<AppEnv>()
 				current: current ? dto(current) : null,
 				history: history.map(dto),
 				pool: DAILY_RAID_GAMEMODES,
+				scheduled: scheduled.map((r) => ({
+					address: r.address,
+					endsAt: iso(r.endsAt),
+					id: r.id,
+					live: r.startsAt * 1000 <= now.getTime(),
+					server: r.server,
+					startsAt: iso(r.startsAt),
+					title: r.title,
+				})),
 			});
 		}
 	);
