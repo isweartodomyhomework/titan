@@ -25,8 +25,8 @@
  * The check also runs as `bun run game:test` (scripts/game/docs-gen.test.ts,
  * CI `game` / backend job) and `bun run docs:check`.
  */
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 import { toPosix } from "../lib/posix-path";
 import {
@@ -35,6 +35,7 @@ import {
 	renderSiteCommands,
 	sectionOf,
 } from "./commands-site";
+import { nativePages } from "./docs-gen-natives";
 import { liveOnlyCommands } from "./live-commands";
 import { listedPlugins, ROOT, resolveInclude, SCRIPTING } from "./plugin-deps";
 
@@ -680,6 +681,7 @@ export function generate(): Map<string, string> {
 			OUTPUTS.siteCommands,
 			renderSiteCommands([...commands, ...liveOnlyCommands(known)], usage),
 		],
+		...nativePages(),
 	]);
 }
 
@@ -712,6 +714,7 @@ if (import.meta.main) {
 		console.log("docs-gen: commands, staff commands and convars are current");
 	} else {
 		for (const [path, content] of generate()) {
+			mkdirSync(dirname(join(ROOT, path)), { recursive: true });
 			writeFileSync(join(ROOT, path), content);
 			console.log(`wrote ${path}`);
 		}
