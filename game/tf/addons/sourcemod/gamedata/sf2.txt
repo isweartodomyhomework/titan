@@ -12,7 +12,7 @@
 
 			"CTFWeaponBase::GetCustomDamageType"
 			{
-				"linux" "388"
+				"linux" "389"
 				"windows" "382"
 			}
 
