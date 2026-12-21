@@ -64,7 +64,8 @@ type Found = { shot: ScrapedShot } | { unchanged: true } | null;
 interface Context {
 	items: Map<string, WorkshopItem>;
 	options: StillsOptions;
-	wikiPicture: (name: string) => string | null;
+	/** Loads the Wiki index on first use only (#803): capture-only runs never call the Wiki. */
+	wikiPicture: (name: string) => Promise<string | null>;
 }
 
 /** The Workshop item of a map: the pick's, else the one the lists name. */
@@ -128,7 +129,8 @@ async function fromWiki(
 	pick: StillPick,
 	known: Set<string>
 ): Promise<Found> {
-	const name = pick.kind === "wiki" ? pick.file : ctx.wikiPicture(ref.name);
+	const name =
+		pick.kind === "wiki" ? pick.file : await ctx.wikiPicture(ref.name);
 	const file = name ? await wikiFile(name) : null;
 	if (!(name && file)) {
 		return null;
@@ -241,6 +243,19 @@ async function wikiIndex(): Promise<(name: string) => string | null> {
 	return wikiPictureIndex([...contents.values()].map(readInfobox));
 }
 
+/**
+ * The Wiki index, read once and only when a map falls through to the Wiki
+ * (#803): a run whose maps all have a capture or a Workshop picture never
+ * calls the Wiki, which rate-limits the production box.
+ */
+function lazyWikiPicture(): (name: string) => Promise<string | null> {
+	let index: Promise<(name: string) => string | null> | null = null;
+	return async (name) => {
+		index ??= wikiIndex();
+		return (await index)(name);
+	};
+}
+
 /** Backfills the stills of these maps, one at a time. */
 export async function runStills(
 	refs: readonly MapRef[],
@@ -250,14 +265,11 @@ export async function runStills(
 		const id = workshopIdOf(ref, parsePick(ref.name, STILL_PICKS[ref.name]));
 		return id ? [id] : [];
 	});
-	const [items, wikiPicture] = await Promise.all([
-		workshopItems(ids),
-		wikiIndex(),
-	]);
+	const items = await workshopItems(ids);
 	options.log(
 		`${refs.length} maps, ${items.size} of ${new Set(ids).size} Workshop items found`
 	);
-	const ctx: Context = { items, options, wikiPicture };
+	const ctx: Context = { items, options, wikiPicture: lazyWikiPicture() };
 	const summary: StillsSummary = {
 		failed: [],
 		missing: [],
