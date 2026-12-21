@@ -7,7 +7,10 @@ import {
 } from "../services/challenges/community";
 import { ensureModeModules } from "../services/challenges/mode-modules";
 import { ensureSeasonContracts } from "../services/challenges/season-contracts";
-import { ensureSeasonPack } from "../services/challenges/season-pack";
+import {
+	ensureSeasonPack,
+	SEASON_PACKS,
+} from "../services/challenges/season-pack";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -45,17 +48,26 @@ const communityChallengeComplete = defineJob({
 });
 
 /**
- * Puts the seasonal challenge pack in place (Smissmas: all five pay a year
- * of Titan Plus) once its season is on. A no-op once it exists.
+ * Puts the code-defined challenge packs in place (Smissmas: all five pay a
+ * year of Titan Plus; Slender Fortress, #361) once each one is on. A no-op
+ * for a pack that exists.
  */
 const ensureSeasonPackJob = defineJob({
 	name: "challenges-ensure-season-pack",
 	async run(ctx) {
-		const result = await ensureSeasonPack();
-		if (result.created || result.reason === "missing-modules") {
-			ctx.log("season pack", result);
+		const results = [];
+		for (const pack of SEASON_PACKS) {
+			const result = await ensureSeasonPack(pack);
+			if (
+				result.created ||
+				result.reason === "missing-modules" ||
+				result.reason === "missing-items"
+			) {
+				ctx.log("season pack", result);
+			}
+			results.push(result);
 		}
-		return result;
+		return results;
 	},
 	schedule: "*/10 * * * *",
 });

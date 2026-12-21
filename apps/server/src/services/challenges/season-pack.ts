@@ -1,20 +1,25 @@
-// Seasonal challenge packs the server keeps in place: the Smissmas pack goes
-// live with the Christmas season and pays a year of Titan Plus once every
-// challenge in it is done (the set bonus: game/challenges-contracts). The
-// `challenges-ensure-season-pack` job creates it once; after that staff own
-// it (edits in the Challenge Factory stay).
+// Challenge packs the server keeps in place: the Smissmas pack goes live with
+// the Christmas season and pays a year of Titan Plus once every challenge in
+// it is done (the set bonus: game/challenges-contracts); the Slender Fortress
+// pack (#361) stays for good. The `challenges-ensure-season-pack` job creates
+// each one once; after that staff own it (edits in the Challenge Factory stay).
 import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
 import {
 	ChallengeCategoryModel,
 	ChallengeModel,
 	ChallengeSetModel,
+	ChallengeSetRewardModel,
 	LawModuleModel,
+	StoreItemModel,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
+import type { LawFilter } from "@hype/game-contract";
 
 export interface SeasonChallenge {
 	description: string;
+	/** Where and how it counts (a game mode, a one-round streak). Unset: anywhere. */
+	filter?: LawFilter;
 	/** Titan Law module code (law_modules.code). */
 	module: string;
 	name: string;
@@ -22,15 +27,26 @@ export interface SeasonChallenge {
 	points: number;
 }
 
+/** A set bonus item, by its store item legacy id. */
+export interface SeasonReward {
+	itemLegacyId: number;
+	quantity: number;
+}
+
 export interface SeasonPack {
 	/** Category by name; made (enabled) when missing. */
 	category: string;
 	challenges: SeasonChallenge[];
 	description: string;
-	expiresAt: Date;
+	/** Made disabled when false; staff turn it on in the admin list. Default true. */
+	enabled?: boolean;
+	/** null: never ends. */
+	expiresAt: Date | null;
 	key: string;
 	name: string;
 	plusMonths: number;
+	/** Set bonus items, on top of `plusMonths`. */
+	rewards?: SeasonReward[];
 	unlockAt: Date;
 }
 
@@ -82,12 +98,81 @@ export const SMISSMAS_2026: SeasonPack = {
 	unlockAt: new Date(CHRISTMAS_2026.from),
 };
 
+/** Store items of the set bonus (legacy ids). */
+const XP_ITEM = 2302;
+const GEMS_ITEM = 2303;
+const CHEST_ITEM = 2518;
+
+/** Slender Fortress (sm_servertype of the slender_ maps). */
+const SLENDER_MODE: LawFilter = {
+	gamemodes: { any: ["*slender fortress"] },
+	v: 1,
+};
+
+/**
+ * Slender Fortress (#361): pages and escapes count through titan-law's SF2
+ * hooks (`sf_finditem`, `sf_escape`), which only fire in that mode; play time
+ * counts on Slender Fortress only. It never ends. Made disabled: staff turn
+ * it on once Slender Fortress is in the live mode vote (#43).
+ */
+export const SLENDER_FORTRESS: SeasonPack = {
+	category: "Slender Fortress",
+	challenges: [
+		{
+			description: "Collect 50 pages in Slender Fortress.",
+			module: "sf_finditem",
+			name: "Page Turner",
+			points: 50,
+		},
+		{
+			description:
+				"Collect 5 pages in one round of Slender Fortress, 3 times.",
+			filter: { streak: { kind: "oneround", max: 4 }, v: 1 },
+			module: "sf_finditem",
+			name: "Five in the Dark",
+			points: 3,
+		},
+		{
+			description: "Escape 10 times in Slender Fortress.",
+			module: "sf_escape",
+			name: "Way Out",
+			points: 10,
+		},
+		{
+			description: "Play 3 hours of Slender Fortress.",
+			filter: SLENDER_MODE,
+			module: "play_time",
+			name: "Graveyard Shift",
+			points: 180,
+		},
+	],
+	description:
+		"Survive the Slender Fortress mode: find pages, escape and keep playing. Finish all four for 20,000 XP, 1,000 Gems and a Chest.",
+	enabled: false,
+	expiresAt: null,
+	key: "slender-fortress",
+	name: "Lights Out",
+	plusMonths: 0,
+	rewards: [
+		{ itemLegacyId: XP_ITEM, quantity: 20_000 },
+		{ itemLegacyId: GEMS_ITEM, quantity: 1000 },
+		{ itemLegacyId: CHEST_ITEM, quantity: 1 },
+	],
+	unlockAt: new Date("2026-12-21T00:00:00Z"),
+};
+
+/** Every pack the job keeps in place. */
+export const SEASON_PACKS: readonly SeasonPack[] = [
+	SMISSMAS_2026,
+	SLENDER_FORTRESS,
+];
+
 export type EnsurePackResult =
 	| { created: true; key: string; setId: string }
 	| {
 			created: false;
 			key: string;
-			reason: "exists" | "ended" | "missing-modules";
+			reason: "exists" | "ended" | "missing-modules" | "missing-items";
 			missing?: string[];
 	  };
 
@@ -106,6 +191,30 @@ async function categoryId(name: string) {
 	return made._id;
 }
 
+/** Store item ids of the set bonus, or the legacy ids that are missing. */
+async function rewardItems(rewards: SeasonReward[]) {
+	if (rewards.length === 0) {
+		return { items: [] };
+	}
+	const found = await StoreItemModel.find(
+		{ legacyId: { $in: rewards.map((r) => r.itemLegacyId) } },
+		{ _id: 1, legacyId: 1 }
+	).lean();
+	const ids = new Map(found.map((i) => [Number(i.legacyId), i._id]));
+	const missing = rewards
+		.filter((r) => !ids.has(r.itemLegacyId))
+		.map((r) => String(r.itemLegacyId));
+	if (missing.length > 0) {
+		return { missing };
+	}
+	return {
+		items: rewards.map((r) => ({
+			itemId: ids.get(r.itemLegacyId),
+			quantity: r.quantity,
+		})),
+	};
+}
+
 /**
  * Make the pack when it is missing and its season has not ended. The set
  * and its challenges go in one transaction, so a player never sees half a
@@ -118,7 +227,7 @@ export async function ensureSeasonPack(
 	if (await ChallengeSetModel.exists({ seasonKey: pack.key })) {
 		return { created: false, key: pack.key, reason: "exists" };
 	}
-	if (now.getTime() >= pack.expiresAt.getTime()) {
+	if (pack.expiresAt && now.getTime() >= pack.expiresAt.getTime()) {
 		return { created: false, key: pack.key, reason: "ended" };
 	}
 	const codes = [...new Set(pack.challenges.map((c) => c.module))];
@@ -134,6 +243,15 @@ export async function ensureSeasonPack(
 			key: pack.key,
 			missing,
 			reason: "missing-modules",
+		};
+	}
+	const rewardIds = await rewardItems(pack.rewards ?? []);
+	if ("missing" in rewardIds) {
+		return {
+			created: false,
+			key: pack.key,
+			missing: rewardIds.missing,
+			reason: "missing-items",
 		};
 	}
 	const category = await categoryId(pack.category);

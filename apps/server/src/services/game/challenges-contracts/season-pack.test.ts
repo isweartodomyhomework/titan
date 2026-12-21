@@ -4,11 +4,22 @@
 // played), and the rest of the pack keeps its progress.
 import { expect, test } from "bun:test";
 
-import { LawModuleModel, UserChallengeModel } from "@hype/db";
+import {
+	ChallengeModel,
+	ChallengeSetModel,
+	ChallengeSetRewardModel,
+	LawModuleModel,
+	StoreItemModel,
+	UserChallengeModel,
+} from "@hype/db";
 import { ChallengesSectionSchema } from "@hype/game-contract";
 
 import { startLiveSets } from "../../challenges/auto-start";
-import { ensureSeasonPack, SMISSMAS_2026 } from "../../challenges/season-pack";
+import {
+	ensureSeasonPack,
+	SLENDER_FORTRESS,
+	SMISSMAS_2026,
+} from "../../challenges/season-pack";
 import {
 	A,
 	counters,
@@ -82,4 +93,49 @@ test("a minute played moves Home for the Holidays by one and nothing else", asyn
 	expect(
 		await UserChallengeModel.findById(id("play_time")).lean()
 	).toMatchObject({ progress: 1200, status: "completed" });
+});
+
+test("the Slender Fortress pack is made once, off, with its rules and set bonus (#361)", async () => {
+	await LawModuleModel.insertMany(
+		["sf_finditem", "sf_escape", "play_time"].map((code) => ({ code }))
+	);
+	expect(await ensureSeasonPack(SLENDER_FORTRESS)).toMatchObject({
+		created: false,
+		missing: ["2302", "2303", "2518"],
+		reason: "missing-items",
+	});
+	await StoreItemModel.insertMany(
+		[2302, 2303, 2518].map((legacyId) => ({
+			legacyId,
+			name: `item ${legacyId}`,
+		}))
+	);
+	const made = await ensureSeasonPack(SLENDER_FORTRESS);
+	expect(made.created).toBe(true);
+	expect(await ensureSeasonPack(SLENDER_FORTRESS)).toMatchObject({
+		reason: "exists",
+	});
+
+	const set = await ChallengeSetModel.findOne({
+		seasonKey: "slender-fortress",
+	}).lean();
+	expect(set).toMatchObject({ enabled: false, expiresAt: null });
+	const challenges = await ChallengeModel.find({ setId: set?._id }).lean();
+	const byName = new Map(challenges.map((c) => [c.name, c]));
+	expect(challenges).toHaveLength(4);
+	expect(byName.get("Five in the Dark")?.filter).toEqual({
+		streak: { kind: "oneround", max: 4 },
+		v: 1,
+	});
+	expect(byName.get("Graveyard Shift")?.filter).toEqual({
+		gamemodes: { any: ["*slender fortress"] },
+		v: 1,
+	});
+	expect(byName.get("Page Turner")?.filter).toBeUndefined();
+	const rewards = await ChallengeSetRewardModel.find({
+		setId: set?._id,
+	}).lean();
+	expect(rewards.map((r) => r.quantity).sort((a, b) => a - b)).toEqual([
+		1, 1000, 20_000,
+	]);
 });
