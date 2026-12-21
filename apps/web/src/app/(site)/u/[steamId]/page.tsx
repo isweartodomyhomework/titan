@@ -34,7 +34,7 @@ import { ProfileStats } from "@/components/social/profile-stats";
 import { parseProfileTab } from "@/components/social/profile-tab";
 import { ProfileTabs } from "@/components/social/profile-tabs";
 import type { FeedPage, ProfileActivity } from "@/components/social/types";
-import { StaffView } from "@/components/staff-profile/staff-view";
+import { StaffViewLazy } from "@/components/staff-profile/staff-view-lazy";
 import {
 	profileViewOf,
 	StaffViewSwitch,
@@ -289,7 +289,7 @@ export default async function UserProfilePage({
 			<PageContainer className="space-y-4">
 				<ProfileJsonLd data={data} follows={follows} />
 				{header}
-				<StaffView userId={data.user.id} />
+				<StaffViewLazy userId={data.user.id} />
 			</PageContainer>
 		);
 	}

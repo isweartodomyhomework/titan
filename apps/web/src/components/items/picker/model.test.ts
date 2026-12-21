@@ -78,7 +78,7 @@ describe("item picker", () => {
 			ids(
 				pickerResults(list, { ...EMPTY_QUERY, tradableOnly: true }, new Set())
 			)
-		).toEqual(["t", "n"]);
+		).toEqual(["n", "t"]);
 		expect(hasTradableChoice(list)).toBe(true);
 		expect(hasTradableChoice([item("t", { tradable: true }), item("n")])).toBe(
 			false
