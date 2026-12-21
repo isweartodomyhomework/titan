@@ -152,7 +152,10 @@ function Badges({ row }: { row: Row }) {
 	const { sponsor } = row.server;
 	return (
 		<>
-			{sponsor ? <SponsorChip className="max-w-64" sponsor={sponsor} /> : null}
+			{/* #1191: wide enough for a name plus its status tag ("is AFK"); the row wraps, so a phone gets the full width */}
+			{sponsor ? (
+				<SponsorChip className="max-w-full sm:max-w-80" sponsor={sponsor} />
+			) : null}
 			{row.server.featured ? (
 				<Badge
 					className="shrink-0 bg-brand/20 text-foreground"
