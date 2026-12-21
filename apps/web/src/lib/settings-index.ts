@@ -119,6 +119,28 @@ function build(): SettingsEntry[] {
 				label: "User ID",
 			},
 		]),
+		...card("general", "Titan+ profile", "plus-profile", [
+			{
+				anchor: "setting-plus-url",
+				description:
+					"A short address for your profile, like titan.tf/p/yourname.",
+				label: "Profile URL",
+			},
+			{
+				anchor: "setting-plus-banner",
+				description: "The picture across the top of your profile.",
+				label: "Profile banner",
+			},
+		]),
+		...listed(
+			"general",
+			"Titan+ profile",
+			"plus-profile",
+			settingsIn("plus", "site").filter(
+				({ usedBy }) => !usedBy.includes("game")
+			),
+			sentenceLabel
+		),
 		...card("general", "Featured stats", "featured-stats", [
 			{
 				anchor: "setting-featured-stats",
