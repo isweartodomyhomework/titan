@@ -33,6 +33,8 @@ the unit from `setup.sh` starts on `TITAN_MAP` through `boot-map.sh`. A copy is 
 already has, and setup moves every titan plugin it is not told to load into `plugins/disabled/`, so
 without it a setup run turns revive markers off. The line was added to `server.env` on all seven servers
 on 21 Dec (they had the hand-copied file only).
+The same goes for `titan-robotweapons` (#894): it is in `TITAN_PLUGINS` on all seven servers since 21 Dec.
+Any new titan plugin needs its name added there, or the next setup run disables it.
 
 ## Banned weapons
 
