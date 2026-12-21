@@ -2,7 +2,8 @@
 // the start, the tick timer, the end and the plugin, map, client and round
 // hooks. A side quest never changes the match result: when it fails only its
 // reward is lost. Ends with the round, the map or the plugin. What starts one
-// (draws, MvM reactions, sm_sidequest) is in sidequest-director.sp.
+// (draws, MvM reactions, sm_forcecontract) is in sidequest-director.sp.
+// Players see each one as a team contract (#1251).
 
 void SideQuest_Init()
 {
@@ -10,7 +11,10 @@ void SideQuest_Init()
 	SideQuestNpc_Init();
 	SideQuestHud_Init();
 	LoadTranslations("common.phrases");
-	RegAdminCmd("sm_sidequest", Command_SideQuest, ADMFLAG_ROOT, "Start or stop a side quest now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|defuse|tank|sniper|supply|laststand|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
+	// #1251: one staff command; sm_sidequest is only its old name (same help, so
+	// the docs list it as an alias, not a second command).
+	RegAdminCmd("sm_forcecontract", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|defuse|tank|sniper|supply|laststand|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
+	RegAdminCmd("sm_sidequest", Command_ForceContract, ADMFLAG_GENERIC, "Force-start a team contract on this server now: <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|defuse|tank|sniper|supply|laststand|random|stop> [red|blue]. Staff tests: goto moves you or the named players to the objective.");
 	HookEvent("player_death", SideQuest_OnPlayerDeath);
 	HookEvent("teamplay_round_win", SideQuest_OnRoundWin);
 	HookEvent("teamplay_round_stalemate", SideQuest_OnRoundEnd);
@@ -70,7 +74,7 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 {
 	if (SideQuest_IsActive())
 	{
-		strcopy(why, maxlen, "a side quest is already running");
+		strcopy(why, maxlen, "a team contract is already running");
 		return false;
 	}
 	for (int client = 1; client <= MaxClients; client++)
@@ -91,7 +95,7 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 		SideQuestMvM_Reset();
 		SideQuestKinds_End();
 		g_iSqKind = SQ_KIND_NONE;
-		LogMessage("Side quest %s skipped for team %d: %s", g_sSqKindIds[kind], team, why);
+		LogMessage("Team contract %s skipped for team %d: %s", g_sSqKindIds[kind], team, why);
 		return false;
 	}
 	g_flSqGiantWaitUntil = 0.0;
@@ -108,7 +112,7 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 	{
 		g_hSqTimer = CreateTimer(SQ_TICK, SideQuest_TickTimer, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	}
-	LogMessage("Side quest %s started for team %d: %s", g_sSqKindIds[kind], team, g_sSqGoal);
+	LogMessage("Team contract %s started for team %d (run %s): %s", g_sSqKindIds[kind], team, g_sSqRunKey, g_sSqGoal);
 	return true;
 }
 
@@ -142,7 +146,17 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 	SideQuestNpc_RemoveAll();
 	SideQuestEscort_Reset();
 	SideQuestKinds_End();
-	LogMessage("Side quest %s %s (%d contributors): %s", g_sSqKindIds[g_iSqKind], won ? "won" : "failed", count, why);
+	if (won)
+	{
+		// #1251: the payout line; the API grants it and each player's
+		// `sidequests.rewarded` notice logs again (sidequest-hud.sp).
+		LogMessage("Team contract %s won, paying %d XP each to %d contributors (run %s): %s", g_sSqKindIds[g_iSqKind],
+			SideQuest_KindXp(g_iSqKind), count, g_sSqRunKey, why);
+	}
+	else
+	{
+		LogMessage("Team contract %s failed (%d contributors, run %s): %s", g_sSqKindIds[g_iSqKind], count, g_sSqRunKey, why);
+	}
 	SideQuestMvM_Reset();
 	g_iSqKind = SQ_KIND_NONE;
 	g_flSqNextDraw = GetGameTime() + g_cvSqInterval.FloatValue;

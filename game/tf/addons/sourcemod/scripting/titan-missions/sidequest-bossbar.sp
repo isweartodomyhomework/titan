@@ -148,7 +148,7 @@ static void SideQuestBar_Warn(int health, int most, const char[] name)
 	{
 		if (QL_IsHuman(client) && GetClientTeam(client) == g_iSqTeam)
 		{
-			Titan_PrintPlain(client, "%s%s SIDE QUEST\x01: %s is down to %d%%. Hold on!", color, label, name, SideQuest_Percent(float(health), float(most)));
+			Titan_PrintPlain(client, "%s%s TEAM CONTRACT\x01: %s is down to %d%%. Hold on!", color, label, name, SideQuest_Percent(float(health), float(most)));
 			EmitSoundToClient(client, SQ_SOUND_LOW);
 		}
 	}

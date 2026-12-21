@@ -56,7 +56,7 @@ void SideQuestApi_OnResult(const char[] type, TitanEventStatus status, const cha
 		LogMessage("%s refused: %s", type, code);
 		if (g_bSqPaying && StrEqual(type, TITAN_EV_SIDEQUESTS_COMPLETE))
 		{
-			Titan_PrintPlainAll("Side quest rewards could not be granted this time.");
+			Titan_PrintPlainAll("Team contract rewards could not be granted this time.");
 		}
 	}
 }

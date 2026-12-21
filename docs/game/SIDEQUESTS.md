@@ -45,7 +45,7 @@ events of #670 are the same code (`titan_sidequests_random 1`).
   and on map change. It is left out of the default `titan_sidequests_kinds`: full or mini
   crits on one team tilt a PvP fight, so a server turns it on by listing `crits`.
 - No upgrades round (#1090): MvM only, and it starts only between waves, before the next wave,
-  so nobody is caught mid-purchase (on PvP `sm_sidequest noupgrades` answers "MvM only" and
+  so nobody is caught mid-purchase (on PvP `sm_forcecontract noupgrades` answers "MvM only" and
   the server log has the skip). A purchase is a defender's credits going down after the
   `MVM_Upgrade` key values command; refunds and respecs give credits back and are fine, and
   credits picked up count as usual. It runs for one wave, not on a clock (the HUD shows
@@ -111,8 +111,8 @@ hour). Bots and the quest's own NPCs never count.
 
 | Convar | Default | What |
 |---|---|---|
-| `titan_sidequests` | `1` | Side quests on this server (0 also blocks `sm_sidequest`). |
-| `titan_sidequests_random` | `1` | 1: random draws during a match (#670). 0: only `sm_sidequest`. |
+| `titan_sidequests` | `1` | Side quests on this server (0 also blocks `sm_forcecontract`). |
+| `titan_sidequests_random` | `1` | 1: random draws during a match (#670). 0: only `sm_forcecontract`. |
 | `titan_sidequests_interval` | `600` | Seconds between two random draws (also the gap after a quest ends). |
 | `titan_sidequests_chance` | `50` | Percent chance a draw starts a quest. |
 | `titan_sidequests_min_players` | `2` | Humans on RED or BLU needed for a random quest. |
@@ -135,13 +135,17 @@ start the no upgrades round.
 
 ## Command
 
-`sm_sidequest <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|defuse|tank|sniper|supply|laststand|random|stop> [red|blue]` (root, `z`).
+`sm_forcecontract <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|defuse|tank|sniper|supply|laststand|random|stop> [red|blue]` (staff, `b`; #1251).
+`sm_sidequest` is its old name and takes the same arguments. Players see every side quest as a
+team contract. A forced start and a stop are written to the SourceMod admin log (`LogAction`); a win
+logs `Team contract <id> won, paying <xp> XP each ...` and each reward the API grants logs
+`Team contract reward paid: <player> got <xp> XP`.
 Starts that kind now for the named team (ignored on one-team modes), or a random kind the map
 can host, or stops the running quest (no reward). Without arguments it prints the usage and the
 running quest. It answers why a kind cannot start ("no free spot on this map", "MvM only: ...",
 ...), and the server log records it.
 
-`sm_sidequest goto [player]` is a staff test helper: it moves you (or the named living players)
+`sm_forcecontract goto [player]` is a staff test helper: it moves you (or the named living players)
 onto a ring around the running quest's spot (the zone, the Civilian or first Engineer, or the
 marked giant or Sentry Buster, the bomb, the Tank's cache, the supply drop zone). It does nothing for
 `destroy`, `money`, `crits` and `noupgrades`. It is logged, and it is how the live proof runs
@@ -204,7 +208,7 @@ The MvM kinds `giant`, `money` and `buster` (#1086, #1087, #1088) use only TF2's
 credit packs and events; off MvM they answer "MvM only" and the draws leave them out.
 
 - `giant`: the marked robot is the giant (`m_bIsMiniBoss`, not a Sentry Buster) with the most
-  health that is still more than 900 units from the hatch. With no giant alive `sm_sidequest
+  health that is still more than 900 units from the hatch. With no giant alive `sm_forcecontract
   giant` (or a draw) waits up to 30 s and starts on the next giant that spawns. The HUD shows
   its health and how far it got to the hatch; its health is on the boss bar.
 - `money`: counts the credit packs (`item_currencypack_*`) robots drop while it runs. A pack

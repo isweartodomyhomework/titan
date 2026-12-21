@@ -41,14 +41,14 @@ bool SideQuestHud_MarkersOn()
 	return g_cvSqHudMarkers == null || g_cvSqHudMarkers.BoolValue;
 }
 
-/** "RED SIDE QUEST" in the team colour, for chat. */
+/** "RED TEAM CONTRACT" in the team colour, for chat (#1251). */
 void SideQuestHud_Tag(char[] out, int maxlen)
 {
 	char color[16];
 	char label[8];
 	SideQuest_TeamColor(g_iSqTeam, color, sizeof(color));
 	SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
-	FormatEx(out, maxlen, "%s%s SIDE QUEST\x01", color, label);
+	FormatEx(out, maxlen, "%s%s TEAM CONTRACT\x01", color, label);
 }
 
 void SideQuestHud_Sound(const char[] sound)
@@ -131,7 +131,8 @@ void SideQuestHud_Rewarded(int client, JSONObject data)
 	}
 	char xp[16];
 	QL_Number(data.GetInt("xp"), xp, sizeof(xp));
-	Titan_PrintPlain(client, "You earned %s%s XP\x01 from the side quest.", QL_COLOR_MYTHIC, xp);
+	Titan_PrintPlain(client, "You earned %s%s XP\x01 from the team contract.", QL_COLOR_MYTHIC, xp);
+	LogMessage("Team contract reward paid: %L got %d XP", client, data.GetInt("xp"));
 }
 
 /**
@@ -153,8 +154,8 @@ void SideQuestHud_Tick(const char[] status)
 		SideQuest_FormatClock(SideQuest_Left(), clock, sizeof(clock));
 	}
 	SideQuest_TeamLabel(g_iSqTeam, label, sizeof(label));
-	FormatEx(line, sizeof(line), "%s SIDE QUEST: %s  %s\n%s", label, g_sSqKindTitles[g_iSqKind], clock, status);
-	FormatEx(block, sizeof(block), "Side Quest (%s)\n%s\n%s\n%s\n \n", label, g_sSqKindTitles[g_iSqKind], clock, status);
+	FormatEx(line, sizeof(line), "%s TEAM CONTRACT: %s  %s\n%s", label, g_sSqKindTitles[g_iSqKind], clock, status);
+	FormatEx(block, sizeof(block), "Team contract (%s)\n%s\n%s\n%s\n \n", label, g_sSqKindTitles[g_iSqKind], clock, status);
 	int color[4] = { 140, 190, 255, 255 };
 	if (g_iSqTeam == view_as<int>(TFTeam_Red))
 	{
