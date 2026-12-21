@@ -173,6 +173,279 @@
 				"x-required-role": "root"
 			}
 		},
+		"/api/admin/admin-xp": {
+			"get": {
+				"operationId": "get_api_admin_admin_xp",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"bySource": {
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"source": {
+															"type": "string",
+															"enum": [
+																"report",
+																"appeal",
+																"ban",
+																"mute",
+																"gag",
+																"warn",
+																"kick",
+																"gallery",
+																"removal",
+																"server_time",
+																"event",
+																"server_issue"
+															]
+														},
+														"xp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["count","source","xp"],
+													"additionalProperties": false
+												}
+											},
+											"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+											"name": {"type":"string"},
+											"nextLevelXp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+											"rank": {"type":"string","enum":["recruit","warden","sentinel","marshal","overseer","paragon"]},
+											"rankName": {"type":"string"},
+											"steamId": {"type":["string","null"]},
+											"today": {
+												"type": "object",
+												"properties": {
+													"cap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"xp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["cap","xp"],
+												"additionalProperties": false
+											},
+											"userId": {"type":"string"},
+											"xp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+										},
+										"required": [
+											"bySource",
+											"level",
+											"name",
+											"nextLevelXp",
+											"rank",
+											"rankName",
+											"steamId",
+											"today",
+											"userId",
+											"xp"
+										],
+										"additionalProperties": false
+									}
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Admin XP of every current staff member, most XP first",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/admin-xp/{userId}": {
+			"get": {
+				"operationId": "get_api_admin_admin_xp_userId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"events": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"id": {"type":"string"},
+													"reason": {"type":"string"},
+													"revoked": {"type":"boolean"},
+													"source": {
+														"type": "string",
+														"enum": [
+															"report",
+															"appeal",
+															"ban",
+															"mute",
+															"gag",
+															"warn",
+															"kick",
+															"gallery",
+															"removal",
+															"server_time",
+															"event",
+															"server_issue"
+														]
+													},
+													"sourceId": {"type":"string"},
+													"where": {"type":"string"},
+													"xp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["createdAt","id","reason","revoked","source","sourceId","where","xp"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":"string"},
+										"summary": {
+											"type": "object",
+											"properties": {
+												"bySource": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"source": {
+																"type": "string",
+																"enum": [
+																	"report",
+																	"appeal",
+																	"ban",
+																	"mute",
+																	"gag",
+																	"warn",
+																	"kick",
+																	"gallery",
+																	"removal",
+																	"server_time",
+																	"event",
+																	"server_issue"
+																]
+															},
+															"xp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"required": ["count","source","xp"],
+														"additionalProperties": false
+													}
+												},
+												"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"name": {"type":"string"},
+												"nextLevelXp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"rank": {"type":"string","enum":["recruit","warden","sentinel","marshal","overseer","paragon"]},
+												"rankName": {"type":"string"},
+												"steamId": {"type":["string","null"]},
+												"today": {
+													"type": "object",
+													"properties": {
+														"cap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"xp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["cap","xp"],
+													"additionalProperties": false
+												},
+												"userId": {"type":"string"},
+												"xp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": [
+												"bySource",
+												"level",
+												"name",
+												"nextLevelXp",
+												"rank",
+												"rankName",
+												"steamId",
+												"today",
+												"userId",
+												"xp"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": ["events","summary"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "One staff member's admin XP by source and ledger rows",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "userId",
+						"required": true,
+						"schema": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+					},
+					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":64}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/admin/alerts": {
 			"get": {
 				"operationId": "get_api_admin_alerts",
