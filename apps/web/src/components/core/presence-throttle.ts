@@ -13,21 +13,24 @@ interface BeatStore {
 /**
  * Cross-tab de-duplication for the web presence heartbeat: true (and the
  * timestamp is claimed) when no beat was sent from this browser within
- * `MIN_BEAT_GAP_MS`. Without storage every beat is sent.
+ * `MIN_BEAT_GAP_MS`. Without storage every beat is sent. `key` and `gapMs`
+ * keep another beat (the active-time beat, #1206) apart from presence.
  */
 export function claimPresenceBeat(
 	store: BeatStore | null,
-	now = Date.now()
+	now = Date.now(),
+	key = LAST_BEAT_KEY,
+	gapMs = MIN_BEAT_GAP_MS
 ): boolean {
 	if (!store) {
 		return true;
 	}
 	try {
-		const last = Number(store.getItem(LAST_BEAT_KEY));
-		if (Number.isFinite(last) && last > 0 && now - last < MIN_BEAT_GAP_MS) {
+		const last = Number(store.getItem(key));
+		if (Number.isFinite(last) && last > 0 && now - last < gapMs) {
 			return false;
 		}
-		store.setItem(LAST_BEAT_KEY, String(now));
+		store.setItem(key, String(now));
 	} catch {
 		// storage unavailable or full: beat anyway
 	}

@@ -91,8 +91,8 @@ export const SAMPLE_DAILIES: DailiesState = {
 			claimed: false,
 			hours: 10,
 			items: [
-				{ name: "Epic Chest", qty: 1 },
-				{ name: "Supply Drop Fragment", qty: 1 },
+				{ name: "Epic Chest", quality: "Epic", qty: 1 },
+				{ name: "Supply Drop Fragment", quality: "Legendary", qty: 1 },
 			],
 			key: "h10",
 			reward: "Epic Chest + Supply Drop Fragment",
@@ -101,8 +101,8 @@ export const SAMPLE_DAILIES: DailiesState = {
 			claimed: false,
 			hours: 25,
 			items: [
-				{ name: "Legendary Chest", qty: 1 },
-				{ name: "Supply Drop Fragment", qty: 2 },
+				{ name: "Legendary Chest", quality: "Legendary", qty: 1 },
+				{ name: "Supply Drop Fragment", quality: "Legendary", qty: 2 },
 			],
 			key: "h25",
 			reward: "Legendary Chest + 2x Supply Drop Fragments",
@@ -111,12 +111,13 @@ export const SAMPLE_DAILIES: DailiesState = {
 			claimed: false,
 			hours: 50,
 			items: [
-				{ name: "Legendary Chest", qty: 1 },
-				{ name: "Epic Chest", qty: 1 },
-				{ name: "Supply Drop Fragment", qty: 5 },
+				{ name: "Legendary Chest", quality: "Legendary", qty: 1 },
+				{ name: "Epic Chest", quality: "Epic", qty: 1 },
+				{ name: "Supply Drop Fragment", quality: "Legendary", qty: 5 },
 			],
 			key: "h50",
 			reward: "Legendary Chest + Epic Chest + 5x Supply Drop Fragments",
 		},
 	],
+	weeklyHours: 0,
 };

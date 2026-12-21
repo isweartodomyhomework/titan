@@ -123,7 +123,9 @@ function Dailies({ state }: { state: DailiesState }) {
 					>
 						<Text className="font-semibold text-foreground">{tier.hours}h</Text>
 						<Text className="text-muted text-xs">
-							{tier.claimed ? "Claimed" : "In-game"}
+							{tier.claimed
+								? "Claimed"
+								: `${Math.min(state.weeklyHours, tier.hours)} / ${tier.hours} h`}
 						</Text>
 					</View>
 				))}

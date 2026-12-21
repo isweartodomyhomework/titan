@@ -18,8 +18,9 @@ import {
 	registerSnapshotSection,
 	type SectionLoadCtx,
 } from "../core/registry";
-import { secondsSince, weeklyClaims } from "./playtime";
+import { weeklyClaims } from "./playtime";
 import { hoursOf } from "./util";
+import { weeklySeconds } from "./weekly-time";
 
 /** `social.rank` is cached this long (§12). */
 export const RANK_CACHE_MS = 10 * 60_000;
@@ -123,7 +124,7 @@ export async function loadSocial(ctx: SectionLoadCtx): Promise<SocialSection> {
 					viewed: false,
 				})
 			: 0,
-		secondsSince(ctx.steamId, now, 7),
+		weeklySeconds(ctx.steamId, now),
 		cachedRank(ctx.steamId, now),
 	]);
 	const profile = ctx.profile as

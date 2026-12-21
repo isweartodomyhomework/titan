@@ -28,6 +28,7 @@ import type {
 	DailyTask,
 	DailyTaskKey,
 } from "./types";
+import { WeeklyPlaytime } from "./weekly-playtime";
 
 const QUERY_KEY = ["progression", "dailies"] as const;
 
@@ -258,31 +259,7 @@ export function Dailies({
 				>
 					<StreakPearls state={data} />
 				</Section>
-				<Section
-					description="Playtime rewards are collected in-game and reset every Monday."
-					title="Weekly playtime"
-				>
-					<ul className="divide-y">
-						{data.weekly.map((w) => (
-							<li
-								className="flex items-center justify-between px-3 py-2.5 text-sm"
-								key={w.key}
-							>
-								<span className="flex flex-col">
-									<span>Play {w.hours} hours this week</span>
-									<span className="text-muted-foreground text-xs">
-										{w.reward}
-									</span>
-								</span>
-								{w.claimed ? (
-									<Badge>Collected</Badge>
-								) : (
-									<Badge variant="outline">In progress</Badge>
-								)}
-							</li>
-						))}
-					</ul>
-				</Section>
+				<WeeklyPlaytime tiers={data.weekly} weeklyHours={data.weeklyHours} />
 			</div>
 		</div>
 	);

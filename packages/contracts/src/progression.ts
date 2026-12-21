@@ -109,17 +109,41 @@ export interface DailiesState {
 	};
 	tasks: DailyTask[];
 	weekly: WeeklyPlaytimeTier[];
+	/**
+	 * Hours toward the weekly tiers: titan game servers plus active time on
+	 * titan.tf and in the launcher, last 7 days (#1206). One decimal, rounded down.
+	 */
+	weeklyHours: number;
 }
 
-/** A weekly playtime reward tier (granted in game, reset every Monday). */
+/**
+ * A weekly playtime reward tier (reset every Monday). Granted on its own
+ * once the weekly hours reach it, in game or on the site.
+ */
 export interface WeeklyPlaytimeTier {
 	claimed: boolean;
 	hours: number;
-	/** What the tier pays, one line per item ("Legendary Chest", 1). */
-	items: { name: string; qty: number }[];
+	/** What the tier pays, one line per item ("Legendary Chest", "Legendary", 1). */
+	items: { name: string; quality: string; qty: number }[];
 	key: string;
 	/** The whole reward in words: "Legendary Chest + 2x Supply Drop Fragments". */
 	reward: string;
+}
+
+/** A tier the site heartbeat just granted (`POST /api/progression/dailies/playtime`). */
+export interface WeeklyRewardGranted {
+	hours: number;
+	items: { name: string; quality: string; qty: number }[];
+	label: string;
+	tier: string;
+}
+
+/** Answer to one active-time heartbeat of the site (#1206). */
+export interface PlaytimeBeatResponse {
+	/** This beat added a minute (false: already counted, in game, or daily cap). */
+	credited: boolean;
+	granted: WeeklyRewardGranted[];
+	weeklyHours: number;
 }
 
 export interface DailyClaimResponse {

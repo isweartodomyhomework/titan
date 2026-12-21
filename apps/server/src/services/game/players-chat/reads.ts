@@ -28,6 +28,7 @@ import { SITE_URL } from "../../support/constants";
 import { secondsSince, weeklyClaims } from "./playtime";
 import { countryAliases } from "./section";
 import { hoursOf, stripGameMarkup } from "./util";
+import { weeklySeconds } from "./weekly-time";
 
 /* --------------------------------- events --------------------------------- */
 
@@ -152,7 +153,7 @@ export async function todayFeed(
 		ProfileModel.findOne({ steamId }, { weekly: 1 }).lean<{
 			weekly?: Record<string, unknown>;
 		}>(),
-		secondsSince(steamId, now, 7),
+		weeklySeconds(steamId, now),
 		secondsSince(steamId, now, 30),
 		activeNews(now),
 		newestItems(),

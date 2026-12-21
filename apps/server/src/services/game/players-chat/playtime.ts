@@ -8,7 +8,8 @@
 //   contract already ran; this is the cross-key cap);
 // - adds them to the daily bucket (`GamePlaytimeDay`) and to `ServerPlaytime`
 //   (legacy `mostactive`);
-// - recomputes the weekly hours (hot path `social.weeklyHours`) and claims the
+// - recomputes the weekly hours (hot path `social.weeklyHours`, game plus
+//   titan.tf/launcher time since #1206, weekly-time.ts) and claims the
 //   weekly 10/25/50 h rewards once per week (`Profile.weekly.h5|h15|h30`,
 //   reset by the `reset-weekly-rewards` job) through the reward kernel;
 // - hands the clamped seconds to registered listeners (economy derives the
@@ -31,6 +32,7 @@ import {
 	registerCounterPrefix,
 } from "../core/registry";
 import { DAY_MS, dayStart, daysBefore, hoursOf, utcDay } from "./util";
+import { weeklySeconds } from "./weekly-time";
 
 /** Seconds per day that may count (24 h across every server). */
 export const MAX_SECONDS_PER_DAY = 86_400;
@@ -129,14 +131,28 @@ function clampTo(
 	return { clamped, kept: { afk, team, total } };
 }
 
-async function claimWeeklyRewards(
+/** One weekly tier as the game and the site show it once granted. */
+export interface GrantedWeeklyTier {
+	hours: number;
+	items: { name: string; quality: string; qty: number }[];
+	label: string;
+	tier: (typeof WEEKLY_REWARD_TIERS)[number]["key"];
+}
+
+/**
+ * Grant every weekly tier `seconds` reaches that is not claimed yet this
+ * week, through the reward kernel, and return them. In game the plugin shows
+ * the `players.weeklyReward` notice; the site (web-playtime.ts) shows the
+ * returned tiers itself. One code path for both (#1206).
+ */
+export async function claimWeeklyRewards(
 	ctx: EventCtx,
 	steamId: string,
-	weeklySeconds: number
-): Promise<boolean> {
-	let claimedAny = false;
+	seconds: number
+): Promise<GrantedWeeklyTier[]> {
+	const granted: GrantedWeeklyTier[] = [];
 	for (const tier of WEEKLY_REWARD_TIERS) {
-		if (weeklySeconds < tier.hours * 3600) {
+		if (seconds < tier.hours * 3600) {
 			continue;
 		}
 		// Atomic claim: only the transaction that flips the flag grants.
@@ -149,14 +165,12 @@ async function claimWeeklyRewards(
 		if (flipped.modifiedCount !== 1) {
 			continue;
 		}
-		claimedAny = true;
 		await ctx.rewards.grant(
 			ctx.userId as NonNullable<EventCtx["userId"]>,
 			tier.items.map((i) => ({ itemRef: i.itemRef, kind: "item", qty: i.qty })),
 			{ reason: `weekly-${tier.hours}h` }
 		);
-		// The plugin shows `label` in its panel and announces each of `items`.
-		ctx.notice(steamId, "players.weeklyReward", {
+		const shown: GrantedWeeklyTier = {
 			hours: tier.hours,
 			items: tier.items.map(({ name, quality, qty }) => ({
 				name,
@@ -165,9 +179,12 @@ async function claimWeeklyRewards(
 			})),
 			label: tier.label,
 			tier: tier.key,
-		});
+		};
+		granted.push(shown);
+		// The plugin shows `label` in its panel and announces each of `items`.
+		ctx.notice(steamId, "players.weeklyReward", shown);
 	}
-	return claimedAny;
+	return granted;
 }
 
 async function handlePlaytime(
@@ -231,9 +248,10 @@ async function handlePlaytime(
 			{ session: ctx.session, upsert: true }
 		);
 	}
-	const weekly = await secondsSinceTx(ctx, steamId, 7);
+	// Web time counts too (#1206): one weekly sum for the game and the site.
+	const weekly = await weeklySeconds(steamId, ctx.receivedAt, ctx.session);
 	ctx.hot(steamId, "social.weeklyHours", hoursOf(weekly));
-	if (await claimWeeklyRewards(ctx, steamId, weekly)) {
+	if ((await claimWeeklyRewards(ctx, steamId, weekly)).length > 0) {
 		ctx.touch(steamId, "social");
 	}
 	for (const listener of listeners) {
@@ -241,20 +259,6 @@ async function handlePlaytime(
 		await listener(ctx, { ...kept, window });
 	}
 	return { ignored };
-}
-
-/** `secondsSince` inside the event transaction (sees this event's own write). */
-async function secondsSinceTx(
-	ctx: EventCtx,
-	steamId: string,
-	days: number
-): Promise<number> {
-	const rows = await GamePlaytimeDayModel.find(
-		{ day: { $gte: daysBefore(ctx.receivedAt, days - 1) }, steamId },
-		{ total: 1 },
-		{ session: ctx.session }
-	).lean<{ total?: number }[]>();
-	return rows.reduce((sum, r) => sum + (r.total ?? 0), 0);
 }
 
 export function registerPlaytime(): void {

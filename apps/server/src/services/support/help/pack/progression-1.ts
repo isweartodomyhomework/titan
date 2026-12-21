@@ -397,7 +397,7 @@ Your daily post pays 10 gems for each day of your streak, counted before that po
 
 ## Weekly playtime
 
-The **Weekly playtime** section shows rewards for the hours you play on Titan servers in a week. These rewards are collected in game, not on the website, and reset every Monday.
+The **Weekly playtime** section shows rewards for your hours in the last 7 days and how far along you are. Time on Titan servers counts, and so does active time on titan.tf and in Titan Desktop (up to 8 hours a day, never a minute you already spent in game). Each reward goes to your inventory on its own when you reach it, in game or on the website, and can be earned again every Monday.
 
 Related: [Dailies docs](https://titan.tf/docs/progression/dailies), [What is the progression system?](/help/article/23). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
