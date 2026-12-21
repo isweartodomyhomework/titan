@@ -18,6 +18,7 @@ import { SwordsIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
+import { Num } from "@/components/core/num";
 import { WidgetThumb } from "@/components/home-widgets/widget-card";
 import { LegendHealthBar } from "@/components/legends/legend-health-bar";
 import { legendPicture } from "@/components/legends/legend-picture";
@@ -338,7 +339,7 @@ function GoalCard({
 			</div>
 			<p className="mt-1 flex justify-between gap-2 text-muted-foreground text-xs tabular-nums">
 				<span className="truncate">
-					{fullNumber(week.progress)} of {fullNumber(week.goal)}
+					<Num value={week.progress} /> of <Num value={week.goal} />
 				</span>
 				<b className="text-foreground">{shown}%</b>
 			</p>
