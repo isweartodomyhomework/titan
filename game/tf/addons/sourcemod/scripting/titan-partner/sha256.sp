@@ -100,7 +100,7 @@ void Sha256_Update(Sha256Ctx ctx, const char[] data, int len)
 {
 	for (int i = 0; i < len; i++)
 	{
-		Sha256_Byte(ctx, data[i] & 0xFF);
+		Sha256_Byte(ctx, view_as<int>(data[i]) & 0xFF);
 	}
 }
 
@@ -161,7 +161,11 @@ void HmacSha256Hex(const char[] key, const char[] msg, char[] out, int maxlen)
 	int pad[64];
 	for (int i = 0; i < 64; i++)
 	{
-		pad[i] = i < keyLen ? (key[i] & 0xFF) : 0;
+		pad[i] = 0;
+		if (i < keyLen)
+		{
+			pad[i] = view_as<int>(key[i]) & 0xFF;
+		}
 	}
 	Sha256Ctx inner;
 	Sha256_Init(inner);
