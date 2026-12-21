@@ -12,10 +12,10 @@ export interface LegacyBadge {
 	year: number | null;
 }
 
-/** The player's legacy medal, or null when they were not on Titan 2 (one indexed lookup). */
-export async function heldLegacyBadge(
+/** The player's roster entry (null join date for Titan 1), or null when they were not on Titan 2 (one indexed lookup). */
+export async function legacyRosterEntry(
 	steamId: string
-): Promise<LegacyBadge | null> {
+): Promise<{ joinedAt: Date | null } | null> {
 	if (!steamId) {
 		return null;
 	}
@@ -23,5 +23,13 @@ export async function heldLegacyBadge(
 		{ steamId },
 		{ _id: 0, joinedAt: 1 }
 	).lean<{ joinedAt?: Date | null }>();
-	return row ? legacyBadgeOf(row.joinedAt ?? null) : null;
+	return row ? { joinedAt: row.joinedAt ?? null } : null;
+}
+
+/** The player's legacy medal, or null when they were not on Titan 2. */
+export async function heldLegacyBadge(
+	steamId: string
+): Promise<LegacyBadge | null> {
+	const row = await legacyRosterEntry(steamId);
+	return row ? legacyBadgeOf(row.joinedAt) : null;
 }

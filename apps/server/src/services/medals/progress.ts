@@ -12,7 +12,6 @@ import {
 	ChallengeModel,
 	DonationModel,
 	FxRateModel,
-	LegacyVeteranModel,
 	mongoose,
 	SecretSantaEntryModel,
 	SecretSantaEventModel,
@@ -22,6 +21,7 @@ import {
 } from "@hype/db";
 
 import { dayOf } from "../commerce/fx-rates";
+import { legacyRosterEntry } from "../flair/legacy";
 import { rankClears } from "../game/challenges-contracts/ranks";
 
 type Id = mongoose.Types.ObjectId;
@@ -172,10 +172,7 @@ async function memberSinceOf(
 	createdAt: Date | null,
 	steamId: string
 ): Promise<string | null> {
-	const legacy = await LegacyVeteranModel.findOne(
-		{ steamId },
-		{ joinedAt: 1 }
-	).lean<{ joinedAt?: Date | null }>();
+	const legacy = await legacyRosterEntry(steamId);
 	// Titan 1 players have no date; they were there before Titan 2's first.
 	const veteran = legacy ? (legacy.joinedAt ?? TITAN2_FIRST_JOIN) : null;
 	const dates = [createdAt, veteran].filter(
