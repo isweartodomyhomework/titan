@@ -74,8 +74,7 @@ export function partnerHeadersUsable(
 	nowS: number
 ): boolean {
 	return (
-		partnerIdFromAuth(authorization) !== null &&
-		timestampFresh(timestamp, nowS)
+		partnerIdFromAuth(authorization) !== null && timestampFresh(timestamp, nowS)
 	);
 }
 

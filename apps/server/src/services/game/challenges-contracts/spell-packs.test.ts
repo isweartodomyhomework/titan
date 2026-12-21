@@ -26,16 +26,14 @@ setupSuite();
 
 const SPELLS = [SPELL_KILL.meteorShower, SPELL_KILL.fireball, SPELL_KILL.bats];
 
-/** The law module `kill` and the reward items; the id of `kill`. */
 const seed = async () => {
-	const [kill] = await LawModuleModel.insertMany([{ code: "kill" }]);
+	await LawModuleModel.insertMany([{ code: "kill" }]);
 	await StoreItemModel.insertMany(
 		[2302, 2303, 2518].map((legacyId) => ({
 			legacyId,
 			name: `item ${legacyId}`,
 		}))
 	);
-	return String(kill?._id);
 };
 
 const madePack = async (seasonKey: string) => {
@@ -54,7 +52,7 @@ test("both spell packs are in the season list the job makes (#364)", () => {
 });
 
 test("Road to a Wizard is made once, off, with one spell kill type per challenge (#364)", async () => {
-	const kill = await seed();
+	await seed();
 	expect((await ensureSeasonPack(ROAD_TO_A_WIZARD)).created).toBe(true);
 	expect(await ensureSeasonPack(ROAD_TO_A_WIZARD)).toMatchObject({
 		reason: "exists",
@@ -66,7 +64,7 @@ test("Road to a Wizard is made once, off, with one spell kill type per challenge
 	expect(set).toMatchObject({ enabled: false, expiresAt: null });
 	expect(challenges).toHaveLength(3);
 	const kinds = challenges.map((c) => {
-		expect(String(c.lawModuleId)).toBe(kill);
+		expect(c.module).toBe("kill");
 		const filter = LawFilterSchema.parse(c.filter);
 		expect(filter.target).toMatchObject({ kind: "human", self: false });
 		expect(filter.gamemodes).toBeUndefined();
@@ -77,8 +75,10 @@ test("Road to a Wizard is made once, off, with one spell kill type per challenge
 });
 
 test("Road to a Robotic Wizard is made once, off, for robots in MvM only (#364)", async () => {
-	const kill = await seed();
-	expect((await ensureSeasonPack(ROAD_TO_A_ROBOTIC_WIZARD)).created).toBe(true);
+	await seed();
+	expect((await ensureSeasonPack(ROAD_TO_A_ROBOTIC_WIZARD)).created).toBe(
+		true
+	);
 
 	const { challenges, rewards, set } = await madePack(
 		"mvm-road-to-a-robotic-wizard"
@@ -86,7 +86,7 @@ test("Road to a Robotic Wizard is made once, off, for robots in MvM only (#364)"
 	expect(set).toMatchObject({ enabled: false, expiresAt: null });
 	expect(challenges).toHaveLength(3);
 	const kinds = challenges.map((c) => {
-		expect(String(c.lawModuleId)).toBe(kill);
+		expect(c.module).toBe("kill");
 		const filter = LawFilterSchema.parse(c.filter);
 		expect(filter.target).toMatchObject({ kind: "robot" });
 		expect(filter.gamemodes).toEqual({ any: ["*mvm*"] });
