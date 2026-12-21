@@ -24,7 +24,9 @@ import {
 import { TeamToggle } from "@/components/tf2-scene/screen/team-toggle";
 import { Tf2Screen } from "@/components/tf2-scene/screen/tf2-screen";
 import { useMe } from "@/hooks/use-me";
+import type { TfClass } from "@/lib/class-avatar";
 import { nameColorStyle } from "@/lib/name-color";
+import type { PlusSkin } from "./plus-skins";
 import {
 	ChipField,
 	ColourField,
@@ -32,7 +34,13 @@ import {
 	QUALITY_OPTIONS,
 	TextField,
 } from "./plus-try-options";
-import { type PlusSkin, SKIN_OPTIONS, SkinStage } from "./plus-try-skins";
+import {
+	SKIN_CLASS_OPTIONS,
+	SKIN_OPTIONS,
+	SKIN_START_CLASS,
+	SkinStage,
+	skinHasTeams,
+} from "./plus-try-skins";
 import { PlusTagSave, type TagLook } from "./plus-try-tag";
 
 /** The perks with a preview, by their title in plus-perks.ts. */
@@ -62,6 +70,7 @@ interface Look {
 	hudColor: string;
 	nameColor: string;
 	skin: PlusSkin;
+	skinClass: TfClass;
 	tag: string;
 	tagColor: string;
 	trailColor: string;
@@ -81,6 +90,7 @@ const START: Look = {
 	hudColor: "CF7336",
 	nameColor: "FF69B4",
 	skin: "Horseless Headless Horsemann",
+	skinClass: SKIN_START_CLASS,
 	tag: "Supporter",
 	tagColor: "E7B53B",
 	trailColor: "E7B53B",
@@ -295,17 +305,27 @@ export function PlusTry({
 				"Your trail follows you for 3 seconds, as everyone on the server sees it.";
 			break;
 		case "Player skins":
-			scene = <SkinStage skin={look.skin} team={team} />;
+			scene = (
+				<SkinStage skin={look.skin} team={team} tfClass={look.skinClass} />
+			);
 			options = (
-				<ChipField
-					label="Titan+ skins (!skins)"
-					onChange={(skin) => setLook((now) => ({ ...now, skin }))}
-					options={SKIN_OPTIONS}
-					value={look.skin}
-				/>
+				<>
+					<ChipField
+						label="Titan+ skins (!skins)"
+						onChange={(skin) => setLook((now) => ({ ...now, skin }))}
+						options={SKIN_OPTIONS}
+						value={look.skin}
+					/>
+					<ChipField
+						label="On your class"
+						onChange={(skinClass) => setLook((now) => ({ ...now, skinClass }))}
+						options={SKIN_CLASS_OPTIONS}
+						value={look.skinClass}
+					/>
+				</>
 			);
 			caption =
-				"Your class turns into this model and keeps its own moves. Pick one per class.";
+				"Drag to turn. Your class turns into this model and keeps its own moves. Pick one per class.";
 			break;
 		default:
 			scene = (
@@ -351,7 +371,7 @@ export function PlusTry({
 						<p className="text-muted-foreground text-xs">{caption}</p>
 						{TEAM_PERKS.has(perk) ||
 						perk === "Trails+" ||
-						(perk === "Player skins" && look.skin === "Skeleton") ? (
+						(perk === "Player skins" && skinHasTeams(look.skin)) ? (
 							<TeamToggle onChange={setTeam} team={team} />
 						) : null}
 					</div>

@@ -1,7 +1,7 @@
 // Every asset file the web app names in its own code (not through an index):
 // the stage's class files and indexes under /assets/tf, the Climb's props and
-// maps, Titan Farm's models, the lobby's stock class models and the test conversion's looks under
-// /assets/tf2. asset-names.test.ts holds them against the asset tool's served
+// maps, Titan Farm's models, the lobby's stock class models, the test conversion's looks and
+// the Titan+ skin models under /assets/tf2. asset-names.test.ts holds them against the asset tool's served
 // manifest (tools/tf-assets/served-manifest.json), so a renamed or missing
 // file fails a test before it fails a page; scripts/check-assets.ts requests
 // them, and everything the indexes name, from a live origin.
@@ -16,6 +16,7 @@ import {
 
 import { CLIMB_MODELS } from "@/components/arcade/climb/models";
 import { farmModels } from "@/components/arcade/farm/farm-3d-spec";
+import { plusSkinFiles } from "@/components/commerce/plus-skins";
 import { lobbyModels } from "@/components/servers/lobby/lobby-look";
 import type { WornModels } from "@/components/worn-look/look";
 import {
@@ -70,6 +71,7 @@ export function namedAssets(): NamedAssets {
 		...CLIMB_MODELS.map((model) => itemModelUrl(base, model)),
 		...FARM_MANIFEST_MODELS.map((model) => itemModelUrl(base, model)),
 		...looks.flatMap(lookFiles),
+		...plusSkinFiles(),
 	]);
 	return {
 		files: [...files].sort(),

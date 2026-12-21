@@ -76,6 +76,17 @@
 	object-fit: contain;
 	filter: drop-shadow(0 12px 12px rgb(0 0 0 / 0.45));
 }
+/* The 3D figure (worn-look-3d.tsx) stands in the stage; its still picture
+   fills the same box while it loads. */
+.tf2-skin-stage > .tf2-skin-stage-figure {
+	position: absolute;
+	inset: 3% 0 4%;
+	width: auto;
+	height: auto;
+}
+.tf2-skin-stage-figure .tf2-skin-stage-model {
+	margin: 0;
+}
 .tf2-screen-chat-line {
 	margin: 0;
 	font-family: Verdana, Geneva, sans-serif;

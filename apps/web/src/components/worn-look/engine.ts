@@ -9,6 +9,7 @@ import {
 	Group,
 	type Material,
 	Mesh,
+	type MeshStandardMaterial,
 	NoBlending,
 	type Object3D,
 	OrthographicCamera,
@@ -24,7 +25,7 @@ import {
 	WebGLRenderTarget,
 } from "three";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { dropFlyaways } from "./engine-clip";
+import { borrowClips, dropFlyaways } from "./engine-clip";
 import { aimSweep, measureSweep, type Sweep } from "./engine-fit";
 import { aimHead, VIEW_FOV } from "./engine-head";
 import { isMesh, type Owned, prepare } from "./engine-materials";
@@ -46,6 +47,11 @@ export interface ViewerOptions {
 	hold?: number;
 	/** Cosmetics worn on it. `paint` is "rrggbb". */
 	items: { url: string; paint?: string }[];
+	/**
+	 * URL of a class model whose animations this figure plays, matched by
+	 * bone name: a `!skins` model on that class (engine-clip.ts).
+	 */
+	motion?: string;
 	/** Called once the first frames are on screen. */
 	onReady?: () => void;
 	/** URL of the class model. */
@@ -87,13 +93,23 @@ async function loadFigure(
 		return { name: "TITAN_img_textures" };
 	});
 	const team = options.team === "blu" ? 1 : 0;
-	const [player, ...items] = await Promise.all([
+	const [player, motion, ...items] = await Promise.all([
 		loader.loadAsync(options.player),
+		// Without its class's animations the figure stands in its rest pose.
+		options.motion ? loader.loadAsync(options.motion).catch(() => null) : null,
 		// A cosmetic that fails to load is left off; the player still shows.
 		...options.items.map((item) =>
 			loader.loadAsync(item.url).catch(() => null)
 		),
 	]);
+	if (motion) {
+		player.animations = borrowClips(
+			motion.animations,
+			motion.scene,
+			player.scene
+		);
+		disposeScene(motion.scene);
+	}
 	await Promise.all([
 		prepare(player, team, options.bodygroups ?? {}, undefined, owned),
 		...items.map((item, i) =>
@@ -109,6 +125,18 @@ async function loadFigure(
 		}
 	}
 	return { group, player };
+}
+
+/** Gives back the GPU side of a model loaded only for its animations. */
+function disposeScene(root: Object3D): void {
+	root.traverse((o) => {
+		if (isMesh(o)) {
+			o.geometry.dispose();
+			const material = o.material as MeshStandardMaterial;
+			material.map?.dispose();
+			material.dispose();
+		}
+	});
 }
 
 /**
@@ -331,9 +359,13 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 			: null;
 		if (cut) {
 			surface.setCut(cut);
-		} else if (options.view === "full" && options.turn !== "none") {
+		} else if (
+			options.view === "full" &&
+			(options.turn !== "none" || options.motion)
+		) {
 			// A figure that turns on screen; a still render (turn "none",
-			// the render route's pictures) keeps its portrait framing.
+			// the render route's pictures) keeps its portrait framing. A
+			// `!skins` model is no class's size, so it is always measured.
 			sweep = measureSweep(group, moveTo, duration, Boolean(options.effect));
 		}
 		if (!(cut || sweep)) {

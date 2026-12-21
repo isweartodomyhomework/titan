@@ -117,6 +117,22 @@ python -I tools/tf-assets/maps.py --maps ctf_2fort
 maps in `lists/maps.txt` (its format at its top) into `maps/<id>.glb` and
 `maps/index.json`. Their options are at the top of each file.
 
+## Titan+ skin models
+
+```sh
+python tools/tf-assets/mdl_glb.py --vpk <tf>/tf2_misc_dir.vpk --vpk <tf>/tf2_textures_dir.vpk \
+  --out E:\titan-avatar-assets\skins models/bots/headless_hatman.mdl
+```
+
+Converts a game model straight from its MDL, VVD and VTX into a GLB in the
+layout of the Play page's class models (bones under a 0.0254 `source_root`,
+one node per body group choice, the skin table and VMT values in extras),
+with no Blender. `/plus` shows the `!skins` models this way
+(`skins/models__bots__*.glb`), each playing the picked class's animations.
+`--game <folder>` reads loose files instead of VPKs; `--size` caps the
+texture size (1024). It needs Pillow, so run it without `-I` when Pillow is
+in the user site. `mdl_mesh.py` reads the meshes.
+
 ## Colour under the alpha
 
 ```sh

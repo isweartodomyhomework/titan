@@ -45,6 +45,8 @@ export interface WornModels {
 	/** Holds the clip at this share of its length (0 to 1): a stance. */
 	hold?: number;
 	items: { paint?: string; url: string }[];
+	/** Class model whose animations a `!skins` model plays (engine.ts). */
+	motion?: string;
 	player: string;
 	team: "red" | "blu";
 }

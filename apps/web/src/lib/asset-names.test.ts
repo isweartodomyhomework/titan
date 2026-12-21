@@ -40,6 +40,7 @@ describe("asset names", () => {
 			"/assets/tf/models/props_swamp/crate_ref.glb",
 			"/assets/tf2/spike/models__player__demo.glb",
 			"/assets/tf2/poses/models__player__soldier.glb",
+			"/assets/tf2/skins/models__bots__merasmus__merasmus.glb",
 		]) {
 			expect(named.files).toContain(expected);
 		}
