@@ -1,7 +1,6 @@
 "use client";
 
 import { adminXpForLevel } from "@hype/contracts/admin-xp";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import {
 	Table,
@@ -15,11 +14,10 @@ import { ChevronRightIcon, TrophyIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { Person } from "@/components/admin/kit/person";
 import { EmptyState, Panel, StatTile } from "@/components/admin/kit/surface";
 import { LoadError, RowsSkeleton } from "@/components/admin/people/list-states";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { Num } from "@/components/core/num";
-import { smallAvatar } from "@/lib/avatar";
 
 import { LevelBar } from "./level-bar";
 import {
@@ -66,31 +64,20 @@ function StaffCell({
 	} else if (directory === "loaded") {
 		sub = "No longer on the team";
 	}
+	// The staff kit's Person draws the face (no id: the whole cell links to the
+	// XP view instead of the staff user page).
 	return (
-		<Link
-			className="group/person flex min-w-0 max-w-64 items-center gap-2.5"
-			href={href}
-		>
-			<Avatar className="size-9">
-				<AvatarImage alt="" src={smallAvatar(identity?.avatar)} />
-				<ClassAvatarFallback seed={identity?.name ?? href} />
-			</Avatar>
+		<Link className="group/person block min-w-0 max-w-64" href={href}>
 			{name ? (
-				<span className="min-w-0">
-					<span className="block truncate font-medium group-hover/person:underline">
-						{name}
-					</span>
-					{sub ? (
-						<span className="block truncate text-muted-foreground text-xs tabular-nums">
-							{sub}
-						</span>
-					) : null}
-				</span>
+				<Person avatar={identity?.avatar} name={name} sub={sub} />
 			) : (
-				<span aria-busy="true" className="min-w-0 space-y-1.5">
+				<span aria-busy="true" className="flex items-center gap-2.5">
 					<span className="sr-only">Loading</span>
-					<Skeleton className="h-3.5 w-32" />
-					<Skeleton className="h-3 w-24" />
+					<Skeleton className="size-9 shrink-0 rounded-full" />
+					<span className="min-w-0 space-y-1.5">
+						<Skeleton className="h-3.5 w-32" />
+						<Skeleton className="h-3 w-24" />
+					</span>
 				</span>
 			)}
 		</Link>
