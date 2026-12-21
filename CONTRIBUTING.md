@@ -11,7 +11,7 @@
    (`bun run test`, or `bun run test:e2e` for UI flows).
 4. The required check is **CI OK** (ci.yml). It must be green.
    `bun install` sets up two Husky hooks: pre-commit (see "File length") and
-   pre-push (`bun run precheck`: Biome on the changed files, file length and
+   pre-push (`bun run check:push`: Biome on the changed files, file length and
    the type check of the touched packages, in seconds). Never push with
    `--no-verify`.
 5. Never commit secrets, `.env` files, game server credentials, compiled

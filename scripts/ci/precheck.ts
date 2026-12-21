@@ -4,8 +4,8 @@
 // length rule, and the type check of the touched packages and their
 // dependents (turbo-cached). Seconds, not a CI run; CI still runs everything.
 //
-//   bun run precheck                    all three
-//   PRECHECK_TYPES=0 bun run precheck   Biome and file length only
+//   bun run check:push                    all three
+//   PRECHECK_TYPES=0 bun run check:push   Biome and file length only
 //   HUSKY=0 git push                    skip the hook (red-main fixes only)
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -22,8 +22,8 @@ function git(args: string[]): string {
 	return out.exitCode === 0 ? out.stdout.toString().trim() : "";
 }
 
-function changedSince(base: string): string[] {
-	const out = git(["diff", "--name-only", "--diff-filter=d", base, "HEAD"]);
+function changedSince(from: string): string[] {
+	const out = git(["diff", "--name-only", "--diff-filter=d", from, "HEAD"]);
 	const paths = out.split("\n").filter((path) => path !== "");
 	return paths.filter((path) => existsSync(join(ROOT, path)));
 }
