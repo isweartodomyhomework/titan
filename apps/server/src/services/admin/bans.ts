@@ -239,15 +239,15 @@ export async function unbanFromWebsite(
 ): Promise<{ revoked: number }> {
 	const { target } = input;
 	const lifted = await withTransaction(async (session) => {
-		const _rows = await liftActiveBanRows(
+		const rows = await liftActiveBanRows(
 			{ revokedById: actor.id, target },
 			now,
 			session
 		);
 		const count = rows.length;
 		const why = input.reason ? ` (${input.reason})` : "";
-		const rows = count ? ` [${count} ban rows revoked]` : "";
-		await logStaffAction(actor, `unbanned ${target.label}${why}${rows}`, {
+		const note = count ? ` [${count} ban rows revoked]` : "";
+		await logStaffAction(actor, `unbanned ${target.label}${why}${note}`, {
 			session,
 		});
 		await voidOpenReview(

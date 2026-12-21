@@ -14,6 +14,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import type { XpUser } from "./testing";
 
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
@@ -41,7 +42,7 @@ afterAll(async () => {
 	await mongoose.disconnect();
 });
 
-const xpOf = async (userId: unknown) =>
+const xpOf = async (userId: XpUser["userId"]) =>
 	(await AdminXpEventModel.find({ userId }).lean()).reduce(
 		(sum, r) => sum + r.xp,
 		0
