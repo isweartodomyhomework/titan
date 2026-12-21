@@ -127,7 +127,10 @@ export function ChoiceTile({
 					</span>
 				) : null}
 			</button>
-			<span className="line-clamp-2 w-full text-center font-medium text-[11px] leading-tight">
+			<span
+				className="line-clamp-2 w-full wrap-anywhere text-center font-medium text-[11px] leading-tight"
+				title={name}
+			>
 				{name}
 			</span>
 			{sub ? (

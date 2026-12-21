@@ -7,6 +7,7 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { NAME_WRAP } from "@/components/items/item-name";
 import { fromBasic } from "@/components/items/preview/preview-from";
 import { RelativeTime } from "@/components/site/relative-time";
 import { formatNumber } from "@/lib/format";
@@ -213,12 +214,16 @@ function OfferHeading({
 				) : null}
 				{main ? <QualityTag quality={main.quality} /> : null}
 			</div>
+			{/* A long player-chosen name ("Name Tag: SLAAAA…") breaks inside the
+			    word and stops at two lines; the order dialog shows it whole. */}
 			<h3
 				className={cn(
-					"text-balance font-display font-extrabold uppercase leading-none",
+					NAME_WRAP,
+					"line-clamp-2 text-balance font-display font-extrabold uppercase leading-[1.05]",
 					compact ? "text-lg" : "text-2xl",
 					quiet && "text-muted-foreground"
 				)}
+				title={offer.title}
 			>
 				{offer.title}
 			</h3>

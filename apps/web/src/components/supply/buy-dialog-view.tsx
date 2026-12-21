@@ -16,6 +16,7 @@ import { useRef, useState } from "react";
 import { RecipientPicker } from "@/components/commerce/recipient-picker";
 import type { Recipient } from "@/components/commerce/types";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { NAME_WRAP } from "@/components/items/item-name";
 import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useMe } from "@/hooks/use-me";
@@ -279,7 +280,7 @@ export function BuyDialogView({
 		>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Order {offer.title}?</DialogTitle>
+					<DialogTitle className={NAME_WRAP}>Order {offer.title}?</DialogTitle>
 					<DialogDescription>
 						{offer.pitch || "A supply order from Titan."}
 					</DialogDescription>
