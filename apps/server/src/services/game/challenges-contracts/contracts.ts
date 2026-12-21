@@ -57,7 +57,7 @@ import {
 import { takeOffer } from "./contract-offers";
 import { authorFor } from "./guild-author";
 import { filterOf } from "./law";
-import { turnInPlayerJob } from "./player-jobs";
+import { playerJobsAllowed, turnInPlayerJob } from "./player-jobs";
 import { grantResolved } from "./rewards";
 import { taskObjectives } from "./task-objective";
 
@@ -435,7 +435,9 @@ export async function applyContractCounters(
 				String(run.contractId)
 			)
 		: undefined;
-	if (!(run && info)) {
+	// A player job counts only where it may be paid: official servers, or
+	// community ones once PLAYER_JOBS_COMMUNITY_ENABLED is on (#1174).
+	if (!(run && info) || (info.player && !playerJobsAllowed(ctx.server))) {
 		return { ignored: entries.map((e) => e.key) };
 	}
 	const tasks = await tasksOf({ runId: run._id }, ctx.session);

@@ -47,6 +47,51 @@ void Actions_Accept(int client, const char[] contractId, const char[] offerId)
 	delete payload;
 }
 
+/** Why `contracts.accept` refused (codes: packages/game-contract contractsAccept, player-contracts gates). */
+static void Actions_AcceptRefused(int client, const char[] code)
+{
+	if (StrEqual(code, "OFFER_GONE"))
+	{
+		Titan_PrintToChat(client, "Every copy of this contract has been taken. The board restocks at 00:00 UTC.");
+	}
+	else if (StrEqual(code, "CONTRACT_DISABLED"))
+	{
+		Titan_PrintToChat(client, "This contract is no longer on the board.");
+	}
+	else if (StrEqual(code, "LEVEL_REQUIRED"))
+	{
+		Titan_PrintToChat(client, "Your level is too low for this contract.");
+	}
+	else if (StrEqual(code, "SIDE_LIMIT"))
+	{
+		Titan_PrintToChat(client, "You have used all of today's side contracts. The count starts again at 00:00 UTC.");
+	}
+	else if (StrEqual(code, "OWN_CONTRACT"))
+	{
+		Titan_PrintToChat(client, "You cannot take your own workshop contract.");
+	}
+	else if (StrEqual(code, "NOT_ELIGIBLE"))
+	{
+		Titan_PrintToChat(client, "Workshop contracts need level 5 and a Titan account at least 7 days old.");
+	}
+	else if (StrEqual(code, "ALREADY_TAKEN"))
+	{
+		Titan_PrintToChat(client, "You already took this workshop contract. Each player gets one run.");
+	}
+	else if (StrEqual(code, "AUTHOR_PAYOUT_LIMIT"))
+	{
+		Titan_PrintToChat(client, "You were paid for 3 contracts by this author in the last 7 days.");
+	}
+	else if (code[0] != '\0')
+	{
+		Titan_PrintToChat(client, "This contract cannot be taken right now (%s).", code);
+	}
+	else
+	{
+		Titan_PrintToChat(client, "This contract cannot be taken right now.");
+	}
+}
+
 void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, const char[] code, JSONObject result)
 {
 	int client = TitanAPI_FindClientBySteamId64(steamId64);
@@ -79,7 +124,8 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 		}
 		else if (status == TitanEvent_Rejected)
 		{
-			Titan_PrintToChat(client, "Failed to fetch this contract.");
+			// Every refusal says why (#1174): it used to be "Failed to fetch this contract." for all.
+			Actions_AcceptRefused(client, code);
 		}
 		Actions_Unavailable(client, status);
 		return;
