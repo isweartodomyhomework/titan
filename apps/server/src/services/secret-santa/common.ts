@@ -3,10 +3,6 @@
 import { DomainError } from "@hype/contracts/errors";
 import { type mongoose, NotificationModel } from "@hype/db";
 
-import {
-	BUY_GEMS_PER_REFINED,
-	SELL_GEM_CREDIT_CENTS,
-} from "../commerce/constants";
 import { GIFT_BLOCKED_FUNCTION_RE } from "../market/tradable";
 
 export type ObjectId = mongoose.Types.ObjectId;
@@ -14,14 +10,13 @@ export type Session = mongoose.ClientSession;
 export type Id = string | ObjectId;
 
 /**
- * Default per-item minimum, "about 1 refined": one Refined Metal buys
- * BUY_GEMS_PER_REFINED (900) gems, and a gem is worth SELL_GEM_CREDIT_CENTS
- * (30 cents of credits), so 900 × 30 = 27 000 cents ($270.00 credits). Each
- * event stores its own `minItemValueCents` (this is the default), which root
- * can change from the staff panel.
+ * Default per-item minimum: $1.00 of credits, so any item with a shop value
+ * can be a gift (#937). The first default, "about 1 refined" ($270.00), left
+ * most inventories greyed out and was lowered on the 2026 event by root.
+ * Each event stores its own `minItemValueCents` (this is the default), which
+ * root can change from the staff panel.
  */
-export const SANTA_MIN_ITEM_VALUE_CENTS =
-	BUY_GEMS_PER_REFINED * SELL_GEM_CREDIT_CENTS;
+export const SANTA_MIN_ITEM_VALUE_CENTS = 100;
 
 /** Upper bound of a staff-set minimum ($100 000.00). */
 export const SANTA_MIN_ITEM_VALUE_CAP = 10_000_000;

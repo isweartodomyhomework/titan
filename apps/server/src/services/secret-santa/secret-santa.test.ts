@@ -51,8 +51,8 @@ describe("schedule", () => {
 		expect(nextSantaOpening(dec(1).getTime())).toBe("2027-12-01T00:00:00.000Z");
 	});
 
-	test("the default minimum is derived from the exchange rate: 900 gems at 30 cents", () => {
-		expect(SANTA_MIN_ITEM_VALUE_CENTS).toBe(27_000);
+	test("the default minimum is $1.00, so any item with a shop value can be a gift", () => {
+		expect(SANTA_MIN_ITEM_VALUE_CENTS).toBe(100);
 	});
 
 	test("staff edits: a passed time is fixed, a new time must be ahead and in order", async () => {

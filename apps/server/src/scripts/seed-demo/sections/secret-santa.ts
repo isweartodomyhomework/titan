@@ -9,8 +9,8 @@
 // production crosses them (the last match and delivery steps of the jobs),
 // after moving the event's schedule around the real clock, which has no API.
 //
-// The demo catalogue tops out at $99.00, far under the default minimum
-// ($270.00, "about 1 refined"), so the demo event uses DEMO_MIN_CENTS.
+// The demo catalogue tops out at $99.00; the demo event sets its own minimum,
+// DEMO_MIN_CENTS, so some demo items show greyed out under it.
 import {
 	SecretSantaEntryModel,
 	SecretSantaEventModel,
