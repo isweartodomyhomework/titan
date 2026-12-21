@@ -247,15 +247,6 @@ export const SCREEN_ART: ArtTable = {
 	"menu:topBar": TopBar,
 	"menu:vr": sheet("VR mode"),
 	"mvm:boss": sheet("Boss", ["Sergeant Crits"]),
-	"mvm:summary": sheet("Wave complete", [
-		"Credits collected $1150",
-		"Missed $50",
-	]),
-	"mvm:upgradeStation": sheet("Upgrade station", [
-		"Body",
-		"Primary",
-		"Secondary",
-	]),
 	"mvm:upgrades": sheet("Upgrades", ["Damage bonus", "Fire rate"]),
 	"mvm:warning": Warning,
 	"mvm:worldCurrency": Dropped,

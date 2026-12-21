@@ -20,6 +20,7 @@ import type { ArtProps } from "./context";
 import { GAME_ART } from "./game-art";
 import { Bar, Coin } from "./kit";
 import { MENU_ART } from "./menu-art";
+import { MVM_ART } from "./mvm-art";
 import { Picture } from "./pictures";
 import { ROUND_ART } from "./round-art";
 import { SCREEN_ART } from "./screen-art";
@@ -33,6 +34,7 @@ const ART = {
 	...SELECT_ART,
 	...MENU_ART,
 	...CLASS_ART,
+	...MVM_ART,
 };
 
 type Shape = "avatar" | "coin" | "line" | "plate";
