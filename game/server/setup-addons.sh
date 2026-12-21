@@ -23,7 +23,8 @@ addons_fetch() {
 	A_STAC=$(pinned https://github.com/sapphonie/StAC-tf2/releases/download/v6.4.0/stac.zip 470752bd23d3df010eabd7bc4783ebc3c2dac02969e748ef5cbe65e1f911c7b5) || exit 1
 	# TITAN_GAMEMODES=mvm: Attack on Teufort, Mann vs. Machine on normal maps (titantf/titan#612).
 	if [[ $TITAN_GAMEMODES == mvm ]]; then
-		A_AOT=$(pinned https://github.com/AttackonTeufort/AOT/releases/download/v1.5.7/aot-1.5.7.zip f4ba89b1a451afc3912b0a178ab93a56a90d5c03dc764125c3c47559cc037eb2) || exit 1
+		# Held at 1.5.6: players crashed on connect on AOT maps with 1.5.7 (AttackonTeufort/AOT#94).
+		A_AOT=$(pinned https://github.com/AttackonTeufort/AOT/releases/download/v1.5.6/aot-1.5.6.zip 5313f37d9ed8cdb774f9fcc633a841ad50808a335c9352cb5b5c99f58a2fbad8) || exit 1
 		# Machine Attacks weapon bans (titantf/Machine-Attacks, titantf/titan#1201). This is the first install;
 		# plugin-pull (`Machine-Attacks stable`) keeps it on the newest release after that.
 		A_MAWB=$(pinned https://github.com/titantf/Machine-Attacks/releases/download/v1.0.2/machine-attacks.zip 13ea517fd7725067adc577bfbdadf0e29d320fb8de434fc873ec86b81e7c5fbe) || exit 1
