@@ -14,6 +14,7 @@ import Link from "next/link";
 import { Num } from "@/components/core/num";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { DefaultThumbnail } from "@/components/workshop/default-thumbnail";
 import {
 	ON_MEDIA_BADGE,
 	Stars,
@@ -153,7 +154,14 @@ export default async function WorkshopPage({
 												width={200}
 											/>
 										) : (
-											<HammerIcon className="absolute inset-0 m-auto size-8 text-muted-foreground" />
+											<DefaultThumbnail
+												label={
+													item.subtitle
+														? `${item.type}, ${itemTypeName(item.subtitle)}`
+														: item.type
+												}
+												title={item.title}
+											/>
 										)}
 										<div className="absolute top-2 left-2 flex gap-1">
 											{item.result === "pending" ? null : (
