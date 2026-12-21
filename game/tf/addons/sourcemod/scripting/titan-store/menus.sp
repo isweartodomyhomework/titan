@@ -28,8 +28,8 @@ static StoreSort Menus_SortOf(const char[] type)
 	{
 		return Sort_SaleThenNewest;
 	}
-	if (StrEqual(type, "Name Tag") || StrEqual(type, "Chat Dye") || StrEqual(type, "Trail")
-		|| StrEqual(type, "REM") || StrEqual(type, "Dispenser Theme") || StrEqual(type, "Charge Reaction"))
+	if (StrEqual(type, "Name Tag") || StrEqual(type, "Chat Dye") || StrEqual(type, "Trail") || StrEqual(type, "REM")
+		|| StrEqual(type, "Dispenser Theme") || StrEqual(type, "Spawn Music") || StrEqual(type, "Charge Reaction"))
 	{
 		return Sort_SaleThenName;
 	}

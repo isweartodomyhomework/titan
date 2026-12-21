@@ -72,6 +72,10 @@ const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 	nameTag: { example: "E7B53B", source: "titan-chat/cache.sp" },
 	other: { example: "Item_Refund", source: "services/inventory/use.ts" },
 	rem: { example: "2101", source: "titan-effects/rem.sp" },
+	spawnMusic: {
+		example: "xmas_jingle_bells,77.14",
+		source: "titan-effects/spawnmusic.sp",
+	},
 	tauntReaction: { example: "1650", source: "titan-effects/reactions.sp" },
 	title: { example: "E7B53B", source: "services/titles/grants.ts" },
 	trail: {

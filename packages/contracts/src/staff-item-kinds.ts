@@ -8,7 +8,8 @@
 // - sounds: a file name of letters, digits, "_" and "-", at most 64
 //   (titan-effects/voice.sp Voice_IsSafeName), played from
 //   Titan2.1/Content/Items/<folder>/<name>.mp3;
-// - dispenser theme: "<sound>,<loop seconds>" (titan-effects/cache.sp);
+// - dispenser theme and spawn music: "<sound>,<loop seconds>"
+//   (titan-effects/cache.sp);
 // - trail: a material path that ends in ".vmt" (titan-effects/trail.sp);
 // - emote and spray: a sprite name (titan-effects/emote.sp);
 // - gift card: Item_Gift<dollars>, EXP pack: Item_EXPPack<xp>
@@ -53,6 +54,7 @@ export const ITEM_KIND_IDS = [
 	"uberchargeReaction",
 	"rem",
 	"dispenserTheme",
+	"spawnMusic",
 	"consumable",
 	"chest",
 	"giftCard",
@@ -192,6 +194,15 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 		label: "Dispenser music",
 		soundDir: 22,
 		types: ["Dispenser Theme"],
+	},
+	{
+		group: "sound",
+		hint: "Music looped for the player while they are in their team's spawn room. The length is how long one loop lasts.",
+		id: "spawnMusic",
+		input: "soundSeconds",
+		label: "Spawn music",
+		soundDir: 78,
+		types: ["Spawn Music"],
 	},
 	{
 		group: "consumable",
@@ -380,7 +391,7 @@ export interface ItemFunctionParts {
 	name?: string;
 	/** Name dye: RED colour, 6 hex digits. */
 	red?: string;
-	/** Dispenser theme: length of one loop. */
+	/** Dispenser theme and spawn music: length of one loop. */
 	seconds?: number;
 }
 

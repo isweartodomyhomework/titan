@@ -26,6 +26,7 @@ export const SHOP_CATEGORIES = [
 	"REM",
 	"Trail",
 	"Dispenser Theme",
+	"Spawn Music",
 	"Weapon",
 	"Trading Card",
 	"Chest",
