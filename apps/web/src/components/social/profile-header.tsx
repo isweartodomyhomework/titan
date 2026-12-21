@@ -33,10 +33,7 @@ import {
 	ContributorLevelChip,
 	contributorLevelOf,
 } from "@/components/social/contributor-level-chip";
-import {
-	FollowButton,
-	FollowsYouBadge,
-} from "@/components/social/follow-button";
+import { FollowsYouBadge } from "@/components/social/follow-button";
 import { MemberCardBadge } from "@/components/social/member-card/member-card-chip";
 import type {
 	Presence,
@@ -48,6 +45,7 @@ import { StreakChip, StreakFire } from "@/components/streaks/streak-fire";
 import { fmtDate } from "./content-cards";
 import { FeaturedStatsHero } from "./featured-stats-hero";
 import { FollowCountsLine } from "./follow-counts";
+import { ProfileFollow } from "./profile-follow";
 import { steamProfileUrl } from "./profile-links";
 import { ProfileMoreMenu } from "./profile-more-menu";
 
@@ -248,7 +246,7 @@ export function ProfileHeader({
 									{/* Icon only on phones, like X, so the row stays one line. */}
 									<span className="max-sm:sr-only">Message</span>
 								</Button>
-								<FollowButton prompt steamId={user.steamId} />
+								<ProfileFollow name={user.name} steamId={user.steamId} />
 							</>
 						)}
 					</div>

@@ -17,6 +17,7 @@ import {
 import { cursorFilter, cursorPage, cursorRange } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { blockersAmong } from "../social/block-checks";
 import { mentionedUserIds } from "../core/mention-links";
 import { withFolds } from "../support/reported-comments";
 import { assertNotArchived, NOT_ARCHIVED } from "./archive";
@@ -325,6 +326,10 @@ export async function createComment(
 			});
 		}
 		notes.delete(viewer.id);
+		// Nobody who blocked the writer hears from them (#216).
+		for (const blocker of await blockersAmong(userId, [...notes.keys()])) {
+			notes.delete(blocker);
+		}
 		await notifyForum([...notes.values()], session);
 
 		const claimed = await claimDailyForumReward(userId, "forumComment", {

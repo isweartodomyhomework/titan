@@ -26,6 +26,11 @@ export type ChatStreamFrame = {
 export interface ChatStreamViewer {
 	/** "global" or a server "ip:port". */
 	channel: string;
+	/**
+	 * Players the viewer blocked, read when the stream opened: their lines and
+	 * typing are not sent (#216). A block made later applies on reconnect.
+	 */
+	hidden?: ReadonlySet<string>;
 	steamId: string;
 }
 
@@ -66,7 +71,10 @@ export async function frameOf(
 			return item ? { data: { item }, event: "map", id } : null;
 		}
 		case "message": {
-			if (!(everywhere || event.row.channel === viewer.channel)) {
+			if (
+				!(everywhere || event.row.channel === viewer.channel) ||
+				viewer.hidden?.has(event.row.steamId)
+			) {
 				return null;
 			}
 			const { emotes, items } = await memoOf(entry, `message:${scope}`, () =>
@@ -95,7 +103,10 @@ export async function frameOf(
 			return item ? { data: { item }, event: "presence", id } : null;
 		}
 		case "typing": {
-			if (event.channel !== viewer.channel) {
+			if (
+				event.channel !== viewer.channel ||
+				viewer.hidden?.has(event.steamId)
+			) {
 				return null;
 			}
 			const authors = await memoOf(entry, "typing", () =>

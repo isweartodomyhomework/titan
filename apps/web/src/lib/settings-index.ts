@@ -252,6 +252,13 @@ function build(): SettingsEntry[] {
 			settingsIn("badges").filter(({ access }) => access === "everyone"),
 			sentenceLabel
 		),
+		...card("privacy", "Blocked players", "blocked-players", [
+			{
+				description:
+					"Players you blocked: they can't follow, reply to, mention, gift or trade with you. Unblock them here.",
+				label: "Blocked players",
+			},
+		]),
 		...card("customization", "Theme", "theme", [
 			{
 				anchor: settingAnchor("accent"),

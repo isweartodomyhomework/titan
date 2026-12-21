@@ -5,6 +5,7 @@
 import { Hono } from "hono";
 
 import type { AppEnv } from "../lib/http";
+import { blockRoutes } from "./social/blocks";
 import { blogRoutes } from "./social/blog";
 import { feedRoutes } from "./social/feed";
 import { followRoutes } from "./social/follows";
@@ -25,6 +26,7 @@ export const socialRoutes = new Hono<AppEnv>()
 	.route("/", newsRoutes)
 	.route("/", linkCardRoutes)
 	.route("/follows", followRoutes)
+	.route("/blocks", blockRoutes)
 	.route("/profiles", profileRoutes)
 	.route("/rss", rssRoutes)
 	.route("/levels", levelRoutes)

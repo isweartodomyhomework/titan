@@ -11,6 +11,7 @@
 // fingerprint of what was asked for, so a key reused for a different request
 // is rejected instead of replaying someone else's result.
 import { createHash } from "node:crypto";
+import { BLOCKED_TEXT } from "@hype/contracts/blocks";
 import {
 	mongoose,
 	ProfileModel,
@@ -24,6 +25,7 @@ import { emailGift } from "../email/triggers";
 import { grantItems, type ItemCause } from "../inventory";
 import { type FoundNotice, recordFound } from "../inventory/found";
 import { assertTransferAllowed } from "../market/transfer-guard";
+import { eitherBlocked } from "../social/block-checks";
 import { CommerceError, isDuplicateKey } from "./errors";
 import { cleanItemName, type StoreItemLean } from "./items";
 import type { ClientSession, ObjectId } from "./types";
@@ -340,6 +342,10 @@ async function deliverPurchase(
 	const gift =
 		spec.recipient && String(spec.recipient.userId) !== String(buyer.userId);
 	if (spec.recipient && gift) {
+		// No gifts across a block, either way (#216).
+		if (await eitherBlocked(buyer.userId, spec.recipient.userId)) {
+			throw new CommerceError(403, "BLOCKED", BLOCKED_TEXT);
+		}
 		// Paying for somebody else is a gift between two accounts.
 		await assertTransferAllowed({
 			actor: buyer,
