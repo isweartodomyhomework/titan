@@ -27,6 +27,7 @@ import {
 	oid,
 	randomizeSlot,
 } from "../../inventory";
+import { NOT_WRAPPED } from "../../inventory/wrapped";
 import type { EventCtx } from "../core/registry";
 import { bumpRevs, revFromDate } from "../core/revs";
 import type { ClientSession, GameProfile, ObjectId } from "../core/types";
@@ -74,7 +75,8 @@ async function favouriteCandidates(
 		_id: ObjectId;
 		item: ItemDefLike;
 	}>([
-		{ $match: { favourite: true, userId } },
+		// Never a wrapped present (#1351).
+		{ $match: { favourite: true, userId, ...NOT_WRAPPED } },
 		{
 			$lookup: {
 				as: "item",
@@ -133,7 +135,7 @@ async function validRolls(
 	const alive = new Set(
 		(
 			await InventoryItemModel.find(
-				{ _id: { $in: ids }, favourite: true, userId },
+				{ _id: { $in: ids }, favourite: true, userId, ...NOT_WRAPPED },
 				{ _id: 1 },
 				{ session }
 			).lean()
@@ -273,7 +275,7 @@ async function partnerTagItem(
 		return null;
 	}
 	const inv = await InventoryItemModel.findOne(
-		{ _id: roll.inventoryId, userId },
+		{ _id: roll.inventoryId, userId, ...NOT_WRAPPED },
 		{ itemId: 1 },
 		{ session }
 	).lean();

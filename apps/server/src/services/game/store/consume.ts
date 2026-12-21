@@ -16,6 +16,7 @@
 import {
 	GameEventModel,
 	GameStoreRefundModel,
+	InventoryItemModel,
 	LoadoutSlotModel,
 	ProfileModel,
 } from "@hype/db";
@@ -45,6 +46,11 @@ import {
 	pruneLoadout,
 	sortSpec,
 } from "../../inventory";
+import {
+	ITEM_WRAPPED,
+	NOT_WRAPPED,
+	wrappedMessage,
+} from "../../inventory/wrapped";
 import {
 	armContractBooster,
 	CONTRACT_BOOSTER_FUNCTION,
@@ -111,8 +117,9 @@ export async function applyConsume(
 	const giftapult =
 		fn === GIFTAPULT_FUNCTION ? await aimGiftapult(ctx, owner) : null;
 	// Through the item gateway: the used unit gets its history entry.
+	// A wrapped present (#1351) is never used: an unwrapped copy or nothing.
 	const removed = await endCopy(
-		{ itemId: item._id, userId: owner.userId },
+		{ itemId: item._id, userId: owner.userId, ...NOT_WRAPPED },
 		{
 			event: "used",
 			ref: { id: ctx.gameEventId, type: "GameEvent" },
@@ -122,6 +129,13 @@ export async function applyConsume(
 		sortSpec(["favourite", 1], ["_id", 1])
 	);
 	if (!removed) {
+		const present = await InventoryItemModel.exists({
+			itemId: item._id,
+			userId: owner.userId,
+		}).session(ctx.session);
+		if (present) {
+			ctx.reject(ITEM_WRAPPED, wrappedMessage("used"));
+		}
 		ctx.reject("NOT_OWNED", `You do not have any ${item.name}s.`);
 	}
 	ctx.budget("itemsDestroyed", 1);

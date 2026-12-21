@@ -20,6 +20,7 @@ import { InventoryError, itemNotFound } from "./errors";
 import { createCopies, endCopy } from "./item-gateway";
 import type { ItemCause, ItemEnd } from "./item-history";
 import { pruneLoadout } from "./loadout";
+import { assertNotWrapped, NOT_WRAPPED, refuseIfWrapped } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
 export type ClientSession = mongoose.ClientSession;
@@ -59,6 +60,7 @@ export async function loadOwned(
 /**
  * Atomically remove an owned row for good (fails for the loser of a race).
  * `end` says how it ended; the item gateway writes it to the item history.
+ * A wrapped present (#1351) is never consumed: ITEM_WRAPPED.
  */
 export async function consume(
 	owner: Owner,
@@ -68,11 +70,16 @@ export async function consume(
 	extra: Record<string, unknown> = {}
 ) {
 	const removed = await endCopy(
-		{ _id: inventoryId, userId: owner.userId, ...extra },
+		{ _id: inventoryId, userId: owner.userId, ...NOT_WRAPPED, ...extra },
 		end,
 		session
 	);
 	if (!removed) {
+		await refuseIfWrapped(
+			{ _id: inventoryId, userId: owner.userId },
+			"used up",
+			session
+		);
 		throw new InventoryError(
 			409,
 			"ITEM_GONE",
@@ -209,6 +216,7 @@ export function sellItem(owner: Owner, inventoryId: Id): Promise<SellResult> {
 				"Favourited items cannot be sold. Unfavourite it first."
 			);
 		}
+		assertNotWrapped(row, "sold");
 		if (!isSellable(item)) {
 			throw new InventoryError(
 				400,
@@ -251,6 +259,7 @@ export function deleteItem(
 				"Favourited items cannot be deleted. Unfavourite it first."
 			);
 		}
+		assertNotWrapped(row, "deleted");
 		await consumeAndRelease(
 			owner,
 			inventoryId,

@@ -10,6 +10,12 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { handOver, pruneLoadout } from "../inventory";
+import {
+	ITEM_WRAPPED,
+	isWrapped,
+	NOT_WRAPPED,
+	wrappedMessage,
+} from "../inventory/wrapped";
 import { bestOrderFor, type OrderLean } from "./buy-order-views";
 import {
 	type Actor,
@@ -77,6 +83,10 @@ async function sellInTransaction(
 			"Favourited items cannot be sold. Unfavourite it first."
 		);
 	}
+	// A wrapped present (#1351) is traded or sent, never sold.
+	if (isWrapped(inv)) {
+		throw new MarketError(409, ITEM_WRAPPED, wrappedMessage("sold"));
+	}
 	// Earned and season Flair never turns into credits.
 	await assertItemMarketable(inv.itemId, session);
 	const now = new Date();
@@ -140,7 +150,7 @@ async function sellInTransaction(
 			via: "buy-order",
 		},
 		session,
-		{ favourite: { $ne: true } }
+		{ favourite: { $ne: true }, ...NOT_WRAPPED }
 	);
 	if (moved === null) {
 		throw new MarketError(409, "CONFLICT", "That item is no longer available.");

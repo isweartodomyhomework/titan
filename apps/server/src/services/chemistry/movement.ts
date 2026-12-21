@@ -11,6 +11,7 @@ import {
 	type Owner,
 } from "../inventory/items";
 import { pruneLoadout } from "../inventory/loadout";
+import { NOT_WRAPPED } from "../inventory/wrapped";
 import { ChemistryError } from "./errors";
 
 /** Why an item was destroyed or granted (for the ownership log). */
@@ -42,7 +43,7 @@ export async function destroyRows(
 		rowIds,
 		{ event: "used", via: "craft" },
 		session,
-		{ itemId }
+		{ itemId, ...NOT_WRAPPED }
 	);
 	if (removed.length !== rowIds.length) {
 		throw new ChemistryError(

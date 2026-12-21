@@ -370,7 +370,7 @@ export async function listInventory(
 					...q,
 					filtered: orphans || defs.length < owned.length,
 				});
-	const marks = await copyMarks(rows, userId, viewer);
+	const marks = await copyMarks(rows, viewer);
 	const items: InventoryRow[] = rows.map((row, index) => {
 		const mark = marks[index];
 		return {
@@ -417,7 +417,7 @@ export async function inspectItem(
 		return null;
 	}
 	const view = toItemDefView(item as StoreItemLike);
-	const [marks] = await copyMarks([row], row.userId, viewer);
+	const [marks] = await copyMarks([row], viewer);
 	return {
 		actions: {
 			equipSlots: slotsForType(view.type),

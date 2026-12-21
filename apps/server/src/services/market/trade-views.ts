@@ -37,6 +37,7 @@ import {
 	toObjectId,
 	unknownUser,
 } from "./common";
+import { hiddenPresents, PRESENT_ITEM } from "./present-items";
 
 /** Lean trade offer document as read by the trade services. */
 export interface OfferLean {
@@ -77,10 +78,17 @@ const toOfferViews = Effect.fnUntraced(function* (
 			tradeId: { $in: ids },
 		}).lean()
 	);
-	const [items, users] = yield* Effect.all(
+	const [items, users, presents] = yield* Effect.all(
 		[
 			loadItemViewsEffect(tradeItems.map((t) => t.itemId)),
 			loadUserSummariesEffect(offers.flatMap((o) => [o.senderId, o.partnerId])),
+			// Gift Wrap (#1351): a present shows as one unless the viewer wrapped it.
+			fromPromise(() =>
+				hiddenPresents(
+					tradeItems.map((t) => t.inventoryItemId),
+					viewerId
+				)
+			),
 		],
 		{ concurrency: "unbounded" }
 	);
@@ -96,11 +104,19 @@ const toOfferViews = Effect.fnUntraced(function* (
 			gems,
 			items: rows
 				.filter((r) => String(r.ownerId) === String(ownerId))
-				.map((r) => ({
-					inventoryItemId: String(r.inventoryItemId),
-					item: items.get(String(r.itemId)) ?? null,
-					serial: r.serial ?? null,
-				})),
+				.map((r) =>
+					presents.has(String(r.inventoryItemId))
+						? {
+								inventoryItemId: String(r.inventoryItemId),
+								item: PRESENT_ITEM,
+								serial: null,
+							}
+						: {
+								inventoryItemId: String(r.inventoryItemId),
+								item: items.get(String(r.itemId)) ?? null,
+								serial: r.serial ?? null,
+							}
+				),
 			user: users.get(String(ownerId)) ?? unknownUser(ownerId),
 		});
 		return {

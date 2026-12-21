@@ -18,6 +18,7 @@ import {
 } from "@hype/game-contract";
 
 import { isCollectableTier, withEffectFunctions } from "../../inventory";
+import { NOT_WRAPPED, wrappedOnlyDefs } from "../../inventory/wrapped";
 import type { SectionLoadCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import {
@@ -109,6 +110,18 @@ function shownDef<T extends { parentId?: unknown; quality?: string | null }>(
 	return def && usedSlot && isCollectableTier(def) ? undefined : def;
 }
 
+/** Slot rows without an item held only as a wrapped present (#1351). */
+async function withoutPresents<T extends { itemId?: ObjectId | null }>(
+	userId: ObjectId,
+	rows: T[]
+): Promise<T[]> {
+	const presents = await wrappedOnlyDefs(
+		userId,
+		rows.flatMap((r) => (r.itemId ? [r.itemId] : []))
+	);
+	return rows.filter((r) => !(r.itemId && presents.has(String(r.itemId))));
+}
+
 export async function loadLoadoutSection(
 	ctx: SectionLoadCtx
 ): Promise<LoadoutSection> {
@@ -117,18 +130,20 @@ export async function loadLoadoutSection(
 	}
 	const userId = oid(ctx.userId);
 	const preset = activePreset(ctx.profile);
-	const [rows, rolls] = await Promise.all([
+	const [slotRows, rolls] = await Promise.all([
 		LoadoutSlotModel.find({ preset, userId }, { itemId: 1, slot: 1 }).lean(),
 		GameLoadoutRollModel.find(
 			{ slot: { $regex: `^${preset}:` }, userId },
 			{ inventoryId: 1, slot: 1 }
 		).lean(),
 	]);
+	const rows = await withoutPresents(userId, slotRows);
 	const rollRows = await InventoryItemModel.find(
 		{
 			_id: { $in: rolls.map((r) => r.inventoryId).filter(Boolean) },
 			favourite: true,
 			userId,
+			...NOT_WRAPPED,
 		},
 		{ itemId: 1 }
 	).lean();

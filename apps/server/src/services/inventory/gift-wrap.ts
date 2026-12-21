@@ -24,6 +24,7 @@ import { GIFT_WRAP_ID } from "./gift-wrap-item";
 import type { HistoryViewer } from "./history-players";
 import { type StoredItemWrap, unwrapCopy, wrapCopy } from "./item-gateway-wrap";
 import { consume, type Id, loadOwned, type Owner } from "./items";
+import { pruneLoadout } from "./loadout";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -137,6 +138,8 @@ export async function wrapItem(
 				"This item changed while you wrapped it. Nothing was spent; try again."
 			);
 		}
+		// A present is never worn: unequip the definition when no plain copy is left.
+		await pruneLoadout(owner.userId, { itemIds: [item._id], session });
 		return {
 			itemId: String(row._id),
 			message: `${nameOf(item)} is now a present. Send or trade it to someone; they unwrap it.`,
@@ -196,7 +199,7 @@ export async function giftWrapState(
 		loadOwned(owner, inventoryId),
 		giftWrapItemId(),
 	]);
-	const [wrap] = await wrapViews([row], owner.userId, viewer);
+	const [wrap] = await wrapViews([row], viewer);
 	return {
 		blocked: wrap ? null : wrapBlockReason(item, row, giftWrapId),
 		wrap: wrap ?? null,

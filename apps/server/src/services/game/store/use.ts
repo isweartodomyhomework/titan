@@ -33,6 +33,11 @@ import {
 	openChest,
 	SEASONAL_CHESTS,
 } from "../../inventory";
+import {
+	ITEM_WRAPPED,
+	isWrapped,
+	wrappedMessage,
+} from "../../inventory/wrapped";
 import { causeServer } from "../core/item-cause";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
@@ -248,11 +253,15 @@ export async function applyUse(
 	await checkCooldown(ctx);
 	const row = await InventoryItemModel.findOne(
 		{ _id: payload.inventoryId, userId: owner.userId },
-		{ itemId: 1 },
+		{ itemId: 1, wrap: 1 },
 		{ session: ctx.session }
-	).lean<{ itemId: ObjectId }>();
+	).lean<{ itemId: ObjectId; wrap?: unknown }>();
 	if (!row) {
 		ctx.reject("NOT_OWNED", "You do not own this item.");
+	}
+	// A wrapped present (#1351) is unwrapped first, never used or opened.
+	if (isWrapped(row)) {
+		ctx.reject(ITEM_WRAPPED, wrappedMessage("used"));
 	}
 	const item = await StoreItemModel.findById(row.itemId, null, {
 		session: ctx.session,

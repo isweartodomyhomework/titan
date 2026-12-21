@@ -18,6 +18,7 @@ import {
 	CHEMISTRY_RULES,
 	CHEMISTRY_SET_TYPE,
 } from "@hype/contracts/chemistry-rules";
+import { PRESENT_IMAGE, PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import { isCraftedQuality } from "@hype/contracts/items";
 import { isMedalItemType } from "@hype/contracts/medal-items";
 import type {
@@ -34,6 +35,7 @@ import {
 import { SELL_GEM_CREDIT_CENTS } from "../commerce/constants";
 import { cleanItemName } from "../commerce/items";
 import { dollars } from "../market/common";
+import { hidesFrom } from "../market/present-items";
 import { MEDAL_LOCKED_MESSAGE } from "../medals/locked";
 
 import type { Id, ObjectId, ParcelItemDoc, Session } from "./common";
@@ -180,18 +182,37 @@ export const loadGiftDefs = (
 		GiftDef[]
 	>();
 
+/**
+ * One copy as the picker and the parcel show it. A Gift Wrap present (#1351)
+ * shows as the present to anyone but `viewerId` when they did not wrap it.
+ */
 export const toParcelItem = (
-	item: Pick<ParcelItemDoc, "inventoryItemId" | "itemId" | "valueCents">,
-	def: GiftDef | undefined
-): SantaGiftableItem => ({
-	id: String(item.inventoryItemId),
-	image: def?.image ?? "",
-	itemId: String(item.itemId),
-	name: def ? cleanItemName(def.name) : "Unknown item",
-	quality: def?.quality ?? "Common",
-	type: def?.type ?? "Miscellaneous",
-	valueCents: item.valueCents ?? 0,
-});
+	item: Pick<
+		ParcelItemDoc,
+		"inventoryItemId" | "itemId" | "valueCents" | "wrap"
+	>,
+	def: GiftDef | undefined,
+	viewerId?: Id
+): SantaGiftableItem =>
+	viewerId !== undefined && hidesFrom(item.wrap, viewerId)
+		? {
+				id: String(item.inventoryItemId),
+				image: PRESENT_IMAGE,
+				itemId: "",
+				name: PRESENT_NAME,
+				quality: "Uncommon",
+				type: "Present",
+				valueCents: item.valueCents ?? 0,
+			}
+		: {
+				id: String(item.inventoryItemId),
+				image: def?.image ?? "",
+				itemId: String(item.itemId),
+				name: def ? cleanItemName(def.name) : "Unknown item",
+				quality: def?.quality ?? "Common",
+				type: def?.type ?? "Miscellaneous",
+				valueCents: item.valueCents ?? 0,
+			};
 
 /**
  * Why one copy cannot go into a gift, or null when it can. The same checks
@@ -227,6 +248,7 @@ interface CopyRow {
 	_id: ObjectId;
 	favourite?: boolean | null;
 	itemId: ObjectId;
+	wrap?: ParcelItemDoc["wrap"];
 }
 
 interface HeldRow {
@@ -302,7 +324,7 @@ export async function listGiftable(
 	minCents: number
 ): Promise<SantaGiftableList> {
 	const [rows, held] = await Promise.all([
-		InventoryItemModel.find({ userId }, { favourite: 1, itemId: 1 })
+		InventoryItemModel.find({ userId }, { favourite: 1, itemId: 1, wrap: 1 })
 			.sort({ _id: -1 })
 			.lean<CopyRow[]>(),
 		heldCopies(userId),
@@ -323,8 +345,14 @@ export async function listGiftable(
 		const valueCents = valueFor(row.itemId);
 		return {
 			...toParcelItem(
-				{ inventoryItemId: row._id, itemId: row.itemId, valueCents },
-				def
+				{
+					inventoryItemId: row._id,
+					itemId: row.itemId,
+					valueCents,
+					wrap: row.wrap,
+				},
+				def,
+				userId
 			),
 			addedAt: row._id.getTimestamp().toISOString(),
 			blocked: giftRefusal(def, row, valueCents, minCents),

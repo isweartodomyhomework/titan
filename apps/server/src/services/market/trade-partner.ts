@@ -27,6 +27,7 @@ import {
 	toUserSummary,
 	type UserSummary,
 } from "./common";
+import { hidesFrom, PRESENT_ITEM } from "./present-items";
 
 export type TradeInventoryItem = InventoryEntry;
 
@@ -215,11 +216,11 @@ export const requireTradablePartner = (
 
 /** load_inventory_items_for_sender/recipient.php — item grid sorted by name. */
 export const tradeInventoryEffect = Effect.fn("market.tradeInventory")(
-	function* (userId: Id, search?: string) {
+	function* (userId: Id, search?: string, viewerId: Id = userId) {
 		const rows = yield* fromPromise(() =>
 			InventoryItemModel.find(
 				{ userId: toObjectId(userId) },
-				{ favourite: 1, itemId: 1 }
+				{ favourite: 1, itemId: 1, wrap: 1 }
 			)
 				.limit(5000)
 				.lean()
@@ -227,7 +228,10 @@ export const tradeInventoryEffect = Effect.fn("market.tradeInventory")(
 		const items = yield* loadItemViewsEffect(rows.map((r) => r.itemId));
 		return rows
 			.flatMap((r): TradeInventoryItem[] => {
-				const item = items.get(String(r.itemId));
+				const found = items.get(String(r.itemId));
+				// Gift Wrap (#1351): a present unless the viewer wrapped it.
+				const item =
+					found && hidesFrom(r.wrap, viewerId) ? PRESENT_ITEM : found;
 				return item
 					? [
 							{
@@ -269,7 +273,11 @@ export const partnerInventoryEffect = Effect.fn("market.partnerInventory")(
 			// Legacy showed the partner's exact balances; only say whether they have any.
 			canRequestCredits: (balances?.credits ?? 0) > 0,
 			canRequestGems: (balances?.gems ?? 0) > 0,
-			items: yield* tradeInventoryEffect(check.profile.userId, search),
+			items: yield* tradeInventoryEffect(
+				check.profile.userId,
+				search,
+				viewerId
+			),
 			partner: check.partner,
 		};
 		return inventory;

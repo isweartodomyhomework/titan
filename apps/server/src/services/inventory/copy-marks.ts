@@ -29,11 +29,11 @@ export interface MarkRead {
 /**
  * The API view of each copy's wrap, in order (null where it is no present).
  * The wrapper is named like a gift giver (./item-gifts.ts): hidden when their
- * profile or inventory is private. `ownerId` holds the copies.
+ * profile or inventory is private. `self` is true only for the player who
+ * wrapped it: everyone else, the owner's visitors too, sees the present.
  */
 export async function wrapViews(
 	rows: readonly Pick<MarkRead, "wrap">[],
-	ownerId: Id,
 	viewer: HistoryViewer | null
 ): Promise<(ItemWrapView | null)[]> {
 	if (!rows.some((r) => r.wrap)) {
@@ -52,16 +52,15 @@ export async function wrapViews(
 			? {
 					at: new Date(r.wrap.at).toISOString(),
 					by: givers[i]?.giver ?? null,
-					self: String(r.wrap.by) === String(ownerId),
+					self: viewer !== null && String(r.wrap.by) === String(viewer.id),
 				}
 			: null
 	);
 }
 
-/** Gift origin and Gift Wrap of each copy `ownerId` holds, in order. */
+/** Gift origin and Gift Wrap of each copy, in order, as `viewer` sees them. */
 export async function copyMarks(
 	rows: readonly MarkRead[],
-	ownerId: Id,
 	viewer: HistoryViewer | null
 ): Promise<{ gift: ItemGiftView | null; wrap: ItemWrapView | null }[]> {
 	const [gifts, wraps] = await Promise.all([
@@ -69,7 +68,7 @@ export async function copyMarks(
 			rows.map((r) => r.origin),
 			viewer
 		),
-		wrapViews(rows, ownerId, viewer),
+		wrapViews(rows, viewer),
 	]);
 	return rows.map((_, i) => ({
 		gift: gifts[i] ?? null,

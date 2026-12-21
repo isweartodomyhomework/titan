@@ -33,6 +33,7 @@ import type { Owner } from "./items";
 import { randomSlotDetails } from "./loadout-random";
 import { oid, RARITY_HIGH_FIRST } from "./queries";
 import { sortSpec } from "./sort";
+import { NOT_WRAPPED, refuseIfWrapped } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
@@ -62,10 +63,11 @@ export async function pruneLoadout(
 		return 0;
 	}
 	const owned = new Set(
+		// A wrapped present (#1351) does not keep its definition worn.
 		(
 			await InventoryItemModel.distinct(
 				"itemId",
-				{ itemId: { $in: candidates }, userId },
+				{ itemId: { $in: candidates }, userId, ...NOT_WRAPPED },
 				{ session }
 			)
 		).map(String)
@@ -151,12 +153,18 @@ export function equipItem(
 ) {
 	return withTransaction(async (session) => {
 		const def = assertSlot(preset, slot);
+		// A wrapped present (#1351) is never worn: ITEM_WRAPPED.
 		const row = await InventoryItemModel.findOneAndUpdate(
-			{ _id: inventoryId, userId: owner.userId },
+			{ _id: inventoryId, userId: owner.userId, ...NOT_WRAPPED },
 			{ $set: { loadoutSlot: slot } },
 			{ returnDocument: "after", session }
 		).lean();
 		if (!row) {
+			await refuseIfWrapped(
+				{ _id: inventoryId, userId: owner.userId },
+				"equipped",
+				session
+			);
 			throw itemNotFound();
 		}
 		const item = await StoreItemModel.findById(row.itemId, null, {

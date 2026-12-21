@@ -79,14 +79,15 @@ async function personOf(userId: Id): Promise<SantaPerson> {
 	};
 }
 
-async function parcelItems(parcels: ParcelDoc[]) {
+/** Parcel contents as `viewerId` sees them (a present unless they wrapped it). */
+async function parcelItems(parcels: ParcelDoc[], viewerId: Id) {
 	const defs = await loadGiftDefs(
 		parcels.flatMap((p) => p.items.map((i) => i.itemId))
 	);
 	const defOf = new Map(defs.map((d) => [String(d._id), d]));
 	return (parcel: ParcelDoc): SantaParcelItem[] =>
 		parcel.items.map((item) =>
-			toParcelItem(item, defOf.get(String(item.itemId)))
+			toParcelItem(item, defOf.get(String(item.itemId)), viewerId)
 		);
 }
 
@@ -176,7 +177,10 @@ async function viewerState(
 	if (!(entry || out || theirs)) {
 		return base;
 	}
-	const itemsOf = await parcelItems([out, theirs].filter((p) => p !== null));
+	const itemsOf = await parcelItems(
+		[out, theirs].filter((p) => p !== null),
+		actor.userId
+	);
 	return {
 		...base,
 		entry: entry ? entryViewOf(entry) : null,
