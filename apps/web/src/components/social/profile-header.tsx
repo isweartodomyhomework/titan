@@ -15,7 +15,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BadgeShelf } from "@/components/achievements/shelf";
-import { AdminRankBadge, adminBadgeOf } from "@/components/admin-xp/rank-badge";
+import { ProfileAdminXpChip } from "@/components/admin-xp/profile-xp-sources";
+import { adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { Flag } from "@/components/core/flag";
 import { AVATAR_PICKER_HREF } from "@/components/flair/look-slots";
 import { PlayerName } from "@/components/flair/player-name";
@@ -286,7 +287,7 @@ export function ProfileHeader({
 						extra={
 							adminBadge || contributorLevel ? (
 								<span className="flex max-w-full flex-wrap gap-1.5">
-									<AdminRankBadge badge={adminBadge} variant="level" />
+									<ProfileAdminXpChip badge={adminBadge} />
 									<ContributorLevelChip level={contributorLevel} />
 								</span>
 							) : null
