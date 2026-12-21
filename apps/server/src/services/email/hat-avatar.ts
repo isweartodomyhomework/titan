@@ -31,15 +31,29 @@ export function steamAvatarHash(url: string | null | undefined): string | null {
 	return hash && hash !== STEAM_DEFAULT_AVATAR_HASH ? hash : null;
 }
 
+/**
+ * Which hats: the player's own birthday hats (`hat/`) or the hats of Titan's
+ * birthday on 10 November (`titan-hat/`, the titan-birthday email).
+ */
+export type HatSeries = "birthday" | "titan";
+
+/** The path segment and art file prefix of a series. */
+export const HAT_SERIES_DIR: Readonly<Record<HatSeries, string>> = {
+	birthday: "hat",
+	titan: "titan-hat",
+};
+
 /** Site path of the hat-on-avatar picture for `year`. */
 export const hatAvatarPath = (
 	year: number,
-	avatarUrl: string | null | undefined
+	avatarUrl: string | null | undefined,
+	series: HatSeries = "birthday"
 ): string =>
-	`/api/core/email/hat/${year}/${steamAvatarHash(avatarUrl) ?? DEFAULT_AVATAR_KEY}.png`;
+	`/api/core/email/${HAT_SERIES_DIR[series]}/${year}/${steamAvatarHash(avatarUrl) ?? DEFAULT_AVATAR_KEY}.png`;
 
 /** Absolute link of the hat-on-avatar picture (what the email shows). */
 export const hatAvatarUrl = (
 	year: number,
-	avatarUrl: string | null | undefined
-): string => absoluteSiteUrl(hatAvatarPath(year, avatarUrl));
+	avatarUrl: string | null | undefined,
+	series: HatSeries = "birthday"
+): string => absoluteSiteUrl(hatAvatarPath(year, avatarUrl, series));

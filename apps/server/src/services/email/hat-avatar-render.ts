@@ -3,8 +3,9 @@
 // bot uses it) paints an SVG that holds the two pictures; no native image
 // library, so the Alpine image needs nothing extra.
 //
-// The art is the site's own: public/email/hat-<year>.png (the hat alone,
-// apps/web/scripts/email-art) and, for a player without a Steam picture or
+// The art is the site's own: public/email/hat-<year>.png, or
+// titan-hat-<year>.png for Titan's birthday (the hat alone,
+// apps/web/scripts/email-art), and, for a player without a Steam picture or
 // when Steam does not answer, the site's default avatar (the class
 // silhouette public/avatars/class/sniper.svg on Team Spirit red, what the
 // site draws for an empty name). The server image copies both
@@ -19,9 +20,15 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { BIRTHDAY_HAT_YEARS } from "@hype/contracts/flair-birthday";
+import { TITAN_HAT_YEARS } from "@hype/contracts/flair-titan-birthday";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 
-import { DEFAULT_AVATAR_KEY, HAT_AVATAR_SIZE } from "./hat-avatar";
+import {
+	DEFAULT_AVATAR_KEY,
+	HAT_AVATAR_SIZE,
+	HAT_SERIES_DIR,
+	type HatSeries,
+} from "./hat-avatar";
 
 /** File pixels per shown pixel. */
 const SCALE = 2;
@@ -203,9 +210,16 @@ async function steamPicture(
 
 const HASH = /^[0-9a-f]{40}$/;
 
-/** True for a year that has a birthday hat. */
-export const hatYear = (year: number): boolean =>
-	BIRTHDAY_HAT_YEARS.includes(year);
+const SERIES_YEARS: Readonly<Record<HatSeries, readonly number[]>> = {
+	birthday: BIRTHDAY_HAT_YEARS,
+	titan: TITAN_HAT_YEARS,
+};
+
+/** True for a year that has a hat in the series (the player's birthday by default). */
+export const hatYear = (
+	year: number,
+	series: HatSeries = "birthday"
+): boolean => SERIES_YEARS[series].includes(year);
 
 /** True for a picture name the route accepts: a Steam hash or "default". */
 export const avatarKey = (key: string): boolean =>
@@ -221,14 +235,15 @@ export function createHatAvatars(deps: HatAvatarDeps = {}) {
 	>();
 	const pending = new Map<string, Promise<HatAvatarPicture>>();
 	let silhouette: Promise<string> | undefined;
-	const hats = new Map<number, Promise<Uint8Array>>();
+	const hats = new Map<string, Promise<Uint8Array>>();
 
-	const hatPng = (year: number) => {
-		let hat = hats.get(year);
+	const hatPng = (year: number, series: HatSeries) => {
+		const file = `email/${HAT_SERIES_DIR[series]}-${year}.png`;
+		let hat = hats.get(file);
 		if (!hat) {
-			hat = readPublic(`email/hat-${year}.png`);
-			hat.catch(() => hats.delete(year));
-			hats.set(year, hat);
+			hat = readPublic(file);
+			hat.catch(() => hats.delete(file));
+			hats.set(file, hat);
 		}
 		return hat;
 	};
@@ -242,9 +257,13 @@ export function createHatAvatars(deps: HatAvatarDeps = {}) {
 		return silhouette;
 	};
 
-	async function draw(year: number, key: string): Promise<HatAvatarPicture> {
+	async function draw(
+		year: number,
+		key: string,
+		series: HatSeries
+	): Promise<HatAvatarPicture> {
 		const [hat, photo] = await Promise.all([
-			hatPng(year),
+			hatPng(year, series),
 			key === DEFAULT_AVATAR_KEY ? null : steamPicture(key, doFetch),
 		]);
 		await resvgReady();
@@ -259,11 +278,17 @@ export function createHatAvatars(deps: HatAvatarDeps = {}) {
 		 * The hat of `year` on the Steam picture `key` (or the default avatar).
 		 * Rejects for a year without a hat or a bad key: the route checks both.
 		 */
-		picture(year: number, key: string): Promise<HatAvatarPicture> {
-			if (!(hatYear(year) && avatarKey(key))) {
-				return Promise.reject(new Error(`No hat picture for ${year}/${key}`));
+		picture(
+			year: number,
+			key: string,
+			series: HatSeries = "birthday"
+		): Promise<HatAvatarPicture> {
+			if (!(hatYear(year, series) && avatarKey(key))) {
+				return Promise.reject(
+					new Error(`No ${series} hat picture for ${year}/${key}`)
+				);
 			}
-			const id = `${year}:${key}`;
+			const id = `${series}:${year}:${key}`;
 			const hit = cache.get(id);
 			if (hit && now() - hit.at < hit.ttl) {
 				cache.delete(id);
@@ -274,7 +299,7 @@ export function createHatAvatars(deps: HatAvatarDeps = {}) {
 			if (running) {
 				return running;
 			}
-			const job = draw(year, key)
+			const job = draw(year, key, series)
 				.then((picture) => {
 					const fallback = key !== DEFAULT_AVATAR_KEY && !picture.avatar;
 					cache.delete(id);

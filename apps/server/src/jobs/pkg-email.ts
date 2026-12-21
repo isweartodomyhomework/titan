@@ -1,8 +1,10 @@
 // Player email: send queued outbox rows through useSend, and queue the
-// birthday emails and daily digests that are due (services/email).
+// birthday emails, Titan's birthday emails and daily digests that are due
+// (services/email).
 import { sendBirthdayEmails } from "../services/email/birthdays";
 import { sendDailyDigests } from "../services/email/digest";
 import { dispatchEmails } from "../services/email/outbox";
+import { sendTitanBirthdayEmails } from "../services/email/titan-birthday";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -48,6 +50,24 @@ export const emailBirthdays = defineJob({
 });
 
 /**
+ * Titan's birthday (10 November, from 2027): that year's Titan hat and the
+ * birthday email for every player with news mail on, from 09:00 local on the
+ * day. Does nothing outside the birthday week.
+ */
+export const emailTitanBirthday = defineJob({
+	name: "email-titan-birthday",
+	async run(ctx) {
+		const stats = await sendTitanBirthdayEmails({ signal: ctx.signal });
+		if (stats.queued > 0) {
+			ctx.log("titan birthday emails queued", { ...stats });
+		}
+		return stats;
+	},
+	schedule: "*/15 * * * *",
+	timeoutMs: 10 * 60_000,
+});
+
+/**
  * Daily digest (opt-in): from 08:00 in each player's own time zone, the
  * notifications they have not read from the last day. Every 15 minutes for
  * the :30 and :45 time zones, like the birthday job.
@@ -65,4 +85,9 @@ export const emailDigest = defineJob({
 	timeoutMs: 10 * 60_000,
 });
 
-export const emailJobs: Job[] = [emailSend, emailBirthdays, emailDigest];
+export const emailJobs: Job[] = [
+	emailSend,
+	emailBirthdays,
+	emailTitanBirthday,
+	emailDigest,
+];

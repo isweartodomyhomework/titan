@@ -26,6 +26,7 @@ export type EmailKind =
 	| "monthly-recap"
 	| "season-result"
 	| "birthday"
+	| "titan-birthday"
 	| "news"
 	| "daily-digest";
 
@@ -91,6 +92,7 @@ export const KIND_CATEGORY: Record<EmailKind, EmailCategory | "required"> = {
 	"monthly-recap": "recap",
 	"season-result": "recap",
 	birthday: "recap",
+	"titan-birthday": "news",
 	news: "news",
 	"daily-digest": "digest",
 };

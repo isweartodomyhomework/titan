@@ -1,5 +1,6 @@
-// GET /api/core/email/hat/<year>/<avatar>.png through the real app: the
-// birthday email's one picture (hat on avatar), public and cacheable, and
+// GET /api/core/email/hat/<year>/<avatar>.png (and /titan-hat/ for Titan's
+// birthday) through the real app: the birthday emails' one picture (hat on
+// avatar), public and cacheable, and
 // nothing for a year without a hat or a name that is not a picture hash.
 import { describe, expect, test } from "bun:test";
 
@@ -37,6 +38,22 @@ describe("email hat picture route", () => {
 	test("a year without a hat is 404", async () => {
 		expect((await get("2025/default.png")).status).toBe(404);
 		expect((await get("2031/default.png")).status).toBe(404);
+	});
+
+	test("Titan's birthday hats have their own path and years", async () => {
+		const titan = (path: string) =>
+			app.request(`/api/core/email/titan-hat/${path}`);
+		const res = await titan("2027/default.png");
+		expect(res.status).toBe(200);
+		expect(res.headers.get("content-type")).toBe("image/png");
+		const own = new Uint8Array(await res.arrayBuffer());
+		const birthday = new Uint8Array(
+			await (await get("2027/default.png")).arrayBuffer()
+		);
+		expect(Buffer.from(own).equals(Buffer.from(birthday))).toBe(false);
+		expect((await titan("2026/default.png")).status).toBe(404);
+		expect((await titan("2031/default.png")).status).toBe(404);
+		expect((await titan("2027/abc.png")).status).toBeLessThan(500);
 	});
 
 	test("a name that is not a Steam hash or default is refused", async () => {

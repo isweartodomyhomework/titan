@@ -1,0 +1,69 @@
+/*
+ * Titan birthday hats (components/flair/hats-titan.tsx): one proper hat for
+ * each of Titan's birthdays, in Titan blue and the TF2 team colours (Team
+ * Spirit red, BLU and the team yellow), with ink for contrast. Never orange.
+ * Colours sit on the avatar picture, not the page, so one set works in light
+ * and dark. Moving parts are `.flair-part` (paused in lists until hovered,
+ * stilled for reduced motion by the rules in flair.css). Motion is transform
+ * and opacity only.
+ */
+@layer components {
+	/* 2027 Founders' Topper: Titan blue, ink band and sword, red and BLU bow. */
+	.flair-hat--titan-2027 {
+		--hat-a: #4bdeff;
+		--hat-b: #111921;
+		--hat-c: #b8383b;
+		--hat-d: #5885a2;
+	}
+	/* 2028 Sword Crown: red, gold band and tips, Titan blue sword and stones. */
+	.flair-hat--titan-2028 {
+		--hat-a: #b8383b;
+		--hat-b: #e7b53c;
+		--hat-c: #4bdeff;
+		--hat-d: #111921;
+	}
+	/* 2029 Pennant Bowler: BLU, red band, Titan blue pennant, gold pole. */
+	.flair-hat--titan-2029 {
+		--hat-a: #5885a2;
+		--hat-b: #b8383b;
+		--hat-c: #4bdeff;
+		--hat-d: #e7b53c;
+	}
+	/* 2030 Jubilee Fez: red, gold sword, ink button, Titan blue trim and tassel. */
+	.flair-hat--titan-2030 {
+		--hat-a: #b8383b;
+		--hat-b: #e7b53c;
+		--hat-c: #111921;
+		--hat-d: #4bdeff;
+	}
+
+	/* The pennant waves from the pole. */
+	.flair-titan-wave {
+		transform-origin: 30.2px 4px;
+		transform-box: view-box;
+		animation: flair-titan-wave 1.4s ease-in-out infinite alternate;
+	}
+	@keyframes flair-titan-wave {
+		from {
+			transform: skewY(-7deg) scaleX(0.88);
+		}
+		to {
+			transform: skewY(6deg) scaleX(1);
+		}
+	}
+
+	/* The fez tassel swings from the button on top. */
+	.flair-titan-swing {
+		transform-origin: 20px 7.6px;
+		transform-box: view-box;
+		animation: flair-titan-swing 2.2s ease-in-out infinite alternate;
+	}
+	@keyframes flair-titan-swing {
+		from {
+			transform: rotate(-7deg);
+		}
+		to {
+			transform: rotate(6deg);
+		}
+	}
+}

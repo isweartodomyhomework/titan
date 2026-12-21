@@ -18,7 +18,7 @@
 //
 // A medal (kind `badge`) is not sold either: it is a legacy medal of a Titan 2
 // player, read from the legacy roster (./flair-legacy). Birthday hats:
-// ./flair-birthday.
+// ./flair-birthday; Titan birthday hats (event items): ./flair-titan-birthday.
 //
 // Split by responsibility: ./flair-source (how an item is got, prices, the
 // earned table), ./flair-item (kinds, seasons, the item builder),
@@ -31,6 +31,7 @@ import { AVATAR_FLAIR } from "./flair-items-avatar";
 import { PROFILE_FLAIR } from "./flair-items-profile";
 import { cleanBadgeYear, LEGACY_BADGE_TITAN2 } from "./flair-legacy";
 import type { FlairSourceKind } from "./flair-source";
+import { TITAN_BIRTHDAY_FLAIR } from "./flair-titan-birthday";
 
 export * from "./flair-item";
 export * from "./flair-legacy";
@@ -40,6 +41,7 @@ export const FLAIR: readonly FlairItem[] = [
 	...AVATAR_FLAIR,
 	...PROFILE_FLAIR,
 	...BIRTHDAY_FLAIR,
+	...TITAN_BIRTHDAY_FLAIR,
 ];
 
 /** Longest item id (request validation). */

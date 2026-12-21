@@ -154,6 +154,13 @@ export const SAMPLE_DATA: Readonly<Record<EmailKind, Record<string, unknown>>> =
 			subject: "Missing item after trade",
 			ticketNumber: 1043,
 		},
+		"titan-birthday": {
+			avatarUrl: STEAM_AVATAR,
+			hatName: "Founders' Topper",
+			joinedAt: "2023-11-02T00:00:00.000Z",
+			stats: { countries: 64, hours: 318_450, players: 48_210, rounds: 96_340 },
+			year: 2027,
+		},
 		"trade-completed": {
 			acceptedAt: "2026-12-11T16:05:00.000Z",
 			gave: [

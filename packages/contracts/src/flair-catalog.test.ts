@@ -33,6 +33,10 @@ import {
 	LEGEND_CREST_BANNER_ID,
 	LEGENDS_HUNT_EVENT,
 } from "./flair-legends";
+import {
+	TITAN_BIRTHDAY_FLAIR,
+	titanBirthdayEvent,
+} from "./flair-titan-birthday";
 import { ITEM_QUALITIES } from "./items";
 
 const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
@@ -55,7 +59,7 @@ describe("flair catalogue", () => {
 		expect(findFlairItem("nope")).toBeUndefined();
 	});
 
-	test("counts per kind (97 items to buy or earn, 1 season item, 8 event banners, 2 medals, 5 birthday hats)", () => {
+	test("counts per kind (97 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 2 medals, 5 birthday hats)", () => {
 		const counts = Object.fromEntries(
 			FLAIR_KINDS.map((kind) => [kind, flairOfKind(kind).length])
 		);
@@ -65,11 +69,11 @@ describe("flair catalogue", () => {
 			effect: 10,
 			frame: 6,
 			badge: 2,
-			hat: 38,
+			hat: 42,
 			nameStyle: 6,
 			nameplate: 6,
 		});
-		expect(FLAIR).toHaveLength(113);
+		expect(FLAIR).toHaveLength(117);
 		expect(FLAIR.filter(regular)).toHaveLength(97);
 	});
 
@@ -82,7 +86,7 @@ describe("flair catalogue", () => {
 			battlepass: 11,
 			birthday: 5,
 			contract: 9,
-			event: 8,
+			event: 12,
 			legacy: 2,
 			playtime: 9,
 			season: 1,
@@ -178,10 +182,15 @@ describe("flair catalogue", () => {
 		expect(events.map((i) => i.id)).toEqual([
 			...LEGEND_BANNER_IDS,
 			LEGEND_CREST_BANNER_ID,
+			...TITAN_BIRTHDAY_FLAIR.map((i) => i.id),
 		]);
+		const titan = new Set(TITAN_BIRTHDAY_FLAIR.map((i) => i.id));
 		for (const i of events) {
-			expect(i.source).toEqual({ kind: "event", label: LEGENDS_HUNT_EVENT });
-			expect(i.event).toBe(LEGENDS_HUNT_EVENT);
+			const label = titan.has(i.id)
+				? titanBirthdayEvent(Number(i.id.slice(-4)))
+				: LEGENDS_HUNT_EVENT;
+			expect(i.source).toEqual({ kind: "event", label });
+			expect(i.event).toBe(label);
 			expect(flairPriceCents(i)).toBeNull();
 			expect(flairTradeable(i)).toBe(false);
 		}
@@ -355,6 +364,7 @@ describe("flair catalogue", () => {
 			"./flair-legacy.ts",
 			"./flair-legends.ts",
 			"./flair-source.ts",
+			"./flair-titan-birthday.ts",
 			"flair-catalog.ts",
 		]);
 	});
