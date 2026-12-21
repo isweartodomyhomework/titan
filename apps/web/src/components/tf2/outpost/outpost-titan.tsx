@@ -147,7 +147,7 @@ export function BothTrades({
 			) : null}
 			{posts.query.error ? (
 				<SourceError
-					error={posts.query.error}
+					error={posts.query.error as Error}
 					kind="titan"
 					onRetry={() => posts.query.refetch()}
 				/>
