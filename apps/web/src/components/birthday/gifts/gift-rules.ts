@@ -20,6 +20,8 @@ export interface GiftDraft {
 	/** Inventory copy ids. */
 	items: string[];
 	note: string;
+	/** Keep this gift off the drops feed (#1061). Off by default. */
+	offFeed?: boolean;
 	wrap: BirthdayWrap;
 }
 
@@ -56,6 +58,7 @@ export function giftInput(
 		to,
 		wrap: draft.wrap,
 		...(note ? { note } : {}),
+		...(draft.offFeed ? { offFeed: true } : {}),
 	};
 }
 

@@ -28,6 +28,8 @@ export const sendBody = z.object({
 		.string()
 		.max(BIRTHDAY_GIFT_NOTE_MAX * 2)
 		.default(""),
+	/** Keep this gift off the drops feed (#1061). */
+	offFeed: z.boolean().default(false),
 	to: steamId64Schema,
 	wrap: z.enum(BIRTHDAY_WRAPS).default(DEFAULT_BIRTHDAY_WRAP),
 });

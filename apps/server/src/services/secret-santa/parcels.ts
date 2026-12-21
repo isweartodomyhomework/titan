@@ -71,10 +71,10 @@ export const parcelRef = (parcelId: Id) => ({
 /**
  * Re-create the parcel's rows in `owner`'s inventory (the giver's on a
  * return, the recipient's on delivery), with their original ids, through the
- * item gateway.
+ * item gateway. A private gift (`offFeed`) stays off the drops feed (#1061).
  */
 export async function putRows(
-	parcel: Pick<ParcelDoc, "_id" | "items" | "santaId">,
+	parcel: Pick<ParcelDoc, "_id" | "items" | "offFeed" | "santaId">,
 	owner: { steamId: string; userId: Id },
 	session: Session
 ): Promise<void> {
@@ -83,7 +83,8 @@ export async function putRows(
 		parcel.santaId,
 		owner,
 		parcelRef(parcel._id),
-		session
+		session,
+		{ offFeed: Boolean(parcel.offFeed) }
 	);
 }
 
@@ -298,6 +299,7 @@ export async function wrapGift(
 					eventId: event._id,
 					items,
 					live: true,
+					...(input.offFeed ? { offFeed: true } : {}),
 					paper: input.paper,
 					recipientId: entry.recipientId ?? null,
 					santaId: actor.userId,

@@ -44,6 +44,8 @@ export interface GiftDoc {
 	createdAt: Date;
 	items: (WrappedCopy & { valueCents?: number | null })[];
 	note: string;
+	/** The sender kept the gift off the drops feed (#1061). */
+	offFeed?: boolean | null;
 	openedAt?: Date | null;
 	receiverId: ObjectId;
 	receiverSteamId: string;

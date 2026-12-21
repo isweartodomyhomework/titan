@@ -85,6 +85,8 @@ export interface PurchaseSpec {
 	giftNotice?: (total: number) => Omit<FoundNotice, "senderId">;
 	kind: PurchaseKind;
 	lines: PurchaseLine[];
+	/** A gift kept off the drops feed by the buyer (#1061). */
+	offFeed?: boolean;
 	/**
 	 * Called after debit + grants, inside the transaction, with the granted
 	 * inventory rows (one per unit, in line order).
@@ -389,6 +391,7 @@ async function deliverPurchase(
 		? []
 		: await deliverItems(owner, spec.lines, spec.currency, session, {
 				...(gift ? { actorId: buyer.userId } : {}),
+				...(gift && spec.offFeed ? { feed: false } : {}),
 				origin: gift ? "gift" : "shop",
 				ref: { id: purchaseId, type: "ShopPurchase" },
 			});

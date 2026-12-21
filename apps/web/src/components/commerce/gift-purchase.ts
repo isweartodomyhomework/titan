@@ -44,11 +44,15 @@ export function boughtWords(res: PurchaseResult): {
 	};
 }
 
-/** Buys the selected item: an exp pack for the buyer, a gift for the recipient. */
+/**
+ * Buys the selected item: an exp pack for the buyer, a gift for the
+ * recipient. `offFeed` keeps the gift off the drops feed (#1061).
+ */
 export function buyGift(
 	{ item, kind }: { item: ShopItem; kind: Kind },
 	recipient: Recipient | null,
-	idempotencyKey: string
+	idempotencyKey: string,
+	offFeed = false
 ) {
 	if (kind === "exppack") {
 		return api.post<PurchaseResult>(
@@ -61,7 +65,7 @@ export function buyGift(
 		kind === "plus"
 			? "/api/commerce/gifts/plus"
 			: "/api/commerce/gifts/giftcard",
-		{ itemId: item.id, recipientId: recipient?.id },
+		{ itemId: item.id, offFeed, recipientId: recipient?.id },
 		{ idempotencyKey }
 	);
 }

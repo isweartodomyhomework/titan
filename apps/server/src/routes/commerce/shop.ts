@@ -156,14 +156,17 @@ export const shopRoutes = new Hono<AppEnv>()
 		purchaseLimit,
 		idempotent(),
 		validate("json", cartCheckoutRequestSchema),
-		async (c) =>
-			c.json(
+		async (c) => {
+			const b = c.req.valid("json");
+			return c.json(
 				await checkoutCart(
 					currentUser(c).id,
 					requestKey(c),
-					c.req.valid("json").recipientId
+					b.recipientId,
+					b.offFeed
 				)
-			)
+			);
+		}
 	)
 	/* ---------------------------- gift shop ----------------------------- */
 	/** GET /gifts → { plus, giftcards, exppacks, cheatcodes } (gifts.php, gems.php EXP Packs and Cheat Codes tabs). */
@@ -186,7 +189,8 @@ export const shopRoutes = new Hono<AppEnv>()
 					currentUser(c).id,
 					b.itemId,
 					b.recipientId,
-					requestKey(c)
+					requestKey(c),
+					b.offFeed
 				)
 			);
 		}
@@ -206,7 +210,8 @@ export const shopRoutes = new Hono<AppEnv>()
 					currentUser(c).id,
 					b.itemId,
 					b.recipientId,
-					requestKey(c)
+					requestKey(c),
+					b.offFeed
 				)
 			);
 		}

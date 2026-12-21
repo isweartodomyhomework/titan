@@ -96,14 +96,16 @@ export async function wrapInParcel(
  * Re-create the parcel's copies in `to`'s inventory with their original
  * `_id`: back to the giver (`unlocked`) or delivered to the recipient
  * (`traded`). The caller has already moved the parcel out of `wrapped` (its
- * guard), so this runs once per parcel.
+ * guard), so this runs once per parcel. `offFeed`: the giver kept the gift
+ * private, so it writes no drops feed row (#1061).
  */
 export async function unwrapFromParcel(
 	copies: readonly WrappedCopy[],
 	giverId: Id,
 	to: { steamId?: string | null; userId: Id },
 	ref: ItemRef,
-	session: ClientSession
+	session: ClientSession,
+	options: { offFeed?: boolean } = {}
 ): Promise<void> {
 	if (copies.length === 0) {
 		return;
@@ -111,12 +113,14 @@ export async function unwrapFromParcel(
 	const back = String(to.userId) === String(giverId);
 	// A delivered gift is marked on the copy (#1053); a return keeps what it had.
 	const gift = back ? null : originOfParcel(ref.type, giverId, new Date());
+	const offFeed = Boolean(gift && options.offFeed);
 	const serials = await recordItemEvents(
 		copies.map((copy) => ({
 			event: back ? ("unlocked" as const) : ("traded" as const),
 			...(back ? {} : { fromUserId: giverId, toUserId: to.userId }),
 			holderId: to.userId,
 			location: "inventory" as const,
+			...(offFeed ? { offFeed: true } : {}),
 			ref,
 			row: {
 				_id: copy.inventoryItemId,
@@ -148,8 +152,8 @@ export async function unwrapFromParcel(
 		})),
 		{ session }
 	);
-	// A delivered gift shows in the drops feed (#1061).
-	if (gift) {
+	// A delivered gift shows in the drops feed, unless it is private (#1061).
+	if (gift && !offFeed) {
 		await recordGiftDrops(
 			copies.map((copy, i) => ({
 				itemId: copy.itemId,

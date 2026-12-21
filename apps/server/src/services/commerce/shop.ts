@@ -58,7 +58,8 @@ function giftPurchase(
 	userId: Id,
 	itemRef: string,
 	recipientId: string,
-	requestId: string
+	requestId: string,
+	offFeed: boolean
 ): Promise<PurchaseResult> {
 	const req = {
 		fingerprint: purchaseFingerprint({ items: [itemRef], kind, recipientId }),
@@ -78,6 +79,7 @@ function giftPurchase(
 			kind,
 			// Legacy charges the base price for gifts (sale ignored).
 			lines: [{ item, price: item.price ?? 0 }],
+			offFeed,
 			giftNotice: () => ({
 				message: `${buyer.name ?? "Someone"} has gifted you ${article} ${item.quality ?? ""} ${cleanItemName(item.name)}.`,
 				payload: { from: String(buyer.userId), itemId: String(item._id) },
@@ -90,21 +92,27 @@ function giftPurchase(
 	});
 }
 
-/** buy_giftcard.php: gift card paid in credits, delivered to the recipient. */
+/**
+ * buy_giftcard.php: gift card paid in credits, delivered to the recipient.
+ * `offFeed` keeps the gift off the drops feed (#1061).
+ */
 export const buyGiftCard = (
 	userId: Id,
 	itemRef: string,
 	recipientId: string,
-	requestId: string
-) => giftPurchase("giftcard", userId, itemRef, recipientId, requestId);
+	requestId: string,
+	offFeed = false
+) =>
+	giftPurchase("giftcard", userId, itemRef, recipientId, requestId, offFeed);
 
 /** buy_plus.php: Titan+ pass paid in gems, delivered to the recipient (may be self). */
 export const buyPlusGift = (
 	userId: Id,
 	itemRef: string,
 	recipientId: string,
-	requestId: string
-) => giftPurchase("plus", userId, itemRef, recipientId, requestId);
+	requestId: string,
+	offFeed = false
+) => giftPurchase("plus", userId, itemRef, recipientId, requestId, offFeed);
 
 /** Cheat code paid in gems (the `/gems` page, like EXP packs); used in game only. */
 export function buyCheatCode(

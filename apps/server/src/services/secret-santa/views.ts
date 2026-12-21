@@ -107,6 +107,7 @@ function outgoingView(
 		card: parcel.card,
 		id: String(parcel._id),
 		items,
+		offFeed: Boolean(parcel.offFeed),
 		openedAt: isoOrNull(parcel.openedAt),
 		paper: paperOf(parcel.paper),
 		returnedReason:

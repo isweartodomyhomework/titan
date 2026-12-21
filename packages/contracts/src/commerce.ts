@@ -32,11 +32,15 @@ export type BuyItemRequest = z.infer<typeof buyItemRequestSchema>;
 
 export const giftRequestSchema = z.object({
 	itemId: itemRefSchema,
+	/** Keep this gift off the drops feed (#1061). */
+	offFeed: z.boolean().default(false),
 	recipientId: userRefSchema,
 });
 export type GiftRequest = z.infer<typeof giftRequestSchema>;
 
 export const cartCheckoutRequestSchema = z.object({
+	/** Keep a gifted cart off the drops feed (#1061). */
+	offFeed: z.boolean().default(false),
 	recipientId: userRefSchema.nullish(),
 });
 export type CartCheckoutRequest = z.infer<typeof cartCheckoutRequestSchema>;

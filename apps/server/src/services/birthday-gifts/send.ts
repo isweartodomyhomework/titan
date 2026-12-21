@@ -35,6 +35,8 @@ import { giftDto } from "./views";
 
 export type SendGiftInput = {
 	note?: string;
+	/** Keep this gift off the drops feed (#1061). */
+	offFeed?: boolean;
 	to: string;
 	wrap: BirthdayWrap;
 } & GiftContentsInput;
@@ -83,6 +85,7 @@ export async function sendGift(
 						birthdayYear: window.birthdayYear,
 						items,
 						note: cleanNote(input.note ?? "", BIRTHDAY_GIFT_NOTE_MAX),
+						...(input.offFeed ? { offFeed: true } : {}),
 						receiverId: receiver.userId,
 						receiverSteamId: receiver.steamId,
 						senderId,

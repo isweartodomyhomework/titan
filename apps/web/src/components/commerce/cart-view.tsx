@@ -24,6 +24,7 @@ import { useRef, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
 import { Credits } from "@/components/core/num";
+import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -54,6 +55,10 @@ export function CartView() {
 	const queryClient = useQueryClient();
 	const invalidate = useInvalidateCommerce();
 	const [recipient, setRecipient] = useState<Recipient | null>(null);
+	const [offFeed, setOffFeed] = useState(false);
+	// Only a gift to another player can be kept off the drops feed (#1061).
+	const toFriend = recipient !== null && recipient.id !== me?.user.id;
+	const keepOff = toFriend && offFeed;
 	const attempts = useAttemptKeys();
 	const [result, setResult] = useState<PurchaseResult | null>(null);
 	const moment = usePurchaseMoment();
@@ -84,17 +89,20 @@ export function CartView() {
 		},
 	});
 
-	// One attempt = this recipient *and* these cart lines: the request body
-	// is only `{ recipientId }`, so a key kept across cart changes would
-	// replay an older checkout of different items and report it as this
-	// one's success.
-	const checkoutAttempt = cartAttempt(recipient?.id ?? null, cart);
+	// One attempt = this recipient, the feed switch *and* these cart lines:
+	// the request body is only `{ offFeed, recipientId }`, so a key kept
+	// across cart changes would replay an older checkout of different items
+	// and report it as this one's success.
+	const checkoutAttempt = {
+		...cartAttempt(recipient?.id ?? null, cart),
+		offFeed: keepOff,
+	};
 	const checkout = useMutation({
 		meta: { refreshed: true },
 		mutationFn: () =>
 			api.post<PurchaseResult>(
 				"/api/commerce/cart/checkout",
-				{ recipientId: recipient?.id ?? null },
+				{ offFeed: keepOff, recipientId: recipient?.id ?? null },
 				{ idempotencyKey: attempts.keyFor("cart", checkoutAttempt) }
 			),
 		onError: async (e) => {
@@ -217,6 +225,12 @@ export function CartView() {
 									<p className="font-medium text-xs">Gift to (optional)</p>
 									<RecipientPicker onChange={setRecipient} value={recipient} />
 								</div>
+								{toFriend ? (
+									<OffFeedSwitch
+										checked={offFeed}
+										onCheckedChange={setOffFeed}
+									/>
+								) : null}
 								<Separator />
 								<div className="flex justify-between text-sm">
 									<span className="text-muted-foreground">Items</span>

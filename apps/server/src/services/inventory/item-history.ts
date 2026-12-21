@@ -91,6 +91,8 @@ export interface ItemEventInput {
 	holderId: Id | null;
 	/** Where the copy is after the event. */
 	location: ItemHistoryLocation;
+	/** A private gift: the entry is kept off the drops feed and its backfill (#1061). */
+	offFeed?: boolean;
 	price?: number;
 	ref?: ItemRef;
 	/** The row that held the copy, and where that row was (for adoption). */
@@ -212,6 +214,10 @@ export async function recordCreated(
 			holderId: oid(row.userId),
 			itemId: oid(row.itemId),
 			location: "inventory" as const,
+			// A private shop gift (#1061): the drops backfill skips the entry.
+			...(cause.origin === "gift" && cause.feed === false
+				? { offFeed: true }
+				: {}),
 			origin: cause.origin,
 			...stackFields(row.quantity),
 			...refFields(cause.ref),
@@ -259,6 +265,7 @@ const eventEntry = (
 	holderId: input.holderId ? oid(input.holderId) : null,
 	itemId: oid(input.row.itemId),
 	location: input.location,
+	...(input.offFeed ? { offFeed: true } : {}),
 	...(typeof input.price === "number" ? { price: input.price } : {}),
 	...stackFields(input.row.quantity),
 	...refFields(input.ref),

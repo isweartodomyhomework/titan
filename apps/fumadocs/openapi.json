@@ -11083,6 +11083,7 @@
 										"items": {"type":"string","pattern":"^[a-f0-9]{24}$"}
 									},
 									"note": {"default":"","type":"string","maxLength":280},
+									"offFeed": {"default":false,"type":"boolean"},
 									"to": {"type":"string","pattern":"^7656119\\d{10}$"},
 									"wrap": {"default":"party","type":"string","enum":["party","kraft","confetti","stripes"]}
 								},
@@ -24105,7 +24106,10 @@
 						"application/json": {
 							"schema": {
 								"type": "object",
-								"properties": {"recipientId":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]}}
+								"properties": {
+									"offFeed": {"default":false,"type":"boolean"},
+									"recipientId": {"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]}
+								}
 							}
 						}
 					},
@@ -25483,6 +25487,7 @@
 								"type": "object",
 								"properties": {
 									"itemId": {"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"},
+									"offFeed": {"default":false,"type":"boolean"},
 									"recipientId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
 								},
 								"required": ["itemId","recipientId"]
@@ -25585,6 +25590,7 @@
 								"type": "object",
 								"properties": {
 									"itemId": {"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"},
+									"offFeed": {"default":false,"type":"boolean"},
 									"recipientId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
 								},
 								"required": ["itemId","recipientId"]
@@ -81635,6 +81641,7 @@
 																				"additionalProperties": false
 																			}
 																		},
+																		"offFeed": {"type":"boolean"},
 																		"openedAt": {"type":["string","null"]},
 																		"paper": {"type":"string","enum":["kraft","candy","pine","frost","tartan"]},
 																		"returnedReason": {"type":["string","null"]},
@@ -81900,6 +81907,7 @@
 																				"additionalProperties": false
 																			}
 																		},
+																		"offFeed": {"type":"boolean"},
 																		"openedAt": {"type":["string","null"]},
 																		"paper": {"type":"string","enum":["kraft","candy","pine","frost","tartan"]},
 																		"returnedReason": {"type":["string","null"]},
@@ -82054,6 +82062,7 @@
 										"type": "array",
 										"items": {"type":"string","pattern":"^[a-f0-9]{24}$"}
 									},
+									"offFeed": {"default":false,"type":"boolean"},
 									"paper": {"type":"string","enum":["kraft","candy","pine","frost","tartan"]}
 								},
 								"required": ["items","paper"]
@@ -82270,6 +82279,7 @@
 																				"additionalProperties": false
 																			}
 																		},
+																		"offFeed": {"type":"boolean"},
 																		"openedAt": {"type":["string","null"]},
 																		"paper": {"type":"string","enum":["kraft","candy","pine","frost","tartan"]},
 																		"returnedReason": {"type":["string","null"]},
@@ -82537,6 +82547,7 @@
 																				"additionalProperties": false
 																			}
 																		},
+																		"offFeed": {"type":"boolean"},
 																		"openedAt": {"type":["string","null"]},
 																		"paper": {"type":"string","enum":["kraft","candy","pine","frost","tartan"]},
 																		"returnedReason": {"type":["string","null"]},

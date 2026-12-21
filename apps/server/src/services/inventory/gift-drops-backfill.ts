@@ -42,6 +42,7 @@ const HISTORY_FIELDS = {
 	fromUserId: 1,
 	holderId: 1,
 	itemId: 1,
+	offFeed: 1,
 	origin: 1,
 	quantity: 1,
 	seq: 1,
@@ -55,6 +56,8 @@ export interface GiftHistoryEntry extends OriginHistoryEntry {
 	_id: ObjectId;
 	holderId?: ObjectId | null;
 	itemId: ObjectId;
+	/** A private gift (#1061): never on the feed. */
+	offFeed?: boolean | null;
 	quantity?: number | null;
 	serial: number;
 	toUserId?: ObjectId | null;
@@ -93,13 +96,16 @@ export function giftDropId(entry: {
 /**
  * The feed row of each entry that gave a copy (pure: the planner). The
  * recipient is the copy's holder after a grant and the receiver of a
- * delivery or a giveaway prize.
+ * delivery or a giveaway prize. A private gift (`offFeed`) gets no row (#1061).
  */
 export function planGiftDrops(
 	entries: readonly GiftHistoryEntry[],
 	qualityOf: (itemId: ObjectId) => string
 ): GiftDropDoc[] {
 	return entries.flatMap((entry) => {
+		if (entry.offFeed) {
+			return [];
+		}
 		const gift = originFromHistory([entry]);
 		const userId = entry.event === "created" ? entry.holderId : entry.toUserId;
 		if (!(gift && userId)) {
@@ -188,6 +194,7 @@ export async function backfillGiftDrops({
 			{ event: "won", via: GIVEAWAY_REF_TYPE.toLowerCase() },
 		],
 		at: { $gte: since, $lt: cutoff },
+		offFeed: { $ne: true },
 		refType: { $ne: TITLE_GRANT_REF },
 	};
 	const result: GiftDropsBackfillResult = { entries: 0, written: 0 };

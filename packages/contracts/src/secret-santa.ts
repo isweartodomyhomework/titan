@@ -174,6 +174,8 @@ export interface SantaOutgoingView {
 	card: string;
 	id: string;
 	items: SantaParcelItem[];
+	/** The giver kept the gift off the drops feed (#1061). */
+	offFeed?: boolean;
 	openedAt: string | null;
 	paper: SantaPaper;
 	/** Set when the parcel came back (event cancelled, or nobody to give to). */
@@ -223,6 +225,8 @@ export interface SantaGiftInput {
 	card: string;
 	/** Inventory item ids, 1 to SANTA_GIFT_MAX_ITEMS. */
 	items: string[];
+	/** Keep this gift off the drops feed (#1061). Off by default. */
+	offFeed?: boolean;
 	paper: SantaPaper;
 }
 

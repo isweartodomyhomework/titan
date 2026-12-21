@@ -15,6 +15,7 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { cn } from "@hype/ui/lib/utils";
 import { useId, useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
@@ -107,10 +108,11 @@ export function GiftBuilder({
 	const [picked, setPicked] = useState<SantaGiftableItem[]>(inParcel);
 	const [paper, setPaper] = useState<SantaPaper>(outgoing?.paper ?? "kraft");
 	const [card, setCard] = useState(outgoing?.card ?? "");
+	const [offFeed, setOffFeed] = useState(outgoing?.offFeed ?? false);
 	const [hint, setHint] = useState("");
 	const wrap = () =>
 		actions.wrap.mutate(
-			{ card, items: picked.map((p) => p.id), paper },
+			{ card, items: picked.map((p) => p.id), offFeed, paper },
 			{
 				onSuccess: () => {
 					toast.success("Your gift is in.");
@@ -150,6 +152,7 @@ export function GiftBuilder({
 							value={card}
 						/>
 					</div>
+					<OffFeedSwitch checked={offFeed} onCheckedChange={setOffFeed} />
 				</div>
 				<div className="sd-desk flex items-end justify-center rounded-2xl px-3 pt-4 pb-2">
 					<Parcel3D paper={paper} sealed={picked.length > 0} size={9} />

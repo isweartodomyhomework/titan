@@ -35,6 +35,7 @@ import { Credits } from "@/components/core/num";
 import { BrandCard } from "@/components/items/brand-cards/brand-card";
 import { useBrandReveal } from "@/components/items/brand-cards/brand-card-reveal";
 import { brandCardOf, giftSpec } from "@/components/items/brand-cards/spec";
+import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
@@ -286,19 +287,22 @@ function GiftDialog({
 		undefined
 	);
 	const recipient = picked === undefined ? (preset ?? null) : picked;
+	const [offFeed, setOffFeed] = useState(false);
+	const toFriend = recipient !== null && recipient.id !== me?.user.id;
+	const keepOff = toFriend && offFeed;
 	const attempts = useAttemptKeys();
 	const moment = usePurchaseMoment();
 	const brandReveal = useBrandReveal();
 	const buyButton = useRef<HTMLElement | null>(null);
 	const what = selected
-		? `${selected.kind}:${selected.item.id}:${recipient?.id ?? ""}`
+		? `${selected.kind}:${selected.item.id}:${recipient?.id ?? ""}:${keepOff}`
 		: "";
 	const buy = useMutation({
 		mutationFn: () => {
 			if (!selected) {
 				throw new Error("nothing selected");
 			}
-			return buyGift(selected, recipient, attempts.keyFor(what));
+			return buyGift(selected, recipient, attempts.keyFor(what), keepOff);
 		},
 		onError: (e) => {
 			attempts.settle(what, e);
@@ -331,6 +335,7 @@ function GiftDialog({
 			toast.success(words.toast);
 			attempts.done(what);
 			setRecipient(undefined);
+			setOffFeed(false);
 			onClose();
 			await invalidate();
 		},
@@ -394,6 +399,9 @@ function GiftDialog({
 							onChange={setRecipient}
 							recipient={recipient}
 						/>
+					) : null}
+					{needsRecipient && toFriend ? (
+						<OffFeedSwitch checked={offFeed} onCheckedChange={setOffFeed} />
 					) : null}
 					<DialogFooter>
 						{me ? (

@@ -86,6 +86,10 @@ async function toRows(docs: DropDoc[]): Promise<DropRow[]> {
 		),
 	]);
 	return docs.flatMap((d, i) => {
+		// A private gift writes no row; one marked private is still left out (#1061).
+		if (d.offFeed) {
+			return [];
+		}
 		const item = items.get(String(d.itemId));
 		const player = players.get(d.userId);
 		if (!(item && player)) {
