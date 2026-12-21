@@ -358,3 +358,35 @@ void Sig_DoBarrage(int client)
 	s_iBarrageSpots[slot] = 0;
 	g_iSigTargetCount[slot] = 0;
 }
+
+/** Max health with every bonus (the player resource), else the class's. */
+int Sig_MaxHealth(int victim)
+{
+	int resource = GetPlayerResourceEntity();
+	if (resource != -1)
+	{
+		int health = GetEntProp(resource, Prop_Send, "m_iMaxHealth", _, victim);
+		if (health > 0)
+		{
+			return health;
+		}
+	}
+	return GetEntProp(victim, Prop_Data, "m_iMaxHealth");
+}
+
+/**
+ * What a skill's share is of: max health; while TF2x1000 runs the health the
+ * victim has when that is more (#1163). x1000 health is mostly overheal and
+ * 5000-a-kill heals, so a share of the class's max health was a scratch and the
+ * skills looked like they did nothing (the nuke already hits current health).
+ */
+int Sig_HealthBase(int victim)
+{
+	int health = Sig_MaxHealth(victim);
+	ConVar x1000 = FindConVar("tf2x1000_enabled");
+	if (x1000 != null && x1000.BoolValue && GetClientHealth(victim) > health)
+	{
+		health = GetClientHealth(victim);
+	}
+	return health;
+}

@@ -16,7 +16,8 @@
 // a stock particle), lands after a wind-up, runs on a cooldown with a cap per
 // fight (one spawn) and scales with the humans on the server. Targets: every
 // player not on the legend's side; where the legend is neutral (not a robot
-// server, #862) both teams. Damage is a share of the victim's max health. TF2
+// server, #862) both teams. Damage is a share of the victim's max health (on
+// x1000 of the health they have when that is more, #1163). TF2
 // drops a hit between teammates, so a teammate of the legend's bot is hit by
 // the world and the kill feed still credits the legend
 // (Signature_OnPlayerDeathPre). The skills themselves: signature-skills.sp.
@@ -102,6 +103,9 @@ int g_iSigBeam;
 /** GetGameTime() of a skill's last hit on each player, and the userid of the legend that cast it (kill feed credit). */
 static float s_fSigHitAt[MAXPLAYERS + 1];
 static int s_iSigHitBy[MAXPLAYERS + 1];
+/** Players hit and damage dealt by the slot's skill since its last log line (#1163). */
+static int s_iSigHits[MAX_LEGENDS_ACTIVE];
+static float s_fSigDamage[MAX_LEGENDS_ACTIVE];
 
 void Signature_MarkOptional()
 {
@@ -251,6 +255,8 @@ public Action Timer_SigFire(Handle timer, int token)
 		return Plugin_Stop;
 	}
 	int slot = token % MAX_LEGENDS_ACTIVE;
+	s_iSigHits[slot] = 0;
+	s_fSigDamage[slot] = 0.0;
 	switch (s_iSig[slot])
 	{
 		case Sig_Nuke: Sig_FireNukes(client);
@@ -269,7 +275,20 @@ public Action Timer_SigFire(Handle timer, int token)
 			}
 		}
 	}
+	if (s_iSigSteps[slot] <= 0)
+	{
+		Sig_LogCast(client, slot);
+	}
 	return Plugin_Stop;
+}
+
+/** One game log line per cast: who it hit and for how much (the nuke's hits are titan-consumables'). */
+static void Sig_LogCast(int client, int slot)
+{
+	if (s_iSig[slot] != Sig_Nuke)
+	{
+		LogMessage("Legends: %N cast %s: %d hits, %.0f damage", client, s_sSigNames[s_iSig[slot]], s_iSigHits[slot], s_fSigDamage[slot]);
+	}
 }
 
 public Action Timer_SigStep(Handle timer, int token)
@@ -281,7 +300,12 @@ public Action Timer_SigStep(Handle timer, int token)
 		return Plugin_Stop;
 	}
 	Sig_Step(client, slot);
-	return s_iSigSteps[slot] > 0 ? Plugin_Continue : Plugin_Stop;
+	if (s_iSigSteps[slot] > 0)
+	{
+		return Plugin_Continue;
+	}
+	Sig_LogCast(client, slot);
+	return Plugin_Stop;
 }
 
 static void Sig_Step(int client, int slot)
@@ -407,25 +431,16 @@ int Sig_Nearest(int client, float range)
 	return best;
 }
 
-/** Max health with every bonus (the player resource), else the class's. */
-int Sig_MaxHealth(int victim)
-{
-	int resource = GetPlayerResourceEntity();
-	if (resource != -1)
-	{
-		int health = GetEntProp(resource, Prop_Send, "m_iMaxHealth", _, victim);
-		if (health > 0)
-		{
-			return health;
-		}
-	}
-	return GetEntProp(victim, Prop_Data, "m_iMaxHealth");
-}
-
-/** `share` of the victim's max health, dealt by the legend (by the world to the bot's teammates). */
+/** `share` of the victim's health (Sig_HealthBase), dealt by the legend (by the world to the bot's teammates). */
 void Sig_Hurt(int client, int victim, float share, int type)
 {
-	float damage = float(Sig_MaxHealth(victim)) * share;
+	float damage = float(Sig_HealthBase(victim)) * share;
+	int slot = Legends_SlotOf(client);
+	if (slot != -1)
+	{
+		s_iSigHits[slot]++;
+		s_fSigDamage[slot] += damage;
+	}
 	s_fSigHitAt[victim] = GetGameTime();
 	s_iSigHitBy[victim] = GetClientUserId(client);
 	int by = GetClientTeam(victim) == GetClientTeam(client) ? 0 : client;
