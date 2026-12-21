@@ -27571,7 +27571,8 @@
 								"Death Card",
 								"Spectator Tag",
 								"Dead Tag",
-								"Chat Bubble"
+								"Chat Bubble",
+								"Building Title"
 							]
 						}
 					},
@@ -59593,7 +59594,7 @@
 						"in": "path",
 						"name": "slot",
 						"required": true,
-						"schema": {"type":"integer","minimum":1,"maximum":78}
+						"schema": {"type":"integer","minimum":1,"maximum":79}
 					}
 				],
 				"security": [{"session":[]}],
@@ -59634,7 +59635,7 @@
 						"in": "path",
 						"name": "slot",
 						"required": true,
-						"schema": {"type":"integer","minimum":1,"maximum":78}
+						"schema": {"type":"integer","minimum":1,"maximum":79}
 					}
 				],
 				"requestBody": {
@@ -122288,7 +122289,36 @@
 			"get": {
 				"operationId": "get_api_workshop_destinations",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"categories": {"type":"array","items":{"type":"string"}},
+										"destinations": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"currencies": {"type":"array","items":{"type":"string","enum":["credits","gems"]}},
+													"description": {"type":"string"},
+													"id": {"type":"string"},
+													"kind": {"type":"string","enum":["battlepass","chest","shop","supply"]},
+													"label": {"type":"string"}
+												},
+												"required": ["currencies","description","id","kind","label"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["categories","destinations"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
 					"default": {
 						"content": {
 							"application/json": {
@@ -123536,7 +123566,28 @@
 			"get": {
 				"operationId": "get_api_workshop_submissions_id_placement",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"canEdit": {"type":"boolean"},
+										"currency": {"anyOf":[{"type":"string","enum":["credits","gems"]},{"type":"null"}]},
+										"destination": {"type":"string"},
+										"itemId": {"type":["string","null"]},
+										"label": {"type":"string"},
+										"live": {"type":"boolean"},
+										"placedAt": {"type":["string","null"]},
+										"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["canEdit","currency","destination","itemId","label","live","placedAt","price"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
 					"default": {
 						"content": {
 							"application/json": {
@@ -123565,7 +123616,28 @@
 			"put": {
 				"operationId": "put_api_workshop_submissions_id_placement",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"canEdit": {"type":"boolean"},
+										"currency": {"anyOf":[{"type":"string","enum":["credits","gems"]},{"type":"null"}]},
+										"destination": {"type":"string"},
+										"itemId": {"type":["string","null"]},
+										"label": {"type":"string"},
+										"live": {"type":"boolean"},
+										"placedAt": {"type":["string","null"]},
+										"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["canEdit","currency","destination","itemId","label","live","placedAt","price"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
 					"default": {
 						"content": {
 							"application/json": {

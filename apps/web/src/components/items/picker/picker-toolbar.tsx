@@ -83,9 +83,7 @@ function Field({
 	}
 	return (
 		<div className="flex flex-col gap-1.5">
-			<span className="font-medium text-muted-foreground text-xs">
-				{label}
-			</span>
+			<span className="font-medium text-muted-foreground text-xs">{label}</span>
 			{children}
 		</div>
 	);

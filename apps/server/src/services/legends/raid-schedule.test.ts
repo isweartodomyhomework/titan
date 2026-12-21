@@ -29,12 +29,7 @@ const SERVERS = [
 	{ address: B2, name: "Titan | MvM #2" },
 ];
 
-const event = (
-	id: string,
-	serverIp: string,
-	start: number,
-	end: number
-) => ({
+const event = (id: string, serverIp: string, start: number, end: number) => ({
 	_id: id,
 	endAt: at(end),
 	serverIp,
