@@ -12,8 +12,8 @@ name: Release images
 on:
   push:
     branches: [main]
-  # The deploy PC dispatches a build for one main commit that has no images (an older push run that was dropped
-  # before #991 made every push build), when that commit is the one the release gate passed.
+  # The deploy PC dispatches a build for one main commit whose push run was dropped (only the newest waiting push
+  # builds), when that commit is the one the release gate passed.
   workflow_dispatch:
     inputs:
       sha:
@@ -24,11 +24,11 @@ on:
 permissions:
   contents: read
 
-# Every push builds its own images at once, side by side with CI (#991): no push waits behind the previous build
-# (up to 6 minutes) and none is dropped, so the commit the gate passes has its images without a dispatch. One build
-# per commit: a dispatch for a commit whose push build is running waits for it. Never cancelled.
+# One build at a time, and only the newest waiting push builds next (the ship takes the newest green main anyway).
+# A build per push was tried (#991): at ~10 pushes in 10 minutes it filled the 20 free runner slots and the gate
+# jobs queued behind other commits' builds.
 concurrency:
-  group: release-images-${{ inputs.sha || github.sha }}
+  group: release-images${{ inputs.sha && format('-{0}', inputs.sha) || '' }}
   cancel-in-progress: false
 
 jobs:
