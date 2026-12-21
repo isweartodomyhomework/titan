@@ -259,10 +259,25 @@ void SideQuestHud_Clear()
 	}
 }
 
+/** A human with mission progress on, on `team` (RED or BLU), or on either playing team when `team` is 0. */
+static bool SideQuestHud_Sees(int client, int team)
+{
+	if (!QL_IsHuman(client) || !g_bProgress[client])
+	{
+		return false;
+	}
+	int on = GetClientTeam(client);
+	return team == 0 ? (on == view_as<int>(TFTeam_Red) || on == view_as<int>(TFTeam_Blue)) : on == team;
+}
+
 /**
- * Fires one annotation to every human with mission progress on (only those
- * on `team` when it is not 0), over `follow` (an entity) or at `pos` when
- * `follow` is 0.
+ * Fires one annotation over `follow` (an entity), or at `pos` when `follow`
+ * is 0, to the players SideQuestHud_Sees picks for `team`. The event has no
+ * colour: TF2 draws every annotation in the viewer's own team colour (the
+ * teambg_2 / teambg_3 images of AnnotationsPanelCallout.res), so a marker
+ * shows in its team's colour only by going to that team alone (#1275).
+ * visibilityBitfield names the same players (the client tests
+ * 1 << entindex, which wraps past 31), so the client drops it for anyone else.
  */
 static void SideQuestHud_Annotate(int id, int follow, const float pos[3], const char[] text, int team)
 {
@@ -271,6 +286,14 @@ static void SideQuestHud_Annotate(int id, int follow, const float pos[3], const 
 	{
 		return;
 	}
+	int bits = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (SideQuestHud_Sees(client, team))
+		{
+			bits |= 1 << (client & 31);
+		}
+	}
 	event.SetFloat("worldPosX", pos[0]);
 	event.SetFloat("worldPosY", pos[1]);
 	event.SetFloat("worldPosZ", pos[2] + 72.0);
@@ -278,13 +301,13 @@ static void SideQuestHud_Annotate(int id, int follow, const float pos[3], const 
 	event.SetInt("follow_entindex", follow);
 	event.SetFloat("lifetime", 2.6);
 	event.SetString("text", text);
-	event.SetInt("visibilityBitfield", -1);
+	event.SetInt("visibilityBitfield", bits);
 	event.SetBool("show_distance", true);
 	event.SetBool("show_effect", false);
 	event.SetString("play_sound", "misc/null.wav");
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (QL_IsHuman(client) && g_bProgress[client] && (team == 0 || GetClientTeam(client) == team))
+		if (SideQuestHud_Sees(client, team))
 		{
 			event.FireToClient(client);
 		}
@@ -292,12 +315,38 @@ static void SideQuestHud_Annotate(int id, int follow, const float pos[3], const 
 	event.Cancel();
 }
 
-/** A side quest marker over `follow` (an entity), or at `pos` when `follow` is 0, while markers are on. */
+/**
+ * The team a marker belongs to (#1275): the contract's own team; in a race,
+ * the team its text starts with ("RED drop-off", "BLU King: 120 HP",
+ * "RED carrier"), else 0 for both teams (the hot zone, the cart, the case,
+ * the pickups).
+ */
+static int SideQuestHud_MarkTeam(const char[] text)
+{
+	if (!g_bSqRace)
+	{
+		return g_iSqTeam == view_as<int>(TFTeam_Red) || g_iSqTeam == view_as<int>(TFTeam_Blue) ? g_iSqTeam : 0;
+	}
+	if (strncmp(text, "RED ", 4) == 0)
+	{
+		return view_as<int>(TFTeam_Red);
+	}
+	if (strncmp(text, "BLU ", 4) == 0)
+	{
+		return view_as<int>(TFTeam_Blue);
+	}
+	return 0;
+}
+
+/**
+ * A team contract marker over `follow` (an entity), or at `pos` when
+ * `follow` is 0, while markers are on, for the team it belongs to only.
+ */
 void SideQuestHud_Mark(int id, int follow, const float pos[3], const char[] text)
 {
 	if (SideQuestHud_MarkersOn())
 	{
-		SideQuestHud_Annotate(id, follow, pos, text, 0);
+		SideQuestHud_Annotate(id, follow, pos, text, SideQuestHud_MarkTeam(text));
 	}
 }
 
