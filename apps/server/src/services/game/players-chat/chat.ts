@@ -103,7 +103,10 @@ const relays = (server: GameServerCtx, row: Row): boolean =>
 
 async function toLines(rows: Row[]): Promise<GameChatLine[]> {
 	const [cards, names] = await Promise.all([
-		loadProfileCards(rows.map((r) => r.steamId), { by: "steamId" }),
+		loadProfileCards(
+			rows.map((r) => r.steamId),
+			{ by: "steamId" }
+		),
 		chatServerNames(),
 	]);
 	return rows.map((r) => ({
