@@ -1,4 +1,4 @@
-// Account and required mail: the verification code, ban notices, appeal
+// Account and required mail: the verification code, the sign-in link, ban notices, appeal
 // results and ticket replies (receipts, gifts, trades and sales: ./commerce).
 // Each template
 // validates its data (a wrong shape throws EmailDataError, the outbox marks
@@ -84,6 +84,35 @@ export const accountDeleted: Template = (data, ctx) => {
 		signOff: "support",
 		subject: "Your Titan account was deleted",
 		title: "Account deleted",
+	});
+};
+
+/* sign-in-link (required, #208) ------------------------------------------- */
+
+export const signInLinkData = z.object({
+	expiresInMinutes: z.number().int().min(1).max(60).default(15),
+	/** The one-time token; it rides in the fragment, never in a query. */
+	token: z.string().regex(/^[A-Za-z0-9]{48}$/),
+});
+
+export const signInLink: Template = (data, ctx) => {
+	const d = parse("sign-in-link", signInLinkData, data);
+	return renderLayout({
+		blocks: [
+			paragraph(
+				"Someone asked to sign in to your Titan account with this email. If it was you, open the link in the browser you want to use."
+			),
+			button("Sign in to titan.tf", `/login/link#t=${d.token}`),
+			note(
+				`The link works once, for ${d.expiresInMinutes} minutes. Didn't ask for it? Ignore this email: nobody gets in without it.`
+			),
+		],
+		ctx,
+		kicker: { label: "Sign in", tone: "blue" },
+		reason: null,
+		preheader: `Your one-time sign-in link. It works for ${d.expiresInMinutes} minutes.`,
+		subject: "Your titan.tf sign-in link",
+		title: "Sign in to Titan",
 	});
 };
 

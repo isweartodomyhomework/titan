@@ -6,6 +6,7 @@ export type EmailCategory = (typeof EMAIL_CATEGORIES)[number];
 export type EmailKind =
 	| "verify-address"
 	| "account-deleted"
+	| "sign-in-link"
 	| "receipt"
 	| "gift-received"
 	| "trade-offer"
@@ -69,6 +70,7 @@ export type EnqueueEmailResult =
 export const KIND_CATEGORY: Record<EmailKind, EmailCategory | "required"> = {
 	"verify-address": "required",
 	"account-deleted": "required",
+	"sign-in-link": "required",
 	receipt: "required",
 	"gift-received": "account",
 	"trade-offer": "account",

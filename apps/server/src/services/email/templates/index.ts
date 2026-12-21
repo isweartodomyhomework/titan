@@ -7,6 +7,7 @@ import {
 	accountDeleted,
 	appealResult,
 	banNotice,
+	signInLink,
 	ticketReply,
 	verifyAddress,
 } from "./account";
@@ -37,6 +38,7 @@ export const TEMPLATES: Readonly<Record<EmailKind, Template>> = {
 	news,
 	receipt,
 	"season-result": seasonResult,
+	"sign-in-link": signInLink,
 	"ticket-reply": ticketReply,
 	"trade-completed": tradeCompleted,
 	"trade-offer": tradeOffer,

@@ -70,6 +70,8 @@ const emailAddressSchema = new Schema(
 	},
 	{ collection: "email_addresses", timestamps: true }
 );
+// Sign in with an emailed link (#208): the account of a confirmed address.
+emailAddressSchema.index({ address: 1 });
 
 export const EmailAddressModel = defineModel(
 	"EmailAddress",

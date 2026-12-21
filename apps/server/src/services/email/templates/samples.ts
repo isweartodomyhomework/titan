@@ -119,6 +119,10 @@ export const SAMPLE_DATA: Readonly<Record<EmailKind, Record<string, unknown>>> =
 			rank: 87,
 			xp: 24_500,
 		},
+		"sign-in-link": {
+			expiresInMinutes: 15,
+			token: "SampleSignInLinkToken000000000000000000000000000",
+		},
 		"ticket-reply": {
 			closed: false,
 			excerpt:

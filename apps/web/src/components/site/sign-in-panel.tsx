@@ -2,6 +2,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { EmailLinkForm } from "@/components/site/email-link-form";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 
 const ERRORS: Record<string, string> = {
@@ -86,6 +87,8 @@ export function SignInPanel({
 					size="lg"
 				/>
 			)}
+			{/* A one-time link to a confirmed email (#208); linking needs Steam. */}
+			{linking ? null : <EmailLinkForm />}
 			<p className="text-muted-foreground text-xs">
 				By signing in you agree to the{" "}
 				<Link className="underline" href="/terms">
