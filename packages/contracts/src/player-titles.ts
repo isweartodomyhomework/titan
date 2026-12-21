@@ -17,6 +17,13 @@ export const TITLE_SLOT_ID = 77;
 /** The slot's key in the game's loadout (game-contract LOADOUT_SLOTS). */
 export const TITLE_SLOT_KEY = "title";
 
+/**
+ * The stored picture of every title item (#1171): the legacy name tag. The
+ * site draws it as a tag in the title's colour with the title's words on it
+ * (web generated-art.tsx); a plain <img> client shows the name tag itself.
+ */
+export const TITLE_ITEM_IMAGE = "images/items/name_tag.png";
+
 /** Item names of titles start with this; the shown text is the rest. */
 export const TITLE_NAME_PREFIX = "Title: ";
 

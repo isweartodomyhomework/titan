@@ -1,5 +1,6 @@
 "use client";
 
+import { isTitleItemType } from "@hype/contracts/player-titles";
 import { cn } from "@hype/ui/lib/utils";
 import { PackageIcon } from "lucide-react";
 import {
@@ -139,7 +140,11 @@ function useItemArt({
 	color?: string | null;
 	effect?: EffectItem;
 }): ReactElement {
-	const kind = alt ? generatedArtKind(image) : null;
+	// A title is drawn as a tag with its words in its colour (#1171), also
+	// before the server has given an old title item its name tag picture.
+	const drawn = isTitleItemType(effect?.type) ? "tag" : generatedArtKind(image);
+	const kind = alt ? drawn : null;
+	const tagColor = color ?? (kind === "tag" ? effect?.fn : null);
 	const src = paintedArt(image, alt) ?? itemImageUrl(image);
 	// Legacy art comes resized to WebP (lib/art-src.ts); when that fails the
 	// original loads, and when that fails too the placeholder icon shows.
@@ -177,7 +182,7 @@ function useItemArt({
 		return (
 			<span className={cn("block size-full", className)}>
 				<GeneratedItemArt
-					color={color}
+					color={tagColor}
 					kind={kind}
 					name={alt}
 					qualityColor={quality ? qualityColor(quality) : null}

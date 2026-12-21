@@ -14,6 +14,7 @@ import { runDueDeletions } from "../services/core/account-data/requests";
 import { syncRoleGrant } from "../services/core/roles";
 import { syncContributors } from "../services/github/contributors";
 import { runTitleAwards } from "../services/titles/award";
+import { giveTitlesTheirPicture } from "../services/titles/item-art";
 import { runRoleTitleSync } from "../services/titles/role-sync";
 import { defineJob, type Job } from "./types";
 
@@ -234,10 +235,16 @@ export const numberMembersJob = defineJob({
  * a staff grant lapsed). Never equips. The first run that gets through is the
  * one-time backfill: silent grants, then a `data_migrations` marker; later
  * runs, and the per-player sync after each role change, notify. Idempotent.
+ * Each run first gives title items made without a picture the name tag
+ * (#1171, services/titles/item-art.ts).
  */
 export const syncRoleTitles = defineJob({
 	name: "titles-role-sync",
 	async run(ctx) {
+		const art = await giveTitlesTheirPicture();
+		if (art.updated > 0) {
+			ctx.log("title items given the name tag picture", { ...art });
+		}
 		const result = await runRoleTitleSync({
 			now: ctx.startedAt,
 			signal: ctx.signal,

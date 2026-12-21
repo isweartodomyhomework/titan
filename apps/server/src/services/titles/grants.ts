@@ -10,6 +10,7 @@
 // Both are idempotent: a second grant or a second revoke changes nothing.
 import { DomainError } from "@hype/contracts/errors";
 import {
+	TITLE_ITEM_IMAGE,
 	TITLE_ITEM_TYPE,
 	TITLE_NAME_PREFIX,
 	titleText,
@@ -313,7 +314,7 @@ export function revokeGrant(input: RevokeGrantInput): Promise<boolean> {
 /**
  * The store item of `key`, made when there is none: type "Player Title",
  * price 0, not tradable, marketable or giftable, named "Title: <text>",
- * the colour as its function. An existing one is returned as it is (staff
+ * the colour as its function, the name tag as its picture. An existing one is returned as it is (staff
  * own its name and colour from then on).
  */
 export async function ensureTitleDefinition(
@@ -341,6 +342,7 @@ export async function ensureTitleDefinition(
 	try {
 		const doc = await StoreItemModel.create({
 			...def,
+			image: TITLE_ITEM_IMAGE,
 			isGiftable: false,
 			isMarketable: false,
 			isTradable: false,
