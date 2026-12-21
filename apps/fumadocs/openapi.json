@@ -7220,6 +7220,200 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/admin/overview/series": {
+			"get": {
+				"operationId": "get_api_admin_overview_series",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"actionsDaily": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"appeal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"ban": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"day": {"type":"string"},
+													"kick": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"mute": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"ticket": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["appeal","ban","day","kick","mute","ticket"],
+												"additionalProperties": false
+											}
+										},
+										"generatedAt": {"type":"string"},
+										"hoursPlayed": {
+											"type": "object",
+											"properties": {
+												"previous": {
+													"anyOf": [
+														{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														{"type":"null"}
+													]
+												},
+												"value": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["previous","value"],
+											"additionalProperties": false
+										},
+										"needs": {
+											"type": "object",
+											"properties": {
+												"banAppeals": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"reports": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["banAppeals","reports"],
+											"additionalProperties": false
+										},
+										"newPlayers": {
+											"type": "object",
+											"properties": {
+												"previous": {
+													"anyOf": [
+														{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														{"type":"null"}
+													]
+												},
+												"value": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["previous","value"],
+											"additionalProperties": false
+										},
+										"onlineNow": {
+											"type": "object",
+											"properties": {
+												"previous": {
+													"anyOf": [
+														{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														{"type":"null"}
+													]
+												},
+												"value": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["previous","value"],
+											"additionalProperties": false
+										},
+										"playersDaily": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {"type":"string"},
+													"hours": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"newPlayers": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"peakPlayers": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["day","hours","newPlayers","peakPlayers"],
+												"additionalProperties": false
+											}
+										},
+										"range": {"type":"string","enum":["7d","30d","90d"]},
+										"servers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"flag": {"type":"string"},
+													"health": {"type":"string","enum":["ok","slow","down"]},
+													"id": {"type":"string"},
+													"map": {"type":"string"},
+													"maxPlayers": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"name": {"type":"string"},
+													"players": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["flag","health","id","map","maxPlayers","name","players"],
+												"additionalProperties": false
+											}
+										},
+										"staffActions": {
+											"type": "object",
+											"properties": {
+												"previous": {
+													"anyOf": [
+														{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														{"type":"null"}
+													]
+												},
+												"value": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["previous","value"],
+											"additionalProperties": false
+										},
+										"teamWeek": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"avatar": {"type":["string","null"]},
+													"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"name": {"type":"string"},
+													"rank": {"type":"string","enum":["recruit","warden","sentinel","marshal","overseer","paragon"]},
+													"steamId": {"type":["string","null"]},
+													"userId": {"type":"string"},
+													"xpGained": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["avatar","level","name","rank","steamId","userId","xpGained"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"actionsDaily",
+										"generatedAt",
+										"hoursPlayed",
+										"needs",
+										"newPlayers",
+										"onlineNow",
+										"playersDaily",
+										"range",
+										"servers",
+										"staffActions",
+										"teamWeek"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Staff home: players, playtime and staff actions over a range",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "range",
+						"required": false,
+						"schema": {"default":"30d","type":"string","enum":["7d","30d","90d"]}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/admin/partner-servers": {
 			"get": {
 				"operationId": "get_api_admin_partner_servers",

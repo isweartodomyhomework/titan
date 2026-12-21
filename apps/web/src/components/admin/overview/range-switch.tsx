@@ -11,8 +11,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-const hrefOf = (range: AdminOverviewRange) =>
-	`/admin?range=${range}` as Route;
+const hrefOf = (range: AdminOverviewRange) => `/admin?range=${range}` as Route;
 
 const OPTIONS = ADMIN_OVERVIEW_RANGES.map((range) => ({
 	label: `Last ${ADMIN_OVERVIEW_RANGE_DAYS[range]} days`,
@@ -31,9 +30,7 @@ export function RangeSwitch({ range }: { range: AdminOverviewRange }) {
 			<div className="md:hidden">
 				<OptionSelect
 					aria-label="Range"
-					onValueChange={(next) =>
-						router.push(hrefOf(next), { scroll: false })
-					}
+					onValueChange={(next) => router.push(hrefOf(next), { scroll: false })}
 					options={OPTIONS}
 					value={range}
 				/>

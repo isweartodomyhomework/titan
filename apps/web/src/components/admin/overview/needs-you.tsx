@@ -86,7 +86,10 @@ export function NeedsYou({
 			<ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
 				{tiles.map((tile) =>
 					tile.n === null ? null : (
-						<li className="w-[38%] shrink-0 snap-start md:w-auto" key={tile.key}>
+						<li
+							className="w-[38%] shrink-0 snap-start md:w-auto"
+							key={tile.key}
+						>
 							<QueueTile tile={tile} />
 						</li>
 					)

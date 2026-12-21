@@ -72,11 +72,7 @@ export default async function AdminHomePage({
 		>
 			<div className="space-y-4">
 				<Suspense fallback={<OverviewSkeleton />} key={range}>
-					<Overview
-						isRoot={isRoot}
-						range={range}
-						serversHref={serversHref}
-					/>
+					<Overview isRoot={isRoot} range={range} serversHref={serversHref} />
 				</Suspense>
 				<section className="scroll-mt-20 space-y-3" id="activity">
 					<PanelTitle
