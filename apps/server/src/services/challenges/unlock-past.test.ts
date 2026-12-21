@@ -31,8 +31,8 @@ import {
 	resetUnlockPastPacksMemo,
 	UNLOCK_PAST_MIGRATION_ID,
 	unlockPastPacksOnce,
-	weekNumber,
 	weeklyDates,
+	weekNumber,
 } from "./unlock-past";
 
 setDefaultTimeout(60_000);
