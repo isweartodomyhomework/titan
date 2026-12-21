@@ -89,7 +89,7 @@ function ReplyBarRow({
 	onActivity?: () => void;
 }) {
 	return (
-		<div className="flex items-center gap-1 border-y px-2 py-1">
+		<div className="flex items-center gap-1 rounded-xl bg-muted/50 px-2 py-1">
 			<PickMenu
 				icon={<ArrowDownUpIcon aria-hidden className="size-3.5" />}
 				labels={REPLY_SORT_LABEL}

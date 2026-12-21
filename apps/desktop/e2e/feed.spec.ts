@@ -141,12 +141,13 @@ for (const theme of ["light", "dark"] as const) {
 		await expect(first).toBeVisible();
 		await shot(page, `${theme}-feed`);
 
-		const like = first.getByRole("button", { name: "Like" });
+		// The heart toggles; the count is a button of its own (#800).
+		const like = first.getByRole("button", { exact: true, name: "Like" });
 		await like.click();
-		await expect(first.getByRole("button", { name: "Unlike" })).toBeVisible();
-		await expect(first.getByRole("button", { name: "Unlike" })).toContainText(
-			"5"
-		);
+		await expect(
+			first.getByRole("button", { exact: true, name: "Unlike" })
+		).toBeVisible();
+		await expect(first.locator("[data-like-count]")).toContainText("5");
 
 		await first.getByRole("button", { name: "Comments" }).click();
 		const box = page.getByRole("textbox", { name: "Comment" });

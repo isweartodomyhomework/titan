@@ -1,8 +1,6 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { MessageCircleIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -14,7 +12,6 @@ import {
 import { ActionsButton } from "@/components/core/actions-button";
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
-import { Num } from "@/components/core/num";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { SkeletonList } from "@/components/site/query-state";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -26,11 +23,12 @@ import {
 } from "./announcement-kinds";
 import { AuthorAvatar, AuthorLine } from "./author";
 import { DoubleTapLike } from "./double-tap-like";
-import { LikeButton, type LikeControl } from "./like-button";
+import type { LikeControl } from "./like-button";
 import { LinkCard } from "./link-card";
 import { BotAvatarLink, BotLine } from "./news/bot-mark";
 import { NewsClipping } from "./news/news-clipping";
 import { PostBody } from "./photo-stack/post-body";
+import { PostActionRow } from "./post-action-row";
 import { POST_COMMENTS_ID, postHref } from "./post-href";
 import { FeedPostBody } from "./post-photos";
 import { SystemIcon } from "./system-icon";
@@ -99,14 +97,6 @@ function PostAvatar({ post }: { post: FeedPost }) {
 	);
 }
 
-/** Accessible name of the comments toggle (the icon-only button at 0). */
-const commentsLabel = (count: number) => {
-	if (count === 0) {
-		return "Comments";
-	}
-	return count === 1 ? "1 comment" : `${count} comments`;
-};
-
 function PostHeading({ post }: { post: FeedPost }) {
 	const { event, author } = post;
 	if (post.news) {
@@ -164,7 +154,7 @@ function goToPageComments() {
 		?.focus({ preventScroll: true });
 }
 
-/** Likes and the reply button under a post or an announcement. */
+/** The shared action row (#800) under a post or an announcement. */
 function PostActions({
 	post,
 	commentCount,
@@ -183,36 +173,16 @@ function PostActions({
 	likeControl?: RefObject<LikeControl | null>;
 }) {
 	return (
-		<div
-			className="mt-1.5 -ml-2 flex items-center gap-1 text-muted-foreground"
-			data-post-actions=""
-		>
-			<LikeButton
-				control={likeControl}
-				endpoint={`/api/social/posts/${post.id}/like`}
-				initialCount={post.likeCount}
-				initialLiked={post.liked}
-			/>
-			<Button
-				aria-expanded={pageComments ? undefined : commentsOpen}
-				aria-label={commentsLabel(commentCount)}
-				data-tap=""
-				onClick={onToggleComments}
-				onPointerDown={pageComments ? undefined : preloadSheet}
-				ref={commentButton}
-				size="xs"
-				variant="ghost"
-			>
-				{/* Drawn to match the heart: same height and 1.5px line. */}
-				<MessageCircleIcon className="size-3.5" strokeWidth={2.5} />
-				<span data-quiet-word="">reply</span>
-				{commentCount > 0 ? (
-					<span className="tabular-nums">
-						<Num value={commentCount} />
-					</span>
-				) : null}
-			</Button>
-		</div>
+		<PostActionRow
+			className="mt-1"
+			commentButton={commentButton}
+			commentCount={commentCount}
+			commentsOpen={pageComments ? undefined : commentsOpen}
+			likeControl={likeControl}
+			onComment={onToggleComments}
+			onCommentPointerDown={pageComments ? undefined : preloadSheet}
+			post={post}
+		/>
 	);
 }
 

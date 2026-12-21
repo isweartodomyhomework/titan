@@ -24,6 +24,66 @@ export interface LikeControl {
 	like: () => void;
 }
 
+/** "12,345 likes": the exact count, for labels and titles. */
+const likesText = (n: number) =>
+	`${formatNumberFull(n)} ${n === 1 ? "like" : "likes"}`;
+
+/**
+ * The post action row's like (#800): a round 22px heart that toggles, then
+ * the count as a button of its own that opens the Likes list. The count is
+ * always mounted (hidden at zero), so the first like's count rolls in too.
+ */
+function RowLike({
+	liked,
+	count,
+	disabled,
+	onToggle,
+	onCountClick,
+}: {
+	liked: boolean;
+	count: number;
+	disabled?: boolean;
+	onToggle: () => void;
+	onCountClick?: () => void;
+}) {
+	return (
+		<>
+			<Button
+				aria-label={liked ? "Unlike" : "Like"}
+				aria-pressed={liked}
+				className="size-9 rounded-full hover:text-foreground"
+				data-tap=""
+				disabled={disabled}
+				onClick={onToggle}
+				size="icon-lg"
+				title={liked ? "Unlike" : "Like"}
+				variant="ghost"
+			>
+				<LikeHeart className="size-[22px]" liked={liked} />
+				{/* The quiet look writes the action as a word (site-looks.css). */}
+				<span data-quiet-word="">{liked ? "liked" : "like"}</span>
+			</Button>
+			<button
+				aria-label={`${likesText(count)}. Show who liked this`}
+				className="-ml-1.5 h-9 rounded-md px-1 font-semibold text-[15px] tabular-nums underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring disabled:no-underline"
+				data-like-count=""
+				data-tap=""
+				disabled={!onCountClick}
+				hidden={count === 0}
+				onClick={onCountClick}
+				title={likesText(count)}
+				type="button"
+			>
+				<RollingNumber
+					format={compactOrNothing}
+					full={fullOrNothing}
+					value={count}
+				/>
+			</button>
+		</>
+	);
+}
+
 /** Optimistic like toggle backed by an idempotent PUT { liked }. */
 export function LikeButton({
 	endpoint,
@@ -32,6 +92,7 @@ export function LikeButton({
 	disabled,
 	size = "sm",
 	onLikedChange,
+	onCountClick,
 	control,
 }: {
 	control?: Ref<LikeControl>;
@@ -40,9 +101,12 @@ export function LikeButton({
 	initialLiked: boolean;
 	initialCount: number;
 	disabled?: boolean;
-	size?: "sm" | "lg";
+	/** "row": the post action row's round heart and its own count button (#800). */
+	size?: "sm" | "lg" | "row";
 	/** Told at once (and again if the save fails) whether it is liked now. */
 	onLikedChange?: (liked: boolean) => void;
+	/** "row" only: the count opens the Likes list. */
+	onCountClick?: () => void;
 }) {
 	const [state, setState] = useState({
 		count: initialCount,
@@ -99,6 +163,23 @@ export function LikeButton({
 		}),
 		[state.liked, disabled, mutation]
 	);
+	const toggle = () => {
+		// Not disabled while saving, so the heart's pop isn't dimmed.
+		if (!mutation.isPending) {
+			mutation.mutate(!state.liked);
+		}
+	};
+	if (size === "row") {
+		return (
+			<RowLike
+				count={state.count}
+				disabled={disabled}
+				liked={state.liked}
+				onCountClick={onCountClick}
+				onToggle={toggle}
+			/>
+		);
+	}
 	const lg = size === "lg";
 	// The name carries the count the button shows, as the comments toggle's
 	// does: a label without it hides the number from screen readers.
@@ -118,12 +199,7 @@ export function LikeButton({
 			)}
 			data-tap=""
 			disabled={disabled}
-			onClick={() => {
-				// Not disabled while saving, so the heart's pop isn't dimmed.
-				if (!mutation.isPending) {
-					mutation.mutate(!state.liked);
-				}
-			}}
+			onClick={toggle}
 			size={lg ? "lg" : "xs"}
 			variant="ghost"
 		>

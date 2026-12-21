@@ -37,7 +37,7 @@ export async function followCounts(steamId: string): Promise<FollowCounts> {
 }
 
 /** Which of `ids` the viewer follows, and which follow the viewer. */
-async function viewerLinks(
+export async function viewerLinks(
 	viewer: Viewer | null,
 	ids: ObjectId[]
 ): Promise<{ followsYou: Set<string>; following: Set<string> }> {

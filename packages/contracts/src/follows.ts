@@ -83,3 +83,31 @@ export interface FollowListPage<Player>
 	extends Omit<z.infer<typeof followListPageSchema>, "items"> {
 	items: FollowListEntry<Player>[];
 }
+
+/** Rows per page of a post's Likes list (#800). */
+export const POST_LIKES_PAGE = 30;
+
+/**
+ * One page of a post's Likes list (#800): the players the viewer follows come
+ * first (all of them, on the first page), then everyone else, newest like
+ * first in each. A row's `following` says which group it is in.
+ */
+export const postLikesPageSchema = z.object({
+	items: z.array(
+		followListEntrySchema.omit({ since: true }).extend({
+			/** When this player liked the post. */
+			likedAt: isoDate,
+		})
+	),
+	nextCursor: z.string().nullable(),
+});
+
+export interface PostLikeEntry<Player>
+	extends Omit<FollowListEntry<Player>, "since"> {
+	likedAt: string;
+}
+
+export interface PostLikesPage<Player> {
+	items: PostLikeEntry<Player>[];
+	nextCursor: string | null;
+}
