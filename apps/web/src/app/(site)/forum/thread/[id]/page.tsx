@@ -147,6 +147,7 @@ export default async function ThreadPage({
 	const replyable =
 		thread.deleted === 0 &&
 		!thread.locked &&
+		!thread.archived &&
 		(viewer.canComment || !viewer.signedIn);
 
 	return (

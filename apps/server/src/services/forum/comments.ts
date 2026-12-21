@@ -13,13 +13,13 @@ import {
 	ForumCommentModel,
 	ForumSubscriptionModel,
 	ForumThreadModel,
-	NotificationModel,
 } from "@hype/db";
 import { cursorFilter, cursorPage, cursorRange } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { mentionedUserIds } from "../core/mention-links";
 import { withFolds } from "../support/reported-comments";
+import { assertNotArchived, NOT_ARCHIVED } from "./archive";
 import {
 	authorOf,
 	type ForumAuthor,
@@ -27,7 +27,8 @@ import {
 	loadPostCounts,
 } from "./authors";
 import { isLegacyComment, renderCommentHtml } from "./comment-html";
-import { commentNotFound, ForumError, isDuplicateKey } from "./errors";
+import { findComment } from "./comment-likes";
+import { commentNotFound, ForumError } from "./errors";
 import {
 	buildRenderContext,
 	extractReplyToken,
@@ -54,11 +55,12 @@ export {
 	commentHtmlCacheSize,
 	renderCommentHtml,
 } from "./comment-html";
+export {
+	COMMENT_LIKE_NOTIFY_WINDOW_MS,
+	toggleCommentLike,
+} from "./comment-likes";
 
 type CommentDoc = ForumComment & { _id: ObjectId };
-
-/** One "liked your comment" notification per liker and comment per day. */
-export const COMMENT_LIKE_NOTIFY_WINDOW_MS = 86_400_000;
 
 function toDto(
 	c: CommentDoc,
@@ -232,6 +234,7 @@ export async function createComment(
 		throw new ForumError(400, "EMPTY_COMMENT", "You cannot post nothing!");
 	}
 	const thread = await findThread(param);
+	assertNotArchived(thread);
 	if (thread.locked) {
 		throw new ForumError(
 			403,
@@ -263,7 +266,12 @@ export async function createComment(
 		}
 		await ForumCommentModel.create([doc], { session });
 		const bumped = await ForumThreadModel.updateOne(
-			{ _id: thread._id, deleted: FORUM_DELETED.none, locked: false },
+			{
+				...NOT_ARCHIVED,
+				_id: thread._id,
+				deleted: FORUM_DELETED.none,
+				locked: false,
+			},
 			{
 				$inc: { commentCount: parent ? 0 : 1, score: FORUM_SCORE.comment },
 				$set: { lastActivityAt: now },
@@ -346,20 +354,6 @@ export async function createComment(
 	return { comment: dto, reward };
 }
 
-async function findComment(id: string): Promise<CommentDoc> {
-	const filter = idFilter(id);
-	const comment = filter
-		? await ForumCommentModel.findOne({
-				...filter,
-				deleted: FORUM_DELETED.none,
-			}).lean<CommentDoc>()
-		: null;
-	if (!comment) {
-		throw commentNotFound();
-	}
-	return comment;
-}
-
 /**
  * Soft delete: author → 1, staff (mod+) → 2 (legacy: author only). A staff
  * delete records the staff member and is written to the staff log as `staff`.
@@ -414,85 +408,4 @@ export async function deleteComment(
 	});
 	await removalXp(viewer, deleted, "forum_comment", comment);
 	return { deleted };
-}
-
-/**
- * Toggle a like (legacy 'liked' | 'disliked'), or set an explicit state when
- * `desired` is given (PUT — safe to retry). The author is notified at most
- * once per (liker, comment), so like/unlike toggling cannot spam.
- */
-export async function toggleCommentLike(
-	viewer: Viewer,
-	id: string,
-	desired?: boolean
-): Promise<{ liked: boolean; likes: number }> {
-	const comment = await findComment(id);
-	const userId = new Types.ObjectId(viewer.id);
-	const key = { commentId: comment._id, userId };
-	const liked = await withTransaction(async (session) => {
-		if (desired === true) {
-			if (await ForumCommentLikeModel.exists(key).session(session)) {
-				return true;
-			}
-		} else {
-			const removed = await ForumCommentLikeModel.deleteOne(key, { session });
-			if (removed.deletedCount > 0) {
-				await ForumCommentModel.updateOne(
-					{ _id: comment._id, likeCount: { $gt: 0 } },
-					{ $inc: { likeCount: -1 } },
-					{ session }
-				);
-				return false;
-			}
-			if (desired === false) {
-				return false;
-			}
-		}
-		await ForumCommentLikeModel.create([key], { session });
-		await ForumCommentModel.updateOne(
-			{ _id: comment._id },
-			{ $inc: { likeCount: 1 } },
-			{ session }
-		);
-		if (String(comment.authorId) !== viewer.id) {
-			// Bounded like social likes: the {recipientId, createdAt} range
-			// reads only the author's recent notifications, not all of them.
-			const already = await NotificationModel.exists({
-				createdAt: {
-					$gte: new Date(Date.now() - COMMENT_LIKE_NOTIFY_WINDOW_MS),
-				},
-				"payload.commentId": String(comment._id),
-				recipientId: comment.authorId,
-				senderId: userId,
-				type: "forum.comment.like",
-			}).session(session);
-			if (!already) {
-				const me = authorOf(await loadAuthors([userId]), userId);
-				await notifyForum(
-					[
-						{
-							commentId: comment._id,
-							message: `${me.name} liked your forum comment: "${quote(comment.message)}"`,
-							recipientId: comment.authorId,
-							senderId: userId,
-							threadId: comment.threadId,
-							title: "New Like",
-							type: "forum.comment.like",
-						},
-					],
-					session
-				);
-			}
-		}
-		return true;
-	}).catch((error: unknown) => {
-		if (isDuplicateKey(error)) {
-			return true;
-		}
-		throw error;
-	});
-	const fresh = await ForumCommentModel.findById(comment._id)
-		.select({ likeCount: 1 })
-		.lean();
-	return { liked, likes: fresh?.likeCount ?? 0 };
 }

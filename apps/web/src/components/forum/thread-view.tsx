@@ -14,6 +14,7 @@ import {
 } from "@hype/ui/components/tooltip";
 import { useQuery } from "@tanstack/react-query";
 import {
+	ArchiveIcon,
 	BellIcon,
 	BellOffIcon,
 	BookmarkIcon,
@@ -311,6 +312,12 @@ export function ThreadView({
 					{thread.locked ? (
 						<LockIcon aria-label="Locked" className="mt-1 size-6 shrink-0" />
 					) : null}
+					{thread.archived ? (
+						<ArchiveIcon
+							aria-label="Archived"
+							className="mt-1 size-6 shrink-0"
+						/>
+					) : null}
 					<span className="min-w-0 [overflow-wrap:anywhere]">
 						{thread.title}
 					</span>
@@ -351,6 +358,7 @@ export function ThreadView({
 			<Stats detail={detail} />
 
 			<ThreadComments
+				archived={thread.archived}
 				canComment={viewer.canComment}
 				initial={initialComments}
 				locked={thread.locked}

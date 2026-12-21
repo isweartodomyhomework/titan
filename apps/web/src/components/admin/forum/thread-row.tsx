@@ -5,6 +5,8 @@ import type { StaffThreadRow } from "@hype/contracts/staff-content";
 import { Button } from "@hype/ui/components/button";
 import { TableCell, TableRow } from "@hype/ui/components/table";
 import {
+	ArchiveIcon,
+	ArchiveRestoreIcon,
 	EllipsisIcon,
 	LockIcon,
 	LockOpenIcon,
@@ -59,7 +61,7 @@ export function ThreadPills({
 	withReason?: boolean;
 }) {
 	const removed = row.state !== "visible";
-	if (!(removed || row.pinned || row.locked)) {
+	if (!(removed || row.pinned || row.locked || row.archivedAt)) {
 		return <span className="hidden text-muted-foreground md:inline">Open</span>;
 	}
 	return (
@@ -73,6 +75,7 @@ export function ThreadPills({
 			) : null}
 			{row.pinned ? <StatusPill tone="accent">Pinned</StatusPill> : null}
 			{row.locked ? <StatusPill tone="wait">Locked</StatusPill> : null}
+			{row.archivedAt ? <StatusPill tone="neutral">Archived</StatusPill> : null}
 		</span>
 	);
 }
@@ -82,6 +85,8 @@ export type ThreadAction =
 	| "unpin"
 	| "lock"
 	| "unlock"
+	| "archive"
+	| "unarchive"
 	| "categories"
 	| "remove"
 	| "restore";
@@ -92,6 +97,7 @@ export function threadActions(row: StaffThreadRow): ThreadAction[] {
 	if (row.state === "visible") {
 		actions.push(row.pinned ? "unpin" : "pin");
 		actions.push(row.locked ? "unlock" : "lock");
+		actions.push(row.archivedAt ? "unarchive" : "archive");
 		actions.push("categories");
 	}
 	if (row.can.remove) {
@@ -104,21 +110,25 @@ export function threadActions(row: StaffThreadRow): ThreadAction[] {
 }
 
 export const ACTION_LABEL: Record<ThreadAction, string> = {
+	archive: "Archive",
 	categories: "Edit categories",
 	lock: "Lock",
 	pin: "Pin",
 	remove: "Remove",
 	restore: "Restore",
+	unarchive: "Unarchive",
 	unlock: "Unlock",
 	unpin: "Unpin",
 };
 
 const ACTION_ICON = {
+	archive: ArchiveIcon,
 	categories: TagsIcon,
 	lock: LockIcon,
 	pin: PinIcon,
 	remove: Trash2Icon,
 	restore: RotateCcwIcon,
+	unarchive: ArchiveRestoreIcon,
 	unlock: LockOpenIcon,
 	unpin: PinOffIcon,
 } satisfies Record<ThreadAction, unknown>;

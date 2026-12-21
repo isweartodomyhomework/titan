@@ -1,13 +1,12 @@
 // Thread feeds (legacy load_threads.php, load_new_threads.php,
-// load_pinned_threads.php, get_latest_threadid.php, rss_forum.php and the
-// related-threads box of forum.php).
+// load_pinned_threads.php, get_latest_threadid.php and rss_forum.php). The
+// related-threads box of forum.php lives in related.ts.
 //
 // Feeds use keyset (cursor) pagination over (sortField, _id), so "Load More"
 // stays stable while new threads arrive and never walks a deep `skip`.
 import {
 	FEED_PAGE_SIZE,
 	type NewThreadsResponse,
-	type RelatedThreads,
 	SEARCH_MIN_LENGTH,
 	type ThreadFeed,
 	type ThreadFeedPage,
@@ -25,12 +24,12 @@ import {
 import { z } from "zod";
 
 import { phraseSearch } from "../core/text-search";
+import { ARCHIVED, NOT_ARCHIVED } from "./archive";
 import { ForumError } from "./errors";
 import { Types } from "./mongo";
 import {
 	type CategoryDoc,
 	findCategory,
-	findThread,
 	isObjectIdString,
 	type ThreadDoc,
 	type ThreadListItem,
@@ -63,6 +62,7 @@ type SortField = "createdAt" | "lastActivityAt" | "score" | "viewCount";
 /** Sort key per feed; every feed sorts `{ [field]: -1, _id: -1 }`. */
 const SORT_FIELD: Record<ThreadFeed, SortField> = {
 	new: "createdAt",
+	archive: "lastActivityAt",
 	recent: "lastActivityAt",
 	search: "viewCount",
 	subscribed: "viewCount",
@@ -96,6 +96,13 @@ async function feedFilter(
 	}
 	if (feed === "new") {
 		filter.pinned = false;
+	}
+	// Archived threads (#451) leave the main feeds; the Archive tab lists only
+	// them, and search and a player's subscriptions still include them.
+	if (feed === "archive") {
+		Object.assign(filter, ARCHIVED);
+	} else if (feed !== "search" && feed !== "subscribed") {
+		Object.assign(filter, NOT_ARCHIVED);
 	}
 	if (feed === "subscribed") {
 		if (!viewer) {
@@ -190,6 +197,7 @@ export async function newThreadsAfter(query: {
 	if (query.feed === "new") {
 		filter.pinned = false;
 	}
+	Object.assign(filter, NOT_ARCHIVED);
 	if (query.after && isObjectIdString(query.after)) {
 		filter._id = { $gt: new Types.ObjectId(query.after) };
 	}
@@ -214,7 +222,10 @@ export async function latestThreadId(): Promise<string | null> {
 
 /** Legacy rss_forum.php: newest non-deleted threads by creation. */
 export async function latestThreads(limit = 5): Promise<ThreadListItem[]> {
-	const docs = await ForumThreadModel.find({ deleted: FORUM_DELETED.none })
+	const docs = await ForumThreadModel.find({
+		...NOT_ARCHIVED,
+		deleted: FORUM_DELETED.none,
+	})
 		.sort({ _id: -1 })
 		.limit(limit)
 		.lean<ThreadDoc[]>();
@@ -224,6 +235,7 @@ export async function latestThreads(limit = 5): Promise<ThreadListItem[]> {
 /** Legacy load_pinned_threads.php: pinned, ordered by views. */
 export async function pinnedThreads(): Promise<ThreadListItem[]> {
 	const docs = await ForumThreadModel.find({
+		...NOT_ARCHIVED,
 		deleted: FORUM_DELETED.none,
 		pinned: true,
 	})
@@ -231,30 +243,4 @@ export async function pinnedThreads(): Promise<ThreadListItem[]> {
 		.limit(50)
 		.lean<ThreadDoc[]>();
 	return toListItems(docs);
-}
-
-/** "Similar from <tag>" (newest in the primary tag) or "Trending Discussions". */
-export async function relatedThreads(param: string): Promise<RelatedThreads> {
-	const thread = await findThread(param);
-	const exclude = { _id: { $ne: thread._id }, deleted: FORUM_DELETED.none };
-	const tags = (await toListItems([thread]))[0]?.tags ?? [];
-	const primary = tags[0] ?? null;
-	if (primary) {
-		const docs = await ForumThreadModel.find({
-			...exclude,
-			pinned: false,
-			tagIds: new Types.ObjectId(primary.id),
-		})
-			.sort(sortOf("createdAt"))
-			.limit(FEED_PAGE_SIZE)
-			.lean<ThreadDoc[]>();
-		if (docs.length > 0) {
-			return { items: await toListItems(docs), kind: "tag", tag: primary };
-		}
-	}
-	const docs = await ForumThreadModel.find(exclude)
-		.sort(sortOf("score"))
-		.limit(FEED_PAGE_SIZE)
-		.lean<ThreadDoc[]>();
-	return { items: await toListItems(docs), kind: "trending", tag: null };
 }

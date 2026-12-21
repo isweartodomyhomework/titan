@@ -3,7 +3,7 @@
 //
 // GET    /threads                    threads of all players (state, category, q, author, sort)
 // GET    /threads/:id                one thread with its text, also when removed
-// PATCH  /threads/:id                { pinned?, locked?, tagIds? }
+// PATCH  /threads/:id                { archived?, pinned?, locked?, tagIds? }
 // POST   /threads/:id/remove         { reason } → removed for everyone (deleted = 2)
 // POST   /threads/:id/restore        { reason } → visible again (staff removals only)
 // GET    /replies                    replies of all players (state, q, author, thread, sort)
@@ -86,6 +86,8 @@ const replyQuery = pageQuery.extend({
 
 const threadPatch = z
 	.object({
+		/** Archive (true) or bring back (false) the thread (#451). */
+		archived: z.boolean().optional(),
 		locked: z.boolean().optional(),
 		pinned: z.boolean().optional(),
 		/** Replaces the thread's categories (the service allows FORUM_MAX_TAGS). */
@@ -93,6 +95,7 @@ const threadPatch = z
 	})
 	.refine(
 		(v) =>
+			v.archived !== undefined ||
 			v.locked !== undefined ||
 			v.pinned !== undefined ||
 			v.tagIds !== undefined,
