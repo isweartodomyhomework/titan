@@ -17,6 +17,7 @@
     "game:sim": "bun run scripts/game-sim.ts",
     "game:soak": "bun scripts/soak/game-soak.ts",
     "game:soak:ci": "bun scripts/soak/game-soak.ts --servers 12 --players 6 --minutes 2 --scenario none --drain 180",
+    "github:backfill-levels": "bun src/scripts/backfill-contributor-levels.ts",
     "guilds:backfill-keys": "bun src/scripts/backfill-guild-keys.ts",
     "items:backfill": "bun src/scripts/backfill-item-history.ts",
     "legacy:import": "bun src/scripts/legacy-imports.ts",

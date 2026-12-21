@@ -149,6 +149,16 @@ const accountSchema = new Schema(
 		 */
 		contributionsHeldUntil: { type: Date },
 		contributionsSyncedAt: { type: Date },
+		/**
+		 * GitHub rows only (#676, apps/server/src/services/github/
+		 * contributor-levels.ts): merged pull requests and issues they opened
+		 * closed as completed, in the public titantf repositories, all time,
+		 * from the last count. The contributor level comes from these
+		 * (@hype/contracts/contributor-levels). Removed with the link.
+		 */
+		githubCompletedIssues: { min: 0, type: Number },
+		githubCountedAt: { type: Date },
+		githubMergedPrs: { min: 0, type: Number },
 		updatedAt: { default: Date.now, required: true, type: Date },
 		userId: { ref: "User", required: true, type: ObjectId },
 		/**

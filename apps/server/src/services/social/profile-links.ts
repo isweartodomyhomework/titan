@@ -1,7 +1,11 @@
 // The linked accounts a profile shows (GitHub login, Discord username) and the
 // Contributor badge. Public: only handles the owner chose to show, never an
-// account id or a token. The badge names the GitHub work, so it shows only
-// while the GitHub link is shown.
+// account id or a token. The badge and the contributor level (#676) name the
+// GitHub work, so they show only while the GitHub link is shown.
+import {
+	type ContributorLevel,
+	contributorLevelFor,
+} from "@hype/contracts/contributor-levels";
 import {
 	type ContributorRepo,
 	contributorTitleMode,
@@ -18,10 +22,14 @@ export interface ProfileLinks {
 
 export interface ProfileLinksView {
 	/**
-	 * Has commits in a public titantf repository, shows the GitHub link and
-	 * wears the title (services/github).
+	 * Shows the GitHub link, wears the title (services/github) and has commits
+	 * in a public titantf repository (`repos`, the badge) or a contributor
+	 * level from merged pull requests and completed issues (`level`, #676).
 	 */
-	contributor: { repos: ContributorRepo[] } | null;
+	contributor: {
+		level: ContributorLevel | null;
+		repos: ContributorRepo[];
+	} | null;
 	links: ProfileLinks;
 }
 
@@ -37,6 +45,8 @@ export async function profileLinksOf(
 		.select({
 			contributions: 1,
 			contributorTitle: 1,
+			githubCompletedIssues: 1,
+			githubMergedPrs: 1,
 			providerId: 1,
 			showOnProfile: 1,
 			username: 1,
@@ -59,9 +69,15 @@ export async function profileLinksOf(
 		commits: r.commits,
 		repo: r.repo,
 	}));
+	const level = contributorLevelFor({
+		completedIssues: github?.githubCompletedIssues ?? 0,
+		mergedPrs: github?.githubMergedPrs ?? 0,
+	});
 	return {
 		contributor:
-			repos.length > 0 && wears && shown(github, "github") ? { repos } : null,
+			(repos.length > 0 || level) && wears && shown(github, "github")
+				? { level, repos }
+				: null,
 		links: {
 			discord:
 				discord?.username && shown(discord, "discord")

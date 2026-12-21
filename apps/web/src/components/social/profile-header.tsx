@@ -29,6 +29,10 @@ import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { AuthorAvatar, RoleBadge } from "@/components/social/author";
 import { ContributorBadge } from "@/components/social/contributor-badge";
 import {
+	ContributorLevelChip,
+	contributorLevelOf,
+} from "@/components/social/contributor-level-chip";
+import {
 	FollowButton,
 	FollowsYouBadge,
 } from "@/components/social/follow-button";
@@ -144,6 +148,7 @@ export function ProfileHeader({
 	const { user } = data;
 	const view = "stats" in data ? data : null;
 	const adminBadge = adminBadgeOf(data);
+	const contributorLevel = contributorLevelOf(view);
 	const presence = view?.presence;
 	const face = (
 		<AuthorAvatar
@@ -271,13 +276,17 @@ export function ProfileHeader({
 						) : null}
 					</div>
 					{/* Career, season and collector levels, then a staff member's
-					    admin rank and level from admin XP (#1164, #1203). A private
+					    admin rank and level from admin XP (#1164, #1203) and the
+					    contributor level from GitHub work (#676). A private
 					    profile shows only the career level. */}
 					<PlayerLevels
 						career={user.level}
 						extra={
-							adminBadge ? (
-								<AdminRankBadge badge={adminBadge} variant="level" />
+							adminBadge || contributorLevel ? (
+								<span className="flex max-w-full flex-wrap gap-1.5">
+									<AdminRankBadge badge={adminBadge} variant="level" />
+									<ContributorLevelChip level={contributorLevel} />
+								</span>
 							) : null
 						}
 						name={user.name}

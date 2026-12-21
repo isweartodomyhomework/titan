@@ -102,6 +102,7 @@ describe("linked accounts on a public profile", () => {
 			github: { login: "octo-cat", url: "https://github.com/octo-cat" },
 		});
 		expect(view.contributor).toEqual({
+			level: null,
 			repos: [
 				{ commits: 9, repo: "titantf/hype" },
 				{ commits: 1, repo: "titantf/docs" },
@@ -149,6 +150,30 @@ describe("linked accounts on a public profile", () => {
 		expect(view.contributor?.repos).toEqual([
 			{ commits: 3, repo: "titantf/hype" },
 		]);
+	});
+
+	test("the contributor level (#676) shows with the GitHub link, also without commits", async () => {
+		const owner = await makeUser("Reporter");
+		await link(owner._id, "github", {
+			githubCompletedIssues: 3,
+			githubMergedPrs: 4,
+			username: "issue-cat",
+		});
+		let view = await publicView(owner.steamId);
+		expect(view.contributor).toEqual({
+			level: {
+				completedIssues: 3,
+				level: 3,
+				mergedPrs: 4,
+				name: "Builder",
+				next: { name: "Engineer", points: 40 },
+				points: 15,
+			},
+			repos: [],
+		});
+		await setShown(owner._id, "github", false);
+		view = await publicView(owner.steamId);
+		expect(view.contributor).toBeNull();
 	});
 
 	test("nothing linked: no chips and no badge", async () => {

@@ -12,6 +12,7 @@ import { numberMembers } from "@hype/db/lib/member-numbers-sweep";
 import { ENV } from "../env.server";
 import { runDueDeletions } from "../services/core/account-data/requests";
 import { syncRoleGrant } from "../services/core/roles";
+import { syncContributorLevels } from "../services/github/contributor-levels";
 import { syncContributors } from "../services/github/contributors";
 import { runTitleAwards } from "../services/titles/award";
 import { giveTitlesTheirPicture } from "../services/titles/item-art";
@@ -189,6 +190,10 @@ export const runAccountDeletions = defineJob({
  * contributors, and gives or takes the badge of every linked GitHub account.
  * Unchanged pages cost a 304 (ETag). Uses GITHUB_SYNC_TOKEN when set, else
  * runs unauthenticated. A GitHub error fails the run before any badge changes.
+ * Then the contributor levels (#676, services/github/contributor-levels.ts):
+ * every account's merged pull requests and completed issues, all time, so a
+ * run is also the backfill and a rerun changes nothing. Search requests are
+ * paced under GitHub's search limit, hence the longer timeout.
  */
 export const syncGithubContributors = defineJob({
 	name: "github-contributors",
@@ -198,10 +203,15 @@ export const syncGithubContributors = defineJob({
 			signal: ctx.signal,
 		});
 		ctx.log("contributors synced", { ...result });
-		return result;
+		const levels = await syncContributorLevels({
+			now: ctx.startedAt,
+			signal: ctx.signal,
+		});
+		ctx.log("contributor levels synced", { ...levels });
+		return { ...result, levels };
 	},
 	schedule: "17 */6 * * *",
-	timeoutMs: 10 * 60_000,
+	timeoutMs: 30 * 60_000,
 });
 
 /**

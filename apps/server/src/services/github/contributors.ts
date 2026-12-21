@@ -106,7 +106,7 @@ function contributorRow(value: unknown): ContributorRow | null {
 	};
 }
 
-function headersFor(token: string | undefined, etag?: string) {
+export function headersFor(token: string | undefined, etag?: string) {
 	const headers: Record<string, string> = {
 		accept: "application/vnd.github+json",
 		"user-agent": "titan.tf",
@@ -367,14 +367,24 @@ export async function syncContributors(
 export const LINK_SYNC_MAX_AGE_MS = 60 * 60_000;
 
 /**
- * After a player links GitHub: check their badge now instead of at the next
- * 6-hour run. Does not hold up the OAuth callback; a failure is logged and the
- * scheduled run catches up.
+ * After a player links GitHub: check their badge and count their past work for
+ * the contributor level (./contributor-levels.ts, #676) now instead of at the
+ * next 6-hour run. Does not hold up the OAuth callback; a failure is logged
+ * and the scheduled run catches up.
  */
 export function syncContributorAfterLink(userId: string): void {
-	syncContributors({ maxAgeMs: LINK_SYNC_MAX_AGE_MS, userIds: [userId] }).catch(
-		(error: unknown) => {
-			logEvent("warn", { action: "github.link_sync_failed", userId }, error);
-		}
-	);
+	const warn = (step: string) => (error: unknown) => {
+		logEvent(
+			"warn",
+			{ action: "github.link_sync_failed", step, userId },
+			error
+		);
+	};
+	syncContributors({ maxAgeMs: LINK_SYNC_MAX_AGE_MS, userIds: [userId] })
+		.catch(warn("badge"))
+		.then(() => import("./contributor-levels"))
+		.then(({ syncContributorLevels }) =>
+			syncContributorLevels({ userIds: [userId] })
+		)
+		.catch(warn("level"));
 }
