@@ -22,7 +22,6 @@
 #define OVERHEAD_DIM_TIME   3.0
 #define OVERHEAD_DIM_ALPHA  110
 #define OBS_MODE_IN_EYE     4
-#define TF_DEATHFLAG_DEADRINGER 32
 
 int g_iOverhead[MAXPLAYERS + 1] = {INVALID_ENT_REFERENCE, ...};
 int g_iOverheadOwner[TITAN_ENTITY_SLOTS];
