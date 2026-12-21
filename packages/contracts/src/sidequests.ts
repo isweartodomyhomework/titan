@@ -10,6 +10,8 @@ export const SIDE_QUEST_KINDS = [
 	"defend",
 	"destroy",
 	"capture",
+	"extract",
+	"line",
 ] as const;
 
 export const runningSideQuestSchema = z.object({
@@ -40,5 +42,7 @@ export const SIDE_QUEST_NAMES: Record<SideQuestKindName, string> = {
 	defend: "Defend the spot",
 	destroy: "Destroy",
 	escort: "Civilian escort",
+	extract: "Reach extraction",
+	line: "Hold the line",
 	protect: "Protect the Engineers",
 };

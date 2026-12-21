@@ -1,7 +1,8 @@
 // quests-law: side quests (#865, random capture and escort events #670), short
 // team quests ported from Renown that run inside titan-missions
 // (titan-missions/sidequest-*.sp, docs/game/SIDEQUESTS.md): escort the
-// Civilian, protect the Engineers, defend a spot, destroy, capture and hold.
+// Civilian, protect the Engineers, defend a spot, destroy, capture and hold,
+// reach the extraction point (#1084) and hold the line (#1085).
 // One at a time per server. The plugin runs the quest locally; the API
 // records the running quest (`sidequests.start`, shown on the website's
 // contracts page) and pays every contributor of a won quest
@@ -15,7 +16,7 @@ import { defineEvent } from "../registry";
 export const SIDEQUESTS = {
 	/** Longest run between `startedAt` and the completion (plugin cap 1800). */
 	maxSeconds: 1800,
-	/** Highest base XP per contributor (`titan_sidequests_xp` is clamped to it). */
+	/** Highest base XP per contributor (`titan_sidequests_xp` and the per-kind `_xp` are clamped to it). */
 	maxXp: 2000,
 	/** Shortest run that can be rewarded. */
 	minSeconds: 15,
@@ -29,6 +30,8 @@ export const SIDEQUEST_KINDS = [
 	"defend",
 	"destroy",
 	"capture",
+	"extract",
+	"line",
 ] as const;
 export const SideQuestKind = z.enum(SIDEQUEST_KINDS);
 export type SideQuestKind = z.infer<typeof SideQuestKind>;

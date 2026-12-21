@@ -54,7 +54,7 @@ Every `RegAdminCmd` of the plugins in `game/plugins.txt` (51 commands). Run them
 | Command | Aliases | Flag | Description |
 | --- | --- | --- | --- |
 | `sm_startmission` |  | `z` | Start a team mission (any argument forces the scoring mode). |
-| `sm_sidequest <escort\|protect\|defend\|destroy\|capture\|random\|stop> [red\|blue]` |  | `z` | Start or stop a side quest now: <escort\|protect\|defend\|destroy\|capture\|random\|stop> [red\|blue] |
+| `sm_sidequest <escort\|protect\|defend\|destroy\|capture\|extract\|line\|random\|stop> [red\|blue]` |  | `z` | Start or stop a side quest now: <escort\|protect\|defend\|destroy\|capture\|extract\|line\|random\|stop> [red\|blue] |
 
 ## titan-modes (Game modes)
 

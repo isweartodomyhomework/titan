@@ -1,4 +1,4 @@
-# Side quests (#865, #670)
+# Side quests (#865, #670, #1084, #1085)
 
 Short team quests ported from Renown's side quests (`sidequest_*.inc`), run as team contracts by
 the `titan-missions` plugin (`titan-missions/sidequest-*.sp`). One quest runs at a time on a
@@ -15,6 +15,18 @@ events of #670 are the same code (`titan_sidequests_random 1`).
 | `defend` | Keep the enemy off the marked spot | the clock runs out with the spot above 0% | it drains to 0% (fast with enemies on it and nobody guarding, slowly while empty) |
 | `destroy` | Kill N of the enemy team's most played class (4, scaled by players, 1 to 20) | N kills | the clock runs out |
 | `capture` | Hold the marked zone alone for 25 seconds | 25 s held (paused while contested, slips back slowly while empty) | the clock runs out |
+| `extract` | Get every living teammate into the extraction point at once (90 s clock) | all living humans of the team stand in it together | the clock runs out |
+| `line` | Let no enemy over the marked line (60 s clock) | the clock runs out with fewer crossings than allowed | the allowed crossings are used up (3, 1 on MvM) |
+
+- Extract (#1084): the point is a free nav spot about 1100 units from the team (of 10 candidates,
+  the one whose nearest teammate is closest to that trip), like Renown's extraction. Only living
+  humans count; dead teammates do not hold the quest up.
+- Line (#1085): a line across the route from the enemy's side to the quest team's side (MvM:
+  from the robots' spawn to the hatch), at the walkway's narrowest point between 30% and 75% of
+  the way from the enemy, never in a spawn room or on an objective. It reaches to the walls (at
+  most 640 units each way) and is drawn as two beams in the team's colour, white for a moment
+  after a crossing. Every living enemy (bots and robots too, tanks on MvM) that walks over it
+  from the enemy's side is one crossing; a teleport or respawn is not.
 
 - The quest is given to one team (RED or BLU in turn; the defenders on MvM and other one-team
   modes). Progress is shared by that team.
@@ -36,8 +48,8 @@ events of #670 are the same code (`titan_sidequests_random 1`).
 ## Contributors and reward
 
 A player of the quest team contributes by being near the quest (escorting, guarding the
-Engineers, standing in the zone) or by a kill or assist on the quest's targets. On a win every
-contributor still on the team gets `titan_sidequests_xp` base XP (boosted like any other XP),
+Engineers, standing in the zone or the extraction point, within 600 units of the line) or by a kill or assist on the quest's targets. On a win every
+contributor still on the team gets the kind's base XP (`titan_sidequests_<kind>_xp`, else `titan_sidequests_xp`) (boosted like any other XP),
 paid by the API (`sidequests.complete`, at most 2000, at most 4 paid side quests a player an
 hour). Bots and the quest's own NPCs never count.
 
@@ -50,10 +62,13 @@ hour). Bots and the quest's own NPCs never count.
 | `titan_sidequests_interval` | `600` | Seconds between two random draws (also the gap after a quest ends). |
 | `titan_sidequests_chance` | `50` | Percent chance a draw starts a quest. |
 | `titan_sidequests_min_players` | `2` | Humans on RED or BLU needed for a random quest. |
-| `titan_sidequests_kinds` | all five | Kinds the random draws pick from (comma-separated). |
+| `titan_sidequests_kinds` | all seven | Kinds the random draws pick from (comma-separated). |
 | `titan_sidequests_blocked` | fun modes | Mode names (a part of the name) and map prefixes (ending in `_`) where side quests never run. |
 | `titan_sidequests_seconds` | `240` | The quest clock (30 to 1800). |
 | `titan_sidequests_xp` | `500` | Base XP a contributor gets for a win (0 to 2000). |
+| `titan_sidequests_<kind>_seconds` | `0` (`extract` 90, `line` 60) | A kind's own clock; 0 uses `titan_sidequests_seconds`. One for each kind. |
+| `titan_sidequests_<kind>_xp` | `0` | A kind's own base XP; 0 uses `titan_sidequests_xp`. One for each kind. |
+| `titan_sidequests_line_crossings` | `0` | Enemy crossings that fail hold the line; 0 means 3, and 1 on MvM. |
 | `titan_sidequests_civilian_model` | `models/player/civilian/civilian.mdl` | The escorted Civilian's model; checked at each map start. |
 
 A random draw also waits for: no team mission running, the round running (no waiting for
@@ -61,7 +76,7 @@ players, no setup time), and the map and mode not blocked.
 
 ## Command
 
-`sm_sidequest <escort|protect|defend|destroy|capture|random|stop> [red|blue]` (root, `z`).
+`sm_sidequest <escort|protect|defend|destroy|capture|extract|line|random|stop> [red|blue]` (root, `z`).
 Starts that kind now for the named team (ignored on one-team modes), or a random kind the map
 can host, or stops the running quest (no reward). Without arguments it prints the usage and the
 running quest. It answers why a kind cannot start ("no free spot on this map", ...).
@@ -72,12 +87,14 @@ running quest. It answers why a kind cannot start ("no free spot on this map", .
   sound, to every player who has mission notices on.
 - Center HUD line under the top bar: `RED SIDE QUEST: DEFEND THE SPOT  3:12` and the status
   (`Spot 84%, under attack`, `Civilian 820/1100 HP, 40% of the way`, `Engineers 2/2, lowest
-  310/500 HP`, `Held 12/25 s`, `2/4 Heavies destroyed`), for every player of both teams who
+  310/500 HP`, `Held 12/25 s`, `2/4 Heavies destroyed`, `3/5 at the extraction point`, `Line held, 0/3
+  crossed`), for every player of both teams who
   shows mission progress.
 - Side panel block (for players with the stats panel on): `Side Quest (RED)`, the title, the
   clock and the status.
-- Markers: TF2 annotations over the Civilian, each Engineer, the zone and the targets, with
-  their health or progress; a beam ring on the zone (red or blue, white while contested).
+- Markers: TF2 annotations over the Civilian, each Engineer, the zone, the extraction point,
+  the line and the targets, with their health or progress; a beam ring on the zone and the
+  extraction point (red or blue, white while contested); the line as beams.
 - Chat at the end: `RED SIDE QUEST complete! <styled name>, <styled name> and 3 more earn the
   reward.` or `RED SIDE QUEST failed: the Civilian went down. No reward this time.` Each paid
   player also gets a private `You earned 500 XP from the side quest.`
@@ -100,14 +117,18 @@ Contract: `packages/game-contract/src/domains/quests-law-sidequests.ts`
 The quest goes to the defenders (RED). Destroy counts robots of the most common robot class;
 spots and routes avoid the robots' spawn and the bomb's path only as far as `spots.inc` does
 (spawn rooms, objectives). The NPCs need free player slots next to the robots, so protect and
-escort are skipped on a full server.
+escort are skipped on a full server. Extract works as on PvP. Hold the line sits on the robots'
+path to the hatch and fails on the first robot or tank over it (`titan_sidequests_line_crossings`).
 
 ## Adding a kind (batch 2, #941)
 
 1. `sidequest-rules.sp`: a new `SQ_KIND_*` (before `SQ_KIND_COUNT`), its id and title.
 2. `sidequest-kinds.sp`: a `case` in `Feasible`, `Setup`, `Tick`, `Markers` (and `OnDeath` if
    kills count).
-3. The contract's `SIDEQUEST_KINDS`, the model's `kind` enum and the docs (gen).
+3. The contract's `SIDEQUEST_KINDS`, `SIDE_QUEST_KINDS` and `SIDE_QUEST_NAMES` in
+   `packages/contracts/src/sidequests.ts`, the model's `kind` enum and the docs (gen).
+4. `sidequest-state.sp`: its `titan_sidequests_<kind>_seconds` and `_xp` convars (literal
+   names, so the docs generator sees them).
 
 ## Open items
 

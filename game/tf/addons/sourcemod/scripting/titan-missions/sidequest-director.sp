@@ -10,7 +10,7 @@
 void SideQuest_Init()
 {
 	SideQuest_InitState();
-	RegAdminCmd("sm_sidequest", Command_SideQuest, ADMFLAG_ROOT, "Start or stop a side quest now: <escort|protect|defend|destroy|capture|random|stop> [red|blue]");
+	RegAdminCmd("sm_sidequest", Command_SideQuest, ADMFLAG_ROOT, "Start or stop a side quest now: <escort|protect|defend|destroy|capture|extract|line|random|stop> [red|blue]");
 	HookEvent("player_death", SideQuest_OnPlayerDeath);
 	HookEvent("teamplay_round_win", SideQuest_OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("teamplay_round_stalemate", SideQuest_OnRoundEnd, EventHookMode_PostNoCopy);
@@ -99,7 +99,7 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 		g_iSqKind = SQ_KIND_NONE;
 		return false;
 	}
-	g_iSqSeconds = g_cvSqSeconds.IntValue;
+	g_iSqSeconds = SideQuest_KindSeconds(kind);
 	g_iSqStartedAt = GetTime();
 	g_flSqEndsAt = GetGameTime() + float(g_iSqSeconds);
 	FormatEx(g_sSqRunKey, sizeof(g_sSqRunKey), "sq-%d-%04x", g_iSqStartedAt, GetRandomInt(0, 0xFFFF));
@@ -278,7 +278,7 @@ public Action Command_SideQuest(int client, int args)
 	GetCmdArg(1, arg, sizeof(arg));
 	if (args < 1)
 	{
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_sidequest <escort|protect|defend|destroy|capture|random|stop> [red|blue]");
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_sidequest <escort|protect|defend|destroy|capture|extract|line|random|stop> [red|blue]");
 		if (SideQuest_IsActive())
 		{
 			ReplyToCommand(client, TITAN_TAG_PLAIN ... "Running: %s for team %d, %d s left. Kinds possible now: %d (bits).", g_sSqKindIds[g_iSqKind], g_iSqTeam, SideQuest_Left(), SideQuestKinds_Feasible());
@@ -305,7 +305,7 @@ public Action Command_SideQuest(int client, int args)
 	bool pickRandom = StrEqual(arg, "random", false);
 	if (kind == SQ_KIND_NONE && !pickRandom)
 	{
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Unknown kind \"%s\". Kinds: escort, protect, defend, destroy, capture, random.", arg);
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Unknown kind \"%s\". Kinds: escort, protect, defend, destroy, capture, extract, line, random.", arg);
 		return Plugin_Handled;
 	}
 	int team = SideQuest_NextTeam();

@@ -359,7 +359,9 @@ Payload:
         "protect",
         "defend",
         "destroy",
-        "capture"
+        "capture",
+        "extract",
+        "line"
       ]
     },
     "outcome": {
@@ -471,7 +473,9 @@ Payload:
         "protect",
         "defend",
         "destroy",
-        "capture"
+        "capture",
+        "extract",
+        "line"
       ]
     },
     "runKey": {

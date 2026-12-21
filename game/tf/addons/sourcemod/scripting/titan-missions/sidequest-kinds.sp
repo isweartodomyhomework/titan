@@ -1,10 +1,12 @@
-// titan-missions: the five side quest kinds (#865), from Renown's
+// titan-missions: the side quest kinds (#865, #1084, #1085), from Renown's
 // sidequest_*.inc: setup, one tick and the status line of each.
 //   escort   walk the Civilian to the marker on the enemy side
 //   protect  keep the friendly Engineers alive until the clock runs out
 //   defend   keep the enemy off the spot until the clock runs out
 //   destroy  kill enough of the enemy team's most played class
 //   capture  hold the zone alone for SQ_CAPTURE_HOLD seconds
+//   extract  every living teammate in the extraction point at once
+//   line     let fewer enemies than allowed walk over the marked line
 // A tick returns 1 (won), -1 (failed, `why` says why) or 0 (still running).
 
 /** Free player slots for `count` more fake clients (one is kept for a joining human). */
@@ -22,7 +24,7 @@ static int SideQuestKinds_Health(int base, int perHuman, int most)
 /** Which kinds could start now (one bit a kind), before looking for spots. */
 int SideQuestKinds_Feasible()
 {
-	int bits = (1 << SQ_KIND_DEFEND) | (1 << SQ_KIND_CAPTURE);
+	int bits = (1 << SQ_KIND_DEFEND) | (1 << SQ_KIND_CAPTURE) | (1 << SQ_KIND_EXTRACT);
 	if (g_bSqCivilianReady && SideQuestKinds_HasSlots(1))
 	{
 		bits |= 1 << SQ_KIND_ESCORT;
@@ -33,7 +35,7 @@ int SideQuestKinds_Feasible()
 	}
 	if (SideQuestKinds_TargetClass() != 0)
 	{
-		bits |= 1 << SQ_KIND_DESTROY;
+		bits |= (1 << SQ_KIND_DESTROY) | (1 << SQ_KIND_LINE);
 	}
 	return bits;
 }
@@ -141,6 +143,40 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 				FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Hold the marked zone alone for %d seconds", RoundToFloor(SQ_CAPTURE_HOLD));
 			}
 		}
+		case SQ_KIND_EXTRACT:
+		{
+			if (!SideQuestExtract_FindTrip(spot))
+			{
+				strcopy(why, maxlen, "no free spot on this map");
+				return false;
+			}
+			SideQuestZone_Set(spot);
+			strcopy(g_sSqGoal, sizeof(g_sSqGoal), "Get every living teammate into the extraction point at once");
+		}
+		case SQ_KIND_LINE:
+		{
+			if (SideQuestKinds_TargetClass() == 0)
+			{
+				strcopy(why, maxlen, "the enemy team is empty");
+				return false;
+			}
+			if (!SideQuestLine_Setup())
+			{
+				strcopy(why, maxlen, "no route for a line on this map's nav mesh");
+				return false;
+			}
+			g_flSqGoal = float(g_iSqLineAllowed);
+			char who[16];
+			strcopy(who, sizeof(who), QL_IsMvM() ? "robot" : "enemy");
+			if (g_iSqLineAllowed == 1)
+			{
+				FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Let no %s past the marked line", who);
+			}
+			else
+			{
+				FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Let fewer than %d %s crossings past the marked line", g_iSqLineAllowed, who);
+			}
+		}
 		case SQ_KIND_DESTROY:
 		{
 			g_iSqTargetClass = SideQuestKinds_TargetClass();
@@ -241,6 +277,42 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 				return 1;
 			}
 		}
+		case SQ_KIND_EXTRACT:
+		{
+			int inside;
+			int alive;
+			SideQuestExtract_Count(inside, alive);
+			SideQuestZone_Ring(false);
+			g_flSqProgress = float(inside);
+			g_flSqGoal = float(alive);
+			FormatEx(status, maxlen, "%d/%d at the extraction point", inside, alive);
+			if (SideQuest_SquadExtracted(inside, alive))
+			{
+				return 1;
+			}
+		}
+		case SQ_KIND_LINE:
+		{
+			SideQuestLine_Tick();
+			g_flSqProgress = float(g_iSqLineCrossed);
+			if (g_iSqLineCrossed == 0)
+			{
+				FormatEx(status, maxlen, "Line held, 0/%d crossed", g_iSqLineAllowed);
+			}
+			else
+			{
+				FormatEx(status, maxlen, "%d/%d crossed", g_iSqLineCrossed, g_iSqLineAllowed);
+			}
+			int result = SideQuest_LineResult(g_iSqLineCrossed, g_iSqLineAllowed, timeUp);
+			if (result < 0)
+			{
+				strcopy(why, whyLen, QL_IsMvM() ? "the robots got past the line" : "the enemy got past the line");
+			}
+			if (result != 0)
+			{
+				return result;
+			}
+		}
 	}
 	if (timeUp)
 	{
@@ -283,6 +355,16 @@ void SideQuestKinds_Markers()
 		case SQ_KIND_CAPTURE:
 		{
 			FormatEx(text, sizeof(text), "Capture: %d/%d s", RoundToFloor(g_flSqProgress), RoundToFloor(g_flSqGoal));
+			SideQuestHud_Mark(SQ_ANNOTATION_ID + 3, 0, g_flSqZone, text);
+		}
+		case SQ_KIND_EXTRACT:
+		{
+			FormatEx(text, sizeof(text), "Extraction: %d/%d here", RoundToFloor(g_flSqProgress), RoundToFloor(g_flSqGoal));
+			SideQuestHud_Mark(SQ_ANNOTATION_ID + 3, 0, g_flSqZone, text);
+		}
+		case SQ_KIND_LINE:
+		{
+			FormatEx(text, sizeof(text), "Hold the line: %d/%d crossed", g_iSqLineCrossed, g_iSqLineAllowed);
 			SideQuestHud_Mark(SQ_ANNOTATION_ID + 3, 0, g_flSqZone, text);
 		}
 		case SQ_KIND_DESTROY:

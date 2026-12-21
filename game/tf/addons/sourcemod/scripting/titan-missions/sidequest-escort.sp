@@ -45,8 +45,8 @@ stock const char SQ_PATH_SCRIPT[] =
 ... "}\n"
 ... "self.KeyValueFromString(\"targetname\", s)\n";
 
-/** Asks the nav mesh for a walk from `from` to `to`. False without a path. */
-bool SideQuestEscort_BuildPath(const float from[3], const float to[3])
+/** Asks the nav mesh for a walk from `from` to `to` for `team` (0: the quest team). False without a path. */
+bool SideQuestEscort_BuildPath(const float from[3], const float to[3], int team = 0)
 {
 	g_iSqPathCount = 0;
 	g_iSqPathAt = 0;
@@ -57,7 +57,7 @@ bool SideQuestEscort_BuildPath(const float from[3], const float to[3])
 		return false;
 	}
 	char code[2048];
-	FormatEx(code, sizeof(code), SQ_PATH_SCRIPT, from[0], from[1], from[2], to[0], to[1], to[2], g_iSqTeam);
+	FormatEx(code, sizeof(code), SQ_PATH_SCRIPT, from[0], from[1], from[2], to[0], to[1], to[2], team > 0 ? team : g_iSqTeam);
 	SetVariantString(code);
 	AcceptEntityInput(ent, "RunScriptCode");
 

@@ -22,11 +22,12 @@
 //
 // Side quests (#865, #670; titan-missions/sidequest-*.sp, docs/game/SIDEQUESTS.md):
 // short team quests ported from Renown (escort the Civilian, protect the
-// Engineers, defend a spot, destroy, capture and hold), one at a time, at
-// random (titan_sidequests_random) or by the root-only sm_sidequest. Modules:
-// sidequest-rules (pure, tested), -state (settings), -zones (spots, ring),
-// -npc (fake clients), -escort (nav path walk), -hud, -api (events), -kinds,
-// -director (draws, command, round hooks).
+// Engineers, defend a spot, destroy, capture and hold, reach extraction, hold
+// the line), one at a time, at random (titan_sidequests_random) or by the
+// root-only sm_sidequest. Modules: sidequest-rules (pure, tested), -state
+// (settings), -zones (spots, ring), -npc (fake clients), -escort (nav path
+// walk), -extract (trip spot), -line (the line, crossings), -hud, -api
+// (events), -kinds, -director (draws, command, round hooks).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -60,6 +61,8 @@
 #include "titan-missions/sidequest-zones.sp"
 #include "titan-missions/sidequest-npc.sp"
 #include "titan-missions/sidequest-escort.sp"
+#include "titan-missions/sidequest-extract.sp"
+#include "titan-missions/sidequest-line.sp"
 #include "titan-missions/sidequest-hud.sp"
 #include "titan-missions/sidequest-api.sp"
 #include "titan-missions/sidequest-kinds.sp"

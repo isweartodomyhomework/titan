@@ -178,7 +178,15 @@ const gameSideQuestRunSchema = new Schema(
 		/** What the team has to do, as shown in game. */
 		goal: { default: "", type: String },
 		kind: {
-			enum: ["escort", "protect", "defend", "destroy", "capture"],
+			enum: [
+				"escort",
+				"protect",
+				"defend",
+				"destroy",
+				"capture",
+				"extract",
+				"line",
+			],
 			required: true,
 			type: String,
 		},

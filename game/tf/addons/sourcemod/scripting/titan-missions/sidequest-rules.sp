@@ -9,10 +9,13 @@
 #define SQ_KIND_DEFEND 2
 #define SQ_KIND_DESTROY 3
 #define SQ_KIND_CAPTURE 4
-#define SQ_KIND_COUNT 5
+#define SQ_KIND_EXTRACT 5 // #1084
+#define SQ_KIND_LINE 6    // #1085
+#define SQ_KIND_COUNT 7
 
-stock char g_sSqKindIds[SQ_KIND_COUNT][] = { "escort", "protect", "defend", "destroy", "capture" };
-stock char g_sSqKindTitles[SQ_KIND_COUNT][] = { "ESCORT THE CIVILIAN", "PROTECT THE ENGINEERS", "DEFEND THE SPOT", "DESTROY", "CAPTURE AND HOLD" };
+stock char g_sSqKindIds[SQ_KIND_COUNT][] = { "escort", "protect", "defend", "destroy", "capture", "extract", "line" };
+stock char g_sSqKindTitles[SQ_KIND_COUNT][] = { "ESCORT THE CIVILIAN", "PROTECT THE ENGINEERS", "DEFEND THE SPOT", "DESTROY", "CAPTURE AND HOLD",
+	"REACH EXTRACTION", "HOLD THE LINE" };
 
 // Classes by TFClassType, for "Destroy 1 Heavy" and "Destroy 6 Heavies".
 stock char g_sSqClassNames[10][] = { "Enemy", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
@@ -189,4 +192,52 @@ stock bool SideQuest_IsBlocked(const char[] list, const char[] mode, const char[
 stock bool SideQuest_EscortMoves(int ownersNear, bool atGoal)
 {
 	return ownersNear > 0 && !atGoal;
+}
+
+/** A kind's own setting (seconds or XP) when above 0, else the global one. */
+stock int SideQuest_KindSetting(int own, int global)
+{
+	return own > 0 ? own : global;
+}
+
+/** Extraction: every living human of the team stands in the zone at once (at least one lives). */
+stock bool SideQuest_SquadExtracted(int inside, int alive)
+{
+	return alive > 0 && inside >= alive;
+}
+
+/** Hold the line: crossings allowed, `setting` when above 0, else 1 on MvM and 3 elsewhere. */
+stock int SideQuest_LineAllowed(int setting, bool mvm)
+{
+	if (setting > 0)
+	{
+		return setting;
+	}
+	return mvm ? 1 : 3;
+}
+
+/**
+ * Hold the line: did a move cross it from the enemy's side? `fromAcross` and
+ * `toAcross` are the distances in front of the line (below 0 on the enemy's
+ * side), `fromAlong` and `toAlong` the distances along it from its middle;
+ * the line reaches `left` one way and `right` the other.
+ */
+stock bool SideQuest_LineCrossed(float fromAcross, float toAcross, float fromAlong, float toAlong, float left, float right)
+{
+	if (fromAcross >= 0.0 || toAcross < 0.0)
+	{
+		return false;
+	}
+	float along = fromAlong + (toAlong - fromAlong) * (fromAcross / (fromAcross - toAcross));
+	return along <= left && along >= -right;
+}
+
+/** Hold the line: -1 when the allowed crossings are used up, 1 when the clock runs out first, else 0. */
+stock int SideQuest_LineResult(int crossed, int allowed, bool timeUp)
+{
+	if (crossed >= allowed)
+	{
+		return -1;
+	}
+	return timeUp ? 1 : 0;
 }

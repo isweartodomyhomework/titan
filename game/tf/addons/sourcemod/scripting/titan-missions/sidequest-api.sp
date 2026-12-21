@@ -40,7 +40,7 @@ void SideQuestApi_Complete(bool won, const int[] contributors, int count)
 	payload.SetString("team", team);
 	payload.SetString("outcome", won ? "won" : "failed");
 	payload.SetInt("startedAt", g_iSqStartedAt);
-	payload.SetInt("xp", won ? g_cvSqXp.IntValue : 0);
+	payload.SetInt("xp", won ? SideQuest_KindXp(g_iSqKind) : 0);
 	payload.Set("contributors", ids);
 	g_bSqPaying = won;
 	TitanAPI_Emit(0, TITAN_EV_SIDEQUESTS_COMPLETE, payload, TITAN_EV_SIDEQUESTS_COMPLETE_FLAGS);

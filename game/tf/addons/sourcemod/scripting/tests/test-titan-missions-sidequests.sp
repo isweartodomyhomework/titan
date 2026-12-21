@@ -1,6 +1,7 @@
 // Tests of the side quest rules (titan-missions/sidequest-rules.sp, #865):
 // kinds, the director's pick, scaling, capture and defend steps, the class
-// pick, the clock and the mode block-list. Run by `bun run game:test:sm`.
+// pick, the clock, the mode block-list and the extract and line rules
+// (#1084, #1085). Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -33,6 +34,11 @@ public void OnPluginStart()
 	Tests_Run("SideQuest_Percent", Test_Percent);
 	Tests_Run("SideQuest_IsBlocked", Test_IsBlocked);
 	Tests_Run("SideQuest_EscortMoves", Test_EscortMoves);
+	Tests_Run("SideQuest_KindSetting", Test_KindSetting);
+	Tests_Run("SideQuest_SquadExtracted", Test_SquadExtracted);
+	Tests_Run("SideQuest_LineAllowed", Test_LineAllowed);
+	Tests_Run("SideQuest_LineCrossed", Test_LineCrossed);
+	Tests_Run("SideQuest_LineResult", Test_LineResult);
 	Tests_End();
 }
 
@@ -40,7 +46,9 @@ void Test_KindFromId()
 {
 	AssertEq("escort", SideQuest_KindFromId("escort"), SQ_KIND_ESCORT);
 	AssertEq("case", SideQuest_KindFromId("Capture"), SQ_KIND_CAPTURE);
-	AssertEq("unknown", SideQuest_KindFromId("extract"), SQ_KIND_NONE);
+	AssertEq("extract", SideQuest_KindFromId("extract"), SQ_KIND_EXTRACT);
+	AssertEq("line", SideQuest_KindFromId("LINE"), SQ_KIND_LINE);
+	AssertEq("unknown", SideQuest_KindFromId("heist"), SQ_KIND_NONE);
 }
 
 void Test_ParseKinds()
@@ -48,7 +56,7 @@ void Test_ParseKinds()
 	AssertEq("two", SideQuest_ParseKinds("escort, defend"), (1 << SQ_KIND_ESCORT) | (1 << SQ_KIND_DEFEND));
 	AssertEq("unknown left out", SideQuest_ParseKinds("nope,destroy"), 1 << SQ_KIND_DESTROY);
 	AssertEq("empty", SideQuest_ParseKinds(""), 0);
-	AssertEq("all", SideQuest_ParseKinds("escort,protect,defend,destroy,capture"), 31);
+	AssertEq("all", SideQuest_ParseKinds("escort,protect,defend,destroy,capture,extract,line"), (1 << SQ_KIND_COUNT) - 1);
 }
 
 void Test_PickKind()
@@ -139,4 +147,41 @@ void Test_EscortMoves()
 	AssertTrue("owner near", SideQuest_EscortMoves(1, false));
 	AssertFalse("nobody near", SideQuest_EscortMoves(0, false));
 	AssertFalse("at the goal", SideQuest_EscortMoves(2, true));
+}
+
+void Test_KindSetting()
+{
+	AssertEq("own wins", SideQuest_KindSetting(90, 180), 90);
+	AssertEq("0 falls back", SideQuest_KindSetting(0, 180), 180);
+}
+
+void Test_SquadExtracted()
+{
+	AssertTrue("everyone in", SideQuest_SquadExtracted(3, 3));
+	AssertFalse("one missing", SideQuest_SquadExtracted(2, 3));
+	AssertFalse("nobody alive", SideQuest_SquadExtracted(0, 0));
+}
+
+void Test_LineAllowed()
+{
+	AssertEq("PvP default", SideQuest_LineAllowed(0, false), 3);
+	AssertEq("MvM default", SideQuest_LineAllowed(0, true), 1);
+	AssertEq("set", SideQuest_LineAllowed(5, true), 5);
+}
+
+void Test_LineCrossed()
+{
+	AssertTrue("straight over", SideQuest_LineCrossed(-10.0, 10.0, 0.0, 0.0, 200.0, 200.0));
+	AssertFalse("walking back", SideQuest_LineCrossed(10.0, -10.0, 0.0, 0.0, 200.0, 200.0));
+	AssertFalse("still before", SideQuest_LineCrossed(-20.0, -5.0, 0.0, 0.0, 200.0, 200.0));
+	AssertFalse("around the end", SideQuest_LineCrossed(-10.0, 10.0, 250.0, 250.0, 200.0, 200.0));
+	AssertTrue("other side, inside", SideQuest_LineCrossed(-10.0, 10.0, -150.0, -150.0, 200.0, 200.0));
+}
+
+void Test_LineResult()
+{
+	AssertEq("holding", SideQuest_LineResult(1, 3, false), 0);
+	AssertEq("broken", SideQuest_LineResult(3, 3, false), -1);
+	AssertEq("held", SideQuest_LineResult(2, 3, true), 1);
+	AssertEq("broken at the bell", SideQuest_LineResult(1, 1, true), -1);
 }
