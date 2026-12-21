@@ -50,6 +50,11 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		sample: "/api/items/drops/summary",
 	},
 	{ path: "/api/maps", revalidate: 30, sample: "/api/maps" },
+	{
+		path: "/api/maps/next-update",
+		revalidate: 30,
+		sample: "/api/maps/next-update",
+	},
 	// No sample: an empty database knows no map, so every name answers 404.
 	{ path: "/api/maps/:name", revalidate: 30 },
 	// No sample: an empty database knows no item, so every ref answers 404.

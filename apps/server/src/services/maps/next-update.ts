@@ -8,12 +8,15 @@ import { badRequest } from "../../lib/http";
 
 const DAY_MS = 86_400_000;
 
+/** The two fields of the servers config singleton the countdown reads. */
+interface NextUpdateDoc {
+	nextMapUpdateAt?: Date | null;
+	nextMapUpdateNote?: string | null;
+}
+
 /** The public view: no date once it has passed. */
 export function toNextUpdate(
-	doc: {
-		nextMapUpdateAt?: Date | null;
-		nextMapUpdateNote?: string | null;
-	} | null,
+	doc: NextUpdateDoc | null,
 	now = new Date()
 ): MapNextUpdate {
 	const at = doc?.nextMapUpdateAt ?? null;
@@ -29,7 +32,7 @@ export async function getNextMapUpdate(
 	const doc = await ServersConfigModel.findOne(
 		{ key: SERVERS_CONFIG_KEY },
 		{ nextMapUpdateAt: 1, nextMapUpdateNote: 1 }
-	).lean();
+	).lean<NextUpdateDoc>();
 	return toNextUpdate(doc, now);
 }
 
@@ -60,6 +63,6 @@ export async function setNextMapUpdate(
 			projection: { nextMapUpdateAt: 1, nextMapUpdateNote: 1 },
 			upsert: true,
 		}
-	).lean();
+	).lean<NextUpdateDoc>();
 	return toNextUpdate(doc, now);
 }

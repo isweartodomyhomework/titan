@@ -75,6 +75,7 @@ export const mapRoutes = new Hono<AppEnv>()
 			summary: "Set or clear the next map update the Maps page counts down to",
 		}),
 		requireRole("admin"),
+		idempotent(),
 		validate("json", mapNextUpdateBodySchema),
 		async (c) => {
 			const body = c.req.valid("json");
