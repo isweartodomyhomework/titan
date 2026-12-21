@@ -31,6 +31,7 @@ import { livePoll } from "@/lib/query-policy";
 import { announceJoin } from "../announce-join";
 import { bestRow, type Row } from "../browser-model";
 import { serverName } from "../utils";
+import { GoalReward } from "./goal-reward";
 import {
 	legendJoinRow,
 	liveNowCards,
@@ -45,7 +46,7 @@ const REFRESH_MS = 30_000;
 /** The viewer's own damage and points: once a minute. */
 const ME_REFRESH_MS = 60_000;
 /** Where the community week's contract opens (contracts/adapters/community.ts). */
-const GOAL_HREF = "/challenges";
+const GOAL_HREF = "/contracts/campaign";
 
 const shell = "relative flex flex-col overflow-hidden rounded-3xl bg-card p-4";
 const title =
@@ -289,7 +290,7 @@ function RaidCard({
 }
 
 /**
- * 3. Community goal: this week's challenge, everyone's progress, the reward,
+ * 3. Community goal: this week's goal, everyone's progress, the reward,
  * the viewer's points, Open goal.
  */
 function GoalCard({
@@ -310,10 +311,6 @@ function GoalCard({
 	// Open goal at 390 or in the narrow third column at 1440.
 	const players = countLabel(week.participants, "player");
 	const ends = endsLine(now, Date.parse(week.expiresAt));
-	const reward = metaLine([
-		`${week.reward} for everyone who helps`,
-		youLine(points, "points"),
-	]);
 	return (
 		<article
 			aria-label={`Community goal: ${week.challengeName}`}
@@ -345,9 +342,7 @@ function GoalCard({
 				</span>
 				<b className="text-foreground">{shown}%</b>
 			</p>
-			<p className="mt-1 text-muted-foreground text-xs tabular-nums">
-				{reward}
-			</p>
+			<GoalReward points={points} week={week} />
 			<div className="mt-auto flex items-center gap-3 pt-3">
 				<div className="flex min-w-0 flex-1 items-center gap-2">
 					{faces.length > 0 ? (

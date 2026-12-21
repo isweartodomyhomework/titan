@@ -14,7 +14,7 @@ function timeLeft(endsAt: string, now: string): string {
 }
 
 /**
- * Side quests running on the game servers right now (titantf/titan#865):
+ * Side objectives running on the game servers right now (titantf/titan#865):
  * a team contract one server started by itself. Every player of the team who
  * helps gets the reward, so the strip names the server and joins it.
  * Nothing shows while no server runs one.
@@ -31,11 +31,11 @@ export function SideQuestsStrip({
 	}
 	return (
 		<section
-			aria-label="Side quests running now"
+			aria-label="Side objectives running now"
 			className={cn("rounded-lg border bg-card p-3 text-sm", className)}
 			data-side-quests=""
 		>
-			<h2 className="mb-2 font-semibold">Side quests running now</h2>
+			<h2 className="mb-2 font-semibold">Side objectives running now</h2>
 			<ul className="grid gap-2">
 				{data.quests.map((q) => (
 					<li

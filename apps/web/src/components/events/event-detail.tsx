@@ -104,7 +104,7 @@ function ChallengeCard({
 			? `any ${challenge.required} of ${total} tasks`
 			: "every task";
 	return (
-		<SideCard icon={<SwordsIcon className="size-4" />} title="Challenges">
+		<SideCard icon={<SwordsIcon className="size-4" />} title="Campaign">
 			<div className="space-y-3 text-sm">
 				<div>
 					<p className="font-semibold">{challenge.name}</p>
@@ -145,11 +145,11 @@ function ChallengeCard({
 						className={buttonVariants({ className: "w-full", size: "sm" })}
 						href={
 							challenge.code
-								? `/challenges?code=${encodeURIComponent(challenge.code)}`
-								: "/challenges"
+								? `/contracts/campaign?code=${encodeURIComponent(challenge.code)}`
+								: "/contracts/campaign"
 						}
 					>
-						{challenge.code ? "Redeem event code" : "See challenges"}
+						{challenge.code ? "Redeem event code" : "See the campaign"}
 					</a>
 				) : (
 					<p className="text-muted-foreground text-xs">
@@ -204,7 +204,7 @@ function RsvpSection({
 export function EventDetailView({ detail }: { detail: EventDetail }) {
 	const { data: me } = useMe();
 	const { event, boosts, series, server } = detail;
-	// The linked pack always shows; its /challenges link only while that flag is on.
+	// The linked campaign always shows; its Campaign tab link only while that flag is on.
 	const { challenges: challengesOn } = useFlags();
 	const { challenge } = detail;
 	return (

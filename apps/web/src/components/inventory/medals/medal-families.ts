@@ -24,7 +24,7 @@ import {
 /*
  * The medal families of titan#769, one section each: contributor and donor
  * levels, years with Titan, the Smissmas advent and Secret Santa medals,
- * challenge sets and contract ranks. Drawn from medal-kit.ts (2D and the 3D
+ * campaigns and contract ranks. Drawn from medal-kit.ts (2D and the 3D
  * models), earned from GET /api/medals/progress.
  */
 
@@ -170,16 +170,16 @@ function challengesGroup(p: MedalProgress | null): MedalGroup {
 	const sets = p?.challengeSets ?? 0;
 	return group(
 		"challenges",
-		"Challenge sets",
-		"A set counts when every challenge in it is done.",
+		"Campaigns",
+		"A campaign counts when every contract in it is done.",
 		CHALLENGE_SETS.map((need) =>
 			kit(
 				`challenges:${need}`,
 				sets >= need,
 				need === 1
-					? "Finish every challenge in a set."
-					: `Finish every challenge in ${formatNumberFull(need)} sets.`,
-				`${plural(sets, "set", "sets")} finished`
+					? "Finish every contract in a campaign."
+					: `Finish every contract in ${formatNumberFull(need)} campaigns.`,
+				`${plural(sets, "campaign", "campaigns")} finished`
 			)
 		)
 	);

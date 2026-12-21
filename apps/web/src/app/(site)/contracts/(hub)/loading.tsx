@@ -15,14 +15,18 @@ const SAMPLE = sampleHub(SAMPLE_NOW, "busy");
 const LOADING_HUB = { ...SAMPLE, contracts: SAMPLE.contracts.slice(0, 4) };
 
 /**
- * The contracts hub while it loads: the real header, summary, filters and
- * cards drawn from the hub's layout sample, every word hidden behind
- * Skullet's bars.
+ * A Contracts tab while it loads: the real tabs, header, summary, filters
+ * and cards drawn from the hub's layout sample, every word hidden behind
+ * Skullet's bars. Drawn as Daily, the tab a bare /contracts opens.
  */
 export default function ContractsLoading() {
 	return (
 		<SampleSkeleton id="contracts" label="Loading your contracts">
-			<ContractsHubPage initial={LOADING_HUB} initialView={DEFAULT_VIEW} />
+			<ContractsHubPage
+				initial={LOADING_HUB}
+				initialView={DEFAULT_VIEW}
+				tab="daily"
+			/>
 		</SampleSkeleton>
 	);
 }

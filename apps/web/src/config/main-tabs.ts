@@ -23,8 +23,6 @@ const STATS: TabPage = {
 		"/leaderboards?tab=couples",
 		"/leaderboards/titles",
 		"/titles",
-		"/challenges",
-		"/challenges/law-modules",
 		"/stats",
 		"/worldmap",
 	],

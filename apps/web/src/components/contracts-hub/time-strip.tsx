@@ -115,12 +115,12 @@ function Running({
 	nowMs: number;
 }) {
 	const end = ms(contract.deadline);
-	// A challenge pack has no start time to measure a pace from.
+	// A campaign has no start time to measure a pace from.
 	const pack = contract.kind === "challenge";
 	if (end === null) {
 		return pack ? (
 			<p className="text-muted-foreground text-xs">
-				No end date. Every challenge counts while you play on Titan.
+				No end date. Every contract in it counts while you play on Titan.
 			</p>
 		) : (
 			<PaceRow contract={contract} nowMs={nowMs} />

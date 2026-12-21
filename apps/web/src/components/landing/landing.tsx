@@ -155,7 +155,7 @@ function Play({
 
 /** What else you leave with; the three currencies are the Wallet above. */
 const REWARDS = [
-	["XP", "Playing, winning rounds, quests and contracts."],
+	["XP", "Playing, winning rounds and finishing contracts."],
 	["Levels", "Every level-up pays credits and a chest."],
 	["Items and chests", "From levelling up, supply drops and events."],
 ] as const;

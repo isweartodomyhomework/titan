@@ -47,7 +47,7 @@ export function RuleDisclosure({ contract }: { contract: HubContract }) {
 				15 seconds.{" "}
 				<Link
 					className="font-medium text-brand-text underline-offset-4 hover:underline"
-					href="/challenges/law-modules"
+					href={LAW_MODULES_HREF}
 				>
 					See every module
 				</Link>

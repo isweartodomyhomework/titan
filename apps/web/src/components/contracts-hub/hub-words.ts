@@ -137,4 +137,4 @@ export function dropWords(
 }
 
 export const questSlots = (used: number, max: number): string =>
-	`${used} of ${countLabel(max, "drop slot")} used`;
+	`${used} of ${countLabel(max, "daily slot")} used`;

@@ -9,6 +9,7 @@ import {
 	EXTERNAL_REDIRECTS,
 	LEGACY_REDIRECTS,
 } from "./src/lib/legacy-redirects";
+import { CONTRACTS_QUERY_REDIRECTS } from "./src/lib/legacy-redirects-contracts";
 import { splitVarlockRule } from "./src/lib/varlock-rules";
 
 const withVarlock = varlockNextConfigPlugin();
@@ -101,6 +102,11 @@ const nextConfig: NextConfig = {
 				permanent: true,
 				source: "/trade",
 			},
+			// Old /contracts?kind=... and ?view=pool links to their tab (#62).
+			...CONTRACTS_QUERY_REDIRECTS.map((redirect) => ({
+				...redirect,
+				permanent: true,
+			})),
 			...LEGACY_REDIRECTS.map(([source, destination]) => ({
 				destination,
 				permanent: true,

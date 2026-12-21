@@ -23,7 +23,6 @@ import {
 	ShoppingBagIcon,
 	SmileIcon,
 	StoreIcon,
-	SwordsIcon,
 	TrophyIcon,
 	UsersIcon,
 } from "lucide-react";
@@ -196,15 +195,6 @@ export const navGroups: NavGroup[] = [
 				icon: HammerIcon,
 				keywords: ["maps", "submissions"],
 				title: "Workshop",
-			},
-			{
-				children: [{ href: "/challenges/law-modules", title: "Law modules" }],
-				// Hidden while the `challenges` flag is off (/challenges then
-				// redirects to /contracts).
-				flag: "challenges",
-				href: "/challenges",
-				icon: SwordsIcon,
-				title: "Challenges",
 			},
 			// Guilds wait on an API switch: while it is off the row is hidden
 			// (isNavVisible) and /guilds redirects to /leaderboards. Guilds is a rail
@@ -435,14 +425,34 @@ export const navGroups: NavGroup[] = [
 			{
 				children: [
 					{
-						href: "/contracts?view=pool",
-						keywords: ["quests", "reported quests"],
-						title: "Drop pool",
+						href: "/contracts/daily",
+						keywords: ["quests", "dailies"],
+						title: "Daily",
+					},
+					{
+						href: "/contracts/campaign",
+						keywords: ["challenges", "campaigns", "community goal"],
+						title: "Campaign",
+					},
+					{
+						href: "/contracts/bounties",
+						keywords: ["jobs", "side contracts", "class contracts", "board"],
+						title: "Bounties",
+					},
+					{
+						href: "/contracts/daily?view=pool",
+						keywords: ["quests", "reported quests", "drop pool"],
+						title: "Daily pool",
+					},
+					{
+						href: "/contracts/campaign/law-modules",
+						keywords: ["law"],
+						title: "LAW modules",
 					},
 				],
 				href: "/contracts",
 				icon: ScrollIcon,
-				keywords: ["quests", "jobs", "side contracts", "campaigns"],
+				keywords: ["quests", "jobs", "challenges", "bounties", "campaigns"],
 				title: "Contracts",
 			},
 			{

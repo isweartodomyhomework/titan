@@ -96,7 +96,7 @@ function Overview({ o }: { o: StatisticsData["overview"] }) {
 					{tile("engineer", "Robot assists", g("robotAssists"))}
 					{tile("tank", "Robot deaths", g("robotDeaths"))}
 					{tile("trophy", "Rounds won", g("roundsWon"))}
-					{tile("pennant", "Quests completed", g("questsCompleted"))}
+					{tile("pennant", "Daily contracts completed", g("questsCompleted"))}
 				</StatGrid>
 			</Section>
 			<Section title="Players" tone="titan">
