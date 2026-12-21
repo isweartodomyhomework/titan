@@ -26,6 +26,7 @@ import {
 	catalogEntry,
 	catalogFacets,
 	filterCatalog,
+	shownInCatalog,
 } from "./list";
 import {
 	CATALOG_FIELDS,
@@ -54,14 +55,32 @@ interface Snapshot {
  */
 const listable = (doc: CatalogDoc) => (doc.name || "").trim() !== "";
 
+/** The retired definitions somebody still holds a copy of. */
+async function heldRetiredIds(
+	docs: readonly CatalogDoc[]
+): Promise<Set<string>> {
+	const retired = docs.filter((doc) => doc.retiredAt).map((doc) => doc._id);
+	if (retired.length === 0) {
+		return new Set();
+	}
+	const ids = await InventoryItemModel.distinct("itemId", {
+		itemId: { $in: retired },
+	});
+	return new Set(ids.map(String));
+}
+
 async function loadSnapshot(): Promise<Snapshot> {
 	const [docs, rewarded] = await Promise.all([
 		StoreItemModel.find({}, CATALOG_FIELDS).lean<CatalogDoc[]>(),
 		rewardItemIds(),
 	]);
+	const heldRetired = await heldRetiredIds(docs);
 	const entries: CatalogEntry[] = [];
 	for (const doc of docs) {
-		if (!listable(doc)) {
+		const shown =
+			listable(doc) &&
+			shownInCatalog(String(doc._id), Boolean(doc.retiredAt), heldRetired);
+		if (!shown) {
 			continue;
 		}
 		const item = toCatalogItem(doc, rewarded);

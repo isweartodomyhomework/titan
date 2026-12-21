@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { catalogSlug } from "@hype/contracts/item-catalog";
 import type { CatalogItem } from "@hype/contracts/item-catalog-schemas";
 
-import { catalogEntry, catalogFacets, filterCatalog } from "./list";
+import {
+	catalogEntry,
+	catalogFacets,
+	filterCatalog,
+	shownInCatalog,
+} from "./list";
 
 const item = (over: Partial<CatalogItem> & { id: string }): CatalogItem => {
 	const base: CatalogItem = {
@@ -143,6 +148,19 @@ describe("filterCatalog", () => {
 		expect(
 			ids(filterCatalog(entries, { ...query, order: "price-asc" }))
 		).toEqual(["c", "a", "b"]);
+	});
+});
+
+describe("shownInCatalog", () => {
+	const held = new Set(["kept"]);
+	test("lists every item that is not retired", () => {
+		expect(shownInCatalog("live", false, held)).toBe(true);
+	});
+	test("keeps a retired item somebody holds", () => {
+		expect(shownInCatalog("kept", true, held)).toBe(true);
+	});
+	test("drops a retired item nobody holds", () => {
+		expect(shownInCatalog("test-item", true, held)).toBe(false);
 	});
 });
 

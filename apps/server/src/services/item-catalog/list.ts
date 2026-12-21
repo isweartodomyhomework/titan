@@ -21,6 +21,19 @@ export interface CatalogEntry {
 	text: string;
 }
 
+/**
+ * Whether a definition belongs in the catalog: a retired item stays while
+ * somebody still holds one (a retired collectible), and leaves once nobody
+ * does (a withdrawn or staff test item, as items are never deleted).
+ */
+export function shownInCatalog(
+	id: string,
+	retired: boolean,
+	heldRetired: ReadonlySet<string>
+): boolean {
+	return !retired || heldRetired.has(id);
+}
+
 export function catalogEntry(
 	item: CatalogItem,
 	createdAt: Date | null | undefined
