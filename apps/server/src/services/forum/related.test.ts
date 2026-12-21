@@ -40,8 +40,9 @@ async function thread(
 		title,
 		...extra,
 	});
-	ids[key] = String(doc._id);
-	return ids[key];
+	const id = String(doc._id);
+	ids[key] = id;
+	return id;
 }
 
 beforeAll(async () => {
@@ -163,9 +164,9 @@ describe("relatedThreads", () => {
 		const got = related.items.map((t) => t.id);
 		expect(related.kind).toBe("tag");
 		expect(related.tag?.name).toBe("bugs");
-		expect(got).toContain(ids.sameCat);
-		expect(got).toContain(ids.sameCatOld);
-		expect(got).toContain(ids.topic);
+		expect(got).toContain(ids.sameCat as string);
+		expect(got).toContain(ids.sameCatOld as string);
+		expect(got).toContain(ids.topic as string);
 		for (const key of [
 			"current",
 			"deleted",
@@ -174,7 +175,7 @@ describe("relatedThreads", () => {
 			"oneWord",
 			"unrelated",
 		]) {
-			expect(got).not.toContain(ids[key]);
+			expect(got).not.toContain(ids[key] as string);
 		}
 		// Same category (and fresh) first; the stale one after it.
 		expect(got.indexOf(ids.sameCat as string)).toBeLessThan(
@@ -204,7 +205,7 @@ describe("relatedThreads", () => {
 		expect(related.tag).toBeNull();
 		expect(got[0]).toBe(ids.unrelated);
 		for (const key of ["lonely", "deleted", "archived", "pinned"]) {
-			expect(got).not.toContain(ids[key]);
+			expect(got).not.toContain(ids[key] as string);
 		}
 	});
 });
