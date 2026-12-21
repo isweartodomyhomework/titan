@@ -128,7 +128,7 @@ static bool Scale_PlanWave(int defenders)
 	}
 	g_bScaleRunning = true;
 	g_iScaleWave = Mvm_CurrentWave();
-	g_iScaleKeep = Scale_KeepPercent(defenders, g_cvScaleCount.FloatValue);
+	g_iScaleKeep = Scale_CountOn() ? Scale_KeepPercent(defenders, g_cvScaleCount.FloatValue) : 100;
 	char icons[SCALE_SLOTS][SCALE_ICON_LEN];
 	int flags[SCALE_SLOTS];
 	int counts[SCALE_SLOTS];

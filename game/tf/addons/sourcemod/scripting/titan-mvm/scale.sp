@@ -10,7 +10,8 @@
 // Smaller waves (#1073): scale-wave.sp. Fewer alive at once: tf_mvm_max_invaders (TF2's limit of
 // live robots, 22) drops by titan_mvm_scale_alive percent per missing defender, never under one
 // more than the mission's biggest SpawnCount (a group that never fits would stall the wave), and is
-// put back at 6 defenders, at a map end and when the plugin unloads.
+// put back at 6 defenders, at a map end and when the plugin unloads. Machine Attacks maps keep all
+// their robots and the server's limit (#1345, Scale_CountOn in ma-vanilla.sp).
 //
 // x1000 (titantf/titan#915): while TF2x1000 runs (tf2x1000_enabled 1) the defenders have x1000
 // weapons and the robots do not, so robot and tank health and robot damage get one more factor on
@@ -202,7 +203,7 @@ static int Scale_AliveFor(int defenders)
 	{
 		return -1;
 	}
-	if (defenders <= 0 || defenders >= SCALE_BASE)
+	if (defenders <= 0 || defenders >= SCALE_BASE || !Scale_CountOn())
 	{
 		return g_iScaleAliveBase;
 	}
@@ -301,7 +302,7 @@ void Scale_Update()
 	Scale_WaveDefenders(defenders);
 	if (defenders > 0)
 	{
-		LogMessage("MvM scale: %d defenders, robot health x%.2f, damage x%.2f, %d%% of the plain robots per wave, at most %d alive at once (server %d) (x1000 factor health x%.2f, damage x%.2f, progress health x%.2f)", defenders, health.FloatValue, damage.FloatValue, Scale_KeepPercent(defenders, g_cvScaleCount.FloatValue), Scale_AliveNow(), g_iScaleAliveBase, Scale_X1000Health(), Scale_X1000Damage(), progress);
+		LogMessage("MvM scale: %d defenders, robot health x%.2f, damage x%.2f, %d%% of the plain robots per wave, at most %d alive at once (server %d) (x1000 factor health x%.2f, damage x%.2f, progress health x%.2f)", defenders, health.FloatValue, damage.FloatValue, Scale_CountOn() ? Scale_KeepPercent(defenders, g_cvScaleCount.FloatValue) : 100, Scale_AliveNow(), g_iScaleAliveBase, Scale_X1000Health(), Scale_X1000Damage(), progress);
 	}
 }
 
