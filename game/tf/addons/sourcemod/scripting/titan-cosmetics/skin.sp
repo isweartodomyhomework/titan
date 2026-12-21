@@ -41,8 +41,13 @@ void Skin_Current(int client, char[] model, int size)
 	}
 }
 
+/** The player's class, 1 (Scout) when it has none yet: a player still connecting has no entity to read. */
 int Skin_ClassIndex(int client)
 {
+	if (client < 1 || client > MaxClients || !IsClientInGame(client))
+	{
+		return 1;
+	}
 	int cls = view_as<int>(TF2_GetPlayerClass(client));
 	return (cls >= 1 && cls <= 9) ? cls : 1;
 }
