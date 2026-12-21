@@ -12,9 +12,10 @@
 // (`store.purchase`, `store.cart.add`, `store.use`); effects are shown from
 // TitanAPI_OnEventResult only, never before `applied`.
 //
-// Modules (titan-store/*.sp): globals, catalog, menus, inspect, purchase,
-// use (chest animation + results; also answers titan-items' inventory "Use"
-// button, TitanItems_OnItemUse), web (MOTD hand-offs), natives.
+// Modules (titan-store/*.sp): globals, catalog, categories (Browse Shop, the
+// website shop's list), menus, inspect, purchase, use (chest animation +
+// results; also answers titan-items' inventory "Use" button,
+// TitanItems_OnItemUse), web (MOTD hand-offs), natives.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -39,6 +40,7 @@
 
 #include "titan-store/globals.sp"
 #include "titan-store/catalog.sp"
+#include "titan-store/categories.sp"
 #include "titan-store/menus.sp"
 #include "titan-store/inspect.sp"
 #include "titan-store/purchase.sp"

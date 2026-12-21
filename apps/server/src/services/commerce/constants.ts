@@ -31,45 +31,8 @@ export const PROMOTION_FREE_TRIAL = 2;
 /** Upper bound of units in one cart (abuse guard; legacy had none). */
 export const MAX_CART_UNITS = 100;
 
-/** Shop categories (load_categories.php), "Any" first. */
-export const SHOP_CATEGORIES = [
-	"Any",
-	"Miscellaneous",
-	"Passive",
-	"Consumable",
-	"Battle Call",
-	"Death Cry",
-	"Medic Cry",
-	"Name Tag",
-	"Limited Name Tag",
-	"Signature Name Tag",
-	"Chat Dye",
-	"Name Dye",
-	"Ubercharge Reaction",
-	"Taunt Reaction",
-	"Charge Reaction",
-	"Emote",
-	"REM",
-	"Trail",
-	"Dispenser Theme",
-	"Weapon",
-	"Trading Card",
-	"Chest",
-	"Battle Pass",
-	"Badge",
-	"Event Coin",
-	"Trash",
-	// Text item types (@hype/contracts/item-effects).
-	"Prefix Divider",
-	"Hud Title",
-	"Join Message",
-	"Join Team Message",
-	"Leave Message",
-	"Death Card",
-	"Spectator Tag",
-	"Dead Tag",
-	"Chat Bubble",
-] as const;
+/** Shop categories, "Any" first: the list the site and the game share. */
+export { SHOP_CATEGORIES } from "@hype/contracts/shop-categories";
 
 /** Item types that can be previewed in-game with `/preview <id>`. */
 export const PREVIEWABLE_TYPES = new Set([

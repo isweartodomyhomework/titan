@@ -1,6 +1,7 @@
 // titan-store: shop menus (legacy titan/item/shop/shop.sp + search.sp):
-// main menu, Hot / On Sale / Newest, Browse Shop categories and text search,
-// all filtered and sorted from the in-memory catalog.
+// main menu, Hot / On Sale / Newest, Browse Shop categories (./categories.sp,
+// the website shop's list) and text search, all filtered and sorted from the
+// in-memory catalog.
 
 enum StoreSort
 {
@@ -13,17 +14,6 @@ enum StoreSort
 	Sort_Name                // ORDER BY item_name ASC
 }
 
-enum struct ShopCategory
-{
-	char key[32];
-	char label[32];
-	char typeLike[32];   // item_type LIKE %…% ("" = use slot)
-	int slot;            // loadoutid (0 = use typeLike)
-	StoreSort sort;
-}
-
-static ShopCategory s_Categories[16];
-static int s_CategoryCount;
 static StoreSort s_SortMode;
 
 // Sorted lists (catalog indexes) per list key, kept until the catalog changes:
@@ -31,35 +21,24 @@ static StoreSort s_SortMode;
 static StringMap s_Lists;
 static int s_iListsVersion = -1;
 
-static void Menus_AddCategory(const char[] key, const char[] label, const char[] typeLike, int slot, StoreSort sort)
+/** The order of a category's list (the legacy shop's; new categories: sale, then price). */
+static StoreSort Menus_SortOf(const char[] type)
 {
-	ShopCategory cat;
-	strcopy(cat.key, sizeof(cat.key), key);
-	strcopy(cat.label, sizeof(cat.label), label);
-	strcopy(cat.typeLike, sizeof(cat.typeLike), typeLike);
-	cat.slot = slot;
-	cat.sort = sort;
-	s_Categories[s_CategoryCount++] = cat;
+	if (StrEqual(type, "Emote"))
+	{
+		return Sort_SaleThenNewest;
+	}
+	if (StrEqual(type, "Name Tag") || StrEqual(type, "Chat Dye") || StrEqual(type, "Trail")
+		|| StrEqual(type, "REM") || StrEqual(type, "Dispenser Theme") || StrEqual(type, "Charge Reaction"))
+	{
+		return Sort_SaleThenName;
+	}
+	return Sort_SaleThenPrice;
 }
 
 void Menus_Init()
 {
-	Menus_AddCategory("Miscellaneous", "Miscellaneous", "Miscellaneous", 0, Sort_SaleThenPrice);
-	Menus_AddCategory("Passive", "Passive", "Passive", 0, Sort_SaleThenPrice);
-	Menus_AddCategory("Consumable", "Consumables", "Consumable", 0, Sort_SaleThenPrice);
-	Menus_AddCategory("Emotes", "Emotes", "Emote", 0, Sort_SaleThenNewest);
-	Menus_AddCategory("Name Tags", "Name Tags", "", 3, Sort_SaleThenName);
-	Menus_AddCategory("Name Dyes", "Name Paints", "", 4, Sort_SaleThenPrice);
-	Menus_AddCategory("Chat Dyes", "Chat Paints", "", 5, Sort_SaleThenName);
-	Menus_AddCategory("Battle Calls", "Battle Cries", "Battle Call", 0, Sort_SaleThenPrice);
-	Menus_AddCategory("Medic Cries", "Medic Calls", "", 7, Sort_SaleThenPrice);
-	Menus_AddCategory("Taunt Reactions", "Taunt Music", "", 8, Sort_SaleThenPrice);
-	Menus_AddCategory("Ubercharge Reactions", "Ubercharge Music", "", 9, Sort_SaleThenPrice);
-	Menus_AddCategory("Death Cries", "Death Cries", "", 15, Sort_SaleThenPrice);
-	Menus_AddCategory("Trails", "Trails", "", 16, Sort_SaleThenName);
-	Menus_AddCategory("REM", "Round End Music", "", 24, Sort_SaleThenName);
-	Menus_AddCategory("Dispenser Theme", "Dispenser Music", "", 22, Sort_SaleThenName);
-	Menus_AddCategory("Charge Reaction", "Charge Reaction", "", 23, Sort_SaleThenName);
+	Categories_Init();
 
 	RegConsoleCmd("sm_buy", Command_Shop, "Open the item shop");
 	char map[PLATFORM_MAX_PATH];
@@ -153,9 +132,11 @@ void Menus_ShowBrowse(int client)
 	Store_FormatWallet(Store_GetCredits(client), wallet, sizeof(wallet));
 	Menu menu = new Menu(Menus_BrowseHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	menu.SetTitle("Shop\nWallet: %s\n \n", wallet);
-	for (int i = 0; i < s_CategoryCount; i++)
+	ShopCategory cat;
+	for (int i = 0; i < Categories_Count(); i++)
 	{
-		menu.AddItem(s_Categories[i].key, s_Categories[i].label);
+		Categories_GetAt(i, cat);
+		menu.AddItem(cat.type, cat.label);
 	}
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -165,7 +146,7 @@ public int Menus_BrowseHandler(Menu menu, MenuAction action, int client, int par
 {
 	if (action == MenuAction_Select)
 	{
-		char key[32];
+		char key[CATEGORY_LEN];
 		menu.GetItem(param, key, sizeof(key));
 		g_iPage[client] = 0;
 		Menus_ShowCategory(client, key);
@@ -201,18 +182,6 @@ public Action Command_SearchShop(int client, int args)
 	g_iPage[client] = 0;
 	Menus_ShowCategory(client, "Search");
 	return Plugin_Handled;
-}
-
-static int Menus_FindCategory(const char[] key)
-{
-	for (int i = 0; i < s_CategoryCount; i++)
-	{
-		if (StrEqual(s_Categories[i].key, key))
-		{
-			return i;
-		}
-	}
-	return -1;
 }
 
 /** Case-insensitive "quality name" (hex stripped) or type contains `needle`. */
@@ -286,7 +255,7 @@ static ArrayList Menus_CachedList(const char[] key)
 	{
 		// Indexes of an older catalog point at other items now.
 		StringMapSnapshot snap = s_Lists.Snapshot();
-		char name[32];
+		char name[CATEGORY_LEN];
 		ArrayList old;
 		for (int i = 0; i < snap.Length; i++)
 		{
@@ -321,7 +290,8 @@ void Menus_ShowCategory(int client, const char[] key)
 
 	char title[96];
 	int limit = 0;
-	int category = Menus_FindCategory(key);
+	ShopCategory cat;
+	bool category = false;
 	if (StrEqual(key, "Hot"))
 	{
 		strcopy(title, sizeof(title), "Item Shop -> Hot\n \n");
@@ -344,10 +314,11 @@ void Menus_ShowCategory(int client, const char[] key)
 		Format(title, sizeof(title), "Item Shop -> \"%s\"\n \n", g_sSearch[client]);
 		s_SortMode = Sort_Name;
 	}
-	else if (category != -1)
+	else if (Categories_Find(key, cat))
 	{
-		Format(title, sizeof(title), "Item Shop -> %s\n \n", s_Categories[category].label);
-		s_SortMode = s_Categories[category].sort;
+		category = true;
+		Format(title, sizeof(title), "Item Shop -> %s\n \n", cat.label);
+		s_SortMode = Menus_SortOf(cat.type);
 	}
 	else
 	{
@@ -374,11 +345,10 @@ void Menus_ShowCategory(int client, const char[] key)
 			{
 				match = Menus_MatchesSearch(item, g_sSearch[client]);
 			}
-			else if (category != -1)
+			else if (category)
 			{
-				match = s_Categories[category].slot > 0
-					? item.slot == s_Categories[category].slot
-					: StrContains(item.type, s_Categories[category].typeLike, false) != -1;
+				// As the website shop: the item's type is the category.
+				match = StrEqual(item.type, cat.type);
 			}
 			else
 			{
@@ -457,7 +427,7 @@ void Menus_Back(int client)
 		Menus_ShowMain(client);
 		return;
 	}
-	char key[32];
+	char key[CATEGORY_LEN];
 	strcopy(key, sizeof(key), g_sCategory[client]);
 	Menus_ShowCategory(client, key);
 }

@@ -1,6 +1,7 @@
 // Shop catalogue filters <-> URL search params (shared by the server page and
 // the client view, so filtered views can be shared and survive Back).
 import { storedItemType } from "@hype/contracts/item-type-names";
+import { SHOP_CATEGORIES } from "@hype/contracts/shop-categories";
 
 export const SHOP_ORDERS = [
 	{ label: "Name (A–Z)", value: "1" },
@@ -11,44 +12,6 @@ export const SHOP_ORDERS = [
 	{ label: "Lowest price", value: "6" },
 	{ label: "Highest rarity", value: "7" },
 	{ label: "Lowest rarity", value: "8" },
-] as const;
-
-export const SHOP_CATEGORIES = [
-	"Any",
-	"Miscellaneous",
-	"Passive",
-	"Consumable",
-	"Battle Call",
-	"Death Cry",
-	"Medic Cry",
-	"Name Tag",
-	"Limited Name Tag",
-	"Signature Name Tag",
-	"Chat Dye",
-	"Name Dye",
-	"Ubercharge Reaction",
-	"Taunt Reaction",
-	"Charge Reaction",
-	"Emote",
-	"REM",
-	"Trail",
-	"Dispenser Theme",
-	"Weapon",
-	"Trading Card",
-	"Chest",
-	"Battle Pass",
-	"Badge",
-	"Event Coin",
-	"Trash",
-	"Prefix Divider",
-	"Hud Title",
-	"Join Message",
-	"Join Team Message",
-	"Leave Message",
-	"Death Card",
-	"Spectator Tag",
-	"Dead Tag",
-	"Chat Bubble",
 ] as const;
 
 /**

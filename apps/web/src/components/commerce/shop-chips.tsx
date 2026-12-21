@@ -1,13 +1,14 @@
 "use client";
 
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { SHOP_CATEGORIES } from "@hype/contracts/shop-categories";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { HeartIcon } from "lucide-react";
 
 import { CategoryChips } from "@/components/site/category-chips";
 
-import { SHOP_CATEGORIES, SITE_LOOK_CATEGORY } from "./shop-filters";
+import { SITE_LOOK_CATEGORY } from "./shop-filters";
 
 /** "Any", then the Site look shelf (Flair and Wardrobe items), then the rest. */
 const CHIPS = [

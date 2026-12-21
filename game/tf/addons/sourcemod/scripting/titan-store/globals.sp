@@ -36,7 +36,7 @@ ConVar g_cvWebCommands;
 
 // selected item / navigation (legacy g_iSelectedItemId, g_sPrevious_ShopCategory, g_iPage_Shop)
 char g_sSelected[MAXPLAYERS + 1][STORE_ID_LEN];
-char g_sCategory[MAXPLAYERS + 1][32];
+char g_sCategory[MAXPLAYERS + 1][48];  // list key: Hot / Sale / New / Search or an item type
 char g_sSearch[MAXPLAYERS + 1][32];
 int g_iPage[MAXPLAYERS + 1];
 int g_iInspectSerial[MAXPLAYERS + 1];
