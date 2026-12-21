@@ -21,15 +21,19 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 
-import { BadgeTrigger } from "@/components/badges/badge-trigger";
-import type { BadgeWindowRequest } from "@/components/badges/badge-window-store";
-import type { Medal } from "@/components/inventory/medals/medal-catalog";
+import type {
+	Medal,
+	MedalSources,
+} from "@/components/inventory/medals/medal-catalog";
 import { MedalArt3D } from "@/components/inventory/medals/medal-model";
 import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
 
+import { ProfileMedalPopover } from "./profile-medal-popover";
 import {
 	earnedShelves,
+	inspectMedal,
+	type MedalInspection,
 	type MedalShelf,
 	profileMedalSources,
 	SHELF_SHOWN,
@@ -77,10 +81,12 @@ function hrefWith(id: string | null): string {
 
 /**
  * Profile column: every medal the player has earned, family by family (#769),
- * for any visitor. Career, season and rebirth medals open the badge window
- * (#773) on their family; the others open the medal big, a half-screen sheet
- * on a phone. The owner gets a link to every medal, earned or not. Draws
- * nothing until the medals are read, or when they can't be (private).
+ * for any visitor. A career, season or rebirth medal opens a popover on that
+ * one medal (#1331), a bottom sheet on a phone; the badge window with its
+ * whole family (#773) opens from the level chips in the profile header. The
+ * others open the medal big, a half-screen sheet on a phone. The owner gets
+ * a link to every medal, earned or not. Draws nothing until the medals are
+ * read, or when they can't be (private).
  */
 export function ProfileMedalsCard({
 	career,
@@ -116,20 +122,22 @@ export function ProfileMedalsCard({
 		!levels.isPending &&
 		!seasons.isPending &&
 		!overview.isPending;
-	const shelves = useMemo(
+	const sources = useMemo<MedalSources | null>(
 		() =>
 			ready
-				? earnedShelves(
-						profileMedalSources({
-							levels: levels.data ?? null,
-							medals: medals.data ?? null,
-							now: new Date(),
-							seasonList: overview.data?.items ?? [],
-							seasons: seasons.data ?? null,
-						})
-					)
-				: [],
+				? profileMedalSources({
+						levels: levels.data ?? null,
+						medals: medals.data ?? null,
+						now: new Date(),
+						seasonList: overview.data?.items ?? [],
+						seasons: seasons.data ?? null,
+					})
+				: null,
 		[ready, levels.data, medals.data, overview.data, seasons.data]
+	);
+	const shelves = useMemo(
+		() => (sources ? earnedShelves(sources) : []),
+		[sources]
 	);
 	const params = useSearchParams();
 	// Opening a medal adds a history entry, so Back closes it; one that was
@@ -147,17 +155,11 @@ export function ProfileMedalsCard({
 		setViewerUsed(true);
 	}
 
-	if (shelves.length === 0) {
+	if (!sources || shelves.length === 0) {
 		return null;
 	}
 	const earned = shelves.reduce((n, s) => n + s.medals.length, 0);
-	const request: Omit<BadgeWindowRequest, "family"> = {
-		career: levels.data?.career ?? career,
-		name,
-		rebirths: levels.data?.rebirths ?? rebirths,
-		season: levels.data?.season,
-		steamId,
-	};
+	const inspect = (m: Medal) => inspectMedal(m, sources, { career, rebirths });
 	const select = (m: Medal) =>
 		window.history.replaceState(window.history.state, "", hrefWith(m.id));
 	return (
@@ -184,8 +186,9 @@ export function ProfileMedalsCard({
 							pushed.current = true;
 							window.history.pushState(null, "", hrefWith(m.id));
 						}}
-						request={request}
+						inspect={inspect}
 						shelf={s}
+						who={isOwner ? "You" : name}
 					/>
 				))}
 			</CardContent>
@@ -213,19 +216,20 @@ export function ProfileMedalsCard({
 }
 
 function Shelf({
+	inspect,
 	onOpen,
-	request,
 	shelf,
+	who,
 }: {
+	inspect: (medal: Medal) => MedalInspection | null;
 	onOpen: (medal: Medal) => void;
-	request: Omit<BadgeWindowRequest, "family">;
 	shelf: MedalShelf;
+	who: string;
 }) {
 	const [all, setAll] = useState(false);
 	const id = `profile-medals-${shelf.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 	const more = shelf.medals.length - SHELF_SHOWN;
 	const shown = all ? shelf.medals : shelf.medals.slice(0, SHELF_SHOWN);
-	const family = windowFamily(shelf.family);
 	return (
 		<section aria-labelledby={id} className="space-y-1.5">
 			<div className="flex items-baseline justify-between gap-2">
@@ -237,27 +241,27 @@ function Shelf({
 				</span>
 			</div>
 			<ul className="grid grid-cols-4 gap-1">
-				{shown.map((m) => (
-					<li className="flex" key={m.id} title={m.detail ?? m.name}>
-						{family ? (
-							<BadgeTrigger
-								className="flex w-full"
-								request={{ ...request, family }}
-							>
-								<MedalFace medal={m} />
-							</BadgeTrigger>
-						) : (
-							<button
-								aria-haspopup="dialog"
-								className="flex w-full rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-								onClick={() => onOpen(m)}
-								type="button"
-							>
-								<MedalFace medal={m} />
-							</button>
-						)}
-					</li>
-				))}
+				{shown.map((m) => {
+					const inspection = inspect(m);
+					return (
+						<li className="flex" key={m.id} title={m.detail ?? m.name}>
+							{inspection ? (
+								<ProfileMedalPopover inspection={inspection} medal={m} who={who}>
+									<MedalFace medal={m} />
+								</ProfileMedalPopover>
+							) : (
+								<button
+									aria-haspopup="dialog"
+									className="flex w-full rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									onClick={() => onOpen(m)}
+									type="button"
+								>
+									<MedalFace medal={m} />
+								</button>
+							)}
+						</li>
+					);
+				})}
 			</ul>
 			{more > 0 ? (
 				<button

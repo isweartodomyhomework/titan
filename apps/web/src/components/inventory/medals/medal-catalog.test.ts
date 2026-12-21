@@ -209,6 +209,16 @@ describe("medal collection", () => {
 		expect(byId(s, "legacy-1").earned).toBe(false);
 	});
 
+	test("a Titan 1 player holds the Titan 2 medal too (#1331)", () => {
+		const s: MedalSources = {
+			...none,
+			flair: { badgeYear: null, owned: ["badge-titan1"] },
+		};
+		expect(byId(s, "legacy-1").earned).toBe(true);
+		expect(byId(s, "legacy-2").earned).toBe(true);
+		expect(byId(s, "legacy-2").detail).toBe("On Titan 2 from its start");
+	});
+
 	test("family medals follow their progress", () => {
 		const s: MedalSources = {
 			...none,

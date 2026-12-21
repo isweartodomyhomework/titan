@@ -11,6 +11,7 @@ import { DONOR_CENTS } from "@/components/badges-3d/medal-kit";
 
 import {
 	earnedShelves,
+	inspectMedal,
 	profileMedalSources,
 	windowFamily,
 } from "./profile-medals-model";
@@ -84,13 +85,45 @@ describe("profile medals (#769)", () => {
 		expect(shelvesOf(null).map((s) => s.title)).toEqual(["Career"]);
 	});
 
-	test("career, season and rebirth medals open the badge window", () => {
+	test("career, season and rebirth medals are of a badge family", () => {
 		expect(windowFamily("career")).toBe("career");
 		expect(windowFamily("prestige")).toBe("career");
 		expect(windowFamily("season")).toBe("season");
 		expect(windowFamily("rebirth")).toBe("rebirth");
 		expect(windowFamily("donor")).toBeNull();
 		expect(windowFamily("legacy")).toBeNull();
+	});
+
+	test("a medal of a badge family is inspected on its own (#1331)", () => {
+		const sources = profileMedalSources({
+			levels,
+			medals,
+			now: NOW,
+			seasonList: [],
+			seasons: null,
+		});
+		const career = earnedShelves(sources).find((s) => s.family === "career");
+		const at = (id: string) => {
+			const medal = career?.medals.find((m) => m.id === id);
+			return medal ? inspectMedal(medal, sources, { career: 1 }) : null;
+		};
+		const top = at("career-2-1");
+		expect(top?.tier).toBe("Tier I, 3 of 6");
+		expect(top?.range).toBe("Levels 51 to 75");
+		expect(top?.standing).toBe("career level 60");
+		// Level 60 of the step from 51 to the next from 76.
+		expect(top?.percent).toBeCloseTo(36);
+		expect(top?.next).toMatch(/^16 levels to /);
+		// A lower medal says where the player stands now, not when it was won.
+		expect(at("career-0-1")?.tier).toBe("Tier I, 1 of 6");
+		expect(at("career-0-1")?.percent).toBeCloseTo(36);
+		const legacy = earnedShelves(sources)
+			.find((s) => s.family === "legacy")
+			?.medals.at(0);
+		expect(legacy).toBeDefined();
+		if (legacy) {
+			expect(inspectMedal(legacy, sources, { career: 1 })).toBeNull();
+		}
 	});
 
 	test("the donor tiers match the medal kit, and a total cuts to its tier", () => {
