@@ -50540,7 +50540,11 @@
 									"content": {"type":"string","minLength":1,"maxLength":5000},
 									"guildOnly": {"type":"boolean"},
 									"approveReplies": {"type":"boolean"},
-									"replyAudience": {"type":"string","enum":["anyone","followers","following","mentioned"]}
+									"replyAudience": {"type":"string","enum":["anyone","followers","following","mentioned"]},
+									"linkCard": {
+										"description": "false: the author removed the link preview before posting.",
+										"type": "boolean"
+									}
 								},
 								"required": ["content","guildOnly"]
 							}
@@ -87651,6 +87655,104 @@
 				]
 			}
 		},
+		"/api/social/link-card": {
+			"get": {
+				"operationId": "get_api_social_link_card",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"card": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"description": {"type":"string","maxLength":300},
+														"domain": {"type":"string"},
+														"image": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"height": {
+																			"anyOf": [
+																				{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																				{"type":"null"}
+																			]
+																		},
+																		"url": {"type":"string"},
+																		"width": {
+																			"anyOf": [
+																				{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																				{"type":"null"}
+																			]
+																		}
+																	},
+																	"required": ["height","url","width"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"layout": {"type":"string","enum":["compact","large","text"]},
+														"siteName": {"anyOf":[{"type":"string","maxLength":80},{"type":"null"}]},
+														"title": {"type":"string","maxLength":200},
+														"url": {"type":"string"}
+													},
+													"required": ["description","domain","image","layout","siteName","title","url"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["card"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Link card of an outside page",
+				"description": "The page's title, description, site name and picture from its Open Graph tags. `card` is null when the address may not be read (private network, other ports), could not be read, or has nothing to show.",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "url",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 2048,
+							"description": "The http(s) address a post links to."
+						}
+					}
+				]
+			}
+		},
 		"/api/social/news/media/{id}": {
 			"get": {
 				"operationId": "get_api_social_news_media_id",
@@ -88219,7 +88321,11 @@
 								"properties": {
 									"content": {"type":"string","minLength":1,"maxLength":5000},
 									"approveReplies": {"type":"boolean"},
-									"replyAudience": {"type":"string","enum":["anyone","followers","following","mentioned"]}
+									"replyAudience": {"type":"string","enum":["anyone","followers","following","mentioned"]},
+									"linkCard": {
+										"description": "false: the author removed the link preview before posting.",
+										"type": "boolean"
+									}
 								},
 								"required": ["content"]
 							}
