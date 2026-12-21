@@ -1,9 +1,16 @@
 "use client";
 
+// The right side panel of a hub tab (#1264): every clock and count of the tab
+// in one place, beside its list, instead of a summary row, zone headings and
+// tiles that each said part of it. Daily contracts get their drop details
+// (next drop, slots), as the drops column did before the tabs; the Contract
+// market its restock and today's side contracts. On a phone it sits over the
+// list, so "Claim all" stays above the fold.
 import { formatSpan } from "@hype/contracts/contract-time";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
+import { FestiveProgress } from "./festive-progress";
 import { LocalTime } from "./hub-clock";
 import {
 	displayState,
@@ -13,11 +20,15 @@ import {
 	readyIds,
 } from "./hub-model";
 import type { ContractsTab } from "./hub-tabs";
-import { questSlots } from "./hub-words";
 import { kindLabel } from "./kind-meta";
 import type { ContractsHub, HubActions } from "./types";
 
-function Cell({
+interface CellProps {
+	hub: ContractsHub;
+	nowMs: number;
+}
+
+function Row({
 	label,
 	value,
 	note,
@@ -31,12 +42,12 @@ function Cell({
 	action?: ReactNode;
 }) {
 	return (
-		<div className="flex flex-wrap items-start justify-between gap-2 bg-card px-3 py-3 sm:px-4">
+		<div className="flex items-center justify-between gap-3 px-4 py-3">
 			<div className="min-w-0">
 				<dt className="text-muted-foreground text-xs">{label}</dt>
 				<dd
 					className={cn(
-						"mt-1 font-display font-extrabold text-2xl uppercase tabular-nums leading-none",
+						"mt-1 font-display font-extrabold text-xl uppercase tabular-nums leading-none",
 						tone
 					)}
 				>
@@ -49,37 +60,20 @@ function Cell({
 	);
 }
 
-/** The clocks each tab shows beside "Ready to claim". */
-const CELLS: Record<ContractsTab, readonly ("soonest" | "restock" | "drop")[]> =
-	{
-		bounties: ["soonest", "restock"],
-		campaign: ["soonest"],
-		daily: ["drop"],
-	};
-
-const GRID: Record<number, string> = {
-	2: "grid-cols-2",
-	3: "grid-cols-2 lg:grid-cols-3",
-};
-
-function ReadyCell({
+function ReadyRow({
 	hub,
 	nowMs,
 	actions,
-}: {
-	hub: ContractsHub;
-	nowMs: number;
-	actions: HubActions;
-}) {
+}: CellProps & { actions: HubActions }) {
 	const ready = readyIds(hub.contracts, nowMs);
 	const claiming = ready.some((id) => actions.pending.includes(id));
 	const has = ready.length > 0;
 	return (
-		<Cell
+		<Row
 			action={
 				has ? (
 					<Button
-						className="self-end"
+						className="shrink-0"
 						disabled={claiming}
 						onClick={() => actions.onClaim(ready)}
 					>
@@ -97,12 +91,12 @@ function ReadyCell({
 	);
 }
 
-function SoonestCell({ hub, nowMs }: { hub: ContractsHub; nowMs: number }) {
+function SoonestRow({ hub, nowMs }: CellProps) {
 	const soonest = endingSoonest(hub.contracts, nowMs);
 	const late =
 		soonest !== null && displayState(soonest.contract, nowMs) === "late";
 	return (
-		<Cell
+		<Row
 			label={late ? "Late, fee charged in" : "Runs out first"}
 			note={
 				soonest
@@ -115,11 +109,11 @@ function SoonestCell({ hub, nowMs }: { hub: ContractsHub; nowMs: number }) {
 	);
 }
 
-function RestockCell({ hub, nowMs }: { hub: ContractsHub; nowMs: number }) {
+function RestockRow({ hub, nowMs }: CellProps) {
 	const restock = ms(hub.jobs.nextRestockAt) ?? nowMs;
 	return (
-		<Cell
-			label="Board restocks in"
+		<Row
+			label="Market restocks in"
 			note={
 				<>
 					<LocalTime date={restock} nowMs={nowMs} />, your time
@@ -130,7 +124,17 @@ function RestockCell({ hub, nowMs }: { hub: ContractsHub; nowMs: number }) {
 	);
 }
 
-function DropCell({ hub, nowMs }: { hub: ContractsHub; nowMs: number }) {
+function SideRow({ hub }: Pick<CellProps, "hub">) {
+	return (
+		<Row
+			label="Side contracts today"
+			note="They pop up during a round on a Titan server"
+			value={`${hub.side.today} of ${hub.side.perDay}`}
+		/>
+	);
+}
+
+function DropRow({ hub, nowMs }: CellProps) {
 	const drop = ms(hub.quests.nextDropAt);
 	const held = openCount(hub.contracts, "quest", nowMs);
 	const full = held >= hub.quests.max;
@@ -142,48 +146,85 @@ function DropCell({ hub, nowMs }: { hub: ContractsHub; nowMs: number }) {
 		value = formatSpan(drop - nowMs);
 	}
 	return (
-		<Cell
+		<Row
 			label="Next daily contract in"
 			note={
-				full ? "Finish one to free a slot" : questSlots(held, hub.quests.max)
+				full
+					? "Finish one to free a slot"
+					: "It drops while you are on a Titan server"
 			}
 			value={value}
 		/>
 	);
 }
 
+function SlotsRow({ hub, nowMs }: CellProps) {
+	const held = openCount(hub.contracts, "quest", nowMs);
+	return (
+		<Row
+			label="Daily slots"
+			note="Daily contracts have no time limit"
+			value={`${held} of ${hub.quests.max}`}
+		/>
+	);
+}
+
+const TITLE: Record<ContractsTab, string> = {
+	bounties: "Market",
+	campaign: "Progress",
+	daily: "Drops",
+};
+
 /**
- * The clocks of a tab in one row: what can be claimed, and per tab what runs
- * out first, when the bounty board restocks or when the next daily contract
- * drops.
+ * The side panel of a tab. Daily contracts pay out on their own, so Daily
+ * shows "Ready to claim" only while something waits.
  */
-export function HubSummary({
+export function HubPanel({
 	hub,
 	nowMs,
 	actions,
-	tab = "daily",
-}: {
-	hub: ContractsHub;
-	nowMs: number;
+	tab,
+	className,
+}: CellProps & {
 	actions: HubActions;
-	tab?: ContractsTab;
+	tab: ContractsTab;
+	className?: string;
 }) {
-	const cells = CELLS[tab];
+	const showReady =
+		tab !== "daily" || readyIds(hub.contracts, nowMs).length > 0;
 	return (
-		<dl
-			className={cn(
-				"grid gap-px overflow-hidden rounded-2xl border bg-border",
-				GRID[cells.length + 1]
-			)}
+		<aside
+			aria-labelledby="hub-panel"
+			className={cn("flex flex-col gap-3", className)}
 		>
-			<ReadyCell actions={actions} hub={hub} nowMs={nowMs} />
-			{cells.includes("soonest") ? (
-				<SoonestCell hub={hub} nowMs={nowMs} />
-			) : null}
-			{cells.includes("restock") ? (
-				<RestockCell hub={hub} nowMs={nowMs} />
-			) : null}
-			{cells.includes("drop") ? <DropCell hub={hub} nowMs={nowMs} /> : null}
-		</dl>
+			<section className="overflow-hidden rounded-2xl border bg-card">
+				<h2
+					className="border-b px-4 py-3 font-display font-extrabold text-lg uppercase leading-none"
+					id="hub-panel"
+				>
+					{TITLE[tab]}
+				</h2>
+				<dl className="divide-y">
+					{showReady ? (
+						<ReadyRow actions={actions} hub={hub} nowMs={nowMs} />
+					) : null}
+					{tab === "daily" ? (
+						<>
+							<DropRow hub={hub} nowMs={nowMs} />
+							<SlotsRow hub={hub} nowMs={nowMs} />
+						</>
+					) : (
+						<SoonestRow hub={hub} nowMs={nowMs} />
+					)}
+					{tab === "bounties" ? (
+						<>
+							<RestockRow hub={hub} nowMs={nowMs} />
+							<SideRow hub={hub} />
+						</>
+					) : null}
+				</dl>
+			</section>
+			<FestiveProgress contracts={hub.contracts} nowMs={nowMs} />
+		</aside>
 	);
 }

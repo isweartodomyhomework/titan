@@ -1,7 +1,7 @@
-// The server half of a hub tab of the Contracts page (Daily, Bounties, and
-// Campaign while the campaign sets are off): one read of
+// The server half of a hub tab of the Contracts page (Daily contracts, the
+// Contract market, and Campaign while the campaign sets are off): one read of
 // `GET /api/progression/hub` with the tab's view, or the player's saved view
-// when the URL holds none. Bounties shows the side objectives running on the
+// when the URL holds none. The market shows the side objectives running on the
 // servers (#865) and the board's merchant; Daily keeps the area above its
 // cards free of banners for new players.
 import type { ContractsHub } from "@hype/contracts/contracts-hub";

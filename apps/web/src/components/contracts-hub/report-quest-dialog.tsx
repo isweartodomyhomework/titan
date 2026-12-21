@@ -12,12 +12,10 @@ import {
 import { Label } from "@hype/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@hype/ui/components/radio-group";
 import { Textarea } from "@hype/ui/components/textarea";
-import Link from "next/link";
 import { useState } from "react";
 
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { countLabel } from "@/lib/format";
-import { DAILY_POOL_HREF } from "./hub-tabs";
 
 import type { HubActions, HubContract } from "./types";
 
@@ -125,15 +123,9 @@ export function ReportQuestDialog({
 						{form.error("report-message")}
 					</div>
 					<p className="text-muted-foreground text-xs">
-						Staff read reports in the{" "}
-						<Link
-							className="font-medium text-brand-text underline-offset-4 hover:underline"
-							href={DAILY_POOL_HREF}
-						>
-							reported contracts list
-						</Link>
-						. The contract stays yours and keeps its progress. In game you can
-						swap a daily contract for another one once every 6 hours.
+						Staff read every report in the admin portal. The contract stays
+						yours and keeps its progress. In game you can swap a daily contract
+						for another one once every 6 hours.
 					</p>
 					<DialogFooter>
 						<Button

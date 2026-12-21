@@ -8,7 +8,7 @@ import { formatCount } from "../contract-math";
 import { type UnifiedContract, unifiedId } from "../unified";
 import { contract } from "./shared";
 
-const QUESTS_HREF = "/contracts/daily?view=pool";
+const QUESTS_HREF = "/contracts/daily";
 
 function base(q: QuestSummary) {
 	return {

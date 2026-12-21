@@ -6,11 +6,11 @@ import type { HubContract } from "./types";
 
 const NOUN: Partial<Record<HubContract["kind"], string>> = {
 	class: "class contract",
-	job: "bounty",
+	job: "contract",
 	side: "side contract",
 };
 
-/** Bounties, side and class contracts are taken from the board (campaigns start on their own). */
+/** Market, side and class contracts are taken from the board (campaigns start on their own). */
 export const takesFromBoard = (c: HubContract): boolean =>
 	NOUN[c.kind] !== undefined;
 

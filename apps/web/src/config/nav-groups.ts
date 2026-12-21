@@ -431,23 +431,18 @@ export const navGroups: NavGroup[] = [
 				children: [
 					{
 						href: "/contracts/daily",
-						keywords: ["quests", "dailies"],
-						title: "Daily",
+						keywords: ["quests", "dailies", "drops"],
+						title: "Daily contracts",
 					},
 					{
 						href: "/contracts/campaign",
 						keywords: ["challenges", "campaigns", "community goal"],
-						title: "Campaign",
+						title: "Campaign contracts",
 					},
 					{
 						href: "/contracts/bounties",
-						keywords: ["jobs", "side contracts", "class contracts", "board"],
-						title: "Bounties",
-					},
-					{
-						href: "/contracts/daily?view=pool",
-						keywords: ["quests", "reported quests", "drop pool"],
-						title: "Daily pool",
+						keywords: ["jobs", "bounties", "side contracts", "board"],
+						title: "Contract market",
 					},
 					{
 						href: "/contracts/campaign/law-modules",
@@ -457,7 +452,7 @@ export const navGroups: NavGroup[] = [
 				],
 				href: "/contracts",
 				icon: ScrollIcon,
-				keywords: ["quests", "jobs", "challenges", "bounties", "campaigns"],
+				keywords: ["quests", "jobs", "challenges", "bounties", "market"],
 				title: "Contracts",
 			},
 			{

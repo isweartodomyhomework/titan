@@ -1,21 +1,20 @@
-// Legacy: quests.php (+ load_quest_reports.php modal). The daily pool of the
-// Daily tab (`/contracts/daily?view=pool`): every daily contract that can
-// drop, the disabled ones and the reported. The daily contracts a player
-// holds are the tab itself.
+// Legacy: quests.php (+ load_quest_reports.php modal). The daily contract
+// pool, for staff only (#1268, /admin/progression/daily-pool): every daily
+// contract that can drop, the disabled ones and the reported. Players see
+// only the daily contracts they hold, on the Daily contracts tab.
 import { filterByWords, searchWords } from "@hype/contracts/search-words";
 import { CircleHelpIcon } from "lucide-react";
 
-import { UnknownProgressList } from "@/components/progression/quest-list";
-import { ReportedQuests } from "@/components/progression/reported-quests";
-import { Section, SectionEmpty } from "@/components/progression/section";
-import type {
-	QuestSummary,
-	QuestsResponse,
-} from "@/components/progression/types";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 
-import { DAILY_POOL_HREF } from "./hub-tabs";
+import { UnknownProgressList } from "./quest-list";
+import { ReportedQuests } from "./reported-quests";
+import { Section, SectionEmpty } from "./section";
+import type { QuestSummary, QuestsResponse } from "./types";
+
+/** The admin page of the pool. */
+export const DAILY_POOL_HREF = "/admin/progression/daily-pool";
 
 function Hint({ children }: { children: string }) {
 	return (
@@ -42,7 +41,7 @@ function searchQuests(quests: QuestsResponse, query: string) {
 	return { count, shown };
 }
 
-export function QuestPool({
+export function DailyPool({
 	quests,
 	query,
 }: {
@@ -58,7 +57,6 @@ export function QuestPool({
 		<div className="space-y-4">
 			<div className="max-w-xl space-y-2">
 				<ListSearch
-					hidden={{ view: "pool" }}
 					label="Search contracts"
 					placeholder="Search by description, e.g. medic or capture"
 				/>
@@ -104,9 +102,7 @@ export function QuestPool({
 					</div>
 					<Section
 						description={
-							<Hint>
-								Every daily contract you might get next while you play.
-							</Hint>
+							<Hint>Every daily contract that can drop for a player.</Hint>
 						}
 						title="Daily pool"
 					>

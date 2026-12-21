@@ -1,9 +1,9 @@
 // The one Contracts page (titantf/titan#62). A bare /contracts opens the tab
 // of the player's saved view (Daily for visitors and players who saved
 // none); each tab has its own address: /contracts/daily, /contracts/campaign
-// and /contracts/bounties. Old `/contracts?kind=...` links are sent to their
-// tab by next.config.ts; the few it cannot match (a mix of kinds, only a
-// sort) are sent on here.
+// and /contracts/bounties (the Contract market). Old `/contracts?kind=...`
+// links are sent to their tab by next.config.ts; the few it cannot match (a
+// mix of kinds, only a sort) are sent on here.
 import type { Metadata, Route } from "next";
 import { permanentRedirect } from "next/navigation";
 
@@ -14,7 +14,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Daily contracts that drop while you play, long-running campaigns and the bounty board: time left, progress and rewards, claimed right here.",
+		"Daily contracts that drop while you play, long-running campaign contracts and the Contract market: time left, progress and rewards, claimed right here.",
 	path: "/contracts",
 	title: "Contracts",
 });

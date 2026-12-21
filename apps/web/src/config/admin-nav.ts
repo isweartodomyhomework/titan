@@ -417,11 +417,18 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "Supply Store",
 			},
 			{
-				description: "Daily contracts, bounties and battle passes",
+				description: "Daily contracts, the Contract market and battle passes",
 				href: "/admin/progression",
 				icon: SparklesIcon,
 				minRole: "admin",
 				title: "Progression",
+			},
+			{
+				description: "Daily contracts that can drop, reported and disabled",
+				href: "/admin/progression/daily-pool",
+				icon: ListOrderedIcon,
+				minRole: "mod",
+				title: "Daily contract pool",
 			},
 			{
 				description: "Review paid contracts players designed",

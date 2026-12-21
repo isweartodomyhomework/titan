@@ -97,8 +97,10 @@ describe("old contract addresses (#62)", () => {
 
 	test("the page sends what next.config did not catch to a tab", () => {
 		expect(legacyContractsHref({})).toBeNull();
-		expect(legacyContractsHref({ view: "pool" })).toBe(
-			"/contracts/daily?view=pool"
+		// The public daily pool is gone (#1268): its links open Daily.
+		expect(legacyContractsHref({ view: "pool" })).toBe("/contracts/daily");
+		expect(legacyContractsHref({ q: "airblast", view: "pool" })).toBe(
+			"/contracts/daily"
 		);
 		expect(legacyContractsHref({ sort: "ending" })).toBe(
 			"/contracts/daily?sort=ending"

@@ -1,9 +1,10 @@
 // Old addresses of the one Contracts page (titantf/titan#62): the quest
-// pool, the challenges hub and the job board became the Daily, Campaign and
-// Bounties tabs. The path redirects are in LEGACY_REDIRECTS
-// (legacy-redirects.ts); the old `/contracts?kind=...` and `?view=pool` links
-// are matched on their query here (next.config.ts `redirects()`). Next keeps
-// the query string, so a filter in the old link still applies on the tab.
+// pool, the challenges hub and the job board became the Daily contracts,
+// Campaign contracts and Contract market tabs. The path redirects are in
+// LEGACY_REDIRECTS (legacy-redirects.ts); the old `/contracts?kind=...` and
+// `?view=pool` links are matched on their query here (next.config.ts
+// `redirects()`). Next keeps the query string, so a filter in the old link
+// still applies on the tab; the Daily page drops `view=pool` (#1268).
 // Anything these do not catch (a mix of kinds, only a sort) is sent on by
 // the /contracts page itself (legacyContractsHref in
 // components/contracts-hub/hub-tabs.ts). No imports: next.config.ts loads it.

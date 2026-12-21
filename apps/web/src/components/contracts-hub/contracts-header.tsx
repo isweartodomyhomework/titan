@@ -1,15 +1,10 @@
-// The header of the one Contracts page (#62): the Daily, Campaign and
-// Bounties tabs, the page title and one plain line on what the open tab is.
+// The header of the one Contracts page (#62): the Daily contracts, Campaign
+// contracts and Contract market tabs, the page title and one plain line on
+// what the open tab is.
 // Each tab keeps at most two quiet links beside the title, so nothing else
 // competes with the contracts above the fold.
 import { buttonVariants } from "@hype/ui/components/button";
-import {
-	BookOpenIcon,
-	BriefcaseIcon,
-	CrosshairIcon,
-	ListIcon,
-	TargetIcon,
-} from "lucide-react";
+import { BookOpenIcon, BriefcaseIcon, CrosshairIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -20,7 +15,6 @@ import { SubNav } from "@/components/site/sub-nav";
 import {
 	CONTRACTS_TABS,
 	type ContractsTab,
-	DAILY_POOL_HREF,
 	LAW_MODULES_HREF,
 	TAB_HREF,
 	TAB_LINE,
@@ -63,18 +57,13 @@ function HeaderLink({
 	);
 }
 
-/** The quiet links of each tab, beside the title. */
-function TabLinks({ tab, pool }: { tab: ContractsTab; pool: boolean }) {
+/**
+ * The quiet links of each tab, beside the title. Daily contracts has none:
+ * the daily pool is staff only (#1268).
+ */
+function TabLinks({ tab }: { tab: ContractsTab }) {
 	if (tab === "daily") {
-		return pool ? (
-			<HeaderLink href={TAB_HREF.daily} icon={<TargetIcon />}>
-				Your daily contracts
-			</HeaderLink>
-		) : (
-			<HeaderLink href={DAILY_POOL_HREF} icon={<ListIcon />}>
-				Daily pool
-			</HeaderLink>
-		);
+		return null;
 	}
 	if (tab === "campaign") {
 		return (
@@ -95,25 +84,14 @@ function TabLinks({ tab, pool }: { tab: ContractsTab; pool: boolean }) {
 	);
 }
 
-/** The pool view of Daily says what the pool is instead of the tab line. */
-const POOL_LINE =
-	"Every daily contract that can drop while you play: one every 3 hours, up to 5 at a time.";
-
-export function ContractsHeader({
-	tab,
-	pool = false,
-}: {
-	tab: ContractsTab;
-	/** Daily's pool view (`?view=pool`). */
-	pool?: boolean;
-}) {
+export function ContractsHeader({ tab }: { tab: ContractsTab }) {
 	return (
 		<>
 			<ContractsTabs view={tab} />
 			<PageHeader
-				actions={<TabLinks pool={pool} tab={tab} />}
-				description={pool ? POOL_LINE : TAB_LINE[tab]}
-				title={pool ? "Daily pool" : "Contracts"}
+				actions={<TabLinks tab={tab} />}
+				description={TAB_LINE[tab]}
+				title="Contracts"
 			/>
 		</>
 	);

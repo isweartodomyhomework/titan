@@ -53,7 +53,7 @@ export function ContractsHubPage({
 	saved,
 	tab,
 }: {
-	/** A strip under the header (side objectives running on Bounties). */
+	/** A strip under the header (side objectives running, on the market). */
 	banner?: ReactNode;
 	initial: ContractsHub;
 	/** The view the page opened with (from the URL, else the saved one). */
@@ -219,7 +219,7 @@ export function ContractsHubPage({
 		onPin: (id, pinned) =>
 			act(
 				[id],
-				// Daily contracts pin their own entry; bounties, side and class
+				// Daily contracts pin their own entry; market, side and class
 				// contracts their run (#979). Each lives in its own store.
 				(one) => api.put<HubResult>(pinPath(hub, one), { pinned }),
 				() => undefined

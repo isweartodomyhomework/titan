@@ -48,8 +48,8 @@ export const KIND: Record<
 		color: "var(--accent-orange)",
 		Icon: BriefcaseIcon,
 		ink: DARK_INK,
-		label: "Bounty",
-		plural: "Bounties",
+		label: "Market",
+		plural: "Market contracts",
 	},
 	quest: {
 		color: "var(--accent-blue)",
@@ -83,7 +83,7 @@ export const kindVars = (kind: ContractKind): CSSProperties =>
 		"--kind-ink": KIND[kind].ink,
 	}) as CSSProperties;
 
-/** What a contract is called on its tag: "Bounty", "Daily", "S Class". */
+/** What a contract is called on its tag: "Market", "Daily", "S Class". */
 export const kindLabel = (c: Pick<HubContract, "kind" | "tier">): string =>
 	c.tier ? TIERS[c.tier].name : KIND[c.kind].label;
 

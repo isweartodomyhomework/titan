@@ -34,7 +34,7 @@ export function ContractsHubPreview({
 	/** The server clock of this request, in ms. */
 	now: number;
 	state: SampleState;
-	/** The Contracts tab drawn (Daily, Campaign or Bounties). */
+	/** The Contracts tab drawn (Daily, Campaign or the Contract market). */
 	tab: ContractsTab;
 }) {
 	// The clock the sample "server" answers with: `base` at the moment it was
