@@ -40,7 +40,8 @@ export const isNavVisible = (
 	return !item.auth || Boolean(viewer);
 };
 
-/** True on the child's own pages and on the visible pages under it. */
+/** True on the child's own pages and on the visible pages under it, at any
+ *  depth (#893). */
 export const isChildOpen = (
 	child: NavChild,
 	pathname: string,
@@ -49,9 +50,8 @@ export const isChildOpen = (
 ): boolean =>
 	isNavVisible(child, viewer, flags) &&
 	(isActivePath(pathname, child.href) ||
-		(child.pages ?? []).some(
-			(page) =>
-				isNavVisible(page, viewer, flags) && isActivePath(pathname, page.href)
+		(child.pages ?? []).some((page) =>
+			isChildOpen(page, pathname, viewer, flags)
 		));
 
 /** True on the entry's own pages, its visible sub-pages included. */

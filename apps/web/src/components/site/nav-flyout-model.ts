@@ -1,29 +1,88 @@
-// The sidebar flyout's rules (nav-flyout.tsx, titan#893), kept apart from
-// React so they can be tested.
+// The sidebar tree's and flyouts' rules (nav-flyout.tsx, nav-flyout-panel.tsx,
+// nav-children.tsx, nav-drill.tsx; titan#893), kept apart from React so they
+// can be tested.
 
-/** A pointer resting this long on a row opens its flyout (no flicker). */
+/** A pointer resting this long on a row or item opens its flyout (no flicker). */
 export const FLYOUT_OPEN_MS = 140;
-/** Leaving the row or the flyout closes it this much later, so the pointer
- *  can cross the gap between them. */
+/** Leaving the row and every flyout closes them this much later, so the
+ *  pointer can cross the gaps between them. */
 export const FLYOUT_CLOSE_MS = 220;
+/** While the pointer heads for an open sub-flyout across other items, the
+ *  item under it waits this long before it takes over (the safe path). */
+export const FLYOUT_SAFE_MS = 320;
 /** The flyout's distance from the open rail's edge and the window's edges. */
 export const FLYOUT_GAP = 8;
+/** A sub-flyout's distance from the flyout it comes out of. */
+export const SUB_GAP = 4;
 /** The open rail: its 4rem icon column plus 13rem of labels (src/rail.css). */
 export const RAIL_OPEN_REM = 17;
 
+/** A page in the menu tree: its pages under it, to any depth. */
+export interface TreeNode {
+	href: string;
+	pages?: readonly TreeNode[];
+}
+
+/** The tree without the entries `keep` turns down, at every depth. */
+export function pruneTree<T extends { pages?: T[] }>(
+	items: readonly T[],
+	keep: (item: T) => boolean
+): T[] {
+	return items
+		.filter(keep)
+		.map((item) =>
+			item.pages ? { ...item, pages: pruneTree(item.pages, keep) } : item
+		);
+}
+
 /**
- * Where a key moves the focus inside a flyout of `count` links, from link
- * `index` (-1: none of them). A number is the next link (the ends wrap
- * round), "close" closes it and goes back to the row, null leaves the key
- * alone (Tab, letters).
+ * The hrefs from the top of `items` down to the open page, the deepest match
+ * winning: every entry but the last is a parent to show open, the last is
+ * the page itself. Empty when none is open.
+ */
+export function openTrail(
+	items: readonly TreeNode[],
+	isOpen: (href: string) => boolean
+): string[] {
+	let best: string[] = [];
+	for (const item of items) {
+		const below = openTrail(item.pages ?? [], isOpen);
+		let path: string[] = [];
+		if (below.length > 0) {
+			path = [item.href, ...below];
+		} else if (isOpen(item.href)) {
+			path = [item.href];
+		}
+		if (path.length > best.length) {
+			best = path;
+		}
+	}
+	return best;
+}
+
+/**
+ * What a key does inside a flyout of `count` links, from link `index` (-1:
+ * none of them). A number is the link to focus (the ends wrap round);
+ * "open" opens the focused link's own flyout (`hasPages`), "back" closes
+ * this one and goes back to where it came from, "close-all" closes every
+ * flyout and goes back to the row; null leaves the key alone (letters).
  */
 export function flyoutStep(
 	key: string,
 	index: number,
-	count: number
-): number | "close" | null {
-	if (key === "Escape" || key === "ArrowLeft") {
-		return "close";
+	count: number,
+	hasPages = false
+): number | "open" | "back" | "close-all" | null {
+	switch (key) {
+		case "Escape":
+		case "Tab":
+			return "close-all";
+		case "ArrowLeft":
+			return "back";
+		case "ArrowRight":
+			return hasPages ? "open" : null;
+		default:
+			break;
 	}
 	if (count <= 0) {
 		return null;
@@ -42,9 +101,29 @@ export function flyoutStep(
 	}
 }
 
-/** Keys on a row that open its flyout and move into it. */
-export const isFlyoutEnterKey = (key: string) =>
-	key === "ArrowRight" || key === "ArrowDown";
+/**
+ * What a key does on a sidebar row with pages under it. Right opens its
+ * pages: into the open group below it, or its flyout while the group is
+ * shut. Left shuts them again; Esc closes the flyout.
+ */
+export function rowStep(
+	key: string,
+	{ expanded, open }: { expanded: boolean; open: boolean }
+): "open" | "first-child" | "close" | "collapse" | null {
+	if (key === "ArrowRight") {
+		return expanded ? "first-child" : "open";
+	}
+	if (key === "ArrowLeft") {
+		if (open) {
+			return "close";
+		}
+		return expanded ? "collapse" : null;
+	}
+	if (key === "Escape" && open) {
+		return "close";
+	}
+	return null;
+}
 
 /**
  * The flyout's top: level with its row, moved up only as far as it must to
@@ -81,4 +160,55 @@ export function flyoutLeft({
 		return quietRight + gap;
 	}
 	return railLeft + pad + RAIL_OPEN_REM * rem + gap;
+}
+
+/**
+ * A sub-flyout's left edge: just right of the flyout it comes out of
+ * (`parent`), or just left of it when a window `viewport` wide has no room
+ * there, `width` being the sub-flyout's own.
+ */
+export function subFlyoutLeft(
+	parent: { left: number; right: number },
+	width: number,
+	viewport: number,
+	gap = SUB_GAP
+): number {
+	const right = parent.right + gap;
+	if (right + width <= viewport - FLYOUT_GAP) {
+		return right;
+	}
+	const left = parent.left - gap - width;
+	return left >= FLYOUT_GAP
+		? left
+		: Math.max(FLYOUT_GAP, viewport - FLYOUT_GAP - width);
+}
+
+export interface Point {
+	x: number;
+	y: number;
+}
+
+const side = (p: Point, a: Point, b: Point) =>
+	(p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
+
+/**
+ * The safe path: true while a pointer that moved from `from` to `to` is
+ * heading into the open sub-flyout `sub`, inside the triangle from where it
+ * was to the sub-flyout's near edge. The item it crosses on the way then
+ * waits (FLYOUT_SAFE_MS) instead of closing the sub-flyout under it.
+ */
+export function inSafePath(
+	from: Point,
+	to: Point,
+	sub: { bottom: number; left: number; right: number; top: number }
+): boolean {
+	const edge = from.x <= sub.left ? sub.left : sub.right;
+	const top = { x: edge, y: sub.top };
+	const bottom = { x: edge, y: sub.bottom };
+	const d1 = side(to, from, top);
+	const d2 = side(to, top, bottom);
+	const d3 = side(to, bottom, from);
+	const negative = d1 < 0 || d2 < 0 || d3 < 0;
+	const positive = d1 > 0 || d2 > 0 || d3 > 0;
+	return !(negative && positive);
 }

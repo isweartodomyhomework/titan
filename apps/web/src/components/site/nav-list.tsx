@@ -12,6 +12,15 @@ import {
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useId, useState } from "react";
+
+import {
+	FOCUS,
+	ICON_BOX,
+	label,
+	type Mode,
+	order,
+	RowIcon,
+} from "@/components/site/nav-row";
 import { MAIN_TABS } from "@/config/main-tabs";
 import {
 	isActivePath,
@@ -27,9 +36,10 @@ import { usePrimaryNav } from "@/hooks/use-primary-nav";
 
 import { CommandMenu } from "./command-menu";
 import { IntentLink } from "./intent-link";
-import { Children } from "./nav-children";
+import { Children, useGroup } from "./nav-children";
+import { DrillButton, type DrillLevel, DrillStep } from "./nav-drill";
 import { NavFlyout } from "./nav-flyout";
-import { FOCUS, ICON_BOX, label, type Mode, order, RowIcon } from "./nav-row";
+import { openTrail, pruneTree } from "./nav-flyout-model";
 import { NewBadge } from "./new-badge";
 
 /**
@@ -67,10 +77,27 @@ function OutsideMark({ href, rail }: { href: string; rail: boolean }) {
 	) : null;
 }
 
+/** A row's look: the rail's icon column or the phone drawer's pill. */
+function rowClassFor(mode: Mode, small: boolean): string {
+	if (mode === "rail") {
+		return cn(
+			"rail-row",
+			FOCUS,
+			small ? "h-9 text-[15px]" : "h-12 text-[19px] leading-6"
+		);
+	}
+	return cn(
+		"group flex items-center rounded-full transition-colors hover:bg-muted",
+		FOCUS,
+		small ? "gap-3.5 px-3 py-2 text-[15px]" : "gap-4 p-3 text-[19px] leading-6"
+	);
+}
+
 function Row({
 	index,
 	item,
 	mode,
+	onDrill,
 	onNavigate,
 	pathname,
 	small = false,
@@ -79,29 +106,17 @@ function Row({
 	index: number;
 	item: NavEntry;
 	mode: Mode;
+	/** The phone drawer: step into the row's pages. */
+	onDrill?: (level: DrillLevel) => void;
 	onNavigate?: () => void;
 	pathname: string;
 	small?: boolean;
 	viewer: { role?: string | null } | null;
 }) {
 	const flags = useFlags();
+	const group = useGroup(pathname);
 	const rail = mode === "rail";
-	let rowClass: string;
-	if (rail) {
-		rowClass = cn(
-			"rail-row",
-			FOCUS,
-			small ? "h-9 text-[15px]" : "h-12 text-[19px] leading-6"
-		);
-	} else {
-		rowClass = cn(
-			"group flex items-center rounded-full transition-colors hover:bg-muted",
-			FOCUS,
-			small
-				? "gap-3.5 px-3 py-2 text-[15px]"
-				: "gap-4 p-3 text-[19px] leading-6"
-		);
-	}
+	const rowClass = rowClassFor(mode, small);
 	const icon = (active: boolean) => {
 		const glyph = (
 			<RowIcon
@@ -131,18 +146,16 @@ function Row({
 			</li>
 		);
 	}
-	const visible = (child: { href: string }) =>
-		isNavVisible(child, viewer, flags);
-	const children = (item.children ?? [])
-		.filter(visible)
-		.map((child) =>
-			child.pages ? { ...child, pages: child.pages.filter(visible) } : child
-		);
+	const children = pruneTree(item.children ?? [], (child) =>
+		isNavVisible(child, viewer, flags)
+	);
 	const inSection = isInSection(item, pathname, viewer, flags);
 	const exact = pathname === item.href;
-	// A rail row with pages under it shows them as a flyout too (#893); the
-	// phone drawer lists them under the open section as before.
-	const flyout = rail && children.length > 0;
+	// A row with pages under it (#893): in the rail a tree under it, open on
+	// the open page's trail, and flyouts while it is shut; in the phone
+	// drawer a chevron that steps into them.
+	const pages = children.length > 0;
+	const expanded = rail && pages && group.expanded(inSection);
 	const link = (
 		<IntentLink
 			aria-current={exact ? "page" : undefined}
@@ -150,8 +163,7 @@ function Row({
 				rowClass,
 				inSection && "font-bold",
 				inSection && !rail && "bg-muted",
-				// The open row ends before the flyout's arrow.
-				flyout && "max-w-[13.25rem] [[data-quiet]_&]:max-w-[calc(100%-2.25rem)]"
+				pages && (rail ? "rail-row-group" : "pr-14")
 			)}
 			data-active={inSection || undefined}
 			href={item.href}
@@ -164,27 +176,40 @@ function Row({
 			{newWord(item, rail)}
 		</IntentLink>
 	);
+	if (!(pages && rail)) {
+		return (
+			<li className="relative">
+				{link}
+				{pages && onDrill ? (
+					<DrillButton
+						onClick={() =>
+							onDrill({ href: item.href, items: children, title: item.title })
+						}
+						title={item.title}
+					/>
+				) : null}
+			</li>
+		);
+	}
 	return (
 		<li>
-			{flyout ? (
-				<NavFlyout
-					href={item.href}
-					items={children}
-					onNavigate={onNavigate}
-					title={item.title}
-				>
-					{link}
-				</NavFlyout>
-			) : (
-				link
-			)}
-			{inSection && children.length > 0 ? (
+			<NavFlyout
+				expanded={expanded}
+				href={item.href}
+				items={children}
+				onNavigate={onNavigate}
+				onToggle={group.set}
+				title={item.title}
+			>
+				{link}
+			</NavFlyout>
+			{expanded ? (
 				<Children
 					index={index}
 					items={children}
-					mode={mode}
 					onNavigate={onNavigate}
 					pathname={pathname}
+					trail={openTrail(children, (href) => isActivePath(pathname, href))}
 				/>
 			) : null}
 		</li>
@@ -241,6 +266,26 @@ export function NavList({
 	const place = (index: number) => index + 2 + MAIN_TABS.length;
 	// "More" and what it holds come in after the first-level rows.
 	const after = place(primary.length);
+	// The phone drawer's steps into a row's pages (#893); none at the top.
+	const [steps, setSteps] = useState<DrillLevel[]>([]);
+	const drill =
+		mode === "drawer"
+			? (level: DrillLevel) => setSteps((open) => [...open, level])
+			: undefined;
+	const step = steps.at(-1);
+	if (drill && step) {
+		return (
+			<nav aria-label="Main" className="flex flex-col">
+				<DrillStep
+					level={step}
+					onBack={() => setSteps((open) => open.slice(0, -1))}
+					onDrill={drill}
+					onNavigate={onNavigate}
+					pathname={pathname}
+				/>
+			</nav>
+		);
+	}
 
 	// Home, then Search right under it, as on the phone bar (Jia Wei, 1 Dec
 	// 2026, titan#545). The logo leads home too.
@@ -283,6 +328,7 @@ export function NavList({
 						item={tab}
 						key={tab.href}
 						mode={mode}
+						onDrill={drill}
 						onNavigate={onNavigate}
 						pathname={pathname}
 						viewer={viewer}
@@ -294,6 +340,7 @@ export function NavList({
 						item={item}
 						key={item.href}
 						mode={mode}
+						onDrill={drill}
 						onNavigate={onNavigate}
 						pathname={pathname}
 						viewer={viewer}
@@ -381,6 +428,7 @@ export function NavList({
 										item={item}
 										key={item.href}
 										mode={mode}
+										onDrill={drill}
 										onNavigate={onNavigate}
 										pathname={pathname}
 										small

@@ -188,36 +188,90 @@
 		opacity: 1;
 	}
 
-	/* The arrow that opens a row's flyout (nav-flyout.tsx, #893). In the open
-	   rail it sits at the end of the labels' room. In the closed rail it
-	   takes the right third of the icon's box (the list clips anything past
-	   it), and shows there only on a touch screen: with no hover to open the
-	   rail, an iPad taps it. A pointer opens the rail before it gets there. */
-	.rail-flyout-arrow {
+	/* A row with pages under it (nav-flyout.tsx, #893): its label leaves room
+	   for the chevron at the end of the row, inside its pill. */
+	.rail-row-group {
+		padding-right: 2.25rem;
+	}
+	/* The chevron that opens or shuts a row's pages (it turns from right to
+	   down). In the open rail it ends the row, inside its pill. In the closed
+	   rail it takes the right third of the icon's box and shows only on a
+	   touch screen: with no hover to open the rail, an iPad taps it for the
+	   flyout. A pointer opens the rail before it gets there. */
+	.rail-chevron {
 		position: absolute;
 		inset-block: 0;
-		left: calc(2rem + var(--rail-open) * 11.25rem);
+		left: calc(2rem + var(--rail-open) * (100% - 4rem));
 		display: grid;
 		place-items: center;
-		width: calc(1rem + var(--rail-open) * 1.25rem);
+		width: calc(1rem + var(--rail-open) * 0.75rem);
+		color: var(--muted-foreground);
 		border-radius: 9999px;
 		opacity: var(--rail-open);
-		transition: opacity 140ms ease-out;
+		transition:
+			opacity 140ms ease-out,
+			color 150ms ease-out;
 	}
-	.rail-flyout-arrow:hover,
-	[data-popup-open] > .rail-flyout-arrow {
-		background: color-mix(in oklab, var(--muted) 60%, transparent);
+	.rail-chevron:hover,
+	[data-popup-open] > .rail-chevron {
+		color: var(--foreground);
 	}
 	@media (hover: none) {
-		.rail-flyout-arrow {
+		.rail-chevron {
 			opacity: 1;
 		}
 	}
-	/* The quiet rail is always open and has no icons: the arrow ends the row. */
-	[data-quiet] .rail-flyout-arrow {
-		right: 0;
-		left: auto;
-		width: 2.25rem;
+
+	/* The tree under a row (nav-children.tsx): one thin guide line per level,
+	   `--d` deep. The first level's runs under the section's icon, also in
+	   the closed rail; deeper ones step in beside their parent's label and
+	   come and go with the labels. */
+	.rail-guide {
+		position: absolute;
+		inset-block: 0;
+		left: calc(
+			1.5rem -
+			0.5px +
+			min(var(--d) - 1, 1) *
+			1.875rem +
+			max(var(--d) - 2, 0) *
+			1rem
+		);
+		width: 1px;
+		pointer-events: none;
+		background: color-mix(in oklab, var(--foreground) 14%, transparent);
+		opacity: calc(min(var(--d) - 1, 1) * (var(--rail-open) - 1) + 1);
+	}
+	.rail-tree-label {
+		padding-left: calc(max(var(--d) - 1, 0) * 1rem);
+	}
+	/* The open page's mark on its guide line. In the closed rail a deeper
+	   page's mark slides onto the first level's line, the one that shows. */
+	.rail-tree-mark {
+		position: absolute;
+		inset-block: 0.375rem;
+		left: calc(
+			1.5rem -
+			1px +
+			var(--rail-open) *
+			(min(var(--d) - 1, 1) * 1.875rem + max(var(--d) - 2, 0) * 1rem)
+		);
+		width: 2px;
+		pointer-events: none;
+		background: var(--foreground);
+		border-radius: 9999px;
+		opacity: 0;
+		transition:
+			opacity 150ms ease-out,
+			left 340ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	[data-current] > .rail-tree-mark {
+		opacity: 1;
+	}
+
+	/* The phone drawer steps into a row's pages (nav-drill.tsx). */
+	.nav-drill-in {
+		animation: nav-drill-in 180ms ease-out;
 	}
 	.rail-flyout {
 		animation: rail-flyout-in 140ms ease-out;
@@ -274,9 +328,34 @@
 		.rail-label {
 			transform: none;
 		}
-		.rail-flyout {
+		.rail-flyout,
+		.nav-drill-in {
 			animation: none;
 		}
+		.rail-tree-mark {
+			transition: none;
+		}
+	}
+}
+
+/* The quiet look's rail has no icons: the tree's guides follow the words.
+   Outside the layer, like the quiet look's own rules (site-looks.css). */
+[data-quiet] .rail-guide {
+	left: calc(var(--d) * 1rem - 0.5px);
+	opacity: 1;
+}
+[data-quiet] .rail-tree-mark {
+	left: calc(var(--d) * 1rem - 1px);
+}
+[data-quiet] .rail-row.rail-row-group {
+	padding-right: 2.25rem;
+}
+
+/* A step of the phone drawer comes in from the side it was opened on. */
+@keyframes nav-drill-in {
+	from {
+		opacity: 0;
+		transform: translateX(0.75rem);
 	}
 }
 
