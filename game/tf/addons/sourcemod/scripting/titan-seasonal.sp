@@ -17,7 +17,8 @@
 // optional dependencies (§10.2).
 //
 // Modules (titan-seasonal/*.sp): globals, calendar, halloween, zombiemob, spells,
-// horde, boss, winter, fools, rickmay, gamemodes. Natives (include
+// horde, boss, sky, winter, fools, rickmay, gamemodes, and the New Year
+// countdown (newyear_pure, newyear, fireworks: #1243). Natives (include
 // <titan/seasonal>): TitanSeasonal_StartSnow / TitanSeasonal_IsSnowing, the
 // Weather Machine consumable of titan-consumables (winter.sp, #1064).
 #pragma semicolon 1
@@ -39,6 +40,7 @@
 #include <titan/common/motd>
 #include <titan/common/particle>
 #include <titan/common/tag>
+#include <titan/common/worldtext>
 #include <titan/events/presentation-gamemodes>
 #include <titan/seasonal>
 #include <titan/spots>
@@ -49,6 +51,7 @@
 #define REQUIRE_PLUGIN
 
 #include "titan-seasonal/pure.sp"
+#include "titan-seasonal/newyear_pure.sp"
 #include "titan-seasonal/globals.sp"
 #include "titan-seasonal/calendar.sp"
 #include "titan-seasonal/halloween.sp"
@@ -56,16 +59,19 @@
 #include "titan-seasonal/spells.sp"
 #include "titan-seasonal/horde.sp"
 #include "titan-seasonal/boss.sp"
+#include "titan-seasonal/sky.sp"
 #include "titan-seasonal/winter.sp"
 #include "titan-seasonal/fools.sp"
 #include "titan-seasonal/rickmay.sp"
 #include "titan-seasonal/gamemodes.sp"
+#include "titan-seasonal/fireworks.sp"
+#include "titan-seasonal/newyear.sp"
 
 public Plugin myinfo =
 {
 	name = "Titan Seasonal",
 	author = "Titan",
-	description = "Holiday events, Halloween bosses, soldier statues and SF2 / FF2 / Machine Attacks glue",
+	description = "Holiday events, the New Year countdown, Halloween bosses, soldier statues and SF2 / FF2 / Machine Attacks glue",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
@@ -93,6 +99,7 @@ public void OnPluginStart()
 	Fools_Init();
 	RickMay_Init();
 	Gamemodes_Init();
+	NewYear_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -161,6 +168,7 @@ public void OnMapStart()
 	RickMay_OnMapStart();
 	Gamemodes_OnMapStart();
 	Winter_OnMapStart();
+	NewYear_OnMapStart();
 }
 
 public void OnConfigsExecuted()
@@ -172,6 +180,7 @@ public void OnPluginEnd()
 {
 	ZombieMob_Restore();
 	TitanSpots_Cleanup(); // the spot finder's script entity
+	NewYear_OnPluginEnd(); // the sky clock
 }
 
 public void OnClientDisconnect(int client)

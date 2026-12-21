@@ -408,12 +408,12 @@ void Winter_KillSnow(int client)
 	}
 }
 
-public bool Trace_DontHitSelf(int entity, int mask, any data)
-{
-	return entity != data;
-}
-
-/** Flakes are visible only under the sky (legacy OnPlayerRunCmd trace straight up). */
+/**
+ * Flakes are visible only under the sky (legacy OnPlayerRunCmd trace straight
+ * up). The sky is read from the surface flags (sky.sp, titantf/titan#1243): the
+ * old exact "TOOLS/TOOLSSKYBOX" name check hid the flakes on maps with another
+ * sky material, and under any player standing above.
+ */
 public Action Timer_SnowVisibility(Handle timer)
 {
 	if (!Winter_Snowing())
@@ -426,17 +426,9 @@ public Action Timer_SnowVisibility(Handle timer)
 		{
 			continue;
 		}
-		float eyes[3], up[3];
+		float eyes[3];
 		GetClientEyePosition(client, eyes);
-		up[0] = -90.0;
-		TR_TraceRayFilter(eyes, up, MASK_SOLID, RayType_Infinite, Trace_DontHitSelf, client);
-		if (!TR_DidHit())
-		{
-			continue;
-		}
-		char surface[64];
-		TR_GetSurfaceName(null, surface, sizeof(surface));
-		bool sky = StrEqual(surface, "TOOLS/TOOLSSKYBOX") || StrEqual(surface, "TOOLS/TOOLSSKYBOX2D");
+		bool sky = Sky_IsOpen(eyes); // sky.sp: any sky material, other players are no roof
 		for (int i = 0; i < 3; i++)
 		{
 			int flake = EntRefToEntIndex(g_iSnowFlake[client][i]);
