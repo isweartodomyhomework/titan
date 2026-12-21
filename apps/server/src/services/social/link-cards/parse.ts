@@ -196,7 +196,10 @@ export function decodePage(bytes: Uint8Array, contentType: string): string {
 		"utf-8"
 	).toLowerCase();
 	try {
-		return new TextDecoder(label).decode(bytes);
+		// Any label the page names: an unknown one throws and falls through.
+		return new TextDecoder(
+			label as ConstructorParameters<typeof TextDecoder>[0]
+		).decode(bytes);
 	} catch {
 		// A runtime without that table: Latin-1 pages still read right.
 		return LATIN1_LABELS.has(label)
