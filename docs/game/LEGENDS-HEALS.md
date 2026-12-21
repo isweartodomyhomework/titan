@@ -24,7 +24,16 @@ key, in one transaction:
   stand (V to VII), a Medic escort (its own name per legend) joins with 1% of the bar as its
   health. It heals 0.25% of the bar an hour of the legend's turn. While it lives, 25% of the
   damage folded hits the escort first; the fold that kills it adds 1% of the bar as bonus
-  damage. API only for now (no Medic robot in game).
+  damage. In game (`titan-legends/escort.sp`): the game read gives each legend `escort`
+  (`{name, hp, maxHp}`, null once it is dead). On a robot server, while the legend's robot is
+  up and the escort's hp is above 0, one normal robot of its side (a Medic first; no giant,
+  buster, bomb carrier or engineer) becomes a Medic robot by the escort's name with 1,500
+  health. It follows the legend and holds its medigun on it, healing the robot 0.5% of its
+  health a second (TF2's own heals stay blocked on legends). Chat: a line when it joins and
+  "[Legends] <name> is down!" when its robot is killed or its hp reaches 0. It goes when its
+  hp reaches 0 or the legend falls, one escort robot per legend life. Normal servers get the
+  chat lines only. The SourceMod log has `escort spawned <legend> (<name>)` and
+  `escort killed <legend> (<name>): <why>` (`escort joined` on normal servers).
 - Counterattack: after an order day with less than 2% of the bar in community damage (from
   the ledger; only days the legend was awake from the start), it heals 1.5%, once per day.
 - Second wind: once per legend, when the bar left drops below 10% it heals back to 20%,

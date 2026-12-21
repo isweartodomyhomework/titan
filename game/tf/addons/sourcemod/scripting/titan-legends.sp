@@ -37,6 +37,8 @@
 // The Legend Eggs of titan-consumables hatch a legend by slot through the
 // natives of <titan/legends> on the same spawn path; an egg legend drops robot
 // loot but never touches the pool (egg.sp, #1075).
+// A legend's healer escort (#1002) is a Medic robot that follows and heals
+// it on robot servers, and chat lines on normal ones (escort.sp).
 // Several legends may be out at once (#1080), up to titan_legends_max_active:
 // each has its own slot (globals.sp g_iBoss[] ...), fight, power, boss bar
 // share and side; a wave still brings one pool legend at a time, and the
@@ -51,7 +53,7 @@
 // spawn-items, fight, fight-log, fight-rules, larper, powers, signature, signature-skills, weapon-pure,
 // weapon-hold, weapon-drop, robot-loot, target-pure, target, scale,
 // neutral-place, neutral-bots, neutral, neutral-fight, neutral-log, admin, egg-pure, egg,
-// stats, spawn-options, bossbar, killfeed, unstick.
+// stats, spawn-options, bossbar, killfeed, unstick, escort.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -88,6 +90,7 @@
 #include "titan-legends/globals.sp"
 #include "titan-legends/poll.sp"
 #include "titan-legends/heal.sp"
+#include "titan-legends/escort.sp"
 #include "titan-legends/spawn.sp"
 #include "titan-legends/spawn-items.sp"
 #include "titan-legends/fight.sp"
@@ -172,6 +175,7 @@ public void OnPluginStart()
 	NeutralLog_Init();
 	Admin_Register();
 	Egg_Init();
+	Escort_Init(); // the healer escort: a Medic robot by the legend on robot servers (#1002)
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");

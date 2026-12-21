@@ -46736,6 +46736,21 @@
 															"additionalProperties": false
 														}
 													},
+													"escort": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"hp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"maxHp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"name": {"type":"string"}
+																},
+																"required": ["hp","maxHp","name"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
 													"health": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"id": {"type":"string"},
 													"maxHealth": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
