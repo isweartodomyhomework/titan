@@ -1,8 +1,8 @@
 // Outside news the community Discord follows: TF2's own blog, our Steam group
 // and our X account. Each is checked by a job and posted as a card. A feed
-// with no webhook is off: it is not fetched and nothing is written down. The
-// first check after a feed is switched on only notes what is there, so
-// turning it on never fills the channel with old news.
+// with no channel and no webhook is off: it is not fetched and nothing is
+// written down. The first check after a feed is switched on only notes what
+// is there, so turning it on never fills the channel with old news.
 import {
 	type DiscordFeed,
 	DiscordFeedPostModel,
@@ -13,9 +13,8 @@ import { ENV } from "../../env.server";
 import type { FetchDeps } from "../social/news/fetch";
 import { fetchFeed } from "../social/news/ingest";
 import { cardMessage } from "./card";
-import { type PostDeps, postToFeed } from "./post";
+import { type PostDeps, postToFeed, targetOf } from "./post";
 import { discordText } from "./text";
-import { feedWebhook } from "./webhooks";
 import { fetchXPosts, type XDeps } from "./x-posts";
 
 export const TF2_NEWS_URL = "https://www.teamfortress.com/rss.xml";
@@ -63,7 +62,7 @@ export interface Source {
 	feed: DiscordFeed;
 	footer: string;
 	read: (state: SourceState, deps: SourceDeps) => Promise<Reading>;
-	/** False when a setting other than the webhook is missing. */
+	/** False when a setting other than the channel or webhook is missing. */
 	ready: (deps: SourceDeps) => boolean;
 }
 
@@ -172,8 +171,7 @@ export async function checkSource(
 	deps: SourceDeps & PostDeps = {}
 ): Promise<SourceCheck> {
 	const { feed } = source;
-	const webhook = deps.webhook === undefined ? feedWebhook(feed) : deps.webhook;
-	if (!(webhook && source.ready(deps))) {
+	if (!(targetOf(feed, deps) && source.ready(deps))) {
 		return { failures: 0, feed, posted: 0, status: "off" };
 	}
 	const now = deps.now ?? new Date();

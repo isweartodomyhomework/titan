@@ -1,26 +1,109 @@
-// Which webhook each feed posts to. The addresses are secrets and live only
-// in the server's environment. An unset one switches its feed off.
+// Where each feed posts. With the bot's token (bot.ts) and the feed's channel
+// in DISCORD_FEED_CHANNELS ("tickets=123,forum=456"), the feed posts as the
+// titan.tf bot in that channel (#1339); otherwise through its webhook, as
+// before. Webhook addresses and the token are secrets and live only in the
+// server's environment. A feed with neither is off.
 import type { DiscordFeed } from "@hype/db";
 import { ENV } from "../../env.server";
+import { botToken } from "./bot";
 
 export const WEBHOOK_RE =
 	/^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/\d+\/[\w-]+$/;
 
-const settings: Record<DiscordFeed, () => string | undefined> = {
-	activity: () => ENV.DISCORD_ACTIVITY_WEBHOOK_URL,
-	announcements: () => ENV.DISCORD_ANNOUNCEMENTS_WEBHOOK_URL,
-	events: () => ENV.DISCORD_EVENTS_WEBHOOK_URL,
-	forum: () => ENV.DISCORD_FORUM_WEBHOOK_URL,
-	raids: () => ENV.DISCORD_RAIDS_WEBHOOK_URL || ENV.DISCORD_EVENTS_WEBHOOK_URL,
-	"steam-group": () => ENV.DISCORD_STEAM_GROUP_WEBHOOK_URL,
-	"tf2-news": () => ENV.DISCORD_TF2_NEWS_WEBHOOK_URL,
-	tickets: () => ENV.SUPPORT_DISCORD_WEBHOOK_URL,
-	votes: () => ENV.WORKSHOP_DISCORD_WEBHOOK_URL,
-	x: () => ENV.DISCORD_X_WEBHOOK_URL,
+const CHANNEL_ID_RE = /^\d{17,20}$/;
+const PAIR_SEPARATOR_RE = /[\s,]+/;
+
+/** Where a feed's posts go: as the bot into a channel, or a webhook. */
+export type FeedTarget =
+	| { channelId: string; kind: "bot"; token: string }
+	| { kind: "webhook"; url: string };
+
+/** The environment variables that place the feeds. */
+export type FeedEnv = Partial<
+	Record<
+		| "DISCORD_ACTIVITY_WEBHOOK_URL"
+		| "DISCORD_ANNOUNCEMENTS_WEBHOOK_URL"
+		| "DISCORD_EVENTS_WEBHOOK_URL"
+		| "DISCORD_FEED_CHANNELS"
+		| "DISCORD_FORUM_WEBHOOK_URL"
+		| "DISCORD_RAIDS_WEBHOOK_URL"
+		| "DISCORD_STEAM_GROUP_WEBHOOK_URL"
+		| "DISCORD_TF2_NEWS_WEBHOOK_URL"
+		| "DISCORD_X_WEBHOOK_URL"
+		| "SUPPORT_DISCORD_WEBHOOK_URL"
+		| "WORKSHOP_DISCORD_WEBHOOK_URL",
+		string | undefined
+	>
+>;
+
+const webhooks: Record<DiscordFeed, (env: FeedEnv) => string | undefined> = {
+	activity: (env) => env.DISCORD_ACTIVITY_WEBHOOK_URL,
+	announcements: (env) => env.DISCORD_ANNOUNCEMENTS_WEBHOOK_URL,
+	events: (env) => env.DISCORD_EVENTS_WEBHOOK_URL,
+	forum: (env) => env.DISCORD_FORUM_WEBHOOK_URL,
+	raids: (env) => env.DISCORD_RAIDS_WEBHOOK_URL,
+	"steam-group": (env) => env.DISCORD_STEAM_GROUP_WEBHOOK_URL,
+	"tf2-news": (env) => env.DISCORD_TF2_NEWS_WEBHOOK_URL,
+	tickets: (env) => env.SUPPORT_DISCORD_WEBHOOK_URL,
+	votes: (env) => env.WORKSHOP_DISCORD_WEBHOOK_URL,
+	x: (env) => env.DISCORD_X_WEBHOOK_URL,
 };
 
-/** The feed's webhook, or null when the feed is off. */
-export function feedWebhook(feed: DiscordFeed): string | null {
-	const url = settings[feed]()?.trim();
+/**
+ * DISCORD_FEED_CHANNELS as feed -> channel id. Pairs are split by commas,
+ * spaces or new lines; a pair with an unknown feed or a malformed id is left
+ * out (that feed keeps its webhook).
+ */
+export function feedChannels(
+	value: string | undefined
+): Partial<Record<DiscordFeed, string>> {
+	const channels: Partial<Record<DiscordFeed, string>> = {};
+	for (const pair of (value ?? "").split(PAIR_SEPARATOR_RE)) {
+		const [feed, id] = pair.split("=").map((part) => part.trim());
+		if (feed && id && Object.hasOwn(webhooks, feed) && CHANNEL_ID_RE.test(id)) {
+			channels[feed as DiscordFeed] = id;
+		}
+	}
+	return channels;
+}
+
+interface FeedPlace {
+	channel?: string;
+	webhook?: string;
+}
+
+function placeOf(feed: DiscordFeed, env: FeedEnv): FeedPlace {
+	const channels = feedChannels(env.DISCORD_FEED_CHANNELS);
+	const own = { channel: channels[feed], webhook: webhooks[feed](env)?.trim() };
+	// Raids have their own place when either of theirs is set, else events'.
+	if (feed === "raids" && !(own.channel || own.webhook)) {
+		return placeOf("events", env);
+	}
+	return own;
+}
+
+/**
+ * The feed's target, or null when the feed is off. The bot wins when it has a
+ * token and the feed a channel.
+ */
+export function feedTarget(
+	feed: DiscordFeed,
+	env: FeedEnv = ENV,
+	token: string | null = botToken()
+): FeedTarget | null {
+	const place = placeOf(feed, env);
+	if (token && place.channel) {
+		return { channelId: place.channel, kind: "bot", token };
+	}
+	const url = place.webhook;
+	return url && WEBHOOK_RE.test(url) ? { kind: "webhook", url } : null;
+}
+
+/** The feed's webhook, or null when it has none (the bot may still post). */
+export function feedWebhook(
+	feed: DiscordFeed,
+	env: FeedEnv = ENV
+): string | null {
+	const url = placeOf(feed, env).webhook;
 	return url && WEBHOOK_RE.test(url) ? url : null;
 }

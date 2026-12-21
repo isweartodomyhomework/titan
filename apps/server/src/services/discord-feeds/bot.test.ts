@@ -1,0 +1,237 @@
+// Feeds posting as the titan.tf bot (#1339): where each feed goes, the bot's
+// request, and the announcement-channel publish. Nothing reaches Discord:
+// every request is a fake.
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	test,
+} from "bun:test";
+import { DiscordFeedPostModel, mongoose } from "@hype/db";
+
+import {
+	clearTestDatabase,
+	resetTestDatabase,
+	SERVER_TEST_DB_URL,
+} from "../../testing/db";
+import { botMessage, botToken, DISCORD_API } from "./bot";
+import { cardMessage } from "./card";
+import { postToFeed, retryPosts } from "./post";
+import { type FeedTarget, feedChannels, feedTarget } from "./webhooks";
+
+const WEBHOOK = "https://discord.com/api/webhooks/1/test";
+const OTHER_WEBHOOK = "https://discord.com/api/webhooks/2/other";
+const CHANNEL = "123456789012345678";
+const EVENTS_CHANNEL = "223456789012345678";
+const CHANNEL_A = "323456789012345678";
+const NOW = new Date("2026-05-01T12:00:00Z");
+const after = (ms: number) => new Date(NOW.getTime() + ms);
+
+const card = () => cardMessage({ title: "Hello", url: "/events" });
+const rowOf = (key: string) => DiscordFeedPostModel.findOne({ key }).lean();
+
+interface Call {
+	body: Record<string, unknown> | null;
+	headers: Headers;
+	method: string;
+	url: string;
+}
+
+/**
+ * Discord as the bot sees it: posts answer with `answers` in turn, then a
+ * message; a channel lookup answers with `channelType`.
+ */
+function discord(channelType: number, ...answers: (Error | Response)[]) {
+	const calls: Call[] = [];
+	const fetchImpl = (url: string, init: RequestInit) => {
+		calls.push({
+			body: init.body ? (JSON.parse(String(init.body)) as Call["body"]) : null,
+			headers: new Headers(init.headers),
+			method: init.method ?? "GET",
+			url,
+		});
+		if (init.method === "GET") {
+			return Promise.resolve(Response.json({ type: channelType }));
+		}
+		if (url.endsWith("/crosspost")) {
+			return Promise.resolve(Response.json({ id: "42" }));
+		}
+		const answer = answers.shift() ?? Response.json({ id: "42" });
+		return answer instanceof Error
+			? Promise.reject(answer)
+			: Promise.resolve(answer);
+	};
+	return { calls, fetchImpl };
+}
+
+const bot = (channelId: string): FeedTarget => ({
+	channelId,
+	kind: "bot",
+	token: "bot-token",
+});
+
+beforeAll(async () => {
+	if (mongoose.connection.readyState === 0) {
+		await mongoose.connect(SERVER_TEST_DB_URL);
+	}
+	await resetTestDatabase();
+}, 60_000);
+
+beforeEach(async () => {
+	await DiscordFeedPostModel.deleteMany({});
+});
+
+afterAll(async () => {
+	await clearTestDatabase();
+	await mongoose.disconnect();
+});
+
+describe("where a feed posts", () => {
+	test("the channel list: known feeds with well-formed ids only", () => {
+		const value = `tickets=${CHANNEL}, forum=${EVENTS_CHANNEL}\nnope=${CHANNEL_A} x=#staff`;
+		expect(feedChannels(value)).toEqual({
+			forum: EVENTS_CHANNEL,
+			tickets: CHANNEL,
+		});
+		expect(feedChannels(undefined)).toEqual({});
+	});
+
+	test("the bot, when it has a token and the feed a channel", () => {
+		const env = {
+			DISCORD_ACTIVITY_WEBHOOK_URL: WEBHOOK,
+			DISCORD_FEED_CHANNELS: `activity=${CHANNEL}`,
+		};
+		expect(feedTarget("activity", env, "t")).toEqual({
+			channelId: CHANNEL,
+			kind: "bot",
+			token: "t",
+		});
+	});
+
+	test("the webhook without a token or with a malformed channel", () => {
+		const env = {
+			DISCORD_FEED_CHANNELS: `tickets=${CHANNEL}`,
+			SUPPORT_DISCORD_WEBHOOK_URL: WEBHOOK,
+		};
+		const webhook = { kind: "webhook", url: WEBHOOK };
+		const malformed = { ...env, DISCORD_FEED_CHANNELS: "tickets=#staff" };
+		expect(feedTarget("tickets", env, null)).toEqual(webhook);
+		expect(feedTarget("tickets", malformed, "t")).toEqual(webhook);
+	});
+
+	test("nowhere when neither is set", () => {
+		const channelOnly = { DISCORD_FEED_CHANNELS: `votes=${CHANNEL}` };
+		expect(feedTarget("votes", {}, "t")).toBeNull();
+		expect(feedTarget("votes", channelOnly, null)).toBeNull();
+	});
+
+	test("raids use the events' place only when they have none of their own", () => {
+		const events = {
+			DISCORD_EVENTS_WEBHOOK_URL: WEBHOOK,
+			DISCORD_FEED_CHANNELS: `events=${EVENTS_CHANNEL}`,
+		};
+		const ownWebhook = { ...events, DISCORD_RAIDS_WEBHOOK_URL: OTHER_WEBHOOK };
+		expect(feedTarget("raids", events, "t")).toMatchObject({
+			channelId: EVENTS_CHANNEL,
+		});
+		// A raids webhook keeps raids out of the events channel.
+		expect(feedTarget("raids", ownWebhook, "t")).toEqual({
+			kind: "webhook",
+			url: OTHER_WEBHOOK,
+		});
+	});
+});
+
+describe("the bot's token", () => {
+	test("from the variable; empty or malformed is none", () => {
+		expect(botToken({ DISCORD_BOT_TOKEN: " direct.token " })).toBe(
+			"direct.token"
+		);
+		expect(botToken({ DISCORD_BOT_TOKEN: "with space" })).toBeNull();
+		expect(botToken({})).toBeNull();
+	});
+
+	test("a message loses the webhook-only name and picture", () => {
+		const webhookOnly = { avatar_url: "a", content: "hi", username: "Medic" };
+		expect(botMessage(webhookOnly)).toEqual({ content: "hi" });
+	});
+});
+
+describe("posting as the bot", () => {
+	test("posts the same card to the channel with the bot's token", async () => {
+		const { calls, fetchImpl } = discord(0);
+		const target = bot(CHANNEL_A);
+		const deps = { fetchImpl, now: NOW, target };
+		const body = { ...card(), username: "Medic" };
+		expect(await postToFeed("events", "a", body, {}, deps)).toBe("sent");
+		const [post, lookup] = calls;
+		expect(post?.url).toBe(`${DISCORD_API}/channels/${CHANNEL_A}/messages`);
+		expect(post?.headers.get("authorization")).toBe("Bot bot-token");
+		expect(post?.body).toEqual(card());
+		// Not an announcement channel: looked up, nothing published.
+		expect(lookup?.method).toBe("GET");
+		expect(calls).toHaveLength(2);
+		expect((await rowOf("a"))?.messageId).toBe("42");
+	});
+
+	test("publishes in an announcement channel, asking its type once", async () => {
+		const { calls, fetchImpl } = discord(5);
+		const deps = { fetchImpl, now: NOW, target: bot("423456789012345678") };
+		await postToFeed("announcements", "a", card(), {}, deps);
+		await postToFeed("announcements", "b", card(), {}, deps);
+		const urls = calls.map(
+			(c) => `${c.method} ${c.url.slice(DISCORD_API.length)}`
+		);
+		expect(urls).toEqual([
+			"POST /channels/423456789012345678/messages",
+			"GET /channels/423456789012345678",
+			"POST /channels/423456789012345678/messages/42/crosspost",
+			"POST /channels/423456789012345678/messages",
+			"POST /channels/423456789012345678/messages/42/crosspost",
+		]);
+	});
+
+	test("a failed publish leaves the post sent and never posts it again", async () => {
+		const calls: string[] = [];
+		const fetchImpl = (url: string, init: RequestInit) => {
+			calls.push(`${init.method} ${url}`);
+			return Promise.resolve(
+				url.endsWith("/messages")
+					? Response.json({ id: "42" })
+					: new Response(null, { status: 500 })
+			);
+		};
+		const deps = { fetchImpl, now: NOW, target: bot("523456789012345678") };
+		const result = await postToFeed("announcements", "a", card(), {}, deps);
+		expect(result).toBe("sent");
+		await retryPosts({ ...deps, now: after(60 * 60_000) });
+		expect((await rowOf("a"))?.state).toBe("sent");
+		expect(calls.filter((c) => c.endsWith("/messages"))).toHaveLength(1);
+	});
+
+	test("a rate limit queues it and the retry sends it as the bot", async () => {
+		const { calls, fetchImpl } = discord(
+			0,
+			Response.json({ retry_after: 30 }, { status: 429 })
+		);
+		const deps = { fetchImpl, now: NOW, target: bot("623456789012345678") };
+		expect(await postToFeed("events", "a", card(), {}, deps)).toBe("queued");
+		expect((await retryPosts({ ...deps, now: after(60_000) })).sent).toBe(1);
+		const posts = calls.filter((c) => c.url.endsWith("/messages"));
+		expect(posts).toHaveLength(2);
+		expect(posts[1]?.body).toEqual(posts[0]?.body ?? null);
+	});
+
+	test("no answer: never sent again", async () => {
+		const timeout = new DOMException("timed out", "TimeoutError");
+		const { calls, fetchImpl } = discord(0, timeout);
+		const deps = { fetchImpl, now: NOW, target: bot("723456789012345678") };
+		expect(await postToFeed("events", "a", card(), {}, deps)).toBe("unknown");
+		await retryPosts({ ...deps, now: after(60 * 60_000) });
+		const again = await postToFeed("events", "a", card(), {}, deps);
+		expect(again).toBe("duplicate");
+		expect(calls).toHaveLength(1);
+	});
+});
