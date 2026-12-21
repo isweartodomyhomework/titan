@@ -302,8 +302,11 @@ void Cvars_OnConfigsExecuted()
 	Cvars_SetInt("decalfrequency", 1);
 	Cvars_SetInt("tv_enable", 0);
 
-	// networking
-	Cvars_SetInt("sv_maxrate", 50000);
+	// networking. sv_maxrate 0 = no server cap, the client's own `rate` decides
+	// (#1145: at 50000 HK x1000 showed out choke with only 3 players on, flow
+	// 36 KB/s). Update and command rates stay 66; parallel packing stays off
+	// (a known crash risk with send proxy hooks, see #1079/#1124).
+	Cvars_SetInt("sv_maxrate", 0);
 	Cvars_SetInt("sv_minrate", 7500);
 	Cvars_SetInt("sv_maxupdaterate", 66);
 	Cvars_SetInt("sv_minupdaterate", 20);
