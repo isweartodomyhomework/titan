@@ -62,6 +62,7 @@ const ensureSeasonPackJob = defineJob({
 			const result = await ensureSeasonPack(pack);
 			if (
 				result.created ||
+				result.reason === "switched-on" ||
 				result.reason === "missing-modules" ||
 				result.reason === "missing-items"
 			) {

@@ -48,6 +48,11 @@ export interface SeasonPack {
 	plusMonths: number;
 	/** Set bonus items, on top of `plusMonths`. */
 	rewards?: SeasonReward[];
+	/**
+	 * Turns a set that was made off on, once: only while nobody has edited it
+	 * since this time (its `updatedAt`), so a staff switch-off later stays.
+	 */
+	switchOnIfUntouchedSince?: Date;
 	unlockAt: Date;
 }
 
@@ -113,8 +118,8 @@ const SLENDER_MODE: LawFilter = {
 /**
  * Slender Fortress (#361): pages and escapes count through titan-law's SF2
  * hooks (`sf_finditem`, `sf_escape`), which only fire in that mode; play time
- * counts on Slender Fortress only. It never ends. Made disabled: staff turn
- * it on once Slender Fortress is in the live mode vote (#43).
+ * counts on Slender Fortress only. It never ends. On for players: the live
+ * set, made off on 21 Dec, is switched on once by the pack job.
  */
 export const SLENDER_FORTRESS: SeasonPack = {
 	category: "Slender Fortress",
@@ -148,7 +153,6 @@ export const SLENDER_FORTRESS: SeasonPack = {
 	],
 	description:
 		"Survive the Slender Fortress mode: find pages, escape and keep playing. Finish all four for 20,000 XP, 1,000 Gems and a Chest.",
-	enabled: false,
 	expiresAt: null,
 	key: "slender-fortress",
 	name: "Lights Out",
@@ -158,6 +162,7 @@ export const SLENDER_FORTRESS: SeasonPack = {
 		{ itemLegacyId: GEMS_ITEM, quantity: 1000 },
 		{ itemLegacyId: CHEST_ITEM, quantity: 1 },
 	],
+	switchOnIfUntouchedSince: new Date("2026-12-21T16:30:00Z"),
 	unlockAt: new Date("2026-12-21T00:00:00Z"),
 };
 
@@ -242,7 +247,12 @@ export type EnsurePackResult =
 	| {
 			created: false;
 			key: string;
-			reason: "exists" | "ended" | "missing-modules" | "missing-items";
+			reason:
+				| "exists"
+				| "switched-on"
+				| "ended"
+				| "missing-modules"
+				| "missing-items";
 			missing?: string[];
 	  };
 
@@ -295,6 +305,19 @@ export async function ensureSeasonPack(
 	now = new Date()
 ): Promise<EnsurePackResult> {
 	if (await ChallengeSetModel.exists({ seasonKey: pack.key })) {
+		if (pack.switchOnIfUntouchedSince) {
+			const on = await ChallengeSetModel.updateOne(
+				{
+					enabled: false,
+					seasonKey: pack.key,
+					updatedAt: { $lte: pack.switchOnIfUntouchedSince },
+				},
+				{ $set: { enabled: true } }
+			);
+			if (on.modifiedCount > 0) {
+				return { created: false, key: pack.key, reason: "switched-on" };
+			}
+		}
 		return { created: false, key: pack.key, reason: "exists" };
 	}
 	if (pack.expiresAt && now.getTime() >= pack.expiresAt.getTime()) {
