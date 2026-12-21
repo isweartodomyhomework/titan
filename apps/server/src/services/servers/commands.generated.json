@@ -135,7 +135,7 @@
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_adminlevel",
-		"description": "sm_adminlevel - admin XP rank and level of the staff in game. Staff only (admin flag b)."
+		"description": "sm_adminlevel - Team levels: rank and level of the staff in game. Staff only (admin flag b)."
 	},
 	{
 		"alias": "!bubble, !bubbles, !chatbubble",

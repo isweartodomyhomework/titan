@@ -18,7 +18,7 @@ static const char g_sAdminRankColors[][] = { "9CA3AF", "2B7FD0", "0F9488", "C262
 
 void AdminBadge_Init()
 {
-	RegAdminCmd("sm_adminlevel", AdminBadge_Command, ADMFLAG_GENERIC, "sm_adminlevel - admin XP rank and level of the staff in game");
+	RegAdminCmd("sm_adminlevel", AdminBadge_Command, ADMFLAG_GENERIC, "sm_adminlevel - Team levels: rank and level of the staff in game");
 }
 
 /**

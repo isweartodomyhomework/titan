@@ -273,7 +273,7 @@
 					}
 				},
 				"tags": ["admin"],
-				"summary": "Admin XP of every current staff member, most XP first",
+				"summary": "Team levels: every current staff member's team XP, most XP first",
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -438,7 +438,7 @@
 					}
 				},
 				"tags": ["admin"],
-				"summary": "One staff member's admin XP by source and ledger rows",
+				"summary": "Team levels: one staff member's team XP by source and ledger rows",
 				"parameters": [
 					{
 						"in": "path",

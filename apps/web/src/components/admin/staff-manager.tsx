@@ -6,7 +6,8 @@ import type { StaffList } from "@hype/contracts/staff-people";
 import { Button } from "@hype/ui/components/button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SearchIcon, ShieldIcon, UserPlusIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { TEAM_LEVELS_ID } from "@/components/admin-xp/team-levels-href";
 import { Num } from "@/components/core/num";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
@@ -44,8 +45,17 @@ const metaOf = (member: StaffRow): StaffMeta => ({
 	servers: member.servers,
 });
 
-/** Team (legacy manage.php): who is staff, what the role allows, when it ends. Root only. */
-export function StaffManager({ viewerId }: { viewerId: string }) {
+/**
+ * Team (legacy manage.php): who is staff, what the role allows, when it ends.
+ * Root only. `children` (the Team levels section, #1333) goes under the team.
+ */
+export function StaffManager({
+	children,
+	viewerId,
+}: {
+	children?: ReactNode;
+	viewerId: string;
+}) {
 	const queryClient = useQueryClient();
 	const [picking, setPicking] = useState(false);
 	const [editing, setEditing] = useState<Editing | null>(null);
@@ -68,6 +78,18 @@ export function StaffManager({ viewerId }: { viewerId: string }) {
 		queryKey: STAFF_KEY,
 	});
 	const refresh = () => queryClient.invalidateQueries({ queryKey: STAFF_KEY });
+	// A link to Team levels (#team-levels) lands on it once the team above
+	// has loaded and pushed it down, once per visit.
+	const landed = useRef(false);
+	useEffect(() => {
+		if (landed.current || !(data || error)) {
+			return;
+		}
+		landed.current = true;
+		if (window.location.hash === `#${TEAM_LEVELS_ID}`) {
+			document.getElementById(TEAM_LEVELS_ID)?.scrollIntoView();
+		}
+	}, [data, error]);
 	const members = data?.items ?? [];
 	const shown = useMemo(
 		() => sortTeam(filterTeam(data?.items ?? [], text), sort),
@@ -161,6 +183,7 @@ export function StaffManager({ viewerId }: { viewerId: string }) {
 					viewerId={viewerId}
 				/>
 			) : null}
+			{children}
 			<PlayerPicker
 				onOpenChange={setPicking}
 				onPick={(u) => {

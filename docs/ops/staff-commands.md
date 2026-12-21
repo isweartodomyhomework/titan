@@ -16,7 +16,7 @@ Every `RegAdminCmd` of the plugins in `game/plugins.txt` (61 commands). Run them
 
 | Command | Aliases | Flag | Description |
 | --- | --- | --- | --- |
-| `sm_adminlevel` |  | `b` | sm_adminlevel - admin XP rank and level of the staff in game |
+| `sm_adminlevel` |  | `b` | sm_adminlevel - Team levels: rank and level of the staff in game |
 | `sm_nexttip` |  | `i` | Show the next chat tip now |
 
 ## titan-supply (Supply drops and loot)

@@ -169,7 +169,7 @@ function rankDescription(rank: string): string | null {
 	const name = ADMIN_RANK_NAMES[rank as AdminRank];
 	return lines(
 		`Staff title of the admin rank ${name}.`,
-		`staff reach ${name} by earning admin XP; a rank-up swaps it for the next rank's title.`
+		`staff reach ${name} by earning team XP; a rank-up swaps it for the next rank's title.`
 	);
 }
 

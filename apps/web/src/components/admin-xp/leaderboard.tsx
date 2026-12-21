@@ -83,7 +83,7 @@ function StaffCell({
 	);
 }
 
-/** Every staff member with admin XP, highest total first. */
+/** Team levels (#1333): every staff member with team XP, most first. */
 export function AdminXpLeaderboard({
 	hrefOf,
 	viewerId,
@@ -101,7 +101,7 @@ export function AdminXpLeaderboard({
 			<LoadError
 				error={board.error}
 				onRetry={() => board.refetch()}
-				title="Could not load the admin XP leaderboard"
+				title="Could not load the team levels"
 			/>
 		);
 	}
@@ -109,7 +109,7 @@ export function AdminXpLeaderboard({
 	if (rows.length === 0) {
 		return (
 			<EmptyState
-				hint="No staff member has earned admin XP yet. The first closed report, decided appeal or ban starts the board."
+				hint="No staff member has earned team XP yet. The first closed report, decided appeal or ban starts the board."
 				icon={TrophyIcon}
 				title="Nobody on the board yet"
 			/>
@@ -126,7 +126,7 @@ export function AdminXpLeaderboard({
 		<>
 			<div className="grid grid-cols-2 gap-3 md:max-w-xl">
 				<StatTile
-					hint="Staff with any admin XP"
+					hint="Staff with any team XP"
 					label="On the board"
 					value={<Num value={rows.length} />}
 				/>
@@ -137,7 +137,7 @@ export function AdminXpLeaderboard({
 				/>
 			</div>
 			<Panel flush>
-				<Table aria-label="Admin XP leaderboard">
+				<Table aria-label="Team levels">
 					<TableHeader>
 						<TableRow>
 							<TableHead className="w-12 pl-3 text-right">#</TableHead>
@@ -199,7 +199,7 @@ export function AdminXpLeaderboard({
 									</TableCell>
 									<TableCell className="pr-3 text-right">
 										<Link
-											aria-label={`Admin XP of ${nameOf(identity, names) ?? "this staff member"}`}
+											aria-label={`Team XP of ${nameOf(identity, names) ?? "this staff member"}`}
 											className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-tint hover:text-foreground"
 											href={href}
 										>

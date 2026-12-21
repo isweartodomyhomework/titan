@@ -112,7 +112,7 @@ export function EventHistory({
 				title="History"
 			/>
 			<div className="overflow-x-auto">
-				<Table aria-label="Admin XP history">
+				<Table aria-label="Team XP history">
 					<TableHeader>
 						<TableRow>
 							<TableHead className="w-40 pl-4 md:pl-5">When</TableHead>

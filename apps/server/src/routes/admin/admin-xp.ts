@@ -70,7 +70,8 @@ export const adminXpRoutes = new Hono<AppEnv>()
 		"/admin-xp",
 		describe({
 			response: leaderboardSchema,
-			summary: "Admin XP of every current staff member, most XP first",
+			summary:
+				"Team levels: every current staff member's team XP, most XP first",
 		}),
 		requireRole("mod"),
 		readLimit,
@@ -81,7 +82,8 @@ export const adminXpRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [{ code: "NOT_FOUND", status: 404 }],
 			response: detailSchema,
-			summary: "One staff member's admin XP by source and ledger rows",
+			summary:
+				"Team levels: one staff member's team XP by source and ledger rows",
 		}),
 		requireRole("mod"),
 		readLimit,

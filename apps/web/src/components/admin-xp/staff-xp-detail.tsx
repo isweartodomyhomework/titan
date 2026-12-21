@@ -30,7 +30,7 @@ function SummaryPanels({
 	const identity = identityOf(undefined, directory.data, summary.userId);
 	let who = "Former staff member";
 	if (self) {
-		who = "Your admin XP";
+		who = "Your team XP";
 	} else if (identity) {
 		who = identity.name;
 	}
@@ -196,7 +196,7 @@ export function StaffXpDetail({
 			<LoadError
 				error={detail.error}
 				onRetry={() => detail.refetch()}
-				title="Could not load this staff member's admin XP"
+				title="Could not load this staff member's team XP"
 			/>
 		);
 	}
