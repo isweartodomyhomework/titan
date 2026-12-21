@@ -24,7 +24,7 @@ describe("/guild", () => {
 		expect(res.card?.right).toBe("[FIX]");
 		const [hero, tiles, members] = res.card?.blocks ?? [];
 		expect(hero).toMatchObject({
-			figure: { label: "Place", value: "#3" },
+			figure: { label: "Season place", value: "#3" },
 			lines: [
 				"[FIX] · Owner Fixture Alpha",
 				"Payload every night. Friendly, loud, and [x](https://e.x).",
