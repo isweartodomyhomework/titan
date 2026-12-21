@@ -19,18 +19,27 @@
 // when the disguise drops. While cloaked (not disguised) the skin wearable is
 // taken off and the player stays hidden, so nothing shows through the cloak.
 //
+// Golden (#1346): no model. Body, weapons and wearables take a gold tint (the
+// body colour path, Titan_ColorBody), and on death the ragdoll becomes the
+// Saxxy gold statue (include/titan/common/ragdoll.inc), a Dead Ringer's fake
+// death too. Off while disguised or cloaked: the body colour comes back.
+//
 // Death: a bone merged skin becomes the custom model for the ragdoll, so the
 // body looks like the skin; a Dead Ringer's fake death does the same, so it
 // cannot be told apart. The next spawn starts clean.
 
 #define SKIN_RENDERFX_HIDDEN 6
 #define SKIN_WEARABLE_ITEM 30601
+#define SKIN_GOLD_R 255
+#define SKIN_GOLD_G 196
+#define SKIN_GOLD_B 48
 
 enum SkinMode
 {
 	SkinMode_None = 0,      // nothing of ours on the player
 	SkinMode_BoneMerge,     // class model hidden, skin wearable on its bones
-	SkinMode_CustomModel    // skin as the custom model (+ wearable)
+	SkinMode_CustomModel,   // skin as the custom model (+ wearable)
+	SkinMode_Golden         // gold tint, gold statue ragdoll on death
 }
 
 SkinMode g_eSkinMode[MAXPLAYERS + 1];
@@ -137,6 +146,12 @@ void SkinApply_Resolve(int client)
 
 void SkinApply_Put(int client)
 {
+	if (StrEqual(g_sSkinLive[client], SKIN_GOLDEN))
+	{
+		Titan_ColorBody(client, SKIN_GOLD_R, SKIN_GOLD_G, SKIN_GOLD_B, 255);
+		g_eSkinMode[client] = SkinMode_Golden;
+		return;
+	}
 	char model[SKIN_VALUE_MAX];
 	strcopy(model, sizeof(model), g_sSkinLive[client]);
 	int index = PrecacheModel(model, true);
@@ -236,6 +251,11 @@ void SkinApply_Conceal(int client)
 	{
 		return;
 	}
+	if (g_eSkinMode[client] == SkinMode_Golden)
+	{
+		SkinApply_Remove(client);
+		return;
+	}
 	SkinApply_KillWearable(client);
 	SetEntProp(client, Prop_Send, "m_nRenderFX", SKIN_RENDERFX_HIDDEN);
 }
@@ -246,6 +266,13 @@ void SkinApply_Remove(int client)
 	SkinApply_KillWearable(client);
 	if (g_eSkinMode[client] == SkinMode_None)
 	{
+		return;
+	}
+	if (g_eSkinMode[client] == SkinMode_Golden)
+	{
+		// The body colour the player chose (white when none), as on every resupply.
+		Titan_ColorBody(client, g_Cos[client].bodyR, g_Cos[client].bodyG, g_Cos[client].bodyB, 255);
+		g_eSkinMode[client] = SkinMode_None;
 		return;
 	}
 	if (g_eSkinMode[client] == SkinMode_CustomModel && !SkinApply_ForeignModel(client))
@@ -270,6 +297,12 @@ void SkinApply_OnDeath(int client, bool feign)
 	{
 		return;
 	}
+	if (g_eSkinMode[client] == SkinMode_Golden)
+	{
+		// The engine makes the ragdoll after player_death: turn it gold next frame.
+		RequestFrame(Frame_SkinGoldRagdoll, GetClientUserId(client));
+		return;
+	}
 	SkinApply_KillWearable(client);
 	if (g_eSkinMode[client] == SkinMode_BoneMerge && !SkinApply_ForeignModel(client))
 	{
@@ -279,6 +312,15 @@ void SkinApply_OnDeath(int client, bool feign)
 		g_eSkinMode[client] = SkinMode_CustomModel;
 	}
 	SetEntProp(client, Prop_Send, "m_nRenderFX", feign ? SKIN_RENDERFX_HIDDEN : 0);
+}
+
+public void Frame_SkinGoldRagdoll(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client != 0 && IsClientInGame(client))
+	{
+		Titan_GoldRagdoll(client);
+	}
 }
 
 /** Disguise, cloak and Halloween invisibility start or end. Not on a dead player: dying clears them, after the ragdoll got the skin. */

@@ -51,6 +51,8 @@ export const ITEM_CATEGORIES = [
 	"Chat Bubble",
 	// Titles as items (#945); shown to players as "Title".
 	"Player Title",
+	// Titles above Engineer buildings (#1346, @hype/contracts/building-titles).
+	"Building Title",
 ] as const;
 
 /** Inventory sort orders (load_inventory_items.php `order`). */

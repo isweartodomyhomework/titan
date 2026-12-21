@@ -12,6 +12,7 @@ import {
 	type LwwResult,
 	RESPAWN_EFFECTS_FREE,
 	RESPAWN_EFFECTS_PLUS,
+	SKIN_GOLDEN,
 	SKIN_MODELS_FREE,
 	SKIN_MODELS_PLUS,
 	TF_CLASSES,
@@ -28,7 +29,8 @@ import {
 } from "./common";
 
 const SKIN_FREE = new Set<string>(SKIN_MODELS_FREE);
-const SKIN_PLUS = new Set<string>(SKIN_MODELS_PLUS);
+/** Titan+ skins: the models and Golden (a gold tint, #1346). */
+const SKIN_PLUS = new Set<string>([...SKIN_MODELS_PLUS, SKIN_GOLDEN]);
 const RESPAWN_FREE = new Set<string>(RESPAWN_EFFECTS_FREE);
 const RESPAWN_PLUS = new Set<string>(RESPAWN_EFFECTS_PLUS);
 

@@ -44,6 +44,8 @@ export const SHOP_CATEGORIES = [
 	"Spectator Tag",
 	"Dead Tag",
 	"Chat Bubble",
+	// Shown above the owner's Engineer buildings (./building-titles, #1346).
+	"Building Title",
 ] as const;
 
 export type ShopCategory = (typeof SHOP_CATEGORIES)[number];

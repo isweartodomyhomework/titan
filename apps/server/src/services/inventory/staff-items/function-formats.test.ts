@@ -25,6 +25,7 @@ import { ALL_CONFIRMED, attempt, BASE, codeOf } from "./rules.fixtures";
 describe("function formats per kind", () => {
 	const GOOD: Record<string, string[]> = {
 		battleCall: ["1400", "my_call-2"],
+		buildingTitle: ["E7B53B", "7a1515"],
 		chatDye: ["99CCFF", "99ccff"],
 		chest: ["Chest", "Chest_Halloween2017"],
 		consumable: ["Item_Nuke", "Item_StackOfChests"],
@@ -46,6 +47,7 @@ describe("function formats per kind", () => {
 	};
 	const BAD: Record<string, string[]> = {
 		battleCall: ["../../etc/passwd", "a b", "x".repeat(65)],
+		buildingTitle: ["red", "#E7B53B", "E7B53B|Sentry"],
 		chatDye: ["#99CCFF", "99CCF", "GGGGGG"],
 		chest: ["Chest_Made_Up", "chest"],
 		consumable: ["Item_NotARealThing", "item_nuke"],

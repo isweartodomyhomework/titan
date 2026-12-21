@@ -189,6 +189,7 @@ void Cache_Plus(int client)
 void Cache_Loadout(int client)
 {
 	Cards_Load(client);
+	BTitle_Load(client);
 	char name[64], quality[32];
 	g_Cache[client].badge[0] = '\0';
 	if (!TitanAPI_GetString(client, "loadout.slots.badge.name", name, sizeof(name))

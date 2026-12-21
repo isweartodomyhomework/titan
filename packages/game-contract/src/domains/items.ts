@@ -142,6 +142,12 @@ export const LOADOUT_SLOTS: Readonly<Record<string, LoadoutSlotSpec>> =
 		// "Player Title" items fit, never random. Empty = no title anywhere;
 		// `profile.title` carries what the chat tag and the HUD show.
 		["title", { category: "Player Title", id: 77, label: "Title" }],
+		// The title above the owner's Engineer buildings (#1346,
+		// @hype/contracts/building-titles BUILDING_TITLE_SLOT_*), titan-hud.
+		[
+			"buildingtitle",
+			{ category: "Building Title", id: 79, label: "Building Title" },
+		],
 	]);
 
 export const LOADOUT_SLOT_KEYS = Object.keys(LOADOUT_SLOTS);

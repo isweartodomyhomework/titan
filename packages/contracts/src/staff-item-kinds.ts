@@ -16,10 +16,15 @@
 //   (services/inventory/use.ts);
 // - consumables, chests and the special functions are fixed lists the server
 //   builds from the game contract (services/inventory/staff-items/function-patterns.ts);
-// - title: 6 hex digits, no "#", like a name tag (./staff-item-kind-title).
+// - title, building title: 6 hex digits, no "#", like a name tag
+//   (./staff-item-kind-title).
 
+import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
 import { TITLE_ITEM_TYPE } from "./player-titles";
-import { TITLE_ITEM_KIND } from "./staff-item-kind-title";
+import {
+	BUILDING_TITLE_ITEM_KIND,
+	TITLE_ITEM_KIND,
+} from "./staff-item-kind-title";
 
 export const ITEM_KIND_GROUPS = [
 	"cosmetic",
@@ -45,6 +50,7 @@ export const ITEM_KIND_IDS = [
 	"nameDye",
 	"chatDye",
 	"title",
+	"buildingTitle",
 	"trail",
 	"emote",
 	"battleCall",
@@ -121,6 +127,7 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 		types: ["Chat Dye"],
 	},
 	TITLE_ITEM_KIND,
+	BUILDING_TITLE_ITEM_KIND,
 	{
 		group: "cosmetic",
 		hint: "The sprite material drawn behind the player.",
@@ -352,6 +359,7 @@ const COSMETIC_TYPES: readonly string[] = [
 	"Emote",
 	"Badge",
 	TITLE_ITEM_TYPE,
+	BUILDING_TITLE_ITEM_TYPE,
 ];
 
 /** Item types counted as sounds and as cosmetics by the list's kind filter. */

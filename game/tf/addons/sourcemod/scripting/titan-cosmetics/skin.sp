@@ -5,7 +5,11 @@
 // scout column). The menu lists only the skins that fit the current class
 // (Skin_Fits, skin_data.sp): a skin built on another class's skeleton moved
 // wrongly on it (#716). A pick or a clear shows at once, on the current class,
-// without a respawn (skin_apply.sp).
+// without a respawn (skin_apply.sp). "Golden" (Titan+, every class, #1346) is
+// no model: a gold tint while alive and a gold statue ragdoll on death; a
+// live player cannot get the statue material itself.
+
+#define SKIN_GOLDEN "Golden"
 
 void Skin_Init()
 {
@@ -31,7 +35,7 @@ void Skin_Current(int client, char[] model, int size)
 {
 	int cls = Skin_ClassIndex(client);
 	strcopy(model, size, g_sSkins[client][cls]);
-	if (model[0] == '\0' || StrEqual(model, "Random"))
+	if (model[0] == '\0' || Skin_IsSpecial(model))
 	{
 		return;
 	}
@@ -39,6 +43,12 @@ void Skin_Current(int client, char[] model, int size)
 	{
 		model[0] = '\0';
 	}
+}
+
+/** "Random" or "Golden": a menu value that is not a model path. */
+bool Skin_IsSpecial(const char[] model)
+{
+	return StrEqual(model, "Random") || StrEqual(model, SKIN_GOLDEN);
 }
 
 /** The skeleton class of a listed skin, 0 for its own, -1 when it is not listed. */
@@ -179,6 +189,8 @@ void Skin_Menu(int client, int position)
 	bool plus = g_Cos[client].plus;
 	bool random = StrEqual(current, "Random");
 	menu.AddItem("Random:Random", random ? "Random ✓" : "Random", (plus && !random) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	bool golden = StrEqual(current, SKIN_GOLDEN);
+	menu.AddItem("Golden:Golden", golden ? "Golden ✓" : "Golden", (plus && !golden) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	for (int i = 0; i < sizeof(g_sSkinPlus); i++)
 	{
 		if (!Skin_Fits(g_sSkinPlus[i], cls))
@@ -221,7 +233,7 @@ public int Menu_Skins(Menu menu, MenuAction action, int client, int item)
 void Skin_Set(int client, const char[] model, const char[] name)
 {
 	int cls = Skin_ClassIndex(client);
-	if (model[0] != '\0' && !StrEqual(model, "Random") && !Skin_Fits(model, cls))
+	if (model[0] != '\0' && !Skin_IsSpecial(model) && !Skin_Fits(model, cls))
 	{
 		Cosmetics_Reply(client, "That skin does not fit %s.", g_sClassNames[cls]);
 		return;

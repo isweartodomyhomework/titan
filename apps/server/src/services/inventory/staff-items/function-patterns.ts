@@ -56,6 +56,7 @@ export interface ItemFunctionPattern {
 
 const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 	battleCall: { example: "1400", source: "titan-effects/battlecall.sp" },
+	buildingTitle: { example: "E7B53B", source: "titan-hud/building-titles.sp" },
 	chatDye: { example: "99CCFF", source: "titan-chat/cache.sp" },
 	chest: { example: "Chest", source: "services/inventory/chests.ts" },
 	consumable: {

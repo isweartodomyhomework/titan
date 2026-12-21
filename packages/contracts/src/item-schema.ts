@@ -14,6 +14,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Battle Call":
 		"Replaces your Battle Cry voice lines. Equip it to a battle cry slot, then pick it in game from the Battle Cry voice command or by typing bc in the console.",
 	"Battle Pass": "Unlocks the battle pass track for the season it belongs to.",
+	"Building Title":
+		"Equip it to your Building Title slot to show its words in its colour above your Sentry Gun, Dispenser and Teleporters in game.",
 	"Charge Reaction": "Equip it to play its sound when you charge in game.",
 	"Chat Bubble":
 		"Equip it to a chat bubble slot, then show its phrase above your head in game with !cb.",

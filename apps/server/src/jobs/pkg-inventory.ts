@@ -1,6 +1,7 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
 import { returnBankedItems } from "../services/inventory";
 import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
+import { ensureBuildingTitleItems } from "../services/inventory/building-title-items";
 import { ensureCardSeries } from "../services/inventory/card-series";
 import { fixAreaConsumableDurations } from "../services/inventory/consumable-durations";
 import { backfillGiftDrops } from "../services/inventory/gift-drops-backfill";
@@ -61,7 +62,7 @@ export const ensureCardSeriesJob = defineJob({
  * ("Battle Call: X" -> "Battle Cry: X", #846). The meme sound items (#1267)
  * and the music items (#305) are added once their files are on FastDL. The
  * Lunar New Year red packet (#187) is added at once: it is never sold, only
- * given during the festival.
+ * given during the festival. The building titles (#1346) are added at once.
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -70,7 +71,8 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureReleasedItems()) +
 			(await ensureMemeSoundItems()) +
 			(await ensureMusicItems()) +
-			(await ensureRedPacketItem());
+			(await ensureRedPacketItem()) +
+			(await ensureBuildingTitleItems());
 		if (added > 0) {
 			ctx.log("added released items to the catalog", { added });
 		}

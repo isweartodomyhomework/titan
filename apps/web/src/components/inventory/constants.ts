@@ -36,6 +36,7 @@ export const ITEM_CATEGORIES = [
 	"Spectator Tag",
 	"Dead Tag",
 	"Chat Bubble",
+	"Building Title",
 ] as const;
 
 export const INVENTORY_ORDERS: [number, string][] = [
