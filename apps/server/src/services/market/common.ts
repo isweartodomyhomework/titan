@@ -12,6 +12,7 @@ import { publicEffectFunction } from "@hype/contracts/item-effect-functions";
 import { itemTypeSearchTexts } from "@hype/contracts/item-type-names";
 import type { MarketItem, MarketUser } from "@hype/contracts/market";
 import { dollarInputToCents } from "@hype/contracts/money";
+import { titleColourCode } from "@hype/contracts/player-titles";
 import {
 	mongoose,
 	type NotificationCategory,
@@ -106,7 +107,9 @@ interface StoreItemLean {
 
 export const toItemView = (item: StoreItemLean): ItemView => ({
 	description: displayName(item.description ?? ""),
-	effect: publicEffectFunction(item),
+	// A title carries its own colour too (#517): market tiles and preview
+	// cards draw its tag in it instead of its rarity's.
+	effect: publicEffectFunction(item) ?? titleColourCode(item),
 	id: String(item._id),
 	image: item.image ?? "",
 	legacyId: item.legacyId ?? null,

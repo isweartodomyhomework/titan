@@ -31,6 +31,25 @@ export const TITLE_NAME_PREFIX = "Title: ";
 export const isTitleItemType = (type: string | null | undefined): boolean =>
 	(type ?? "").trim() === TITLE_ITEM_TYPE;
 
+const TITLE_HEX = /^#?([0-9a-f]{6})$/i;
+
+/**
+ * A title item's own colour, "RRGGBB" (#517), for the item views the server
+ * sends (`effect`), so every picture and preview card draws the tag in it.
+ * Null for other items and for a title without its own colour (it shows its
+ * rarity's colour, which the picture already knows).
+ */
+export function titleColourCode(item: {
+	function?: string | null;
+	type?: string | null;
+}): string | null {
+	if (!isTitleItemType(item.type)) {
+		return null;
+	}
+	const own = TITLE_HEX.exec((item.function ?? "").trim())?.[1];
+	return own ? own.toUpperCase() : null;
+}
+
 /** The words a title item shows: its name without the "Title: " prefix. */
 export function titleText(name: string): string {
 	const trimmed = name.trim();

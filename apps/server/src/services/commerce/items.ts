@@ -5,6 +5,7 @@ import {
 	itemLevelRange,
 	itemTypeExplanation,
 } from "@hype/contracts/item-schema";
+import { titleColourCode } from "@hype/contracts/player-titles";
 import { StoreItemModel } from "@hype/db";
 import { PREVIEWABLE_TYPES } from "./constants";
 import { CommerceError } from "./errors";
@@ -165,8 +166,8 @@ export function serializeItem(item: StoreItemLean) {
 	const sale = item.sale ?? 0;
 	return {
 		description: cleanItemDescription(item.description),
-		/** A text item's `#RRGGBB|text` (Chat Bubble phrase, title, tag), else null. */
-		effect: publicEffectFunction(item),
+		/** A text item's `#RRGGBB|text` (Chat Bubble phrase, title, tag), a title's own "RRGGBB" (#517), else null. */
+		effect: publicEffectFunction(item) ?? titleColourCode(item),
 		featured: Boolean(item.featured),
 		id: String(item._id),
 		image: item.image ?? "",
