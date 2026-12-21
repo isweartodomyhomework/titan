@@ -158,27 +158,25 @@ type Holder = readonly [ObjectId, SyncedTitleKey];
 async function roleHolders(now: Date, only?: ObjectId[]): Promise<Holder[]> {
 	const users = only ? { _id: { $in: only } } : {};
 	const owners = only ? { userId: { $in: only } } : {};
-	const [staff, plus, contributors, sponsors, ranks] = await Promise.all(
-		[
-			UserModel.find({ role: staffRoleQuery(), ...users }, { role: 1 }).lean<
-				{ _id: ObjectId; role?: string | null }[]
-			>(),
-			ProfileModel.find(
-				{ plusUntil: { $gt: now }, ...owners },
-				{ userId: 1 }
-			).lean<{ userId: ObjectId }[]>(),
-			AccountModel.find(
-				{
-					"contributions.0": { $exists: true },
-					providerId: "github",
-					...owners,
-				},
-				{ userId: 1 }
-			).lean<{ userId: ObjectId }[]>(),
-			sponsorIds(now, only),
-			adminRankHolders(only),
-		]
-	);
+	const [staff, plus, contributors, sponsors, ranks] = await Promise.all([
+		UserModel.find({ role: staffRoleQuery(), ...users }, { role: 1 }).lean<
+			{ _id: ObjectId; role?: string | null }[]
+		>(),
+		ProfileModel.find(
+			{ plusUntil: { $gt: now }, ...owners },
+			{ userId: 1 }
+		).lean<{ userId: ObjectId }[]>(),
+		AccountModel.find(
+			{
+				"contributions.0": { $exists: true },
+				providerId: "github",
+				...owners,
+			},
+			{ userId: 1 }
+		).lean<{ userId: ObjectId }[]>(),
+		sponsorIds(now, only),
+		adminRankHolders(only),
+	]);
 	return [
 		...staff.flatMap((user): Holder[] => {
 			const key = staffTitleKey(user.role);

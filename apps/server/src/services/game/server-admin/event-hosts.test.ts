@@ -63,6 +63,7 @@ const steamIds = async (address = SERVER) =>
 	(await eventHostsOf(address, NOW)).map((h) => h.steamId);
 
 beforeAll(async () => {
+	await mongoose.connect(SERVER_TEST_DB_URL);
 	await resetTestDatabase();
 }, 120_000);
 
@@ -75,6 +76,7 @@ beforeEach(async () => {
 
 afterAll(async () => {
 	await clearTestDatabase();
+	await mongoose.disconnect();
 });
 
 describe("eventhosts section", () => {
