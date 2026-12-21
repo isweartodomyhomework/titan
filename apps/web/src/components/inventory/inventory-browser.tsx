@@ -35,9 +35,11 @@ import {
 	ZapIcon,
 } from "lucide-react";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { creditsToastIcon } from "@/components/core/credits-toast";
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { BackpackCosmetics } from "@/components/flair/backpack-cosmetics";
 import { CategoryChips } from "@/components/site/category-chips";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -58,11 +60,16 @@ import {
 	useDebounced,
 	useInvalidateInventory,
 } from "./hooks";
-import { InspectDialog } from "./inspect-dialog";
 
 import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
 import { LoadMoreItems } from "./load-more-items";
 import type { InventoryMode, InventoryPage, InventoryRow } from "./types";
+
+/* The inspect dialog (and its owner actions) loads the first time it opens. */
+const InspectDialog = dynamic(
+	() => import("./inspect-dialog").then((m) => m.InspectDialog),
+	{ ssr: false }
+);
 
 const MODES: {
 	mode: InventoryMode;
@@ -136,6 +143,7 @@ export function InventoryBrowser({
 	];
 	const [order, setOrder] = useState(1);
 	const [inspecting, setInspecting] = useState<string | null>(null);
+	const inspectMounted = useOpenedOnce(inspecting !== null);
 	const debouncedSearch = useDebounced(search, 400);
 	const invalidate = useInvalidateInventory();
 
@@ -342,10 +350,12 @@ export function InventoryBrowser({
 				</>
 			)}
 
-			<InspectDialog
-				id={inspecting}
-				onOpenChange={(open) => (open ? null : setInspecting(null))}
-			/>
+			{inspectMounted ? (
+				<InspectDialog
+					id={inspecting}
+					onOpenChange={(open) => (open ? null : setInspecting(null))}
+				/>
+			) : null}
 		</PageContainer>
 	);
 }
