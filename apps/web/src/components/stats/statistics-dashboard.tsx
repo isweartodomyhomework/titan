@@ -155,6 +155,7 @@ function Overview({ o }: { o: StatisticsData["overview"] }) {
 								? `+ ${o.donations.otherCurrencies.map((d) => `${d.currency} ${fmt2(d.amount)}`).join(", ")}`
 								: undefined
 						}
+						icon="moneybag"
 						label={`Titan+ payments received (${o.donations?.currency ?? "SGD"})`}
 						value={fmt2(o.others.donationsReceived)}
 					/>
