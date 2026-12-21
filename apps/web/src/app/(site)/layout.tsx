@@ -64,8 +64,11 @@ async function loadAlerts(): Promise<SiteAlerts | null> {
  */
 export default async function SiteLayout({
 	children,
+	modal,
 }: {
 	children: ReactNode;
+	/** The @modal slot: a page opened over this one (@modal/default.tsx). */
+	modal: ReactNode;
 }) {
 	const [alerts, cookieStore, headerStore] = await Promise.all([
 		loadAlerts(),
@@ -112,6 +115,7 @@ export default async function SiteLayout({
 								{children}
 							</main>
 						</div>
+						{modal}
 						<PresenceHeartbeat />
 						<NotifyLayer />
 						<LookSync />
