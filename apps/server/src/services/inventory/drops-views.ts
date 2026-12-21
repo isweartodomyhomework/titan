@@ -73,7 +73,9 @@ export function bannedUserIds(): Promise<ObjectId[]> {
 const giverOf = (d: DropDoc) =>
 	d.gift && d.gift.kind !== "staff-grant" ? d.gift.giverId : null;
 
-async function toRows(docs: DropDoc[]): Promise<DropRow[]> {
+async function toRows(all: DropDoc[]): Promise<DropRow[]> {
+	// A private gift writes no row; one marked private is still left out (#1061).
+	const docs = all.filter((d) => !d.offFeed);
 	const [players, items, gifts] = await Promise.all([
 		loadHistoryPlayers(
 			docs.flatMap((d) => [d.userId, giverOf(d)]),
@@ -86,10 +88,6 @@ async function toRows(docs: DropDoc[]): Promise<DropRow[]> {
 		),
 	]);
 	return docs.flatMap((d, i) => {
-		// A private gift writes no row; one marked private is still left out (#1061).
-		if (d.offFeed) {
-			return [];
-		}
 		const item = items.get(String(d.itemId));
 		const player = players.get(d.userId);
 		if (!(item && player)) {
