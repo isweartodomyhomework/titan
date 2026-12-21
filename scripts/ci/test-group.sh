@@ -4,15 +4,15 @@
 #        docsExamined) and security regressions (rate-limit store cost, IPv6
 #        /64 buckets, staff grant expiry, atomic ban appeal, Discord relay
 #        escaping), each named on its own, then the other packages' tests;
-#   1-6  server shards 3g-2, 3g-1 and 3g of 18, side by side (each test
+#   1-8  server shards 3g-2, 3g-1 and 3g of 24, side by side (each test
 #        process has a database of its own, packages/db/src/testing.ts).
-#        SHARDS (default 18) must stay 3 x the server groups in ci.yml.
+#        SHARDS (default 24) must stay 3 x the server groups in ci.yml.
 # First waits for the MongoDB replica set ci.yml starts in the background
 # ($RUNNER_TEMP/mongo.rc). Each part's output is one log group; each failed
 # part is an ::error:: line, and the job fails when any part failed.
 set -uo pipefail
-group="${1:?usage: test-group.sh <0-6>}"
-shards="${SHARDS:-18}"
+group="${1:?usage: test-group.sh <0-8>}"
+shards="${SHARDS:-24}"
 tmp="${RUNNER_TEMP:-/tmp}"
 failed=()
 

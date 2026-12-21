@@ -166,7 +166,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [0, 1, 2, 3, 4, 5, 6] # scripts/ci/test-group.sh: 0 = plans, security, packages; 1-6 = 3 server shards of 18 each
+        group: [0, 1, 2, 3, 4, 5, 6, 7, 8] # scripts/ci/test-group.sh: 0 = plans, security, packages; 1-8 = 3 server shards of 24 each
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Start MongoDB replica set (in the background; test-group.sh waits)
@@ -184,7 +184,7 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      - name: Tests (${{ fromJSON('["plans, security, other packages","server 1-3 of 18","server 4-6 of 18","server 7-9 of 18","server 10-12 of 18","server 13-15 of 18","server 16-18 of 18"]')[matrix.group] }})
+      - name: Tests (${{ fromJSON('["plans, security, other packages","server 1-3 of 24","server 4-6 of 24","server 7-9 of 24","server 10-12 of 24","server 13-15 of 24","server 16-18 of 24","server 19-21 of 24","server 22-24 of 24"]')[matrix.group] }})
         run: bash scripts/ci/test-group.sh ${{ matrix.group }}
 
   game-probe:
@@ -276,9 +276,7 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      # turbo's local cache (unchanged apps are not rebuilt) and Next's own
-      # incremental cache for the web and docs builds.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 (turbo + Next caches, scripts/ci/turbo-cache-prune.sh)
         with:
           path: |
             .turbo/cache
@@ -294,7 +292,9 @@ jobs:
           NEXT_SKIP_TYPECHECK: "1"
           # A production extension build refuses a missing / non-https origin.
           WXT_PUBLIC_SITE_URL: https://titan.tf
-        run: bunx turbo run build --filter=server --filter=web --filter=fumadocs --filter=desktop --filter=extension
+        run: bunx turbo run build --summarize --filter=server --filter=web --filter=fumadocs --filter=desktop --filter=extension
+      - name: Keep only this build's turbo cache entries
+        run: bash scripts/ci/turbo-cache-prune.sh
       # First-load JS budget per route (scripts/webperf/bundle-budget.ts).
       - name: Web bundle budget
         run: bun run check:bundle
