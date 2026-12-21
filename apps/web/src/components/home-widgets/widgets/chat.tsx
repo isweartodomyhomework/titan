@@ -3,6 +3,7 @@
 import { MessagesSquareIcon } from "lucide-react";
 
 import { MiniChat } from "@/components/chat/mini-chat";
+import { useMiniChatDock } from "@/components/chat/use-mini-chat-dock";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 
 import { useHomeWidgets } from "../home-widgets-provider";
@@ -13,11 +14,13 @@ import { useWidgetRoomy } from "../widget-roomy";
  * The home page's mini chat as a widget (#1334): players move or hide it
  * like the others. Signed out, a sign-in card (chat reads need an account).
  * In the Panel drawer below `xl` the 440px chat does not fit, so a short
- * card opens the full chat page instead.
+ * card opens the full chat page or pops the chat into its corner panel
+ * (CornerMiniChat), which phones show above the phone bar.
  */
 export function ChatWidget() {
 	const { signedIn } = useHomeWidgets();
 	const roomy = useWidgetRoomy();
+	const { act, dock } = useMiniChatDock();
 	if (!signedIn) {
 		return (
 			<WidgetCard title="Chat">
@@ -36,6 +39,13 @@ export function ChatWidget() {
 					<p className="min-w-0 flex-1 text-muted-foreground text-sm">
 						Talk to players on every server.
 					</p>
+					<button
+						className="inline-flex h-7 shrink-0 items-center rounded-full bg-muted px-3 font-semibold text-xs outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring"
+						onClick={() => act(dock === "sidebar" ? "popOut" : "close")}
+						type="button"
+					>
+						{dock === "sidebar" ? "In corner" : "Put back"}
+					</button>
 					<WidgetButton href="/chat">Open chat</WidgetButton>
 				</div>
 			</WidgetCard>

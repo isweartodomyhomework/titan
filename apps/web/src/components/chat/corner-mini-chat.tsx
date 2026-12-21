@@ -15,8 +15,8 @@ const MiniChat = dynamic(() => import("./mini-chat").then((m) => m.MiniChat), {
 /**
  * The popped-out mini chat (#1334), in the site layout so it stays open in
  * the corner on every page while the player browses, not just on the home
- * page it was popped out from. Signed in only, from md up (MiniChat hides
- * it below), and not on the chat page itself.
+ * page it was popped out from. On phones it is a sheet above the phone
+ * bar. Signed in only, and not on the chat page itself.
  */
 export function CornerMiniChat() {
 	const { dock } = useMiniChatDock();

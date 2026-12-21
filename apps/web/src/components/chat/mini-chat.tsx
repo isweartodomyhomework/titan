@@ -93,7 +93,8 @@ function DockButtons({
  * panel and its pill, on every page, so popping out keeps the chat open
  * while the player browses. Both read the same remembered dock and channel.
  * The widget lives in the side panel, so it is hidden with it (below xl and
- * in the Quiet look); the corner panel from md up.
+ * in the Quiet look); the corner panel shows on phones too, as a sheet
+ * above the phone bar.
  */
 export function MiniChat({ place = "panel" }: { place?: "panel" | "corner" }) {
 	const { act, channelId, dock, setChannelId } = useMiniChatDock();
@@ -115,10 +116,7 @@ export function MiniChat({ place = "panel" }: { place?: "panel" | "corner" }) {
 
 	// One root element in every state: useRendered watches it from mount.
 	return (
-		<div
-			className={place === "corner" ? "hidden md:block" : undefined}
-			ref={root}
-		>
+		<div ref={root}>
 			{place === "panel" && floating ? (
 				<div className="flex items-center justify-between gap-3 rounded-2xl bg-muted/60 px-4 py-3">
 					<p className="min-w-0 text-muted-foreground text-sm">
@@ -177,7 +175,7 @@ function ChatPanel({
 	return (
 		<>
 			{dock === "collapsed" ? (
-				<div className="fixed right-4 bottom-4 z-40 flex items-center gap-1 rounded-full bg-popover p-1 shadow-xl">
+				<div className="fixed right-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-1 rounded-full bg-popover p-1 shadow-xl md:right-4 md:bottom-4">
 					<Button
 						aria-label={`Open chat: ${name}`}
 						className="h-10 gap-2 rounded-full pr-4 pl-1.5"
@@ -196,7 +194,7 @@ function ChatPanel({
 				className={cn(
 					"flex flex-col overflow-hidden",
 					floating
-						? "fixed right-4 bottom-4 z-40 h-[520px] max-h-[calc(100svh-2rem)] w-[380px] rounded-3xl bg-popover shadow-2xl"
+						? "fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 h-[min(520px,60svh)] rounded-3xl bg-popover shadow-2xl md:inset-x-auto md:right-4 md:bottom-4 md:h-[520px] md:max-h-[calc(100svh-2rem)] md:w-[380px]"
 						: "h-[440px] rounded-2xl bg-muted/60",
 					dock === "collapsed" && "hidden"
 				)}
