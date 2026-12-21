@@ -181,7 +181,7 @@ function markerEnd(tail: string, chunk: Buffer, marker: string): number {
  */
 function rawCounter(res: IncomingMessage, maxBytes: number, truncate: boolean) {
 	let raw = 0;
-	const state = { capped: false };
+	const state: { capped: boolean } = { capped: false };
 	const counter = new Transform({
 		transform(chunk: Buffer, _enc, done) {
 			const room = maxBytes - raw;
