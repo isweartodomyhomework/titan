@@ -1,0 +1,375 @@
+// /api/seo over HTTP: the sitemap index (every non-empty page of every
+// collection) and the listing pages, with what each collection keeps out:
+// private, banned and thin profiles, deleted threads, unmarketable items,
+// disabled servers, pending events, unlisted collections, drafts.
+//   cd apps/server && bun src/scripts/test-run.ts bun test --isolate src/routes/seo.test.ts
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+
+import {
+	clearTestDatabase,
+	resetTestDatabase,
+	SERVER_TEST_DB_URL,
+} from "../testing/db";
+
+process.env.DATABASE_URL = SERVER_TEST_DB_URL;
+process.env.JOBS_ENABLED = "false";
+process.env.CLIENT_IP_HEADER = "x-real-ip";
+process.env.GUILDS_API_ENABLED = "true";
+
+const db = await import("@hype/db");
+const { SITEMAP_PAGE_SIZE } = await import("@hype/contracts/seo-sitemap");
+const { createApp } = await import("../app");
+
+const { mongoose } = db;
+const { ObjectId } = mongoose.Types;
+const app = createApp();
+let ip = 0;
+const get = (path: string) => {
+	ip += 1;
+	return app.request(path, { headers: { "x-real-ip": `10.47.0.${ip % 250}` } });
+};
+const json = async <T>(path: string) => {
+	const res = await get(path);
+	expect(res.status).toBe(200);
+	return (await res.json()) as T;
+};
+
+interface Chunk {
+	lastModified: string;
+	page: number;
+	type: string;
+}
+interface Item {
+	id: string;
+	lastModified: string;
+}
+const page = async (type: string, n = 1) =>
+	(await json<{ items: Item[] }>(`/api/seo/sitemap/${type}?page=${n}`)).items;
+const ids = async (type: string, n = 1) =>
+	(await page(type, n)).map((i) => i.id);
+
+const at = (iso: string) => new Date(`${iso}T12:00:00Z`);
+const steamId = (n: number) => `7656119800${String(n).padStart(7, "0")}`;
+
+/** Named profiles: what each one has decides whether it is listed. */
+const PROFILES = {
+	bio: 1,
+	banned: 2,
+	comment: 3,
+	deletedThreadOnly: 4,
+	items: 5,
+	playtime: 6,
+	post: 7,
+	private: 8,
+	thin: 9,
+	thread: 10,
+} as const;
+const user = Object.fromEntries(
+	Object.keys(PROFILES).map((k) => [k, new ObjectId()])
+) as Record<keyof typeof PROFILES, InstanceType<typeof ObjectId>>;
+/** Plain profiles with a bio after the named ones (they fill page 1 and spill). */
+const BULK = SITEMAP_PAGE_SIZE + 3;
+
+const category = { empty: new ObjectId(), used: new ObjectId() };
+const thread = { deleted: new ObjectId(), visible: new ObjectId() };
+
+async function seedProfiles() {
+	const named = Object.entries(PROFILES).map(([key, n]) => ({
+		_id: new ObjectId(),
+		bio: key === "bio" || key === "banned" || key === "private" ? "Hi" : "",
+		joinedAt: at("2020-01-01"),
+		lastPlayedAt: key === "playtime" ? at("2026-05-02") : undefined,
+		lastSeenWebAt: key === "bio" ? at("2026-06-01") : undefined,
+		settings: { privateProfile: key === "private" },
+		steamId: steamId(n),
+		userId: user[key as keyof typeof PROFILES],
+	}));
+	const bulk = Array.from({ length: BULK }, (_, k) => ({
+		_id: new ObjectId(),
+		bio: "Bulk",
+		joinedAt: at("2021-01-01"),
+		steamId: steamId(1000 + k),
+		userId: new ObjectId(),
+	}));
+	await db.ProfileModel.collection.insertMany([...named, ...bulk]);
+	await db.UserModel.collection.insertOne({
+		_id: user.banned,
+		banned: true,
+		email: "banned@example.test",
+	});
+	await db.ServerPlaytimeModel.collection.insertMany([
+		{ steamId: steamId(PROFILES.playtime), total: 3600 },
+		{ steamId: steamId(PROFILES.thin), total: 0 },
+	]);
+	await db.InventoryItemModel.collection.insertOne({
+		itemId: new ObjectId(),
+		userId: user.items,
+	});
+	await db.ForumCommentModel.collection.insertOne({
+		authorId: user.comment,
+		deleted: 0,
+		threadId: thread.visible,
+	});
+	await db.PostModel.collection.insertOne({ authorId: user.post, deleted: 0 });
+}
+
+async function seedForum() {
+	await db.ForumCategoryModel.collection.insertMany([
+		{ _id: category.used, name: "Used" },
+		{ _id: category.empty, name: "Empty" },
+	]);
+	await db.ForumThreadModel.collection.insertMany([
+		{
+			_id: thread.visible,
+			authorId: user.thread,
+			createdAt: at("2026-01-01"),
+			deleted: 0,
+			editedAt: at("2026-02-01"),
+			lastActivityAt: at("2026-03-01"),
+			tagIds: [category.used],
+			title: "Visible",
+		},
+		{
+			_id: thread.deleted,
+			authorId: user.deletedThreadOnly,
+			createdAt: at("2026-04-01"),
+			deleted: 1,
+			lastActivityAt: at("2026-04-01"),
+			tagIds: [category.empty],
+			title: "Deleted",
+		},
+	]);
+}
+
+const ids2 = {
+	article: new ObjectId(),
+	collection: new ObjectId(),
+	event: new ObjectId(),
+	helpCategory: new ObjectId(),
+	item: new ObjectId(),
+	server: new ObjectId(),
+};
+
+async function seedOthers() {
+	const stamp = { createdAt: at("2025-01-01"), updatedAt: at("2025-06-01") };
+	await db.StoreItemModel.collection.insertMany([
+		{ _id: ids2.item, isMarketable: true, name: "Hat", ...stamp },
+		{ isMarketable: false, name: "Badge", ...stamp },
+	]);
+	await db.GameServerModel.collection.insertMany([
+		{
+			_id: ids2.server,
+			address: "1.2.3.4:27015",
+			enabled: true,
+			lastHeartbeatAt: at("2026-07-01"),
+			...stamp,
+		},
+		{ address: "1.2.3.5:27015", enabled: false, ...stamp },
+	]);
+	await db.CampaignModel.collection.insertMany([
+		{ enabled: true, slug: "season-1", startsAt: at("2025-07-01"), ...stamp },
+		{ enabled: false, slug: "season-0", startsAt: at("2024-01-01"), ...stamp },
+	]);
+	await db.NewMapModel.collection.insertMany([
+		{ addedAt: at("2025-02-01"), map: "cp_Badlands " },
+		{ addedAt: at("2024-02-01"), map: "cp_badlands" },
+	]);
+	await db.MapEntryModel.collection.insertMany([
+		{ name: "cp_badlands", ...stamp },
+		{ name: "koth_viaduct", ...stamp },
+	]);
+	await db.GuildModel.collection.insertOne({ tag: "SAP", ...stamp });
+	await db.WorkshopSubmissionModel.collection.insertMany([
+		{ deleted: false, title: "Shown", ...stamp },
+		{ deleted: true, title: "Gone", ...stamp },
+	]);
+	await db.WorkshopCollectionModel.collection.insertMany([
+		{ _id: ids2.collection, deleted: false, visibility: "public", ...stamp },
+		{ deleted: false, visibility: "unlisted", ...stamp },
+	]);
+	// contractId has a unique index, so each row needs its own.
+	await db.PlayerContractModel.collection.insertMany([
+		{ contractId: new ObjectId(), status: "live", ...stamp },
+		{ contractId: new ObjectId(), status: "pending", ...stamp },
+	]);
+	await db.VoteModel.collection.insertMany([
+		{ deleted: false, title: "Open", ...stamp },
+		{ deleted: true, title: "Gone", ...stamp },
+	]);
+	await db.HelpCategoryModel.collection.insertOne({
+		_id: ids2.helpCategory,
+		name: "Trading",
+	});
+	await db.HelpArticleModel.collection.insertMany([
+		{
+			categoryId: ids2.helpCategory,
+			editedAt: at("2025-03-01"),
+			number: 7,
+			status: "published",
+		},
+		{
+			categoryId: null,
+			editedAt: at("2025-04-01"),
+			number: 8,
+			status: "published",
+		},
+		{
+			categoryId: null,
+			editedAt: at("2026-09-01"),
+			number: 9,
+			status: "pending",
+		},
+	]);
+	await db.EventModel.collection.insertMany([
+		{ _id: ids2.event, deleted: false, pending: false, ...stamp },
+		{ deleted: false, parentId: ids2.event, pending: false, ...stamp },
+		{ deleted: false, pending: true, ...stamp },
+		{ deleted: true, pending: false, ...stamp },
+	]);
+	await db.CalendarPostModel.collection.insertMany([
+		{ publishedAt: at("2025-08-01"), visible: true, ...stamp },
+		{ publishedAt: at("2025-08-01"), visible: false, ...stamp },
+	]);
+}
+
+beforeAll(async () => {
+	await resetTestDatabase();
+	await seedProfiles();
+	await seedForum();
+	await seedOthers();
+}, 120_000);
+
+afterAll(async () => {
+	await clearTestDatabase();
+	await mongoose.disconnect();
+}, 60_000);
+
+describe("GET /api/seo/sitemap", () => {
+	test("lists every non-empty page, cached for everybody", async () => {
+		const res = await get("/api/seo/sitemap");
+		expect(res.status).toBe(200);
+		expect(res.headers.get("cache-control")).toContain("public, max-age=600");
+		const { chunks } = (await res.json()) as { chunks: Chunk[] };
+		const pages = (type: string) =>
+			chunks.filter((c) => c.type === type).map((c) => c.page);
+		expect(pages("profiles")).toEqual([1, 2]);
+		for (const type of [
+			"forum-threads",
+			"forum-categories",
+			"items",
+			"servers",
+			"battlepasses",
+			"maps",
+			"guilds",
+			"workshop",
+			"workshop-collections",
+			"workshop-contracts",
+			"votes",
+			"help-articles",
+			"help-topics",
+			"events",
+			"calendar",
+		]) {
+			expect(pages(type)).toEqual([1]);
+		}
+		const lastModified = (type: string) =>
+			chunks.find((c) => c.type === type)?.lastModified;
+		expect(lastModified("forum-threads")).toBe("2026-03-01T12:00:00.000Z");
+		expect(lastModified("servers")).toBe("2026-07-01T12:00:00.000Z");
+		expect(lastModified("profiles")).toBe("2026-06-01T12:00:00.000Z");
+	});
+});
+
+describe("GET /api/seo/sitemap/profiles", () => {
+	test("keeps out private, banned and thin profiles", async () => {
+		const listed = new Set(await ids("profiles"));
+		for (const key of [
+			"bio",
+			"comment",
+			"items",
+			"playtime",
+			"post",
+			"thread",
+		]) {
+			expect(listed.has(steamId(PROFILES[key as keyof typeof PROFILES]))).toBe(
+				true
+			);
+		}
+		for (const key of ["banned", "deletedThreadOnly", "private", "thin"]) {
+			expect(listed.has(steamId(PROFILES[key as keyof typeof PROFILES]))).toBe(
+				false
+			);
+		}
+	});
+
+	test("pages 10,000 profiles at a time, dated by the last visit or game", async () => {
+		const first = await page("profiles", 1);
+		const second = await page("profiles", 2);
+		const named = Object.keys(PROFILES).length;
+		expect(first.length).toBe(SITEMAP_PAGE_SIZE - 4);
+		expect(second.length).toBe(named + BULK - SITEMAP_PAGE_SIZE);
+		const date = (n: number) =>
+			first.find((i) => i.id === steamId(n))?.lastModified;
+		expect(date(PROFILES.bio)).toBe("2026-06-01T12:00:00.000Z");
+		expect(date(PROFILES.playtime)).toBe("2026-05-02T12:00:00.000Z");
+		expect(date(PROFILES.items)).toBe("2020-01-01T12:00:00.000Z");
+		expect(await page("profiles", 3)).toEqual([]);
+	});
+});
+
+describe("GET /api/seo/sitemap/:type", () => {
+	test("forum threads leave the deleted out; categories need a thread", async () => {
+		expect(await page("forum-threads")).toEqual([
+			{ id: String(thread.visible), lastModified: "2026-03-01T12:00:00.000Z" },
+		]);
+		expect(await ids("forum-categories")).toEqual([String(category.used)]);
+	});
+
+	test("items, servers and battle passes keep only what is listed", async () => {
+		expect(await ids("items")).toEqual([String(ids2.item)]);
+		expect(await ids("servers")).toEqual([String(ids2.server)]);
+		expect(await page("battlepasses")).toEqual([
+			{ id: "season-1", lastModified: "2025-07-01T12:00:00.000Z" },
+		]);
+	});
+
+	test("maps: one per name, as the library spells it", async () => {
+		expect(await page("maps")).toEqual([
+			{ id: "cp_Badlands", lastModified: "2025-06-01T12:00:00.000Z" },
+			{ id: "koth_viaduct", lastModified: "2025-06-01T12:00:00.000Z" },
+		]);
+	});
+
+	test("workshop, votes and guilds leave the deleted and unlisted out", async () => {
+		expect(await ids("workshop")).toHaveLength(1);
+		expect(await ids("workshop-collections")).toEqual([
+			String(ids2.collection),
+		]);
+		expect(await ids("workshop-contracts")).toHaveLength(1);
+		expect(await ids("votes")).toHaveLength(1);
+		expect(await ids("guilds")).toEqual(["SAP"]);
+	});
+
+	test("help: published articles by number, topics with an article", async () => {
+		expect(await page("help-articles")).toEqual([
+			{ id: "7", lastModified: "2025-03-01T12:00:00.000Z" },
+			{ id: "8", lastModified: "2025-04-01T12:00:00.000Z" },
+		]);
+		expect((await ids("help-topics")).sort()).toEqual(
+			[String(ids2.helpCategory), "general"].sort()
+		);
+	});
+
+	test("events: approved series roots only; calendar: visible posts", async () => {
+		expect(await ids("events")).toEqual([String(ids2.event)]);
+		const calendar = await page("calendar");
+		expect(calendar).toHaveLength(1);
+		expect(calendar[0]?.lastModified).toBe("2025-08-01T12:00:00.000Z");
+	});
+
+	test("an unknown collection or page is refused", async () => {
+		expect((await get("/api/seo/sitemap/secrets")).status).toBe(400);
+		expect((await get("/api/seo/sitemap/items?page=0")).status).toBe(400);
+		expect(await page("items", 2)).toEqual([]);
+	});
+});

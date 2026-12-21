@@ -46,6 +46,7 @@ import { playRoutes } from "./play";
 import { playerContractsRoutes } from "./player-contracts";
 import { progressionRoutes } from "./progression";
 import { secretSantaRoutes } from "./secret-santa";
+import { seoRoutes } from "./seo";
 import { serversRoutes } from "./servers";
 import { socialRoutes } from "./social";
 import { statsRoutes } from "./stats";
@@ -142,6 +143,8 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/birthday-gifts", birthdayGiftRoutes)
 	.route("/titles", titlesRoutes)
 	.route("/updates", updatesRoutes)
+	// Sitemap listings of the public pages (titan.tf/sitemap.xml reads these).
+	.route("/seo", seoRoutes)
 	// The build the site runs (commit, build number), for deploy checks.
 	.route("/version", versionRoutes)
 	.route("/wardrobe", wardrobeRoutes)

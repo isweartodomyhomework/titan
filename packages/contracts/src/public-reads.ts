@@ -164,6 +164,13 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		sample: "/api/updates/sitemap",
 	},
 	{ path: "/api/updates/rss", revalidate: 300, sample: "/api/updates/rss" },
+	// The sitemap listings (routes/seo.ts): public pages only, the same for everybody.
+	{ path: "/api/seo/sitemap", revalidate: 600, sample: "/api/seo/sitemap" },
+	{
+		path: "/api/seo/sitemap/:type",
+		revalidate: 600,
+		sample: "/api/seo/sitemap/items",
+	},
 	// No sample: an empty database has no entry or picture, so these answer 404.
 	{ path: "/api/updates/:slug", revalidate: 60 },
 	{ path: "/api/updates/media/:file", revalidate: 3600 },
