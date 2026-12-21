@@ -5,6 +5,7 @@ export type EmailCategory = (typeof EMAIL_CATEGORIES)[number];
 
 export type EmailKind =
 	| "verify-address"
+	| "account-deleted"
 	| "receipt"
 	| "gift-received"
 	| "trade-offer"
@@ -30,12 +31,27 @@ export interface EnqueueEmailInput {
 	readonly idempotencyKey: string;
 	readonly kind: EmailKind;
 	/**
-	 * verify-address only: the not yet verified address the code goes to.
-	 * Every other kind goes to the player's verified contact email.
+	 * verify-address: the not yet verified address the code goes to.
+	 * account-deleted: the verified address saved before the account was
+	 * erased. Every other kind goes to the player's verified contact email.
 	 */
 	readonly to?: string;
 	readonly userId: string;
 }
+
+/** Kinds sent to `to` as given, not looked up from the account. */
+export const ADDRESS_GIVEN_KINDS: ReadonlySet<EmailKind> = new Set([
+	"verify-address",
+	"account-deleted",
+]);
+
+/**
+ * Kinds whose outbox row is removed once it is sent or given up: mail to an
+ * account that no longer exists keeps no address behind.
+ */
+export const FORGET_AFTER_SEND_KINDS: ReadonlySet<EmailKind> = new Set([
+	"account-deleted",
+]);
 
 export type EnqueueEmailResult =
 	| { readonly status: "queued" }
@@ -52,6 +68,7 @@ export type EnqueueEmailResult =
 
 export const KIND_CATEGORY: Record<EmailKind, EmailCategory | "required"> = {
 	"verify-address": "required",
+	"account-deleted": "required",
 	receipt: "required",
 	"gift-received": "account",
 	"trade-offer": "account",

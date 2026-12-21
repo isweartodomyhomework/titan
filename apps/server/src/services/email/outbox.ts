@@ -20,9 +20,11 @@ import { renderEmail } from "./templates";
 import { EmailDataError } from "./templates/registry";
 import { unsubscribeToken } from "./tokens";
 import {
+	ADDRESS_GIVEN_KINDS,
 	type EmailCategory,
 	type EnqueueEmailInput,
 	type EnqueueEmailResult,
+	FORGET_AFTER_SEND_KINDS,
 	KIND_CATEGORY,
 } from "./types";
 import { type SendResult, sendWithUseSend } from "./usesend";
@@ -113,7 +115,7 @@ export async function enqueueEmail(
 		return { reason: "disabled", status: "skipped" };
 	}
 	let to: string;
-	if (input.kind === "verify-address") {
+	if (ADDRESS_GIVEN_KINDS.has(input.kind)) {
 		to = normalizeAddress(input.to ?? "");
 		if (!isEmailAddress(to)) {
 			return { reason: "no-address", status: "skipped" };
@@ -206,6 +208,11 @@ async function render(row: OutboxRow) {
 }
 
 async function finish(row: OutboxRow, result: SendResult, now: Date) {
+	const forget = FORGET_AFTER_SEND_KINDS.has(row.kind);
+	if (result.ok && forget) {
+		await EmailOutboxModel.deleteOne({ _id: row._id });
+		return "sent" as const;
+	}
 	if (result.ok) {
 		await EmailOutboxModel.updateOne(
 			{ _id: row._id },
@@ -224,17 +231,21 @@ async function finish(row: OutboxRow, result: SendResult, now: Date) {
 	const giveUp = !result.retry || row.attempts >= MAX_ATTEMPTS;
 	const waitMinutes =
 		BACKOFF_MINUTES[Math.min(row.attempts, BACKOFF_MINUTES.length) - 1] ?? 1;
-	await EmailOutboxModel.updateOne(
-		{ _id: row._id },
-		{
-			$set: {
-				lastError: result.error,
-				lockedUntil: null,
-				nextAttemptAt: new Date(now.getTime() + waitMinutes * 60_000),
-				status: giveUp ? "failed" : "queued",
-			},
-		}
-	);
+	if (giveUp && forget) {
+		await EmailOutboxModel.deleteOne({ _id: row._id });
+	} else {
+		await EmailOutboxModel.updateOne(
+			{ _id: row._id },
+			{
+				$set: {
+					lastError: result.error,
+					lockedUntil: null,
+					nextAttemptAt: new Date(now.getTime() + waitMinutes * 60_000),
+					status: giveUp ? "failed" : "queued",
+				},
+			}
+		);
+	}
 	logEvent(giveUp ? "error" : "warn", {
 		action: giveUp ? "email.send_failed" : "email.send_retry",
 		email: { attempts: row.attempts, kind: row.kind },

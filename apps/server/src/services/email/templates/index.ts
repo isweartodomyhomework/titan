@@ -3,7 +3,13 @@
 // template here, verify-address included. A data shape a template does not
 // accept throws EmailDataError.
 import type { EmailKind, RenderedEmail } from "../types";
-import { appealResult, banNotice, ticketReply, verifyAddress } from "./account";
+import {
+	accountDeleted,
+	appealResult,
+	banNotice,
+	ticketReply,
+	verifyAddress,
+} from "./account";
 import { birthday } from "./birthday";
 import {
 	giftReceived,
@@ -21,6 +27,7 @@ export type { EmailContext } from "./layout";
 export { EmailDataError } from "./registry";
 
 export const TEMPLATES: Readonly<Record<EmailKind, Template>> = {
+	"account-deleted": accountDeleted,
 	"appeal-result": appealResult,
 	"ban-notice": banNotice,
 	birthday,

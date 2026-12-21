@@ -20,6 +20,7 @@ const SAMPLE_STEAM_ID = "76561197960287930";
 
 export const SAMPLE_DATA: Readonly<Record<EmailKind, Record<string, unknown>>> =
 	{
+		"account-deleted": { deletedAt: "2026-12-25T03:00:00.000Z" },
 		"appeal-result": { ticketNumber: 1042 },
 		"ban-notice": {
 			expiresAt: "2026-12-14T00:00:00.000Z",

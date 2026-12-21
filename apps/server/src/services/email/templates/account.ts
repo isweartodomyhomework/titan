@@ -51,6 +51,42 @@ export const verifyAddress: Template = (data, ctx) => {
 	});
 };
 
+/* account-deleted (required) ----------------------------------------------- */
+
+export const accountDeletedData = z.object({
+	deletedAt: isoDate,
+});
+
+/**
+ * Sent once the deletion job has run (#205). The account is gone, so the
+ * mail links nowhere that needs it; the address it went to is not kept.
+ */
+export const accountDeleted: Template = (data, ctx) => {
+	const d = parse("account-deleted", accountDeletedData, data);
+	const day = `${formatDate(d.deletedAt, ctx.locale)} (UTC)`;
+	return renderLayout({
+		blocks: [
+			rich("Your Titan account was deleted on {b}, as you asked.", day),
+			paragraph(
+				"Your profile, inventory, coins, trades, messages and settings are gone, and you are signed out everywhere. Posts and items other players rely on stay, with your name removed."
+			),
+			paragraph(
+				"Payment and coin records and bans are kept, and so is a record that the deletion happened, for 5 years. It holds no name or SteamID."
+			),
+			note(
+				"This is the last email to this address. Signing in with Steam again starts a new, empty account."
+			),
+		],
+		ctx,
+		kicker: { label: "Account", tone: "red" },
+		reason: null,
+		preheader: `Your Titan account was deleted on ${day}.`,
+		signOff: "support",
+		subject: "Your Titan account was deleted",
+		title: "Account deleted",
+	});
+};
+
 /* ban-notice (required) ---------------------------------------------------- */
 
 export const banNoticeData = z.object({
