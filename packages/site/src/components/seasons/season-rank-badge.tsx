@@ -82,7 +82,7 @@ export function rankLook(rank: number): RankLook {
 }
 
 /** Light, middle and dark of each metal, the ink struck into it and its edge. */
-const METALS: Record<
+export const RANK_METAL_LOOKS: Record<
 	RankMetal,
 	{ edge: string; hi: string; ink: string; lo: string; mid: string }
 > = {
@@ -129,6 +129,8 @@ const METALS: Record<
 		mid: "#bdb7ab",
 	},
 };
+
+const METALS = RANK_METAL_LOOKS;
 
 const oklch = ([l, c, h]: readonly [number, number, number], dl = 0) =>
 	`oklch(${Math.min(0.97, Math.max(0.12, l + dl)).toFixed(3)} ${c.toFixed(3)} ${h.toFixed(1)})`;

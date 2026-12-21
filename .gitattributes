@@ -29,3 +29,6 @@ docker/ci-runner/* text eol=lf
 # `git archive` (the image builds, images/hype.sh) writes the commit and its
 # date into this file; a checkout keeps the placeholder (scripts/build-info).
 scripts/build-info/commit.txt export-subst
+
+# The 3D badge models (apps/web/public/badges-3d, titan#450).
+*.glb binary

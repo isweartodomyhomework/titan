@@ -17,7 +17,7 @@
     },
     "apps/desktop": {
       "name": "desktop",
-      "version": "0.2.4",
+      "version": "0.2.19",
       "dependencies": {
         "@fontsource-variable/geist-mono": "^5.2.7",
         "@hype/contracts": "workspace:*",
@@ -356,10 +356,12 @@
         "remark-gfm": "^4.0.1",
         "skullet": "0.0.3",
         "sonner": "catalog:",
+        "three": "~0.187.0",
       },
       "devDependencies": {
         "@types/react": "^19.3.3",
         "@types/react-dom": "catalog:",
+        "@types/three": "~0.187.0",
       },
     },
     "packages/tf-equipped": {

@@ -1,0 +1,70 @@
+"use client";
+
+import { Badge3D } from "@/components/badges-3d/badge-3d";
+import {
+	type Badge3DMotion,
+	isXmas,
+	medalSeasonColor,
+} from "@/components/badges-3d/badge-3d-kinds";
+import {
+	legacyBadgeKey,
+	seasonEndBadgeKey,
+} from "@/components/badges-3d/badge-keys";
+import { LegacyMedal } from "@/components/brand/legacy-medal";
+import {
+	SeasonBadgeArt,
+	type SeasonBadgeArtKind,
+} from "@/components/seasons/season-badge-art";
+import type { SeasonLook } from "@/components/seasons/season-look";
+
+/*
+ * The 3D medals only the website draws (titan#450): their 2D art lives in
+ * apps/web, so they sit here, next to the shared ones in badge-3d-kinds.tsx.
+ */
+
+/** A season-end medal (#1, top 10, level 50...) in 3D, in its season's colour. */
+export function SeasonEndBadge3D({
+	calm,
+	className,
+	interactive,
+	kind,
+	season,
+	size = "md",
+}: Badge3DMotion & {
+	kind: SeasonBadgeArtKind;
+	season: SeasonLook;
+	size?: "sm" | "md" | "lg";
+}) {
+	return (
+		<Badge3D
+			badgeKey={seasonEndBadgeKey(kind, isXmas(season))}
+			calm={calm}
+			className={className}
+			fallback={<SeasonBadgeArt kind={kind} season={season} size={size} />}
+			interactive={interactive}
+			seasonColor={medalSeasonColor(season)}
+		/>
+	);
+}
+
+/** A legacy medal in 3D, the Titan 2 one with its enlist year on the clasp. */
+export function LegacyMedal3D({
+	at,
+	calm,
+	className,
+	generation,
+	interactive,
+	size = 48,
+}: Badge3DMotion & { at: string | null; generation: 1 | 2; size?: number }) {
+	const year = at ? new Date(at).getUTCFullYear() : null;
+	return (
+		<Badge3D
+			badgeKey={legacyBadgeKey(generation)}
+			calm={calm}
+			clasp={generation === 2 ? year : null}
+			className={className}
+			fallback={<LegacyMedal at={at} generation={generation} size={size} />}
+			interactive={interactive}
+		/>
+	);
+}

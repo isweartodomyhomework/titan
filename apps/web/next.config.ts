@@ -40,6 +40,18 @@ const nextConfig: NextConfig = {
 				headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
 				source: "/fonts/email/:path*",
 			},
+			// The 3D badge models (titan#450): a versioned folder whose files never
+			// change (a new model goes in a new folder), so browsers and Cloudflare
+			// keep them for a year.
+			{
+				headers: [
+					{
+						key: "Cache-Control",
+						value: "public, max-age=31536000, immutable",
+					},
+				],
+				source: "/badges-3d/:path*",
+			},
 		]);
 	},
 	...(standalone

@@ -1,0 +1,3454 @@
+[
+	{
+		"file": "career-assassin-1.glb",
+		"badge": "career:4:1",
+		"family": "career",
+		"grade": "Assassin",
+		"metal": "bronze",
+		"name": "Assassin I",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 1,
+		"bytes": 152184
+	},
+	{
+		"file": "career-assassin-2.glb",
+		"badge": "career:4:2",
+		"family": "career",
+		"grade": "Assassin",
+		"metal": "bronze",
+		"name": "Assassin II",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 2,
+		"bytes": 171776
+	},
+	{
+		"file": "career-assassin-3.glb",
+		"badge": "career:4:3",
+		"family": "career",
+		"grade": "Assassin",
+		"metal": "silver",
+		"name": "Assassin III",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 3,
+		"bytes": 172468
+	},
+	{
+		"file": "career-assassin-4.glb",
+		"badge": "career:4:4",
+		"family": "career",
+		"grade": "Assassin",
+		"metal": "silver",
+		"name": "Assassin IV",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 4,
+		"bytes": 200228
+	},
+	{
+		"file": "career-assassin-5.glb",
+		"badge": "career:4:5",
+		"family": "career",
+		"grade": "Assassin",
+		"metal": "gold",
+		"name": "Assassin V",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 5,
+		"bytes": 200632
+	},
+	{
+		"file": "career-assassin-6.glb",
+		"badge": "career:4:6",
+		"family": "career",
+		"grade": "Assassin",
+		"metal": "gold",
+		"name": "Assassin VI",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 6,
+		"bytes": 219368
+	},
+	{
+		"file": "career-assassin-7.glb",
+		"badge": "career:4:7",
+		"family": "career",
+		"grade": "Assassin",
+		"metal": "australium",
+		"name": "Assassin VII",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 7,
+		"bytes": 220924
+	},
+	{
+		"file": "career-assassin-8.glb",
+		"badge": "career:4:8",
+		"family": "career",
+		"grade": "Assassin",
+		"metal": "australium",
+		"name": "Assassin VIII",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 8,
+		"bytes": 259512
+	},
+	{
+		"file": "career-civilian-1.glb",
+		"badge": "career:0:1",
+		"family": "career",
+		"grade": "Civilian",
+		"metal": "bronze",
+		"name": "Civilian I",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 1,
+		"bytes": 152120
+	},
+	{
+		"file": "career-civilian-2.glb",
+		"badge": "career:0:2",
+		"family": "career",
+		"grade": "Civilian",
+		"metal": "bronze",
+		"name": "Civilian II",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 2,
+		"bytes": 171624
+	},
+	{
+		"file": "career-civilian-3.glb",
+		"badge": "career:0:3",
+		"family": "career",
+		"grade": "Civilian",
+		"metal": "silver",
+		"name": "Civilian III",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 3,
+		"bytes": 170532
+	},
+	{
+		"file": "career-civilian-4.glb",
+		"badge": "career:0:4",
+		"family": "career",
+		"grade": "Civilian",
+		"metal": "silver",
+		"name": "Civilian IV",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 4,
+		"bytes": 197780
+	},
+	{
+		"file": "career-civilian-5.glb",
+		"badge": "career:0:5",
+		"family": "career",
+		"grade": "Civilian",
+		"metal": "gold",
+		"name": "Civilian V",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 5,
+		"bytes": 200464
+	},
+	{
+		"file": "career-civilian-6.glb",
+		"badge": "career:0:6",
+		"family": "career",
+		"grade": "Civilian",
+		"metal": "gold",
+		"name": "Civilian VI",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 6,
+		"bytes": 219016
+	},
+	{
+		"file": "career-civilian-7.glb",
+		"badge": "career:0:7",
+		"family": "career",
+		"grade": "Civilian",
+		"metal": "australium",
+		"name": "Civilian VII",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 7,
+		"bytes": 221012
+	},
+	{
+		"file": "career-civilian-8.glb",
+		"badge": "career:0:8",
+		"family": "career",
+		"grade": "Civilian",
+		"metal": "australium",
+		"name": "Civilian VIII",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 8,
+		"bytes": 259592
+	},
+	{
+		"file": "career-commando-1.glb",
+		"badge": "career:3:1",
+		"family": "career",
+		"grade": "Commando",
+		"metal": "bronze",
+		"name": "Commando I",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 1,
+		"bytes": 152264
+	},
+	{
+		"file": "career-commando-2.glb",
+		"badge": "career:3:2",
+		"family": "career",
+		"grade": "Commando",
+		"metal": "bronze",
+		"name": "Commando II",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 2,
+		"bytes": 172040
+	},
+	{
+		"file": "career-commando-3.glb",
+		"badge": "career:3:3",
+		"family": "career",
+		"grade": "Commando",
+		"metal": "silver",
+		"name": "Commando III",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 3,
+		"bytes": 171836
+	},
+	{
+		"file": "career-commando-4.glb",
+		"badge": "career:3:4",
+		"family": "career",
+		"grade": "Commando",
+		"metal": "silver",
+		"name": "Commando IV",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 4,
+		"bytes": 199404
+	},
+	{
+		"file": "career-commando-5.glb",
+		"badge": "career:3:5",
+		"family": "career",
+		"grade": "Commando",
+		"metal": "gold",
+		"name": "Commando V",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 5,
+		"bytes": 200616
+	},
+	{
+		"file": "career-commando-6.glb",
+		"badge": "career:3:6",
+		"family": "career",
+		"grade": "Commando",
+		"metal": "gold",
+		"name": "Commando VI",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 6,
+		"bytes": 219320
+	},
+	{
+		"file": "career-commando-7.glb",
+		"badge": "career:3:7",
+		"family": "career",
+		"grade": "Commando",
+		"metal": "australium",
+		"name": "Commando VII",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 7,
+		"bytes": 221172
+	},
+	{
+		"file": "career-commando-8.glb",
+		"badge": "career:3:8",
+		"family": "career",
+		"grade": "Commando",
+		"metal": "australium",
+		"name": "Commando VIII",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 8,
+		"bytes": 259704
+	},
+	{
+		"file": "career-elite-1.glb",
+		"badge": "career:5:1",
+		"family": "career",
+		"grade": "Elite",
+		"metal": "bronze",
+		"name": "Elite I",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 1,
+		"bytes": 151944
+	},
+	{
+		"file": "career-elite-2.glb",
+		"badge": "career:5:2",
+		"family": "career",
+		"grade": "Elite",
+		"metal": "bronze",
+		"name": "Elite II",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 2,
+		"bytes": 171192
+	},
+	{
+		"file": "career-elite-3.glb",
+		"badge": "career:5:3",
+		"family": "career",
+		"grade": "Elite",
+		"metal": "silver",
+		"name": "Elite III",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 3,
+		"bytes": 173132
+	},
+	{
+		"file": "career-elite-4.glb",
+		"badge": "career:5:4",
+		"family": "career",
+		"grade": "Elite",
+		"metal": "silver",
+		"name": "Elite IV",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 4,
+		"bytes": 200948
+	},
+	{
+		"file": "career-elite-5.glb",
+		"badge": "career:5:5",
+		"family": "career",
+		"grade": "Elite",
+		"metal": "gold",
+		"name": "Elite V",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 5,
+		"bytes": 199916
+	},
+	{
+		"file": "career-elite-6.glb",
+		"badge": "career:5:6",
+		"family": "career",
+		"grade": "Elite",
+		"metal": "gold",
+		"name": "Elite VI",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 6,
+		"bytes": 218456
+	},
+	{
+		"file": "career-elite-7.glb",
+		"badge": "career:5:7",
+		"family": "career",
+		"grade": "Elite",
+		"metal": "australium",
+		"name": "Elite VII",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 7,
+		"bytes": 220252
+	},
+	{
+		"file": "career-elite-8.glb",
+		"badge": "career:5:8",
+		"family": "career",
+		"grade": "Elite",
+		"metal": "australium",
+		"name": "Elite VIII",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 8,
+		"bytes": 258724
+	},
+	{
+		"file": "career-freelance-1.glb",
+		"badge": "career:1:1",
+		"family": "career",
+		"grade": "Freelance",
+		"metal": "bronze",
+		"name": "Freelance I",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 1,
+		"bytes": 152508
+	},
+	{
+		"file": "career-freelance-2.glb",
+		"badge": "career:1:2",
+		"family": "career",
+		"grade": "Freelance",
+		"metal": "bronze",
+		"name": "Freelance II",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 2,
+		"bytes": 172412
+	},
+	{
+		"file": "career-freelance-3.glb",
+		"badge": "career:1:3",
+		"family": "career",
+		"grade": "Freelance",
+		"metal": "silver",
+		"name": "Freelance III",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 3,
+		"bytes": 172016
+	},
+	{
+		"file": "career-freelance-4.glb",
+		"badge": "career:1:4",
+		"family": "career",
+		"grade": "Freelance",
+		"metal": "silver",
+		"name": "Freelance IV",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 4,
+		"bytes": 199584
+	},
+	{
+		"file": "career-freelance-5.glb",
+		"badge": "career:1:5",
+		"family": "career",
+		"grade": "Freelance",
+		"metal": "gold",
+		"name": "Freelance V",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 5,
+		"bytes": 201256
+	},
+	{
+		"file": "career-freelance-6.glb",
+		"badge": "career:1:6",
+		"family": "career",
+		"grade": "Freelance",
+		"metal": "gold",
+		"name": "Freelance VI",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 6,
+		"bytes": 220076
+	},
+	{
+		"file": "career-freelance-7.glb",
+		"badge": "career:1:7",
+		"family": "career",
+		"grade": "Freelance",
+		"metal": "australium",
+		"name": "Freelance VII",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 7,
+		"bytes": 221896
+	},
+	{
+		"file": "career-freelance-8.glb",
+		"badge": "career:1:8",
+		"family": "career",
+		"grade": "Freelance",
+		"metal": "australium",
+		"name": "Freelance VIII",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 8,
+		"bytes": 260448
+	},
+	{
+		"file": "career-mercenary-1.glb",
+		"badge": "career:2:1",
+		"family": "career",
+		"grade": "Mercenary",
+		"metal": "bronze",
+		"name": "Mercenary I",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 1,
+		"bytes": 152572
+	},
+	{
+		"file": "career-mercenary-2.glb",
+		"badge": "career:2:2",
+		"family": "career",
+		"grade": "Mercenary",
+		"metal": "bronze",
+		"name": "Mercenary II",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 2,
+		"bytes": 172644
+	},
+	{
+		"file": "career-mercenary-3.glb",
+		"badge": "career:2:3",
+		"family": "career",
+		"grade": "Mercenary",
+		"metal": "silver",
+		"name": "Mercenary III",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 3,
+		"bytes": 172424
+	},
+	{
+		"file": "career-mercenary-4.glb",
+		"badge": "career:2:4",
+		"family": "career",
+		"grade": "Mercenary",
+		"metal": "silver",
+		"name": "Mercenary IV",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 4,
+		"bytes": 200176
+	},
+	{
+		"file": "career-mercenary-5.glb",
+		"badge": "career:2:5",
+		"family": "career",
+		"grade": "Mercenary",
+		"metal": "gold",
+		"name": "Mercenary V",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 5,
+		"bytes": 201528
+	},
+	{
+		"file": "career-mercenary-6.glb",
+		"badge": "career:2:6",
+		"family": "career",
+		"grade": "Mercenary",
+		"metal": "gold",
+		"name": "Mercenary VI",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 6,
+		"bytes": 220268
+	},
+	{
+		"file": "career-mercenary-7.glb",
+		"badge": "career:2:7",
+		"family": "career",
+		"grade": "Mercenary",
+		"metal": "australium",
+		"name": "Mercenary VII",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 7,
+		"bytes": 222112
+	},
+	{
+		"file": "career-mercenary-8.glb",
+		"badge": "career:2:8",
+		"family": "career",
+		"grade": "Mercenary",
+		"metal": "australium",
+		"name": "Mercenary VIII",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.066
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"tier": 8,
+		"bytes": 260648
+	},
+	{
+		"file": "collector-cards-archivist-complete.glb",
+		"badge": "collector:cards:5:1",
+		"complete": true,
+		"family": "collector",
+		"kind": "cards",
+		"name": "Card collector, Archivist, Completionist",
+		"number": {
+			"at": [
+				0,
+				-0.1687,
+				0.092
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Archivist",
+		"bytes": 132832
+	},
+	{
+		"file": "collector-cards-archivist.glb",
+		"badge": "collector:cards:5:0",
+		"complete": false,
+		"family": "collector",
+		"kind": "cards",
+		"name": "Card collector, Archivist",
+		"number": {
+			"at": [
+				0,
+				-0.1687,
+				0.092
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Archivist",
+		"bytes": 132408
+	},
+	{
+		"file": "collector-cards-collector-complete.glb",
+		"badge": "collector:cards:3:1",
+		"complete": true,
+		"family": "collector",
+		"kind": "cards",
+		"name": "Card collector, Collector, Completionist",
+		"number": {
+			"at": [
+				0,
+				-0.1687,
+				0.092
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Collector",
+		"bytes": 133408
+	},
+	{
+		"file": "collector-cards-collector.glb",
+		"badge": "collector:cards:3:0",
+		"complete": false,
+		"family": "collector",
+		"kind": "cards",
+		"name": "Card collector, Collector",
+		"number": {
+			"at": [
+				0,
+				-0.1687,
+				0.092
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Collector",
+		"bytes": 132456
+	},
+	{
+		"file": "collector-cards-curator-complete.glb",
+		"badge": "collector:cards:4:1",
+		"complete": true,
+		"family": "collector",
+		"kind": "cards",
+		"name": "Card collector, Curator, Completionist",
+		"number": {
+			"at": [
+				0,
+				-0.1687,
+				0.092
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Curator",
+		"bytes": 132944
+	},
+	{
+		"file": "collector-cards-curator.glb",
+		"badge": "collector:cards:4:0",
+		"complete": false,
+		"family": "collector",
+		"kind": "cards",
+		"name": "Card collector, Curator",
+		"number": {
+			"at": [
+				0,
+				-0.1687,
+				0.092
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Curator",
+		"bytes": 131708
+	},
+	{
+		"file": "collector-cards-hoarder-complete.glb",
+		"badge": "collector:cards:2:1",
+		"complete": true,
+		"family": "collector",
+		"kind": "cards",
+		"name": "Card collector, Hoarder, Completionist",
+		"number": {
+			"at": [
+				0,
+				-0.1687,
+				0.092
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Hoarder",
+		"bytes": 133200
+	},
+	{
+		"file": "collector-cards-hoarder.glb",
+		"badge": "collector:cards:2:0",
+		"complete": false,
+		"family": "collector",
+		"kind": "cards",
+		"name": "Card collector, Hoarder",
+		"number": {
+			"at": [
+				0,
+				-0.1687,
+				0.092
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Hoarder",
+		"bytes": 131412
+	},
+	{
+		"file": "collector-cards-picker-complete.glb",
+		"badge": "collector:cards:1:1",
+		"complete": true,
+		"family": "collector",
+		"kind": "cards",
+		"name": "Card collector, Picker, Completionist",
+		"number": {
+			"at": [
+				0,
+				-0.1687,
+				0.092
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Picker",
+		"bytes": 132644
+	},
+	{
+		"file": "collector-cards-picker.glb",
+		"badge": "collector:cards:1:0",
+		"complete": false,
+		"family": "collector",
+		"kind": "cards",
+		"name": "Card collector, Picker",
+		"number": {
+			"at": [
+				0,
+				-0.1687,
+				0.092
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Picker",
+		"bytes": 132152
+	},
+	{
+		"file": "collector-cards-rookie-complete.glb",
+		"badge": "collector:cards:0:1",
+		"complete": true,
+		"family": "collector",
+		"kind": "cards",
+		"name": "Card collector, Rookie, Completionist",
+		"number": {
+			"at": [
+				0,
+				-0.1687,
+				0.092
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Rookie",
+		"bytes": 132532
+	},
+	{
+		"file": "collector-cards-rookie.glb",
+		"badge": "collector:cards:0:0",
+		"complete": false,
+		"family": "collector",
+		"kind": "cards",
+		"name": "Card collector, Rookie",
+		"number": {
+			"at": [
+				0,
+				-0.1687,
+				0.092
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Rookie",
+		"bytes": 130560
+	},
+	{
+		"file": "collector-items-archivist-complete.glb",
+		"badge": "collector:items:5:1",
+		"complete": true,
+		"family": "collector",
+		"kind": "items",
+		"name": "Item collector, Archivist, Completionist",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.154
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Archivist",
+		"bytes": 160396
+	},
+	{
+		"file": "collector-items-archivist.glb",
+		"badge": "collector:items:5:0",
+		"complete": false,
+		"family": "collector",
+		"kind": "items",
+		"name": "Item collector, Archivist",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.154
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Archivist",
+		"bytes": 157148
+	},
+	{
+		"file": "collector-items-collector-complete.glb",
+		"badge": "collector:items:3:1",
+		"complete": true,
+		"family": "collector",
+		"kind": "items",
+		"name": "Item collector, Collector, Completionist",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.154
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Collector",
+		"bytes": 160052
+	},
+	{
+		"file": "collector-items-collector.glb",
+		"badge": "collector:items:3:0",
+		"complete": false,
+		"family": "collector",
+		"kind": "items",
+		"name": "Item collector, Collector",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.154
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Collector",
+		"bytes": 157372
+	},
+	{
+		"file": "collector-items-curator-complete.glb",
+		"badge": "collector:items:4:1",
+		"complete": true,
+		"family": "collector",
+		"kind": "items",
+		"name": "Item collector, Curator, Completionist",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.154
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Curator",
+		"bytes": 159892
+	},
+	{
+		"file": "collector-items-curator.glb",
+		"badge": "collector:items:4:0",
+		"complete": false,
+		"family": "collector",
+		"kind": "items",
+		"name": "Item collector, Curator",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.154
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Curator",
+		"bytes": 156456
+	},
+	{
+		"file": "collector-items-hoarder-complete.glb",
+		"badge": "collector:items:2:1",
+		"complete": true,
+		"family": "collector",
+		"kind": "items",
+		"name": "Item collector, Hoarder, Completionist",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.154
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Hoarder",
+		"bytes": 159820
+	},
+	{
+		"file": "collector-items-hoarder.glb",
+		"badge": "collector:items:2:0",
+		"complete": false,
+		"family": "collector",
+		"kind": "items",
+		"name": "Item collector, Hoarder",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.154
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Hoarder",
+		"bytes": 156304
+	},
+	{
+		"file": "collector-items-picker-complete.glb",
+		"badge": "collector:items:1:1",
+		"complete": true,
+		"family": "collector",
+		"kind": "items",
+		"name": "Item collector, Picker, Completionist",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.154
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Picker",
+		"bytes": 159956
+	},
+	{
+		"file": "collector-items-picker.glb",
+		"badge": "collector:items:1:0",
+		"complete": false,
+		"family": "collector",
+		"kind": "items",
+		"name": "Item collector, Picker",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.154
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Picker",
+		"bytes": 156764
+	},
+	{
+		"file": "collector-items-rookie-complete.glb",
+		"badge": "collector:items:0:1",
+		"complete": true,
+		"family": "collector",
+		"kind": "items",
+		"name": "Item collector, Rookie, Completionist",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.154
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Rookie",
+		"bytes": 159644
+	},
+	{
+		"file": "collector-items-rookie.glb",
+		"badge": "collector:items:0:0",
+		"complete": false,
+		"family": "collector",
+		"kind": "items",
+		"name": "Item collector, Rookie",
+		"number": {
+			"at": [
+				0,
+				-0.2063,
+				0.154
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"rank": "Rookie",
+		"bytes": 155364
+	},
+	{
+		"file": "legacy-titan-1.glb",
+		"badge": "legacy:1",
+		"clasp": null,
+		"family": "legacy",
+		"name": "Titan 1 Legacy Medal",
+		"bytes": 417408
+	},
+	{
+		"file": "legacy-titan-2.glb",
+		"badge": "legacy:2",
+		"clasp": {
+			"at": [
+				0,
+				1.24,
+				0.1132
+			],
+			"color": "oklch(0.58 0.12 66)",
+			"font": "Mona Sans 800, width 120%",
+			"size": 0.2545,
+			"text": "enlist year"
+		},
+		"family": "legacy",
+		"name": "Titan 2 Legacy Medal",
+		"bytes": 400968
+	},
+	{
+		"file": "pass-number.glb",
+		"badge": "pass:number",
+		"family": "pass",
+		"name": "Battle pass level",
+		"number": {
+			"at": [
+				0,
+				-0.15,
+				0.054
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"bytes": 112676
+	},
+	{
+		"file": "pass-star.glb",
+		"badge": "pass:star",
+		"family": "pass",
+		"name": "Battle pass (small sizes)",
+		"bytes": 138404
+	},
+	{
+		"file": "prestige-bronze-1.glb",
+		"badge": "prestige:0:1",
+		"family": "prestige",
+		"metal": "Bronze",
+		"name": "Bronze 1",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 1,
+		"top": false,
+		"bytes": 265780
+	},
+	{
+		"file": "prestige-bronze-2.glb",
+		"badge": "prestige:0:2",
+		"family": "prestige",
+		"metal": "Bronze",
+		"name": "Bronze 2",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 2,
+		"top": false,
+		"bytes": 270252
+	},
+	{
+		"file": "prestige-bronze-3.glb",
+		"badge": "prestige:0:3",
+		"family": "prestige",
+		"metal": "Bronze",
+		"name": "Bronze 3",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 3,
+		"top": false,
+		"bytes": 275084
+	},
+	{
+		"file": "prestige-bronze-4.glb",
+		"badge": "prestige:0:4",
+		"family": "prestige",
+		"metal": "Bronze",
+		"name": "Bronze 4",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 4,
+		"top": false,
+		"bytes": 279224
+	},
+	{
+		"file": "prestige-bronze-5.glb",
+		"badge": "prestige:0:5",
+		"family": "prestige",
+		"metal": "Bronze",
+		"name": "Bronze 5",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 5,
+		"top": false,
+		"bytes": 280964
+	},
+	{
+		"file": "prestige-diamond-1.glb",
+		"badge": "prestige:4:1",
+		"family": "prestige",
+		"metal": "Diamond",
+		"name": "Diamond 1",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 1,
+		"top": false,
+		"bytes": 314204
+	},
+	{
+		"file": "prestige-diamond-2.glb",
+		"badge": "prestige:4:2",
+		"family": "prestige",
+		"metal": "Diamond",
+		"name": "Diamond 2",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 2,
+		"top": false,
+		"bytes": 315480
+	},
+	{
+		"file": "prestige-diamond-3.glb",
+		"badge": "prestige:4:3",
+		"family": "prestige",
+		"metal": "Diamond",
+		"name": "Diamond 3",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 3,
+		"top": false,
+		"bytes": 320784
+	},
+	{
+		"file": "prestige-diamond-4.glb",
+		"badge": "prestige:4:4",
+		"family": "prestige",
+		"metal": "Diamond",
+		"name": "Diamond 4",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 4,
+		"top": false,
+		"bytes": 321772
+	},
+	{
+		"file": "prestige-diamond-5.glb",
+		"badge": "prestige:4:5",
+		"family": "prestige",
+		"metal": "Diamond",
+		"name": "Diamond 5",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 5,
+		"top": true,
+		"bytes": 346940
+	},
+	{
+		"file": "prestige-gold-1.glb",
+		"badge": "prestige:2:1",
+		"family": "prestige",
+		"metal": "Gold",
+		"name": "Gold 1",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 1,
+		"top": false,
+		"bytes": 266788
+	},
+	{
+		"file": "prestige-gold-2.glb",
+		"badge": "prestige:2:2",
+		"family": "prestige",
+		"metal": "Gold",
+		"name": "Gold 2",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 2,
+		"top": false,
+		"bytes": 271380
+	},
+	{
+		"file": "prestige-gold-3.glb",
+		"badge": "prestige:2:3",
+		"family": "prestige",
+		"metal": "Gold",
+		"name": "Gold 3",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 3,
+		"top": false,
+		"bytes": 276220
+	},
+	{
+		"file": "prestige-gold-4.glb",
+		"badge": "prestige:2:4",
+		"family": "prestige",
+		"metal": "Gold",
+		"name": "Gold 4",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 4,
+		"top": false,
+		"bytes": 280168
+	},
+	{
+		"file": "prestige-gold-5.glb",
+		"badge": "prestige:2:5",
+		"family": "prestige",
+		"metal": "Gold",
+		"name": "Gold 5",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 5,
+		"top": false,
+		"bytes": 282056
+	},
+	{
+		"file": "prestige-platinum-1.glb",
+		"badge": "prestige:3:1",
+		"family": "prestige",
+		"metal": "Platinum",
+		"name": "Platinum 1",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 1,
+		"top": false,
+		"bytes": 263924
+	},
+	{
+		"file": "prestige-platinum-2.glb",
+		"badge": "prestige:3:2",
+		"family": "prestige",
+		"metal": "Platinum",
+		"name": "Platinum 2",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 2,
+		"top": false,
+		"bytes": 268196
+	},
+	{
+		"file": "prestige-platinum-3.glb",
+		"badge": "prestige:3:3",
+		"family": "prestige",
+		"metal": "Platinum",
+		"name": "Platinum 3",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 3,
+		"top": false,
+		"bytes": 272764
+	},
+	{
+		"file": "prestige-platinum-4.glb",
+		"badge": "prestige:3:4",
+		"family": "prestige",
+		"metal": "Platinum",
+		"name": "Platinum 4",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 4,
+		"top": false,
+		"bytes": 276696
+	},
+	{
+		"file": "prestige-platinum-5.glb",
+		"badge": "prestige:3:5",
+		"family": "prestige",
+		"metal": "Platinum",
+		"name": "Platinum 5",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 5,
+		"top": false,
+		"bytes": 278356
+	},
+	{
+		"file": "prestige-silver-1.glb",
+		"badge": "prestige:1:1",
+		"family": "prestige",
+		"metal": "Silver",
+		"name": "Silver 1",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 1,
+		"top": false,
+		"bytes": 263388
+	},
+	{
+		"file": "prestige-silver-2.glb",
+		"badge": "prestige:1:2",
+		"family": "prestige",
+		"metal": "Silver",
+		"name": "Silver 2",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 2,
+		"top": false,
+		"bytes": 267764
+	},
+	{
+		"file": "prestige-silver-3.glb",
+		"badge": "prestige:1:3",
+		"family": "prestige",
+		"metal": "Silver",
+		"name": "Silver 3",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 3,
+		"top": false,
+		"bytes": 272396
+	},
+	{
+		"file": "prestige-silver-4.glb",
+		"badge": "prestige:1:4",
+		"family": "prestige",
+		"metal": "Silver",
+		"name": "Silver 4",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 4,
+		"top": false,
+		"bytes": 276320
+	},
+	{
+		"file": "prestige-silver-5.glb",
+		"badge": "prestige:1:5",
+		"family": "prestige",
+		"metal": "Silver",
+		"name": "Silver 5",
+		"number": {
+			"at": [
+				0,
+				-0.375,
+				0.0729
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"stars": 5,
+		"top": false,
+		"bytes": 277960
+	},
+	{
+		"file": "rebirth-1.glb",
+		"badge": "rebirth:1",
+		"family": "rebirth",
+		"metal": "Copper",
+		"name": "1 rebirth",
+		"rebirths": 1,
+		"bytes": 316260
+	},
+	{
+		"file": "rebirth-10.glb",
+		"badge": "rebirth:10",
+		"family": "rebirth",
+		"metal": "Green",
+		"name": "10 rebirths",
+		"rebirths": 10,
+		"bytes": 329840
+	},
+	{
+		"file": "rebirth-2.glb",
+		"badge": "rebirth:2",
+		"family": "rebirth",
+		"metal": "Silver",
+		"name": "2 rebirths",
+		"rebirths": 2,
+		"bytes": 324040
+	},
+	{
+		"file": "rebirth-25.glb",
+		"badge": "rebirth:25",
+		"family": "rebirth",
+		"metal": "Purple",
+		"name": "25 rebirths",
+		"rebirths": 25,
+		"bytes": 335520
+	},
+	{
+		"file": "rebirth-3.glb",
+		"badge": "rebirth:3",
+		"family": "rebirth",
+		"metal": "Gold",
+		"name": "3 rebirths",
+		"rebirths": 3,
+		"bytes": 332892
+	},
+	{
+		"file": "rebirth-4.glb",
+		"badge": "rebirth:4",
+		"family": "rebirth",
+		"metal": "Teal",
+		"name": "4 rebirths",
+		"rebirths": 4,
+		"bytes": 321916
+	},
+	{
+		"file": "rebirth-5.glb",
+		"badge": "rebirth:5",
+		"family": "rebirth",
+		"metal": "Red",
+		"name": "5 rebirths",
+		"rebirths": 5,
+		"bytes": 330360
+	},
+	{
+		"file": "rebirth-50.glb",
+		"badge": "rebirth:50",
+		"family": "rebirth",
+		"metal": "Black",
+		"name": "50 rebirths",
+		"rebirths": 50,
+		"bytes": 334084
+	},
+	{
+		"file": "season-bronze.glb",
+		"badge": "season:bronze:0",
+		"family": "season",
+		"fromLevel": 5,
+		"name": "Season level card, bronze rim",
+		"number": {
+			"at": [
+				0,
+				-0.225,
+				0.064
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"seasonMaterial": "season",
+		"bytes": 118232
+	},
+	{
+		"file": "season-end-level15-xmas.glb",
+		"badge": "season-end:level15:xmas",
+		"family": "season-end",
+		"level": 15,
+		"name": "Level 15",
+		"number": {
+			"at": [
+				0,
+				-0.125,
+				0.064
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"ribbonMaterial": null,
+		"seasonMaterial": "season",
+		"theme": "xmas",
+		"bytes": 131200
+	},
+	{
+		"file": "season-end-level15.glb",
+		"badge": "season-end:level15",
+		"family": "season-end",
+		"level": 15,
+		"name": "Level 15",
+		"number": {
+			"at": [
+				0,
+				-0.125,
+				0.064
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "default",
+		"bytes": 131160
+	},
+	{
+		"file": "season-end-level30-xmas.glb",
+		"badge": "season-end:level30:xmas",
+		"family": "season-end",
+		"level": 30,
+		"name": "Level 30",
+		"number": {
+			"at": [
+				0,
+				-0.125,
+				0.064
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"ribbonMaterial": null,
+		"seasonMaterial": "season",
+		"theme": "xmas",
+		"bytes": 133340
+	},
+	{
+		"file": "season-end-level30.glb",
+		"badge": "season-end:level30",
+		"family": "season-end",
+		"level": 30,
+		"name": "Level 30",
+		"number": {
+			"at": [
+				0,
+				-0.125,
+				0.064
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "default",
+		"bytes": 133304
+	},
+	{
+		"file": "season-end-level5-xmas.glb",
+		"badge": "season-end:level5:xmas",
+		"family": "season-end",
+		"level": 5,
+		"name": "Level 5",
+		"number": {
+			"at": [
+				0,
+				-0.125,
+				0.064
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"ribbonMaterial": null,
+		"seasonMaterial": "season",
+		"theme": "xmas",
+		"bytes": 133052
+	},
+	{
+		"file": "season-end-level5.glb",
+		"badge": "season-end:level5",
+		"family": "season-end",
+		"level": 5,
+		"name": "Level 5",
+		"number": {
+			"at": [
+				0,
+				-0.125,
+				0.064
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "default",
+		"bytes": 133016
+	},
+	{
+		"file": "season-end-level50-xmas.glb",
+		"badge": "season-end:level50:xmas",
+		"family": "season-end",
+		"level": 50,
+		"name": "Level 50",
+		"number": {
+			"at": [
+				0,
+				-0.125,
+				0.064
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"ribbonMaterial": null,
+		"seasonMaterial": "season",
+		"theme": "xmas",
+		"bytes": 131928
+	},
+	{
+		"file": "season-end-level50.glb",
+		"badge": "season-end:level50",
+		"family": "season-end",
+		"level": 50,
+		"name": "Level 50",
+		"number": {
+			"at": [
+				0,
+				-0.125,
+				0.064
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "default",
+		"bytes": 131888
+	},
+	{
+		"file": "season-end-top1-xmas.glb",
+		"badge": "season-end:top1:xmas",
+		"family": "season-end",
+		"metal": "gold",
+		"name": "Season champion",
+		"ribbonMaterial": null,
+		"theme": "xmas",
+		"bytes": 399804
+	},
+	{
+		"file": "season-end-top1.glb",
+		"badge": "season-end:top1",
+		"family": "season-end",
+		"metal": "gold",
+		"name": "Season champion",
+		"ribbonMaterial": "ribbon",
+		"theme": "default",
+		"bytes": 362548
+	},
+	{
+		"file": "season-end-top10-xmas.glb",
+		"badge": "season-end:top10:xmas",
+		"family": "season-end",
+		"metal": "silver",
+		"name": "Top 10",
+		"ribbonMaterial": null,
+		"theme": "xmas",
+		"bytes": 368196
+	},
+	{
+		"file": "season-end-top10.glb",
+		"badge": "season-end:top10",
+		"family": "season-end",
+		"metal": "silver",
+		"name": "Top 10",
+		"ribbonMaterial": "ribbon",
+		"theme": "default",
+		"bytes": 329912
+	},
+	{
+		"file": "season-end-top100-xmas.glb",
+		"badge": "season-end:top100:xmas",
+		"family": "season-end",
+		"metal": "bronze",
+		"name": "Top 100",
+		"ribbonMaterial": null,
+		"theme": "xmas",
+		"bytes": 383016
+	},
+	{
+		"file": "season-end-top100.glb",
+		"badge": "season-end:top100",
+		"family": "season-end",
+		"metal": "bronze",
+		"name": "Top 100",
+		"ribbonMaterial": "ribbon",
+		"theme": "default",
+		"bytes": 344660
+	},
+	{
+		"file": "season-gold.glb",
+		"badge": "season:gold:0",
+		"family": "season",
+		"fromLevel": 30,
+		"name": "Season level card, gold rim",
+		"number": {
+			"at": [
+				0,
+				-0.225,
+				0.064
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"seasonMaterial": "season",
+		"bytes": 118456
+	},
+	{
+		"file": "season-plain.glb",
+		"badge": "season:plain:0",
+		"family": "season",
+		"fromLevel": 1,
+		"name": "Season level card, plain rim",
+		"number": {
+			"at": [
+				0,
+				-0.225,
+				0.064
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"seasonMaterial": "season",
+		"bytes": 117324
+	},
+	{
+		"file": "season-rank-australium-xmas.glb",
+		"badge": "season-rank:australium:xmas",
+		"face": {
+			"at": [
+				0,
+				0,
+				0.107
+			],
+			"placeFont": "Mona Sans 800, width 120%",
+			"radius": 0.5921,
+			"ringBottomRadius": 0.7632,
+			"ringTopRadius": 0.6579,
+			"unit": 0.01316
+		},
+		"family": "season-rank",
+		"metal": "australium",
+		"name": "Champion",
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "xmas",
+		"bytes": 497600
+	},
+	{
+		"file": "season-rank-australium.glb",
+		"badge": "season-rank:australium",
+		"face": {
+			"at": [
+				0,
+				0,
+				0.107
+			],
+			"placeFont": "Mona Sans 800, width 120%",
+			"radius": 0.5921,
+			"ringBottomRadius": 0.7632,
+			"ringTopRadius": 0.6579,
+			"unit": 0.01316
+		},
+		"family": "season-rank",
+		"metal": "australium",
+		"name": "Champion",
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "default",
+		"bytes": 460152
+	},
+	{
+		"file": "season-rank-bronze-xmas.glb",
+		"badge": "season-rank:bronze:xmas",
+		"face": {
+			"at": [
+				0,
+				0,
+				0.107
+			],
+			"placeFont": "Mona Sans 800, width 120%",
+			"radius": 0.5921,
+			"ringBottomRadius": 0.7632,
+			"ringTopRadius": 0.6579,
+			"unit": 0.01316
+		},
+		"family": "season-rank",
+		"metal": "bronze",
+		"name": "Top 25",
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "xmas",
+		"bytes": 377912
+	},
+	{
+		"file": "season-rank-bronze.glb",
+		"badge": "season-rank:bronze",
+		"face": {
+			"at": [
+				0,
+				0,
+				0.107
+			],
+			"placeFont": "Mona Sans 800, width 120%",
+			"radius": 0.5921,
+			"ringBottomRadius": 0.7632,
+			"ringTopRadius": 0.6579,
+			"unit": 0.01316
+		},
+		"family": "season-rank",
+		"metal": "bronze",
+		"name": "Top 25",
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "default",
+		"bytes": 340316
+	},
+	{
+		"file": "season-rank-gold-xmas.glb",
+		"badge": "season-rank:gold:xmas",
+		"face": {
+			"at": [
+				0,
+				0,
+				0.107
+			],
+			"placeFont": "Mona Sans 800, width 120%",
+			"radius": 0.5921,
+			"ringBottomRadius": 0.7632,
+			"ringTopRadius": 0.6579,
+			"unit": 0.01316
+		},
+		"family": "season-rank",
+		"metal": "gold",
+		"name": "Top 3",
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "xmas",
+		"bytes": 448644
+	},
+	{
+		"file": "season-rank-gold.glb",
+		"badge": "season-rank:gold",
+		"face": {
+			"at": [
+				0,
+				0,
+				0.107
+			],
+			"placeFont": "Mona Sans 800, width 120%",
+			"radius": 0.5921,
+			"ringBottomRadius": 0.7632,
+			"ringTopRadius": 0.6579,
+			"unit": 0.01316
+		},
+		"family": "season-rank",
+		"metal": "gold",
+		"name": "Top 3",
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "default",
+		"bytes": 411196
+	},
+	{
+		"file": "season-rank-silver-xmas.glb",
+		"badge": "season-rank:silver:xmas",
+		"face": {
+			"at": [
+				0,
+				0,
+				0.107
+			],
+			"placeFont": "Mona Sans 800, width 120%",
+			"radius": 0.5921,
+			"ringBottomRadius": 0.7632,
+			"ringTopRadius": 0.6579,
+			"unit": 0.01316
+		},
+		"family": "season-rank",
+		"metal": "silver",
+		"name": "Top 10",
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "xmas",
+		"bytes": 402720
+	},
+	{
+		"file": "season-rank-silver.glb",
+		"badge": "season-rank:silver",
+		"face": {
+			"at": [
+				0,
+				0,
+				0.107
+			],
+			"placeFont": "Mona Sans 800, width 120%",
+			"radius": 0.5921,
+			"ringBottomRadius": 0.7632,
+			"ringTopRadius": 0.6579,
+			"unit": 0.01316
+		},
+		"family": "season-rank",
+		"metal": "silver",
+		"name": "Top 10",
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "default",
+		"bytes": 365256
+	},
+	{
+		"file": "season-rank-steel-xmas.glb",
+		"badge": "season-rank:steel:xmas",
+		"face": {
+			"at": [
+				0,
+				0,
+				0.107
+			],
+			"placeFont": "Mona Sans 800, width 120%",
+			"radius": 0.5921,
+			"ringBottomRadius": 0.7632,
+			"ringTopRadius": 0.6579,
+			"unit": 0.01316
+		},
+		"family": "season-rank",
+		"metal": "steel",
+		"name": "Top 50",
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "xmas",
+		"bytes": 324092
+	},
+	{
+		"file": "season-rank-steel.glb",
+		"badge": "season-rank:steel",
+		"face": {
+			"at": [
+				0,
+				0,
+				0.107
+			],
+			"placeFont": "Mona Sans 800, width 120%",
+			"radius": 0.5921,
+			"ringBottomRadius": 0.7632,
+			"ringTopRadius": 0.6579,
+			"unit": 0.01316
+		},
+		"family": "season-rank",
+		"metal": "steel",
+		"name": "Top 50",
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "default",
+		"bytes": 286352
+	},
+	{
+		"file": "season-rank-tin-xmas.glb",
+		"badge": "season-rank:tin:xmas",
+		"face": {
+			"at": [
+				0,
+				0,
+				0.107
+			],
+			"placeFont": "Mona Sans 800, width 120%",
+			"radius": 0.5921,
+			"ringBottomRadius": 0.7632,
+			"ringTopRadius": 0.6579,
+			"unit": 0.01316
+		},
+		"family": "season-rank",
+		"metal": "tin",
+		"name": "Top 100",
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "xmas",
+		"bytes": 329708
+	},
+	{
+		"file": "season-rank-tin.glb",
+		"badge": "season-rank:tin",
+		"face": {
+			"at": [
+				0,
+				0,
+				0.107
+			],
+			"placeFont": "Mona Sans 800, width 120%",
+			"radius": 0.5921,
+			"ringBottomRadius": 0.7632,
+			"ringTopRadius": 0.6579,
+			"unit": 0.01316
+		},
+		"family": "season-rank",
+		"metal": "tin",
+		"name": "Top 100",
+		"ribbonMaterial": "ribbon",
+		"seasonMaterial": "season",
+		"theme": "default",
+		"bytes": 292024
+	},
+	{
+		"file": "season-silver.glb",
+		"badge": "season:silver:0",
+		"family": "season",
+		"fromLevel": 15,
+		"name": "Season level card, silver rim",
+		"number": {
+			"at": [
+				0,
+				-0.225,
+				0.064
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"seasonMaterial": "season",
+		"bytes": 116168
+	},
+	{
+		"file": "season-spectrum-1.glb",
+		"badge": "season:spectrum:1",
+		"family": "season",
+		"fromLevel": 100,
+		"name": "Season level card, spectrum rim, 1 star",
+		"number": {
+			"at": [
+				0,
+				-0.15,
+				0.0639
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"seasonMaterial": "season",
+		"bytes": 124176
+	},
+	{
+		"file": "season-spectrum-2.glb",
+		"badge": "season:spectrum:2",
+		"family": "season",
+		"fromLevel": 150,
+		"name": "Season level card, spectrum rim, 2 stars",
+		"number": {
+			"at": [
+				0,
+				-0.15,
+				0.0639
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"seasonMaterial": "season",
+		"bytes": 130968
+	},
+	{
+		"file": "season-spectrum-3.glb",
+		"badge": "season:spectrum:3",
+		"family": "season",
+		"fromLevel": 200,
+		"name": "Season level card, spectrum rim, 3 stars",
+		"number": {
+			"at": [
+				0,
+				-0.15,
+				0.0639
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"seasonMaterial": "season",
+		"bytes": 137048
+	},
+	{
+		"file": "season-spectrum-4.glb",
+		"badge": "season:spectrum:4",
+		"family": "season",
+		"fromLevel": 250,
+		"name": "Season level card, spectrum rim, 4 stars",
+		"number": {
+			"at": [
+				0,
+				-0.15,
+				0.0639
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"seasonMaterial": "season",
+		"bytes": 143096
+	},
+	{
+		"file": "season-spectrum-5.glb",
+		"badge": "season:spectrum:5",
+		"family": "season",
+		"fromLevel": 300,
+		"name": "Season level card, spectrum rim, 5 stars",
+		"number": {
+			"at": [
+				0,
+				-0.15,
+				0.0639
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"seasonMaterial": "season",
+		"bytes": 150308
+	},
+	{
+		"file": "season-spectrum.glb",
+		"badge": "season:spectrum:0",
+		"family": "season",
+		"fromLevel": 50,
+		"name": "Season level card, spectrum rim",
+		"number": {
+			"at": [
+				0,
+				-0.225,
+				0.064
+			],
+			"color": "#ffffff",
+			"font": "Mona Sans 800, width 120%",
+			"sizes": {
+				"3": 14,
+				"1-2": 17,
+				"4-5": 11.5,
+				"6+": 9.5
+			},
+			"unit": 0.0375
+		},
+		"seasonMaterial": "season",
+		"bytes": 117056
+	}
+]
