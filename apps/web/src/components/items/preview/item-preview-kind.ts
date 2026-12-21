@@ -14,7 +14,7 @@ import { isChatItem } from "./chat-preview";
 
 /**
  * - `sound`: the sound player (Battle Calls, cries, reactions, REM, Dispenser
- *   Themes, Spawn Music), with the line of when it plays.
+ *   Themes), with the line of when it plays.
  * - `chat`: the chat box (dyes, name tags, divider, Dead and Spectator tags,
  *   join, join team and leave messages).
  * - `effect`: the other text items in their game spot (HUD Title, Death
@@ -148,10 +148,6 @@ export const SOUND_WHEN: Readonly<
 	REM: {
 		clause: "when your team wins a round",
 		lead: "Can play as the round end music for everyone",
-	},
-	"Spawn Music": {
-		clause: "while you are in your team's spawn room in game",
-		lead: "Loops for you",
 	},
 	"Taunt Reaction": { clause: "when you taunt in game", lead: "Plays" },
 	"Ubercharge Reaction": {

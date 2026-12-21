@@ -4,15 +4,14 @@
 // game adds them to the downloads table (titan-effects voice.sp) and the site
 // plays them through /item-sounds like every other sound item. The ensure job
 // adds an item to the catalog only once its file answers on FastDL, so nothing
-// goes on sale that cannot be heard. The music items of music-items.ts (#305)
-// use the same check.
+// goes on sale that cannot be heard.
 import { StoreItemModel } from "@hype/db";
 
 import { ensureReleasedItems, type ReleasedItemDef } from "./released-items";
 
 /** A released sound item: the stored type keeps the legacy name (#846). */
 export interface SoundItemDef extends Omit<ReleasedItemDef, "type"> {
-	type: "Battle Call" | "Dispenser Theme" | "Medic Cry" | "Spawn Music";
+	type: "Battle Call" | "Medic Cry";
 }
 
 /** Legacy ids 4040-4045, clear of the cards and the consumables. */
@@ -70,16 +69,14 @@ const CHECK_TIMEOUT_MS = 10_000;
 /** The sound folder of each stored type (staff-item-kinds.ts soundDir). */
 const SOUND_DIR: Record<SoundItemDef["type"], number> = {
 	"Battle Call": 6,
-	"Dispenser Theme": 22,
 	"Medic Cry": 7,
-	"Spawn Music": 78,
 };
 
-/** The bzip2-packed file of a sound item on FastDL (minus ",<seconds>"). */
+/** The bzip2-packed file of a sound item on FastDL. */
 export const fastDlUrl = (item: SoundItemDef): string =>
-	`${FASTDL_BASE}/sound/Titan2.1/Content/Items/${SOUND_DIR[item.type]}/${item.function.split(",")[0]}.mp3.bz2`;
+	`${FASTDL_BASE}/sound/Titan2.1/Content/Items/${SOUND_DIR[item.type]}/${item.function}.mp3.bz2`;
 
-export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
+type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
 /** The items whose sound file is on FastDL; a failed check counts as missing. */
 export async function onFastDl(
@@ -104,12 +101,12 @@ export async function onFastDl(
 }
 
 /**
- * Adds the sound items the catalog is missing, once their files are on
+ * Adds the meme sound items the catalog is missing, once their files are on
  * FastDL. Reads the catalog first, so FastDL is asked only about missing
  * items (nothing at all once all are in). Returns how many were added.
  */
-export async function ensureSoundItems(
-	items: readonly SoundItemDef[],
+export async function ensureMemeSoundItems(
+	items: readonly SoundItemDef[] = MEME_SOUND_ITEMS,
 	fetcher: Fetcher = fetch
 ): Promise<number> {
 	const have = new Set(
@@ -126,9 +123,3 @@ export async function ensureSoundItems(
 	}
 	return ensureReleasedItems(await onFastDl(missing, fetcher));
 }
-
-/** Adds the meme sound items whose files are on FastDL (ensureSoundItems). */
-export const ensureMemeSoundItems = (
-	items: readonly SoundItemDef[] = MEME_SOUND_ITEMS,
-	fetcher: Fetcher = fetch
-): Promise<number> => ensureSoundItems(items, fetcher);

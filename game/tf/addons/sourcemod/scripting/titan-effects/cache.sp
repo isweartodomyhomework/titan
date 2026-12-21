@@ -29,25 +29,6 @@ void Cache_Reset(int client)
 	g_fDispenserLength[client] = 0.0;
 	g_sDispenserName[client][0] = '\0';
 	g_sDispenserQuality[client][0] = '\0';
-	g_sSpawnMusic[client][0] = '\0';
-	g_fSpawnMusicLength[client] = 0.0;
-	g_sSpawnMusicName[client][0] = '\0';
-	g_sSpawnMusicQuality[client][0] = '\0';
-}
-
-/** A looping music function, "<sound>,<loop length in seconds>". */
-static void Cache_Music(int client, const char[] key, char[] sound, float &length, char[] name, char[] quality)
-{
-	char music[EFFECT_FN_LEN];
-	if (Cache_SlotString(client, key, "function", music, sizeof(music)))
-	{
-		char parts[2][EFFECT_FN_LEN];
-		ExplodeString(music, ",", parts, sizeof(parts), sizeof(parts[]));
-		strcopy(sound, EFFECT_FN_LEN, parts[0]);
-		length = StringToFloat(parts[1]);
-		Cache_SlotString(client, key, "name", name, EFFECT_NAME_LEN);
-		Cache_SlotString(client, key, "quality", quality, 32);
-	}
 }
 
 /** `loadout.slots.<key>.<field>`; "" when the slot is empty (legacy "None"). */
@@ -127,8 +108,15 @@ void Cache_Load(int client)
 	Cache_SlotString(client, "deathcry", "function", g_sDeathCry[client], EFFECT_FN_LEN);
 	Cache_SlotString(client, "trail", "function", g_sTrail[client], PLATFORM_MAX_PATH);
 
-	Cache_Music(client, "dispenser", g_sDispenserTheme[client], g_fDispenserLength[client],
-		g_sDispenserName[client], g_sDispenserQuality[client]);
-	Cache_Music(client, "spawnmusic", g_sSpawnMusic[client], g_fSpawnMusicLength[client],
-		g_sSpawnMusicName[client], g_sSpawnMusicQuality[client]);
+	// Dispenser theme function: "<sound>,<loop length in seconds>".
+	char theme[EFFECT_FN_LEN];
+	if (Cache_SlotString(client, "dispenser", "function", theme, sizeof(theme)))
+	{
+		char parts[2][EFFECT_FN_LEN];
+		ExplodeString(theme, ",", parts, sizeof(parts), sizeof(parts[]));
+		strcopy(g_sDispenserTheme[client], EFFECT_FN_LEN, parts[0]);
+		g_fDispenserLength[client] = StringToFloat(parts[1]);
+		Cache_SlotString(client, "dispenser", "name", g_sDispenserName[client], EFFECT_NAME_LEN);
+		Cache_SlotString(client, "dispenser", "quality", g_sDispenserQuality[client], 32);
+	}
 }

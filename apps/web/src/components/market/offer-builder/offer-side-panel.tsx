@@ -5,7 +5,7 @@ import { XIcon } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
-import { Credits } from "@/components/core/num";
+import { Credits, Num } from "@/components/core/num";
 
 import { ItemImage, ItemTooltip, UserChip } from "../item-tile";
 import type { InventoryEntry, MarketUser } from "../types";
@@ -89,7 +89,7 @@ export function OfferSidePanel({
 				{gems ? (
 					<CurrencyChip onRemove={onClearGems}>
 						<GemsIcon className="size-3.5" />
-						{side.gems} Gems
+						<Num value={Number(side.gems)} /> Gems
 					</CurrencyChip>
 				) : null}
 				{entries.map((e, i) => (

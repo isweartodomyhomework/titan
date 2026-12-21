@@ -19,7 +19,6 @@ export const ITEM_CATEGORIES = [
 	"REM",
 	"Trail",
 	"Dispenser Theme",
-	"Spawn Music",
 	"Weapon",
 	"Trading Card",
 	"Chest",
