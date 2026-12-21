@@ -1,6 +1,7 @@
 // titan-missions: side quest state and server settings (#865, #670). One
 // side quest runs at a time, owned by one team; the other team is the enemy.
-// A race (#941, sidequest-race.sp) is given to RED and BLU at once instead.
+// A race (#941, sidequest-race.sp) is given to RED and BLU at once instead;
+// on PvP every one-team kind runs as such a race too (#1274, sidequest-duel.sp).
 // docs/game/SIDEQUESTS.md has the rules, the settings and the staff command.
 
 #define SQ_TICK 0.5
@@ -39,6 +40,8 @@ bool g_bSqCritGiven[MAXPLAYERS + 1]; // crits: the boost is ours to take back
 int g_iSqWave;                    // noupgrades: the wave it runs for
 bool g_bSqRace;                   // RED and BLU race for it; g_iSqTeam is the winner once known
 float g_flSqRaceScore[4];         // race: each team's score (index 2 RED, 3 BLU)
+bool g_bSqCoop;                   // a boss quest on PvP (#1274): both teams help and every helper is paid
+bool g_bSqForcedTeam;             // sm_forcecontract named a team: the next start is not a race (#1274)
 bool g_bSqBarWarned;              // the boss bar's low warning came
 bool g_bSqContributor[MAXPLAYERS + 1];
 bool g_bSqBot[MAXPLAYERS + 1];    // our fake clients (Engineers, the Civilian)

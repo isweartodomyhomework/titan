@@ -26,6 +26,10 @@ void SideQuestBar_OnMapStart()
 /** The objective's health now, with its name for the warning; false when the running kind has none. */
 static bool SideQuestBar_Health(int &health, int &most, char[] name, int maxlen)
 {
+	if (SideQuestDuel_Active())
+	{
+		return SideQuestDuel_BarHealth(health, most, name, maxlen); // #1274: the race leader's progress
+	}
 	switch (g_iSqKind)
 	{
 		case SQ_KIND_ESCORT:
@@ -145,7 +149,7 @@ static void SideQuestBar_Write(int resource, int value)
 /** Once a quest, at 25%: a chat line and a sound for the quest team. */
 static void SideQuestBar_Warn(int health, int most, const char[] name)
 {
-	if (g_bSqBarWarned || !SideQuest_BarLow(health, most))
+	if (g_bSqBarWarned || g_bSqRace || !SideQuest_BarLow(health, most))
 	{
 		return;
 	}

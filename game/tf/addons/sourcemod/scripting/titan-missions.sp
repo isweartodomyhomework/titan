@@ -28,13 +28,15 @@
 // robot nest #1181, and the RED and BLU races of #941: hot zone, crate drop,
 // wanted, King's guard, Merasmus' wager, pumpkin harvest, gold rush, duck
 // hunt, intel heist and cart race), one at a time, at random
-// (titan_sidequests_random) or by the root-only sm_sidequest. Modules:
-// sidequest-rules (pure, tested; -rules-race for the races), -state (settings), -zones (spots, ring),
+// (titan_sidequests_random) or by the root-only sm_sidequest. On PvP every
+// one-team kind is a RED and BLU race too and boss quests are co-op (#1274).
+// Modules: sidequest-rules (pure, tested; -rules-race for the races,
+// -rules-duel for the PvP races of #1274), -state (settings), -zones (spots, ring),
 // -npc (fake clients), -escort (nav path walk), -extract (trip spot), -line
 // (the line, crossings), -hud, -bossbar (objective health on TF2's boss bar),
 // -crits, -noupgrades, -mvm (robots, waves), -mvm-credits (credit packs),
 // -medic (revive marker via titan-revives), -nest and -nest-giant (MvM teleporter), -race
-// (two-team races), -hotzone, -crate, -kills (kill races: -kills-pure,
+// (two-team races), -duel (#1274 PvP races of the one-team kinds), -hotzone, -crate, -kills (kill races: -kills-pure,
 // -wanted, -king, -wager, -pumpkin), -pickups (shared by the pickup and cart
 // races: -goldrush, -ducks, -heist, -cart), -api (events),
 // -kinds (feasibility, setup), -kinds-tick (ticks, markers, kills), -director
@@ -78,6 +80,7 @@
 #include "titan-missions/sidequest-supply-rules.sp"
 #include "titan-missions/sidequest-laststand-rules.sp"
 #include "titan-missions/sidequest-rules-race.sp"
+#include "titan-missions/sidequest-rules-duel.sp"
 #include "titan-missions/sidequest-capture-rules.sp"
 #include "titan-missions/sidequest-kills-pure.sp"
 #include "titan-missions/sidequest-state.sp"
@@ -102,6 +105,8 @@
 #include "titan-missions/sidequest-nest.sp"
 #include "titan-missions/sidequest-nest-giant.sp"
 #include "titan-missions/sidequest-race.sp"
+#include "titan-missions/sidequest-duel.sp"
+#include "titan-missions/sidequest-duel-tick.sp"
 #include "titan-missions/sidequest-hotzone.sp"
 #include "titan-missions/sidequest-crate.sp"
 #include "titan-missions/sidequest-kills.sp"

@@ -137,6 +137,10 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 		strcopy(why, maxlen, "MvM only: this kind needs the robots and waves of Mann vs. Machine");
 		return false;
 	}
+	if (SideQuestDuel_Active())
+	{
+		return SideQuestDuel_Setup(why, maxlen); // #1274: a RED and BLU race
+	}
 	switch (g_iSqKind)
 	{
 		case SQ_KIND_ESCORT:
@@ -404,6 +408,7 @@ void SideQuestKinds_OnMapStart()
 /** The quest ended or its setup failed: the zone's look, the races, medic, nest and each batch 2 kind remove what they made (each returns at once when it made nothing). */
 void SideQuestKinds_End()
 {
+	SideQuestDuel_End();
 	SideQuestLook_End();
 	SideQuestRace_End();
 	SideQuestMedic_End();

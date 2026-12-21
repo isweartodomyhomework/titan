@@ -2,12 +2,14 @@
 // sidequest_engineers.inc: friendly Engineers for "protect the Engineers" and
 // the Civilian of the escort. Each is a fake client on the owner team with
 // raised max health and an outline; the enemy team can shoot it. They are
-// kicked when the quest ends, the map ends or the plugin unloads.
+// kicked when the quest ends, the map ends or the plugin unloads. In a PvP
+// race (#1274) each team can have its own NPC: every slot keeps its team.
 
 char g_sSqNpcNames[SQ_MAX_NPCS][] = { "Engineer A", "Engineer B", "Engineer C" };
 int g_iSqNpcUserId[SQ_MAX_NPCS];
 int g_iSqNpcMost[SQ_MAX_NPCS];    // max health
 int g_iSqNpcCount;
+int g_iSqNpcTeam[SQ_MAX_NPCS];    // the team it joined (g_iSqTeam at its spawn)
 bool g_bSqNpcDown[SQ_MAX_NPCS];    // died once (instant respawn must not undo it)
 bool g_bSqCivilianReady;          // the model file is on the server (checked after the config)
 char g_sSqNpcName[SQ_MAX_NPCS][MAX_NAME_LENGTH];
@@ -125,7 +127,7 @@ int SideQuestNpc_Get(int slot)
 	return userId != 0 ? GetClientOfUserId(userId) : 0;
 }
 
-/** Alive, in game, still on the owner team and not down once (instant respawn does not count). */
+/** Alive, in game, still on its own team and not down once (instant respawn does not count). */
 bool SideQuestNpc_Standing(int slot)
 {
 	if (g_bSqNpcDown[slot])
@@ -133,7 +135,13 @@ bool SideQuestNpc_Standing(int slot)
 		return false;
 	}
 	int bot = SideQuestNpc_Get(slot);
-	return bot > 0 && IsClientInGame(bot) && IsPlayerAlive(bot) && GetClientTeam(bot) == g_iSqTeam;
+	return bot > 0 && IsClientInGame(bot) && IsPlayerAlive(bot) && GetClientTeam(bot) == g_iSqNpcTeam[slot];
+}
+
+/** The team slot `slot` joined. */
+int SideQuestNpc_Team(int slot)
+{
+	return g_iSqNpcTeam[slot];
 }
 
 /** Raises TF2's own max health (so Medics and dispensers heal it up) and fills it. */
@@ -198,6 +206,7 @@ int SideQuestNpc_Spawn(const char[] name, const float spot[3], int health, bool 
 	SDKHook(bot, SDKHook_OnTakeDamageAlive, SideQuestNpc_OnTakeDamage);
 	int slot = g_iSqNpcCount++;
 	g_iSqNpcUserId[slot] = GetClientUserId(bot);
+	g_iSqNpcTeam[slot] = g_iSqTeam;
 	g_bSqNpcDown[slot] = false;
 	g_iSqNpcMost[slot] = health;
 	g_flSqNpcWindowAt[slot] = 0.0;
@@ -383,7 +392,7 @@ int SideQuestNpc_Most(int slot)
 	return g_iSqNpcMost[slot];
 }
 
-/** Owners near any standing NPC become contributors; returns how many owners are near slot `slot`. */
+/** Living humans of the slot's team near it become contributors; returns how many are near. */
 int SideQuestNpc_MarkNear(int slot, float radius)
 {
 	int bot = SideQuestNpc_Get(slot);
@@ -396,7 +405,7 @@ int SideQuestNpc_MarkNear(int slot, float radius)
 	int near = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!SideQuest_IsLiving(client, g_iSqTeam))
+		if (!SideQuest_IsLiving(client, g_iSqNpcTeam[slot]))
 		{
 			continue;
 		}

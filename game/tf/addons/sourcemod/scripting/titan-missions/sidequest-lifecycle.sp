@@ -4,7 +4,9 @@
 // reward is lost. Ends with the round, the map or the plugin. What starts one
 // (draws, MvM reactions, sm_forcecontract) is in sidequest-director.sp.
 // Players see each one as a team contract (#1251). A race kind (#941,
-// sidequest-race.sp) goes to RED and BLU at once.
+// sidequest-race.sp) goes to RED and BLU at once; on PvP so does every other
+// kind (#1274, sidequest-duel.sp) unless staff named a team, and a boss
+// quest is co-op there: both teams' helpers are paid.
 
 void SideQuest_Init()
 {
@@ -29,6 +31,8 @@ void SideQuest_OnMapStart()
 	g_iSqKind = SQ_KIND_NONE;
 	g_iSqLastKind = SQ_KIND_NONE;
 	g_bSqRace = false;
+	g_bSqCoop = false;
+	g_bSqForcedTeam = false;
 	g_hSqTimer = null;
 	g_flSqNextDraw = 0.0;
 	SideQuestZone_OnMapStart();
@@ -90,7 +94,10 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 	}
 	g_iSqTeam = team;
 	g_iSqKind = kind;
-	g_bSqRace = SideQuest_IsRaceKind(kind);
+	char single[8];
+	int mode = SideQuest_PlayMode(kind, SideQuestRace_Allowed(single, sizeof(single)), g_bSqForcedTeam);
+	g_bSqRace = mode == SQ_MODE_RACE;
+	g_bSqCoop = mode == SQ_MODE_COOP;
 	g_iSqTargetClass = 0;
 	g_bSqBarWarned = false;
 	SideQuestMvM_Reset();
@@ -103,6 +110,7 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 		SideQuestMvM_Reset();
 		SideQuestKinds_End();
 		g_iSqKind = SQ_KIND_NONE;
+		g_bSqCoop = false;
 		LogMessage("Team contract %s skipped for team %d: %s", g_sSqKindIds[kind], team, why);
 		return false;
 	}
@@ -143,8 +151,10 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 	for (int client = 1; client <= MaxClients && count < 64; client++)
 	{
 		// A won race pays the winning team (g_iSqTeam); a failed one lists both teams' helpers.
+		// A co-op boss quest (#1274) pays every helper of both teams.
 		int team = QL_IsHuman(client) ? GetClientTeam(client) : 0;
-		if (g_bSqContributor[client] && (team == g_iSqTeam || (g_bSqRace && !won && team > view_as<int>(TFTeam_Spectator))))
+		bool both = g_bSqCoop || (g_bSqRace && !won);
+		if (g_bSqContributor[client] && (team == g_iSqTeam || (both && team > view_as<int>(TFTeam_Spectator))))
 		{
 			contributors[count++] = client;
 		}
@@ -172,6 +182,7 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 	}
 	SideQuestMvM_Reset();
 	g_iSqKind = SQ_KIND_NONE;
+	g_bSqCoop = false;
 	g_flSqNextDraw = GetGameTime() + g_cvSqInterval.FloatValue;
 }
 
@@ -206,6 +217,11 @@ public void SideQuest_OnPlayerDeath(Event event, const char[] name, bool dontBro
 	if (SideQuest_IsKillRace(g_iSqKind))
 	{
 		SideQuestKills_OnDeath(event); // kill races (#941) read the whole event
+		return;
+	}
+	if (SideQuestDuel_Active())
+	{
+		SideQuestDuel_OnDeath(event); // PvP races of the one-team kinds (#1274)
 		return;
 	}
 	if (g_iSqKind == SQ_KIND_ESCORT || g_iSqKind == SQ_KIND_PROTECT)

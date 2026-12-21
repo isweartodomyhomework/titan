@@ -7,10 +7,10 @@
 
 bool g_bSqPaying; // the last end sent was a win
 
-/** "red" or "blue", "both" for a race nobody has won. */
+/** "red" or "blue", "both" for a race nobody has won and for a co-op boss quest (#1274). */
 static void SideQuestApi_Team(bool won, char[] out, int maxlen)
 {
-	if (g_bSqRace && !won)
+	if (g_bSqCoop || (g_bSqRace && !won))
 	{
 		strcopy(out, maxlen, "both");
 		return;

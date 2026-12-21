@@ -14,6 +14,10 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		strcopy(why, whyLen, g_sSqSettledWhy);
 		return g_iSqSettled;
 	}
+	if (SideQuestDuel_Active())
+	{
+		return SideQuestDuel_Tick(timeUp, status, maxlen, why, whyLen); // #1274
+	}
 	float at[3];
 	switch (g_iSqKind)
 	{
@@ -258,6 +262,11 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 /** Markers, refreshed every 2 s (an annotation fades on its own). */
 void SideQuestKinds_Markers()
 {
+	if (SideQuestDuel_Active())
+	{
+		SideQuestDuel_Markers();
+		return;
+	}
 	char text[48];
 	float none[3];
 	switch (g_iSqKind)

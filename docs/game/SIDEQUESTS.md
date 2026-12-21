@@ -88,7 +88,7 @@ events of #670 are the same code (`titan_sidequests_random 1`).
   teleporter and the sentry.
 
 - The quest is given to one team (RED or BLU in turn; the defenders on MvM and other one-team
-  modes). Progress is shared by that team. Races are the exception (below).
+  modes). Progress is shared by that team. On PvP every kind is a race instead (below, #1274).
 - Spots come from the map's nav mesh through `include/titan/spots.inc`: never in a spawn room,
   never on the map's own objectives. A kind the map cannot host (no free spot, no route, no
   enemy players, no free slots for the NPCs) is skipped.
@@ -139,7 +139,8 @@ events of #670 are the same code (`titan_sidequests_random 1`).
 `cart` (#941, #1186) go to RED and BLU at once, and each team keeps its own score. They run
 only with two teams and humans on both: never on MvM or other one-team modes, and never where
 `titan_sidequests_blocked` lists the map or mode (that also stops `sm_sidequest` from starting
-one). Every other kind stays a one-team quest.
+one). On PvP every other kind is raced too (next section); on one-team modes it stays a
+one-team quest.
 
 - Hot zone (item 6, king of the hill): a temporary hill at a free nav spot fair to both teams
   (`spots.inc`), a ring on the ground and a marker. The team standing in it alone scores its
@@ -206,6 +207,31 @@ one). Every other kind stays a one-team quest.
 - The ring is red or blue for the team holding it alone, white while contested, gold while
   empty.
 
+## PvP: every quest is a race (#1274)
+
+On PvP with humans on both teams the one-team kinds run as a RED vs BLU race too
+(`sidequest-duel.sp`, `sidequest-duel-tick.sp`, pure rules in `sidequest-rules-duel.sp`). The
+first team to finish wins the reward and the other team fails; a team that loses its own
+objective (Civilian, Engineers, Medic, marked player) loses the race. Boss quests (`tank`) stay
+co-op and pay every helper of both teams; the MvM-only kinds and MvM itself are unchanged.
+
+- capture / extract: one zone for both; each team has its own control point percent (the
+  other team alone on it reverts yours), and extract is won by the team with all its living
+  players in it and no enemy there. Defend shows one control point, on RED's spot.
+- defend: each team has its own spot to keep enemies out of; the first spot to fall loses.
+- destroy / crits: kills of the other team's marked class (destroy) or any kill during the crit
+  window (crits, both teams boosted); the first team to the goal wins.
+- line: one line, crossed the other way by each team; each player scores once per life.
+- protect / escort: a `RED` and a `BLU` Engineer (or Civilian, walking the same path in opposite
+  directions); the team whose NPC survives, or arrives first, wins.
+- medic: a downed Medic on each side; revive yours first. defuse: the first team to defuse the
+  bomb wins, an enemy in your zone pauses yours. supply: one case either team can grab.
+- laststand: one marked player per team; the team whose player dies first loses.
+- The HUD and chat say `SIDE QUEST RACE`, markers carry the team name, and the boss bar shows
+  the leading team's progress.
+- `sm_forcecontract <kind>` with no team starts the race; naming `red` or `blue` on PvP keeps
+  the old one-team quest for that team.
+
 ## Contributors and reward
 
 A player of the quest team contributes by being near the quest (escorting, guarding the
@@ -251,8 +277,8 @@ start the no upgrades round.
 team contract. A forced start and a stop are written to the SourceMod admin log (`LogAction`); a win
 logs `Team contract <id> won, paying <xp> XP each ...` and each reward the API grants logs
 `Team contract reward paid: <player> got <xp> XP`.
-Starts that kind now for the named team (ignored on one-team modes and for races, which go to
-both teams), or a random kind the map can host, or stops the running quest (no reward).
+Starts that kind now for the named team (ignored on one-team modes and for races; on PvP no
+team starts a race for both, #1274), or a random kind the map can host, or stops the running quest (no reward).
 Without arguments it prints the usage and the running quest. It answers why a kind cannot
 start ("no free spot on this map", "MvM only: ...", ...), and the server log records it.
 

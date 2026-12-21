@@ -253,10 +253,13 @@ public Action Command_ForceContract(int client, int args)
 	{
 		team = view_as<int>(TFTeam_Blue);
 	}
+	// #1274: on PvP a one-team kind is a RED and BLU race, unless staff named a team.
+	g_bSqForcedTeam = QL_SingleTeam() == -1 && (StrEqual(side, "red", false) || StrEqual(side, "blue", false) || StrEqual(side, "blu", false));
 	char why[96];
 	bool started = pickRandom
 		? SideQuest_BeginRandom((1 << SQ_KIND_COUNT) - 1, team, why, sizeof(why))
 		: SideQuest_Begin(kind, team, why, sizeof(why));
+	g_bSqForcedTeam = false;
 	if (!started)
 	{
 		ReplyToCommand(client, TITAN_TAG_PLAIN ... "The team contract did not start: %s.", why);
