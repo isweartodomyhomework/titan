@@ -17,7 +17,8 @@
 // engine from running out of edicts on busy x1000 servers. tf2update.sp warns players and
 // restarts the server for a TF2 update (titantf/titan#940). botquota.sp holds
 // tf_bot_quota while every slot is taken (#824); setspawn.sp keeps the hub's
-// !setspawn spots out of the enemy spawn (#63).
+// !setspawn spots out of the enemy spawn (#63); teamguard.sp keeps team player
+// lists free of dead entries that crash the server (#1124).
 //
 // Persistence only through titan-api: reads via TitanAPI_Get / bootstrap
 // server sections, writes as `server.*` events (outbox). No SQL.
@@ -80,6 +81,7 @@
 #include "titan-server/saysounds.sp"
 #include "titan-server/botquota.sp"
 #include "titan-server/setspawn.sp"
+#include "titan-server/teamguard.sp"
 
 public Plugin myinfo =
 {
@@ -124,6 +126,7 @@ public void OnPluginStart()
 	Template_Init();
 	BotQuota_Init();
 	Setspawn_Init();
+	TeamGuard_Init();
 	AutoExecConfig(true, "titan-server");
 }
 
@@ -173,6 +176,7 @@ public void OnMapStart()
 	Plugins_OnMapStart();
 	Edicts_OnMapStart();
 	BotQuota_OnMapStart();
+	TeamGuard_OnMapStart();
 }
 
 public void OnMapEnd()
@@ -194,6 +198,11 @@ public void OnConfigsExecuted()
 {
 	Cvars_OnConfigsExecuted();
 	Template_OnConfigsExecuted();
+}
+
+public void OnClientConnected(int client)
+{
+	TeamGuard_OnClientConnected(client);
 }
 
 public void OnClientPutInServer(int client)
@@ -218,6 +227,7 @@ public void OnClientDisconnect(int client)
 	Status_OnClientDisconnect(client);
 	Version_OnClientDisconnect(client);
 	Setspawn_OnClientDisconnect(client);
+	TeamGuard_OnClientDisconnect(client);
 }
 
 public void TitanAPI_OnBootstrap()

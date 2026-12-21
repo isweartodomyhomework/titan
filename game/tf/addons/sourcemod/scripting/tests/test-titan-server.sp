@@ -30,6 +30,7 @@ public void OnPluginStart()
 	Tests_Run("Join_ShouldWelcome turned off", Test_WelcomeOff);
 	Tests_Run("Fixes_IsOrphanWeapon left in the world", Test_OrphanWeapon);
 	Tests_Run("Fixes_IsOrphanWeapon held or a disguise", Test_OrphanWeaponNot);
+	Tests_Run("TeamGuard_NeedsRestore Gun Game kill flip and unknown lists", Test_TeamGuard);
 	Tests_Run("Names_Format one format, the server's region", Test_NamesFormat);
 	Tests_Run("Names_Split region and mode", Test_NamesSplit);
 	Tests_Run("Names_CleanTags glued, repeated and sandbox tags", Test_NamesTags);
@@ -40,6 +41,14 @@ void Test_OrphanWeapon()
 {
 	AssertTrue("no owner, no holder, no parent, solid box, drawn", Fixes_IsOrphanWeapon(-1, -1, -1, 2, 128));
 	AssertTrue("solid vphysics, no effects", Fixes_IsOrphanWeapon(-1, -1, -1, 6, 0));
+}
+
+void Test_TeamGuard()
+{
+	AssertTrue("RED list, number flipped to BLU by the Gun Game script", TeamGuard_NeedsRestore(3, 2));
+	AssertTrue("spectator list, number written back to RED", TeamGuard_NeedsRestore(2, 1));
+	AssertFalse("number matches the list", TeamGuard_NeedsRestore(2, 2));
+	AssertFalse("list not known yet (joining)", TeamGuard_NeedsRestore(3, -1));
 }
 
 void Test_OrphanWeaponNot()

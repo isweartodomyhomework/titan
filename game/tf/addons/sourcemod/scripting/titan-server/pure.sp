@@ -36,3 +36,13 @@ bool Fixes_IsOrphanWeapon(int owner, int holder, int parent, int solidType, int 
 	return owner == -1 && holder == -1 && parent == -1
 		&& solidType != FIX_SOLID_NONE && (effects & FIX_EF_NODRAW) == 0;
 }
+
+/**
+ * Must the team guard (teamguard.sp, #1124) put a player's team number back?
+ * Only when the team list the player is on is known (>= 0) and the number the
+ * game would use to take the player off a list points at another team.
+ */
+bool TeamGuard_NeedsRestore(int number, int list)
+{
+	return list >= 0 && number != list;
+}
