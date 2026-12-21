@@ -4,6 +4,7 @@ import { NAV_LAYOUT_PATH, type NavLayouts } from "@hype/contracts/nav-layout";
 import { ArrowRightIcon, RssIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import type { ComponentProps, ComponentType } from "react";
 
 import { BirthdayBand } from "@/components/birthday/birthday-band";
 import { Num } from "@/components/core/num";
@@ -17,7 +18,7 @@ import { LegendsBanner } from "@/components/legends/legends-banner";
 import { SeasonalSeparator } from "@/components/seasonal/seasonal-separator";
 import type { BrowserResponse } from "@/components/servers/types";
 import { PageHeader } from "@/components/site/page-header";
-import { ActivityFeed } from "@/components/social/feed";
+import type { ActivityFeed } from "@/components/social/feed";
 import { feedTab, TAB_SCOPE } from "@/components/social/feed-tabs";
 import type { FeedPage, HomePanel } from "@/components/social/types";
 import { AdventBand } from "@/components/xmas/advent/advent-band";
@@ -43,11 +44,15 @@ async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
  * column in a drawer (#760). `/` (signed in) and
  * `/activity` share it, both titled Home. Signed-out visitors of `/` get the
  * landing page instead (components/landing); `/activity` is their way to the feed.
+ * `Feed` is ActivityFeed, or ActivityFeedChunk (./feed-chunk) on `/`, where
+ * signed-out visitors get the landing and should not download the feed.
  */
 export async function Timeline({
+	Feed,
 	tab,
 	variant,
 }: {
+	Feed: ComponentType<ComponentProps<typeof ActivityFeed>>;
 	/** `?tab=` of the address: the feed's tab to start with. */
 	tab?: unknown;
 	variant: "home" | "activity";
@@ -202,7 +207,7 @@ export async function Timeline({
 					<IfWidgetShown id="titles">
 						<TitleHoldersCard className="mx-4 mb-2 xl:hidden" compact />
 					</IfWidgetShown>
-					<ActivityFeed
+					<Feed
 						initial={initial ?? undefined}
 						initialScope={scope}
 						showComposer

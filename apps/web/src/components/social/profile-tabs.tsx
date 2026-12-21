@@ -9,9 +9,9 @@ import { useState } from "react";
 
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SubNav } from "@/components/site/sub-nav";
-import { ActivityFeed } from "@/components/social/feed";
 import type { FeedPage } from "@/components/social/types";
 import { useMe } from "@/hooks/use-me";
+import { ActivityFeedChunk } from "./feed-chunk";
 import type { ProfileTab } from "./profile-tab";
 
 // Only the open tab mounts, so the other tabs load as their own chunks when
@@ -115,7 +115,7 @@ export function ProfileTabs({
 				scroll={false}
 			/>
 			<TabsContent value="activity">
-				<ActivityFeed author={steamId} initial={initialFeed} />
+				<ActivityFeedChunk author={steamId} initial={initialFeed} />
 			</TabsContent>
 			<TabsContent value="forum">
 				<ProfileThreads steamId={steamId} />

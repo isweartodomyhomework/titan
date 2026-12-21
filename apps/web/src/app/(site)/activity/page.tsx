@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { ActivityFeed } from "@/components/social/feed";
 import { feedTab } from "@/components/social/feed-tabs";
 import { Timeline } from "@/components/social/timeline";
 import { getMe } from "@/lib/session";
@@ -25,5 +26,5 @@ export default async function ActivityPage({
 		const tab = feedTab(asked, { guild: undefined, signedIn: true });
 		redirect(tab === asked ? `/?tab=${tab}` : "/");
 	}
-	return <Timeline tab={asked} variant="activity" />;
+	return <Timeline Feed={ActivityFeed} tab={asked} variant="activity" />;
 }

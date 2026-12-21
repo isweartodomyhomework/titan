@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Landing } from "@/components/landing/landing";
 import { SITE_LANDING_READS } from "@/components/landing/site-reads";
 import { JsonLd } from "@/components/seo/json-ld";
+import { ActivityFeedChunk } from "@/components/social/feed-chunk";
 import { Timeline } from "@/components/social/timeline";
 import { getFeatureFlags } from "@/lib/feature-flags";
 import { HOME_TITLE, pageMetadata } from "@/lib/seo";
@@ -30,7 +31,11 @@ export default async function HomePage({
 		return (
 			<>
 				<JsonLd data={siteJsonLd()} />
-				<Timeline tab={(await searchParams).tab} variant="home" />
+				<Timeline
+					Feed={ActivityFeedChunk}
+					tab={(await searchParams).tab}
+					variant="home"
+				/>
 			</>
 		);
 	}
