@@ -133,6 +133,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `presenceUncorroboratedRetrySeconds` | 300 |
 | `maxCountersPerEvent` | 200 |
 | `maxPlaytimeSecondsPerDay` | 86400 |
+| `maxTimeXpPerDay` | 12500 |
 | `tokenGraceSeconds` | 900 |
 
 ## Foundation
