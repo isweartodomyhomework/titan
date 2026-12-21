@@ -90346,7 +90346,11 @@
 													"type": "object",
 													"properties": {
 														"complete": {"type":"boolean"},
-														"level": {"type":"integer","minimum":1,"maximum":9007199254740991}
+														"level": {"type":"integer","minimum":1,"maximum":9007199254740991},
+														"points": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"sets": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"setsDone": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"unique": {"type":"integer","minimum":0,"maximum":9007199254740991}
 													},
 													"required": ["complete","level"],
 													"additionalProperties": false
@@ -90362,7 +90366,11 @@
 													"type": "object",
 													"properties": {
 														"complete": {"type":"boolean"},
-														"level": {"type":"integer","minimum":1,"maximum":9007199254740991}
+														"level": {"type":"integer","minimum":1,"maximum":9007199254740991},
+														"points": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"sets": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"setsDone": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"unique": {"type":"integer","minimum":0,"maximum":9007199254740991}
 													},
 													"required": ["complete","level"],
 													"additionalProperties": false
