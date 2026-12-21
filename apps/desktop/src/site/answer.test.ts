@@ -50,6 +50,13 @@ const PROP = /(\w+)(?:\s*=[^,]*)?,/gu;
 const DECLARED_PROPS = /ActivityFeed: ComponentType<\{([^}]*)\}/u;
 const MARK_PROPS = /export function RoleMark\(\{([^}]*)\}/u;
 const DECLARED_MARK = /RoleMark: ComponentType<\{([^}]*)\}/u;
+const NAV_MODULE =
+	/declare module "@hype\/site\/components\/site\/nav-row" \{([\s\S]*?)\n\}/u;
+const NAV_EXPORT = /export (?:const|function|type) (\w+)/gu;
+const ROW_ICON_PROPS = /export function RowIcon\(\{([^}]*)\}/u;
+// `icon: Icon` (a renamed prop) counts as `icon`.
+const ROW_ICON_PROP = /(\w+)(?::\s*\w+)?(?:\s*=[^,]*)?,/gu;
+const DECLARED_ROW_ICON = /RowIcon: ComponentType<\{([^}]*)\}/u;
 
 describe("the launcher's view of packages/site", () => {
 	const site = (path: string) =>
@@ -83,6 +90,30 @@ describe("the launcher's view of packages/site", () => {
 			.sort();
 		const mine = declared.match(DECLARED_PROPS);
 		expect(membersOf(`interface X {${mine?.[1]}}`, "X")).toEqual(real);
+	});
+
+	test("the nav row pieces the sidebar draws are the ones declared (#1137)", () => {
+		const row = site("components/site/nav-row.tsx");
+		const mine = declared.match(NAV_MODULE)?.[1] ?? "";
+		const names = [...mine.matchAll(NAV_EXPORT)].map((m) => m[1]).sort();
+		expect(names).toEqual([
+			"FOCUS",
+			"ICON_BOX",
+			"Mode",
+			"PageDot",
+			"RowIcon",
+			"pageTone",
+			"rowClass",
+		]);
+		for (const name of names) {
+			expect(row).toMatch(
+				new RegExp(`export (?:const|function|type) ${name}\\b`, "u")
+			);
+		}
+		const props = row.match(ROW_ICON_PROPS)?.[1] ?? "";
+		const real = [...props.matchAll(ROW_ICON_PROP)].map((m) => m[1]).sort();
+		const typed = mine.match(DECLARED_ROW_ICON);
+		expect(membersOf(`interface X {${typed?.[1]}}`, "X")).toEqual(real);
 	});
 
 	test("the role mark's props are the ones declared", () => {

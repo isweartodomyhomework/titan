@@ -14,6 +14,7 @@ import {
 	MusicMenuButton,
 	MusicRailButton,
 } from "@/components/seasonal/music/music-lazy";
+import { FOCUS, ICON_BOX } from "@/components/site/nav-row";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";
@@ -22,7 +23,6 @@ import { NAV_COOKIE_MAX_AGE, RAIL_OPEN_COOKIE } from "@/lib/nav-layout";
 import { IntentLink } from "./intent-link";
 import { Logo, LogoMark } from "./logo";
 import { NavList } from "./nav-list";
-import { FOCUS, ICON_BOX } from "./nav-row";
 import { RailPlay } from "./rail-play";
 import { TeamPicker } from "./team-picker";
 

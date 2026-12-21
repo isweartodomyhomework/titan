@@ -38,6 +38,7 @@ import { LevelNum } from "@/components/core/num";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLevels } from "@/components/progression/player-levels";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
+import { RAIL_MENU, useRailAnchor } from "@/components/site/nav-row";
 import { profileHref } from "@/components/site/user-chip";
 import { useLook } from "@/hooks/use-look";
 import { ACCENTS, parseAccent } from "@/lib/accent";
@@ -53,7 +54,6 @@ import {
 import { BalanceTiles } from "./balances";
 import { useSetAccent } from "./look-sync";
 import { MenuFinePrint } from "./menu-fine-print";
-import { RAIL_MENU, useRailAnchor } from "./nav-row";
 import { StudioMenuItem, StudioSheetLink } from "./studio-row";
 import { ThemePill, ThemeSnowRow, ThemeSubmenu } from "./theme-options";
 

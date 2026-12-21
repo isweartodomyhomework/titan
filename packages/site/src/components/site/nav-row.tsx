@@ -1,8 +1,11 @@
 "use client";
 
-// Shared pieces of the site navigation rows (nav-list.tsx and the rail's
-// notifications row): the two layouts, focus ring, label fade order and the
-// row icon with its unread badge.
+// Shared pieces of the site navigation rows (apps/web's nav-list.tsx,
+// nav-children.tsx and the rail's notifications row): the two layouts, focus
+// ring, label fade order, the row's shape, the row icon with its unread badge
+// and the dot of a page under a section. Titan Desktop's sidebar draws its
+// rows from the same pieces (sidebar-nav.tsx, #1137), so the launcher's nav
+// looks like the site's rail; the rail's sheet is apps/web/src/rail.css.
 import { cn } from "@hype/ui/lib/utils";
 import type { LucideIcon } from "lucide-react";
 import { type CSSProperties, type ReactNode, useCallback, useRef } from "react";
@@ -30,6 +33,50 @@ export const order = (index: number) =>
 
 /** The fixed 3rem box that holds a row's icon in the rail. */
 export const ICON_BOX = "grid w-12 shrink-0 place-items-center self-stretch";
+
+/**
+ * A first-level row's shape: in the rail the `rail-row` pill (rail.css), in
+ * the drawer a full-width round row. `small`: a row of the "More" groups.
+ * The current section adds `font-bold` (and `bg-muted` in the drawer).
+ */
+export function rowClass(mode: Mode, small = false): string {
+	if (mode === "rail") {
+		return cn(
+			"rail-row",
+			FOCUS,
+			small ? "h-9 text-[15px]" : "h-12 text-[19px] leading-6"
+		);
+	}
+	return cn(
+		"group flex items-center rounded-full transition-colors hover:bg-muted",
+		FOCUS,
+		small ? "gap-3.5 px-3 py-2 text-[15px]" : "gap-4 p-3 text-[19px] leading-6"
+	);
+}
+
+/** A page under a section: bold while it (or a page under it) is open. */
+export const pageTone = (open: boolean) =>
+	open
+		? "font-semibold text-foreground"
+		: "text-muted-foreground hover:text-foreground";
+
+/**
+ * The rail's mark for a page under a section, in the icon's box: a dot,
+ * larger and full ink while the page is open. `nested`: a page under a page.
+ */
+export function PageDot({ nested, open }: { nested: boolean; open: boolean }) {
+	return (
+		<span
+			aria-hidden="true"
+			className={cn(
+				"rounded-full",
+				nested && (open ? "size-1.5" : "size-1"),
+				!nested && (open ? "size-2" : "size-1.5"),
+				open ? "bg-foreground" : "bg-foreground/25"
+			)}
+		/>
+	);
+}
 
 /**
  * Where the rail's popovers and menus open: to the right of the closed rail,

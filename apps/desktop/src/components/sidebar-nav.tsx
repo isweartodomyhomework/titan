@@ -4,8 +4,25 @@
  * Customise sidebar). Customise mode itself is sidebar-customise.tsx.
  * A main tab's pages (Community: Stats, Maps, Events, #742) show
  * under it while it or one of them is open; they move and hide with it.
+ *
+ * The rows are titan.tf's rail rows (#1137): the same shape, icons, pill and
+ * bold current section, drawn from the website's own pieces
+ * (packages/site/src/components/site/nav-row.tsx and apps/web/src/rail.css),
+ * with the launcher's own pages (Downloads, HUDs, Installations, Settings) in
+ * the same list. The list sits in the middle of the column, as on the site.
+ * The sidebar is always open, so `--rail-open` is 1; the narrow window's rail
+ * of icons (#736) is the closed rail, its names in tooltips.
  */
+import {
+	FOCUS,
+	ICON_BOX,
+	PageDot,
+	pageTone,
+	RowIcon,
+	rowClass,
+} from "@hype/site/components/site/nav-row";
 import { cn } from "cn";
+import type { CSSProperties } from "react";
 
 import { navMenuItems } from "../lib/element-menus";
 import { moveBy, sectionItems, setHidden } from "../lib/nav-layout";
@@ -23,13 +40,25 @@ import { SidebarCustomise } from "./sidebar-customise";
 
 export type { NavItem } from "../lib/sidebar-items";
 
-const ROW =
-	"ln-nav-row flex min-w-0 shrink-0 items-center gap-3 rounded-full text-left transition-colors";
-const IDLE =
-	"text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground";
-const LIT = "bg-foreground/[0.06] font-semibold text-foreground";
+const OPEN = { "--rail-open": 1 } as CSSProperties;
+const CLOSED = { "--rail-open": 0 } as CSSProperties;
 
-/** A page under a main tab: a step in and a size down from the list. */
+/**
+ * The site's rows are 3rem tall at 19px. With names showing, a short window
+ * tightens them to 2.5rem so the whole list still fits above PLAY, and the
+ * sidebar's narrow end (under 14.5rem) takes 16px words so every name stays
+ * whole.
+ */
+const FIT =
+	"[@media(max-height:50rem)]:h-10 @max-[14.5rem]:pr-3 @max-[14.5rem]:text-base";
+
+/**
+ * The narrow window's rail: the icon's 3rem circle (rows stay 3rem tall, so
+ * the hover shape is round), the name a tooltip.
+ */
+const ICON_ONLY = "pr-0";
+
+/** A page under a main tab: the site's dot, a step down from the list. */
 function ChildRow({
 	item,
 	lit,
@@ -42,22 +71,28 @@ function ChildRow({
 	rail: boolean;
 }) {
 	return (
-		<button
-			aria-current={lit ? "page" : undefined}
-			className={cn(
-				ROW,
-				"h-9 text-sm",
-				rail ? "w-11 justify-center" : "ml-4 px-4",
-				lit ? LIT : IDLE
-			)}
-			data-tip-side={rail ? "right" : undefined}
-			onClick={onGo}
-			title={rail ? item.label : undefined}
-			type="button"
-		>
-			<item.icon className="size-4 shrink-0" />
-			<span className={rail ? "sr-only" : "truncate"}>{item.label}</span>
-		</button>
+		<li>
+			<button
+				aria-current={lit ? "page" : undefined}
+				className={cn(
+					"rail-row h-8 text-sm transition-colors",
+					FOCUS,
+					rail ? ICON_ONLY : "@max-[14.5rem]:pr-3",
+					pageTone(lit)
+				)}
+				data-tip-side={rail ? "right" : undefined}
+				onClick={onGo}
+				title={rail ? item.label : undefined}
+				type="button"
+			>
+				<span className={ICON_BOX}>
+					<PageDot nested={false} open={lit} />
+				</span>
+				<span className={rail ? "sr-only" : "rail-label min-w-0 truncate"}>
+					{item.label}
+				</span>
+			</button>
+		</li>
 	);
 }
 
@@ -101,63 +136,77 @@ export function SidebarNav({
 	return (
 		<nav
 			aria-label="Pages"
-			className={cn(
-				"flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3",
-				rail && "items-center"
-			)}
+			className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-3"
+			style={rail ? CLOSED : OPEN}
 		>
-			{shown.map((item, at) => {
-				const nav = byId.get(item.id);
-				if (!nav) {
-					return null;
-				}
-				const menuItems = () =>
-					navMenuItems(
-						{ at, count: shown.length, locked: item.locked },
-						{
-							customise: () => setCustomising(true),
-							hide: () =>
-								saveNavLayout(setHidden(layout, defaults, item.id, true, open)),
-							move: (delta) => move(item.id, delta),
-						}
+			{/* In the middle of the column, as on titan.tf; `my-auto` (not
+			    justify-center) keeps the top reachable when a short window
+			    makes the list scroll. */}
+			<ul
+				className={cn("my-auto flex flex-col gap-0.5", rail && "items-center")}
+			>
+				{shown.map((item, at) => {
+					const nav = byId.get(item.id);
+					if (!nav) {
+						return null;
+					}
+					const menuItems = () =>
+						navMenuItems(
+							{ at, count: shown.length, locked: item.locked },
+							{
+								customise: () => setCustomising(true),
+								hide: () =>
+									saveNavLayout(
+										setHidden(layout, defaults, item.id, true, open)
+									),
+								move: (delta) => move(item.id, delta),
+							}
+						);
+					const isOpen = active.top === item.id;
+					const here = isOpen && !active.child;
+					return (
+						<li key={item.id}>
+							<button
+								aria-current={here ? "page" : undefined}
+								className={cn(
+									rowClass("rail"),
+									rail ? ICON_ONLY : FIT,
+									isOpen && "font-bold"
+								)}
+								data-active={isOpen || undefined}
+								data-tip-side={rail ? "right" : undefined}
+								onClick={() => go(nav)}
+								onContextMenu={menuFor(menuItems, nav.label)}
+								onKeyDown={menuKeys(menuItems)}
+								title={rail ? nav.label : undefined}
+								type="button"
+							>
+								<span className={ICON_BOX}>
+									<RowIcon active={isOpen} icon={nav.icon} />
+								</span>
+								<span
+									className={rail ? "sr-only" : "rail-label min-w-0 truncate"}
+								>
+									{nav.label}
+								</span>
+							</button>
+							{isOpen && nav.children ? (
+								<ul className="pb-1.5">
+									{nav.children.map((child) => (
+										<ChildRow
+											item={child}
+											key={child.id}
+											lit={active.child === child.id}
+											onGo={() => go(child)}
+											rail={rail}
+										/>
+									))}
+								</ul>
+							) : null}
+						</li>
 					);
-				const isOpen = active.top === item.id;
-				const here = isOpen && !active.child;
-				return (
-					<div className="contents" key={item.id}>
-						<button
-							aria-current={here ? "page" : undefined}
-							className={cn(
-								ROW,
-								"h-10 text-[15px]",
-								rail ? "w-11 justify-center" : "px-4",
-								here ? LIT : IDLE,
-								isOpen && !here && "text-foreground"
-							)}
-							data-tip-side={rail ? "right" : undefined}
-							onClick={() => go(nav)}
-							onContextMenu={menuFor(menuItems, nav.label)}
-							onKeyDown={menuKeys(menuItems)}
-							title={rail ? nav.label : undefined}
-							type="button"
-						>
-							<nav.icon className="size-[18px] shrink-0" />
-							<span className={rail ? "sr-only" : "truncate"}>{nav.label}</span>
-						</button>
-						{isOpen && nav.children
-							? nav.children.map((child) => (
-									<ChildRow
-										item={child}
-										key={child.id}
-										lit={active.child === child.id}
-										onGo={() => go(child)}
-										rail={rail}
-									/>
-								))
-							: null}
-					</div>
-				);
-			})}
+				})}
+			</ul>
 		</nav>
 	);
 }

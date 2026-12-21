@@ -25,6 +25,26 @@ declare module "@hype/site/components/social/role-mark" {
 	}>;
 }
 
+declare module "@hype/site/components/site/nav-row" {
+	import type { LucideIcon } from "lucide-react";
+	import type { ComponentType, ReactNode } from "react";
+
+	export type Mode = "rail" | "drawer";
+	export const FOCUS: string;
+	export const ICON_BOX: string;
+	export function rowClass(mode: Mode, small?: boolean): string;
+	export function pageTone(open: boolean): string;
+	export const PageDot: ComponentType<{ nested: boolean; open: boolean }>;
+	export const RowIcon: ComponentType<{
+		active: boolean;
+		badge?: number;
+		bell?: boolean;
+		icon: LucideIcon;
+		mark?: ReactNode;
+		small?: boolean;
+	}>;
+}
+
 declare module "@hype/site/lib/platform" {
 	export type SiteFetch = (
 		path: string,

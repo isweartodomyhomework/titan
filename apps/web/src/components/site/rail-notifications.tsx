@@ -12,10 +12,14 @@ import dynamic from "next/dynamic";
 import { type CSSProperties, useState } from "react";
 
 import { useRises } from "@/components/core/micro/ringing-bell";
+import {
+	FOCUS,
+	RAIL_MENU,
+	RowIcon,
+	useRailAnchor,
+} from "@/components/site/nav-row";
 import { isActivePath } from "@/config/nav";
-
 import { bellLabel } from "./bell-label";
-import { FOCUS, RAIL_MENU, RowIcon, useRailAnchor } from "./nav-row";
 
 // The list loads on first open, so the shell does not carry it.
 const NotificationsPanel = dynamic(

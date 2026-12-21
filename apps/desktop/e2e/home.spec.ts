@@ -18,6 +18,47 @@ test.describe("home", () => {
 		await expect(page.getByRole("region", { name: "Play" })).toBeVisible();
 	});
 
+	test("the sidebar is titan.tf's nav, with the launcher's own pages (#1137)", async ({
+		page,
+	}) => {
+		const problems = watch(page);
+		await open(page, "home", ["no-auto-update"]);
+		const nav = page.getByRole("navigation", { name: "Pages" });
+		const home = nav.getByRole("button", { exact: true, name: "Home" });
+		// The site's rail row: its pill lit and the words bold on the open page.
+		await expect(home).toHaveClass(/\brail-row\b/u);
+		await expect(home).toHaveAttribute("data-active", "true");
+		await expect(home).toHaveCSS("font-weight", "700");
+		for (const name of ["Downloads", "HUDs", "Installations", "Settings"]) {
+			const row = nav.getByRole("button", { exact: true, name });
+			await expect(row).toHaveClass(/\brail-row\b/u);
+			await expect(row).not.toHaveAttribute("data-active");
+		}
+		const downloads = nav.getByRole("button", {
+			exact: true,
+			name: "Downloads",
+		});
+		await downloads.click();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			"Downloads"
+		);
+		await expect(downloads).toHaveAttribute("aria-current", "page");
+		await expect(downloads).toHaveAttribute("data-active", "true");
+		await expect(home).not.toHaveAttribute("data-active");
+		// In the middle of the column, as on the site, when it has room to be.
+		const offset = await nav.evaluate((el) => {
+			const list = el.firstElementChild;
+			if (!list || el.scrollHeight > el.clientHeight) {
+				return 0;
+			}
+			const box = el.getBoundingClientRect();
+			const rows = list.getBoundingClientRect();
+			return Math.abs(rows.top + rows.height / 2 - (box.top + box.height / 2));
+		});
+		expect(offset).toBeLessThanOrEqual(2);
+		expect(problems).toEqual([]);
+	});
+
 	test("play: Play and Quick connect to the busiest server with a free seat", async ({
 		page,
 	}) => {

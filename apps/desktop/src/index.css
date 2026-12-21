@@ -1,6 +1,8 @@
 @import "@hype/ui/globals.css";
 @import "@fontsource-variable/geist-mono";
 @import "./site-feed.css";
+/* The website's nav rail rows, which the sidebar draws too (#1137). */
+@import "../../web/src/rail.css";
 @source "./**/*.{ts,tsx}";
 /* The website's components the launcher draws (the Feed, #677). */
 @source "../../../packages/site/src/**/*.{ts,tsx}";
@@ -92,11 +94,6 @@ textarea,
 	color: color-mix(in oklab, var(--brand) 55%, white);
 	opacity: 0.75;
 	transform: rotate(12deg);
-}
-
-/* Navigation rows: the website rail's round pill. */
-.ln-nav-row[aria-current="page"] svg {
-	color: var(--brand-text);
 }
 
 /* Big figures, as on the website's front page. */

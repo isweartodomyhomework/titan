@@ -100,16 +100,15 @@ import { useRouter } from "next/navigation";
 import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { DOCS_URL } from "@/components/core/docs-link";
+import { RAIL_MENU, useRailAnchor } from "@/components/site/nav-row";
 import { isNavVisible, type NavLink } from "@/config/nav";
 import { accountMenus } from "@/config/site-links";
 import { useFlags } from "@/hooks/use-flags";
 import { openCustomise } from "@/hooks/use-nav-layout";
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 import { openNavHref } from "@/lib/open-nav-href";
-
 import { LogoMark } from "./logo";
 import { MenuFinePrint } from "./menu-fine-print";
-import { RAIL_MENU, useRailAnchor } from "./nav-row";
 import { StudioMenuItem, StudioSheetLink } from "./studio-row";
 import { ThemePill, ThemeSnowRow, ThemeSubmenu } from "./theme-options";
 
