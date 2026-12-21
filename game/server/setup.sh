@@ -270,8 +270,6 @@ own=(titan-mapfetch titan-chattag); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-l
 for p in unrestricted_fov addcond pets_tf2 specialragdolls cash buildinghats tf2attributes default-dance smugdance; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* && " ${own[*]} " != *" $p "* ]]; then own+=("$p"); fi; done
 [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)
 [[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware sandbox-noupdater)   # TF2Ware without sv_cheats (titantf/titan#636); Updater stand-in for Sandbox's /build (#970)
-# Amplifier (#818): x1000 maps (map-cfg/load_base.cfg), FF2, trade_ and gm_ on the hub; every MvM map.
-[[ $TITAN_GAMEMODES == 1 || $TITAN_GAMEMODES == mvm ]] && own+=(Amplifier)
 for p in "${own[@]}"; do
 	"$SPCOMP" "$G/server/plugins/$p.sp" -i"$INC" -i"$G/tf/addons/sourcemod/scripting/include" -i"$G/server/plugins/include" -E -O2 -v0 \
 		-o"$BUILD.new/plugins/$p.smx" >>"$LOG" 2>&1 || { say "$p compile FAILED (see $LOG)"; exit 1; }
@@ -306,8 +304,7 @@ for f in "$BUILD"/plugins/*.smx; do
 	# (exec'd by the x1000/ map configs) loads plugins/disabled/tf2x1000 and unload_gamemodes.cfg unloads
 	# it on every other map. In plugins/ it would load on every map, game modes included.
 	# tf2x10 too: freakfortress/vsh_.cfg loads it. sandbox-noupdater: sandbox/gm_.cfg, before TF2Sandbox-AIO.
-	# Amplifier: map configs load it on both kinds of server (#818).
-	if [[ $TITAN_GAMEMODES == 1 && $(basename "$f") =~ ^(tf2x10(00)?|sandbox-noupdater)\.smx$ || $(basename "$f") == Amplifier.smx ]]; then
+	if [[ $TITAN_GAMEMODES == 1 && $(basename "$f") =~ ^(tf2x10(00)?|sandbox-noupdater)\.smx$ ]]; then
 		as_tf2 rm -f "$SM/plugins/$(basename "$f")"; tf2_install "$f" "$SM/plugins/disabled/"; continue
 	fi
 	tf2_install "$f" "$SM/plugins/"; want+="$(basename "$f") "
@@ -353,7 +350,6 @@ done
 tf2_install "$G"/tf/addons/sourcemod/gamedata/*.txt "$SM/gamedata/"   # over the archive's: their old offsets crash the server
 tf2_install "$G"/tf/addons/sourcemod/data/*.cfg "$SM/data/"   # projectile_replacer/_particles (hub plugins)
 tf2_install "$G/tf/addons/sourcemod/configs/titan/bootstrap.default.json" "$G/tf/addons/sourcemod/configs/titan/precache.default.txt" "$G/tf/addons/sourcemod/configs/titan/content-defaults.txt" "$SM/configs/titan/"; tf2_install "$G"/tf/addons/sourcemod/configs/titan/modes/*.ini "$SM/configs/titan/modes/"   # titan-modes
-tf2_install "$G/tf/addons/sourcemod/configs/titan-mvm-autoupgrade.txt" "$SM/configs/"   # titan-mvm auto-upgrade plans (#817)
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/translations/." "$SM/translations/" 2>/dev/null || true
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/configs/." "$SM/configs/" 2>/dev/null || true   # stock defaults only where missing
 # SourceMod's gamedata updater stays off, forced on every run: it put git7265 gamedata on the git7255 x1000
@@ -365,12 +361,11 @@ if ! as_tf2 grep -Eq '^[[:space:]]*"DisableAutoUpdate"[[:space:]]+"yes"' "$CORE"
 fi
 as_tf2 cp -rn "$BUILD/sm/cfg/sourcemod" "$TF/cfg/" 2>/dev/null || true
 # TITAN_GAMEMODES=1: the Hub's per-map configs (game/custom/hub/map-cfg); mvm: game/custom/mvm/map-cfg
-# and its cfg/ (cash regen), map script guards (setup-mvm-vscripts.sh, #905), subtitles, talk timing (setup-ma-talk.sh, #715), challenges (setup-mvm-challenges.sh, #934). map-cfg is replaced as a whole.
+# and its cfg/ (cash regen), map script guards (setup-mvm-vscripts.sh, #905), subtitles, talk timing (setup-ma-talk.sh, #715). map-cfg is replaced as a whole.
 if [[ $TITAN_GAMEMODES != 0 ]]; then
 	mc=$G/custom/hub/map-cfg
 	[[ $TITAN_GAMEMODES == mvm ]] && { mc=$G/custom/mvm/map-cfg; tf2_install "$G"/custom/mvm/cfg/*.cfg "$TF/cfg/sourcemod/"; . "$G/server/setup-mvm-vscripts.sh"; }
 	[[ $TITAN_GAMEMODES == mvm ]] && { as_tf2 mkdir -p "$SM/configs/maps_translation"; tf2_install "$G"/custom/mvm/maps_translation/*.cfg "$SM/configs/maps_translation/"; . "$G/server/setup-ma-talk.sh"; }
-	[[ $TITAN_GAMEMODES == mvm ]] && . "$G/server/setup-mvm-challenges.sh"
 	as_tf2 rm -rf "$TF/cfg/sourcemod/map-cfg.new"
 	as_tf2 cp -r "$mc" "$TF/cfg/sourcemod/map-cfg.new"
 	as_tf2 rm -rf "$TF/cfg/sourcemod/map-cfg"
@@ -471,7 +466,7 @@ install -d -o tf2 -g tf2 "$R/state"   # the map helper's state: only the folder,
 
 # ------------------------------------------------------------------ 6. tools, map helper, rotation maps
 no_links; mkdir -p "$R/bin"
-install -m 755 "$G/server/mapfetch.py" "$G/server/mapguard.py" "$G/server/gamedata-check.py" "$G/server/tf2-update.sh" "$G/server/rcon.py" "$G/server/players.py" "$G/server/boot-map.sh" "$R/bin/"; . "$G/server/setup-crash.sh"   # crash uploads (#1093)
+install -m 755 "$G/server/mapfetch.py" "$G/server/mapguard.py" "$G/server/gamedata-check.py" "$G/server/tf2-update.sh" "$G/server/rcon.py" "$G/server/players.py" "$G/server/boot-map.sh" "$G/server/stac-watch.py" "$R/bin/"; . "$G/server/setup-crash.sh"   # crash uploads (#1093)
 as_tf2 mkdir -p "$TF/maps"
 say "fetching the rotation's maps, then the map guard: maps without a FastDL copy leave the lists (#724)"
 { sudo -u tf2 python3 "$R/bin/mapfetch.py" rotation; sudo -u tf2 python3 "$R/bin/mapguard.py" --apply --quick 2>&1 >/dev/null; } 2>>"$LOG" | while read -r l; do say "  $l"; done || true
