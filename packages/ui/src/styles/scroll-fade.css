@@ -222,6 +222,27 @@
 				0 var(--sf-size-x),
 				calc(100% - var(--sf-size-x)) 100%;
 		}
+		/* A closing menu, dialog or select drops its fade (#1179). Base UI
+		 * waits for every animation on the box to finish before it takes the
+		 * box out of the page, and a scroll-driven one never finishes, so the
+		 * closed box stayed in the page, unseen. Same boxes, after the rule. */
+		:where(
+				[class*="overflow-auto"],
+				[class*="overflow-scroll"],
+				[class*="overflow-y-auto"],
+				[class*="overflow-y-scroll"],
+				[class*="overflow-x-auto"],
+				[class*="overflow-x-scroll"],
+				[data-slot="scroll-area-viewport"],
+				.scroll-fade,
+				.scroll-fade-x,
+				.scroll-fade-y,
+				.scroll-fade-t,
+				.scroll-fade-b,
+				pre
+			):where([data-ending-style], [data-closed]) {
+			animation: none;
+		}
 	}
 }
 
