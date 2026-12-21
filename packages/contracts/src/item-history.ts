@@ -48,6 +48,8 @@ export {
  * are only in entries from before the bank was retired (3 Dec 2026), and in
  * the one `unbanked` that moved each banked copy back to its inventory.
  * `revoked`: the site took back a title a role or a result gave (#945).
+ * `wrapped` / `unwrapped`: a Gift Wrap made the copy a present, and its
+ * owner opened it (#1351); the copy stays in the same inventory row.
  */
 export const ITEM_EVENTS = [
 	"created",
@@ -63,6 +65,8 @@ export const ITEM_EVENTS = [
 	"used",
 	"destroyed",
 	"revoked",
+	"wrapped",
+	"unwrapped",
 ] as const;
 export type ItemEvent = (typeof ITEM_EVENTS)[number];
 

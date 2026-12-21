@@ -1,6 +1,7 @@
 // Response shapes of /api/inventory/* shared by the server, web and native.
 // The server builds these in apps/server/src/services/inventory; clients import
 // the types from here (never from apps/server).
+import type { ItemWrapView } from "./gift-wrap";
 import type { ItemGiftView } from "./item-origin";
 import type { ItemLevelRange } from "./item-schema";
 import type { PageResult } from "./pagination";
@@ -36,6 +37,8 @@ export interface InventoryRow extends ItemDef {
 	id: string;
 	/** This copy's level, rolled by the server at grant (null: no level). */
 	level?: number | null;
+	/** Set when this copy is a Gift Wrap present (#1351); single copies only. */
+	wrap?: ItemWrapView | null;
 }
 
 export interface InventoryOwner {

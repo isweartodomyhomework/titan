@@ -29,6 +29,9 @@ export const ITEM_HISTORY_EVENTS = [
 	"used",
 	"destroyed",
 	"revoked",
+	// Gift Wrap (#1351): the copy became a present, and was opened again.
+	"wrapped",
+	"unwrapped",
 ] as const;
 export type ItemHistoryEvent = (typeof ITEM_HISTORY_EVENTS)[number];
 

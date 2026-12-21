@@ -214,6 +214,21 @@ export const keptWeaponSchema = new Schema(
 	{ _id: false }
 );
 
+/**
+ * A copy wrapped with a Gift Wrap (#1351): a present until its owner
+ * unwraps it. Set and cleared only by services/inventory/gift-wrap.ts and
+ * carried like the origin (ITEM_COPY_FIELDS, BANK_COPY_FIELDS), so a traded
+ * present stays a present. Absent on every other copy.
+ */
+export const itemWrapSchema = new Schema(
+	{
+		at: { required: true, type: Date },
+		/** Who wrapped it: the "Gifted by" name once someone else unwraps it. */
+		by: { ref: "User", required: true, type: ObjectId },
+	},
+	{ _id: false }
+);
+
 /* store_inventory → InventoryItem ----------------------------------------- */
 const inventoryItemSchema = new Schema(
 	{
@@ -242,6 +257,8 @@ const inventoryItemSchema = new Schema(
 		userId: { ref: "User", required: true, type: ObjectId }, // owner (prefix of {userId,…} indexes)
 		/** A kept MvM weapon (keptWeaponSchema, #1348); absent otherwise. Carried like the serial. */
 		weapon: { default: undefined, type: keptWeaponSchema },
+		/** A Gift Wrap present (itemWrapSchema, #1351); absent otherwise. */
+		wrap: { default: undefined, type: itemWrapSchema },
 	},
 	{ collection: "store_inventory", timestamps: true }
 );
@@ -271,6 +288,8 @@ export const ITEM_COPY_FIELDS = [
 	"serial",
 	// A kept MvM weapon keeps its exact stats (#1348).
 	"weapon",
+	// A Gift Wrap present stays wrapped until its owner unwraps it (#1351).
+	"wrap",
 ] as const;
 /** Carried onto the held row when a game takes a copy, and back onto the inventory row. */
 export const BANK_COPY_FIELDS = [
@@ -279,6 +298,7 @@ export const BANK_COPY_FIELDS = [
 	"paidPrice",
 	"serial",
 	"weapon",
+	"wrap",
 ] as const;
 export type ItemCopyField = (typeof ITEM_COPY_FIELDS)[number];
 // {userId, itemId} lookups; the trailing _id lets the inventory list count
@@ -331,6 +351,8 @@ const bankItemSchema = new Schema(
 		/** InventoryItem.weapon (a kept MvM weapon), carried while the copy is held. */
 		weapon: { default: undefined, type: keptWeaponSchema },
 		withdrawnAt: { type: Date }, // set when the copy went to an inventory (row closed)
+		/** InventoryItem.wrap, carried while the copy is held (#1351). */
+		wrap: { default: undefined, type: itemWrapSchema },
 	},
 	{ collection: "bank", timestamps: true }
 );

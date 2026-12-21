@@ -10,6 +10,7 @@ import { runLedgerCheck } from "../services/commerce/ledger-check";
 import { expireMetalOrders } from "../services/commerce/metal-orders";
 import { polarRenewalGateway } from "../services/commerce/polar-client";
 import { runRenewalStops } from "../services/commerce/renewal-stop-run";
+import { ensureGiftWrapItem } from "../services/inventory/gift-wrap-item";
 import { supplyDailyDrop } from "./supply-daily-drop";
 import { supplyDelivery } from "./supply-delivery";
 import { defineJob, type Job, type JobContext } from "./types";
@@ -139,6 +140,24 @@ export const economySnapshot = defineJob({
 	schedule: "41 */6 * * *", // every six hours
 });
 
+/**
+ * Gift Wrap (#1351): every 10 minutes (UTC), puts the Gift Wrap in the shop
+ * if the catalog does not have it yet, so it goes on sale with the API deploy
+ * that can wrap and unwrap. Staff edits to an existing item stay. One small
+ * indexed read when it is there.
+ */
+export const ensureGiftWrap = defineJob({
+	name: "ensure-gift-wrap",
+	async run(ctx) {
+		const added = await ensureGiftWrapItem();
+		if (added > 0) {
+			ctx.log("added the Gift Wrap to the shop", { added });
+		}
+		return { added };
+	},
+	schedule: "*/10 * * * *",
+});
+
 export const commerceJobs: Job[] = [
 	expireCheckouts,
 	expireMetal,
@@ -147,4 +166,5 @@ export const commerceJobs: Job[] = [
 	stopBannedRenewals,
 	ledgerCheck,
 	economySnapshot,
+	ensureGiftWrap,
 ];

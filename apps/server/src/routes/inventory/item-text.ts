@@ -13,6 +13,7 @@ import {
 	getItemText,
 	setItemText,
 } from "../../services/inventory";
+import { giftWrapRoutes } from "./gift-wrap";
 import { idParam, itemActionLimit, me } from "./shared";
 
 const TEXT_ERRORS = [
@@ -32,6 +33,8 @@ const textView = z.object({
 const textBody = z.object({ text: z.string().max(400) });
 
 export const itemTextRoutes = new Hono<AppEnv>()
+	// Gift Wrap (#1351): /items/:id/wrap and /items/:id/unwrap.
+	.route("/", giftWrapRoutes)
 	.get(
 		"/items/:id/text",
 		describe({
