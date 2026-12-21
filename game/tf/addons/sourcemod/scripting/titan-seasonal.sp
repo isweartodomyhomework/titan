@@ -18,7 +18,8 @@
 //
 // Modules (titan-seasonal/*.sp): globals, calendar, halloween, zombiemob, spells,
 // horde, boss, sky, weather (snow and fog, #1131), fools, rickmay, gamemodes,
-// and the New Year countdown (newyear_pure, newyear, fireworks: #1243). Natives
+// the New Year countdown (newyear_pure, newyear, fireworks: #1243) and the MvM
+// victory fireworks (victory, sharing fireworks: #1328). Natives
 // (include <titan/seasonal>): TitanSeasonal_StartSnow / TitanSeasonal_IsSnowing,
 // the Weather Machine consumable of titan-consumables (weather.sp, #1064).
 #pragma semicolon 1
@@ -67,6 +68,7 @@
 #include "titan-seasonal/gamemodes.sp"
 #include "titan-seasonal/fireworks.sp"
 #include "titan-seasonal/newyear.sp"
+#include "titan-seasonal/victory.sp"
 
 public Plugin myinfo =
 {
@@ -101,6 +103,7 @@ public void OnPluginStart()
 	RickMay_Init();
 	Gamemodes_Init();
 	NewYear_Init();
+	Victory_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -170,6 +173,7 @@ public void OnMapStart()
 	Gamemodes_OnMapStart();
 	Weather_OnMapStart();
 	NewYear_OnMapStart();
+	Victory_OnMapStart();
 }
 
 public void OnConfigsExecuted()
@@ -182,6 +186,7 @@ public void OnPluginEnd()
 {
 	ZombieMob_Restore();
 	TitanSpots_Cleanup(); // the spot finder's script entity
+	Fireworks_Stop(true, "stopped: plugin unloaded"); // no shell or particle left without its timer
 	NewYear_OnPluginEnd(); // the sky clock
 	Weather_OnPluginEnd(); // the precipitation and the snow fog
 }

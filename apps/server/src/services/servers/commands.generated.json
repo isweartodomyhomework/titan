@@ -1285,6 +1285,12 @@
 	},
 	{
 		"alias": "",
+		"category": "Staff",
+		"command": "sm_fireworks_test",
+		"description": "Play the capped MvM victory fireworks around the RED team now. Staff only (admin flag n)."
+	},
+	{
+		"alias": "",
 		"category": "Titan Farm",
 		"command": "!farm",
 		"description": "Open your Titan Farm: water, harvest and plant"
