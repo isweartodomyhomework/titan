@@ -5,7 +5,7 @@ import {
 	type ItemLevelRange,
 	itemLevelRange,
 } from "@hype/contracts/item-schema";
-import { StoreItemModel } from "@hype/db";
+import { InventoryItemModel, StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 
 import type { ClientSession, Id } from "./items";
@@ -89,4 +89,31 @@ export function keptLevel(level: unknown): number | undefined {
 		level <= 100
 		? level
 		: undefined;
+}
+
+/**
+ * The stored level of each copy, keyed by its row id (one read). Copies
+ * without a level are left out. For results that show what was just
+ * granted (a chest opening, a shop purchase, #852).
+ */
+export async function copyLevelsOf(
+	rowIds: readonly Id[],
+	session?: ClientSession
+): Promise<Map<string, number>> {
+	const levels = new Map<string, number>();
+	if (rowIds.length === 0) {
+		return levels;
+	}
+	const rows = await InventoryItemModel.find(
+		{ _id: { $in: [...rowIds] } },
+		{ level: 1 },
+		{ session }
+	).lean<{ _id: unknown; level?: unknown }[]>();
+	for (const row of rows) {
+		const level = keptLevel(row.level);
+		if (level !== undefined) {
+			levels.set(String(row._id), level);
+		}
+	}
+	return levels;
 }

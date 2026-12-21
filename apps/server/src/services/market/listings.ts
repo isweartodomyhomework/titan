@@ -16,7 +16,12 @@ import { fromPromise, tryFromPromise, trySync } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
 import { now, transaction } from "../../lib/effect/services";
 import { emailListingSold } from "../email/triggers";
-import { moveFromMarket, moveToMarket, pruneLoadout } from "../inventory";
+import {
+	keptLevel,
+	moveFromMarket,
+	moveToMarket,
+	pruneLoadout,
+} from "../inventory";
 
 import {
 	type Actor,
@@ -375,7 +380,9 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 				sellerId: listing.sellerId,
 				soldAt: at,
 			};
-			const view = { item: item ?? null, label, price: listing.price };
+			// The copy keeps the level it rolled when it was made (#852).
+			const level = keptLevel(listing.snapshot?.level) ?? null;
+			const view = { item: item ?? null, label, level, price: listing.price };
 			return { sale, view };
 		})
 	);

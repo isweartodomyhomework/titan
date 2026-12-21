@@ -31,6 +31,7 @@ import {
 	pickRandomItem,
 	type StoreItemDoc,
 } from "./items";
+import { copyLevelsOf } from "./levels";
 import { pruneLoadout } from "./loadout";
 import { sortSpec } from "./sort";
 import type { UseOrigin } from "./use";
@@ -147,6 +148,8 @@ export function openChest(
 			session
 		);
 		const [newId] = newIds;
+		// The level this copy rolled, for the reveal (#852).
+		const levels = await copyLevelsOf(newIds, session);
 		// Rare bonus Chemistry Set (CHEMISTRY_RULES.chestDrop), same transaction.
 		const chemistrySet = await maybeDropSet(owner, chest, session);
 		return {
@@ -155,6 +158,7 @@ export function openChest(
 			goldenKey,
 			inventoryId: String(newId),
 			item: toItemDefView(reward),
+			level: levels.get(String(newId)) ?? null,
 			upgraded,
 		};
 	});

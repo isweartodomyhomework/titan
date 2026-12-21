@@ -22,7 +22,7 @@ import { ambientSession, withTransaction } from "@hype/db/lib/tx";
 import { type Currency, debit } from "@hype/db/lib/wallet";
 import { logEvent } from "../../lib/request-log";
 import { emailGift } from "../email/triggers";
-import { grantItems, type ItemCause } from "../inventory";
+import { copyLevelsOf, grantItems, type ItemCause } from "../inventory";
 import { type FoundNotice, recordFound } from "../inventory/found";
 import { assertTransferAllowed } from "../market/transfer-guard";
 import { eitherBlocked } from "../social/block-checks";
@@ -49,7 +49,14 @@ export interface PurchaseLine {
 
 export interface PurchaseResult {
 	currency: "credits" | "gems";
-	items: { id: string; name: string; price: number; quality: string }[];
+	items: {
+		id: string;
+		/** The level the delivered copy rolled (null: none; absent on replays, #852). */
+		level?: number | null;
+		name: string;
+		price: number;
+		quality: string;
+	}[];
 	purchaseId: string;
 	recipient: { id: string; name: string } | null;
 	/** True when this request was already processed (nothing charged again). */
@@ -140,12 +147,17 @@ interface PurchaseDoc {
 function toResult(
 	doc: PurchaseDoc,
 	recipient: { id: string; name: string } | null,
-	replayed: boolean
+	replayed: boolean,
+	/** Levels of the delivered copies by item id, in delivery order. */
+	levels?: Map<string, (number | null)[]>
 ): PurchaseResult {
 	return {
 		currency: doc.currency as "credits" | "gems",
 		items: doc.items.map((i) => ({
 			id: String(i.itemId),
+			...(levels
+				? { level: levels.get(String(i.itemId))?.shift() ?? null }
+				: {}),
 			name: i.name ?? "",
 			price: i.price ?? 0,
 			quality: i.quality ?? "",
@@ -253,6 +265,25 @@ async function deliverItems(
 interface Delivered {
 	inventoryId: ObjectId;
 	itemId: ObjectId;
+}
+
+/** The level each delivered copy rolled, per item id in delivery order (#852). */
+async function deliveredLevels(
+	delivered: Delivered[],
+	session: ClientSession
+): Promise<Map<string, (number | null)[]>> {
+	const levels = await copyLevelsOf(
+		delivered.map((d) => d.inventoryId),
+		session
+	);
+	const byItem = new Map<string, (number | null)[]>();
+	for (const d of delivered) {
+		const key = String(d.itemId);
+		const list = byItem.get(key) ?? [];
+		list.push(levels.get(String(d.inventoryId)) ?? null);
+		byItem.set(key, list);
+	}
+	return byItem;
 }
 
 /** Gifts: the delivered rows go to the recipient's found-items inbox. */
@@ -427,7 +458,12 @@ export async function executePurchase(
 			const recipient = spec.recipient
 				? { id: String(spec.recipient.userId), name: spec.recipient.name ?? "" }
 				: null;
-			return toResult(doc.toObject() as PurchaseDoc, recipient, false);
+			return toResult(
+				doc.toObject() as PurchaseDoc,
+				recipient,
+				false,
+				await deliveredLevels(delivered, session)
+			);
 		},
 		{ session: spec.session }
 	);

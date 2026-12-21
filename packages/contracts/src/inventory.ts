@@ -206,6 +206,8 @@ export interface ChestResult {
 	goldenKey?: { other: ItemDef } | null;
 	inventoryId: string;
 	item: ItemDef;
+	/** The level the new copy rolled (null: the item has no level, #852). */
+	level?: number | null;
 	upgraded: boolean;
 }
 
