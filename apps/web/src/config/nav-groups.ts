@@ -376,6 +376,12 @@ export const navGroups: NavGroup[] = [
 						title: "Loadout",
 					},
 					{ auth: true, href: "/collection", title: "Collection" },
+					{
+						auth: true,
+						href: "/inventory/medals",
+						keywords: ["badges", "3d badges", "achievements"],
+						title: "Medals",
+					},
 					{ auth: true, href: "/inventory/cards", title: "Cards" },
 					{ auth: true, href: "/chemistry", title: "Chemistry" },
 					{ auth: true, href: "/inventory/search", title: "Find items" },
