@@ -18,6 +18,8 @@
 // - each minute one log line per title: who wears it and how many players it
 //   was sent to (proof that titles are drawn, #945), and its shimmer if any.
 // Off on Slender Fortress, where floating text would give hiding players away.
+// The host of an event running on this server shows "Event host" in the role's
+// blue here instead of their title while it runs (event-host.sp, #836).
 
 #define OVERHEAD_HEIGHT     92.0
 #define OVERHEAD_SIZE       12.0
@@ -95,7 +97,7 @@ void Overhead_LoadColor(int client)
 static bool Overhead_Wanted(int client)
 {
 	return Hud_IsHuman(client) && IsPlayerAlive(client) && GetClientTeam(client) >= 2
-		&& g_Cache[client].ranks[0] != '\0' && !Hud_IsSF2();
+		&& (g_Cache[client].ranks[0] != '\0' || EventHost_Is(client)) && !Hud_IsSF2();
 }
 
 static int Overhead_Alpha(int client)
@@ -106,15 +108,36 @@ static int Overhead_Alpha(int client)
 /** The shimmer of `client`'s title (#1256): the Titan+ gradient on the Titan+ title, else none. */
 static int Overhead_Shimmer(int client)
 {
+	if (EventHost_Is(client))
+	{
+		return TITAN_SHIMMER_NONE;
+	}
 	return StrEqual(g_Cache[client].ranks, OVERHEAD_PLUS_TITLE) ? TITAN_SHIMMER_PLUS : TITAN_SHIMMER_NONE;
 }
 
-/** The colour over the head: the shimmer now or the title's colour, at `alpha`. */
+/** The text over the head: the Event host role while it runs, else the worn title. */
+static void Overhead_Text(int client, char[] text, int maxlen)
+{
+	if (EventHost_Is(client))
+	{
+		strcopy(text, maxlen, EVENT_HOST_TEXT);
+	}
+	else
+	{
+		strcopy(text, maxlen, g_Cache[client].ranks);
+	}
+}
+
+/** The colour over the head: the role's blue, the shimmer now, or the title's colour, at `alpha`. */
 static void Overhead_Color(int client, int alpha, int color[4])
 {
 	int rgb[3];
 	int shimmer = Overhead_Shimmer(client);
-	if (shimmer != TITAN_SHIMMER_NONE)
+	if (EventHost_Is(client))
+	{
+		EventHost_Rgb(rgb);
+	}
+	else if (shimmer != TITAN_SHIMMER_NONE)
 	{
 		Titan_ShimmerColor(shimmer, GetGameTime(), rgb);
 	}
@@ -153,10 +176,12 @@ void Overhead_Update(int client)
 	}
 	int color[4];
 	Overhead_Color(client, Overhead_Alpha(client), color);
+	char message[64];
+	Overhead_Text(client, message, sizeof(message));
 	int text = Overhead_Entity(client);
 	if (text <= MaxClients)
 	{
-		text = Titan_CreateWorldText(client, g_Cache[client].ranks, OVERHEAD_HEIGHT, OVERHEAD_SIZE, color);
+		text = Titan_CreateWorldText(client, message, OVERHEAD_HEIGHT, OVERHEAD_SIZE, color);
 		if (text <= 0 || !Titan_EntSlot(text))
 		{
 			if (text > 0)
@@ -168,14 +193,14 @@ void Overhead_Update(int client)
 		g_iOverheadOwner[text] = client;
 		SDKHook(text, SDKHook_SetTransmit, Overhead_Transmit);
 		g_iOverhead[client] = EntIndexToEntRef(text);
-		strcopy(g_sOverheadText[client], sizeof(g_sOverheadText[]), g_Cache[client].ranks);
+		strcopy(g_sOverheadText[client], sizeof(g_sOverheadText[]), message);
 		Overhead_Sent(client, color);
 		return;
 	}
-	if (!StrEqual(g_sOverheadText[client], g_Cache[client].ranks))
+	if (!StrEqual(g_sOverheadText[client], message))
 	{
-		Titan_SetWorldTextMessage(text, g_Cache[client].ranks);
-		strcopy(g_sOverheadText[client], sizeof(g_sOverheadText[]), g_Cache[client].ranks);
+		Titan_SetWorldTextMessage(text, message);
+		strcopy(g_sOverheadText[client], sizeof(g_sOverheadText[]), message);
 	}
 	Titan_SetWorldTextColor(text, color);
 	Overhead_Sent(client, color);
