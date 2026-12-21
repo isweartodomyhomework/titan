@@ -1,0 +1,270 @@
+#base robot_giant.pop
+#base robot_standard.pop
+#base robot_gatebot.pop
+population
+{
+	StartingCurrency	6000
+	RespawnWaveTime	6
+	CanBotsAttackWhileInSpawnRoom	no
+	FixedRespawnWaveTime	Yes
+	Advanced	1
+	Templates
+	{
+		T_TFBot_Mini_SentryBuster
+		{
+			ClassIcon	sentry_buster
+			Health	500
+			Name	"Mini Sentry Buster"
+			Class	Demoman
+			Skill	Expert
+			WeaponRestrictions	MeleeOnly
+			CharacterAttributes
+			{
+				"move speed bonus"	4
+				"damage force reduction"	0.75
+				"airblast vulnerability multiplier"	0.75
+				"override footstep sound set"	7
+				"cannot be backstabbed"	0
+				"Blast radius decreased"	0.5
+			}
+			Item	"the ullapool caber"
+		}
+	}
+	Mission
+	{
+		Objective	DestroySentries
+		Where	spawnbot
+		BeginAtWave	1
+		RunForThisManyWaves	1
+		InitialCooldown	10
+		CooldownTime	45
+		DesiredCount	100
+		TFBot
+		{
+			Name "Alta's Fortnite partner"
+			Template	T_TFBot_SentryBuster
+		}
+	}
+	Mission
+	{
+		Objective	DestroySentries
+		Where	spawnbot
+		BeginAtWave	1
+		RunForThisManyWaves	1
+		InitialCooldown	5
+		CooldownTime	20
+		DesiredCount	100
+		TFBot
+		{
+			Name "12 year old Gremlin"
+			Template	T_TFBot_Mini_SentryBuster
+			Attributes	"TeleportToHint"
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"Anti-Riot Crusader"
+			TotalCurrency	404
+			TotalCount	150
+			MaxActive	45
+			SpawnCount	15
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	0
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	demoknight
+					Health	600
+					Name	"Anti-Riot Crusader"
+					Class	Demoman
+					Skill	Expert
+					Attributes	"AlwaysCrit"
+					ItemAttributes
+					{
+						ItemName	"the scotsman's skullcutter"
+						"damage bonus"	999
+						"tmp dmgbuff on hit"	999
+						"max health additive bonus"	100
+					}
+					Item	"ali baba's wee booties"
+					Item	"the chargin' targe"
+					Item	"the scotsman's skullcutter"
+					Item	"scotch bonnet"
+					Item	"the battery bandolier"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Prussian Scout"
+			TotalCurrency	404
+			TotalCount	150
+			MaxActive	30
+			SpawnCount	15
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	0
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	300
+					Name	"Prussian Scout"
+					Class	Scout
+					Skill	Expert
+					WeaponRestrictions	MeleeOnly
+					Attributes	"AlwaysCrit"
+					Item	"three-rune blade"
+					Item	"the patriot peak"
+					Item	"prinny pouch"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Russian War Machine"
+			TotalCurrency	400
+			TotalCount	128
+			MaxActive	10
+			SpawnCount	10
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	0
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	450
+					Name	"Russian War Machine"
+					Scale	2.0
+					Class	HeavyWeapons
+					Skill	Expert
+					WeaponRestrictions	PrimaryOnly
+					Tag	"bot_giant"
+					Attributes	"AlwaysCrit"
+					ItemAttributes
+					{
+						ItemName	"the brass beast"
+						"fire rate bonus"	999
+					}
+					Item	"the brass beast"
+					Item	"the u-clank-a"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"BOT Vietnam"
+			TotalCurrency	400
+			TotalCount	60
+			MaxActive	16
+			SpawnCount	16
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	0
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	350
+					Name	"BOT Vietnam"
+					Scale	2.0
+					Class	Soldier
+					Skill	Expert
+					WeaponRestrictions	PrimaryOnly
+					Tag	"bot_giant"
+					Attributes	"AlwaysCrit"
+					ItemAttributes
+					{
+						ItemName	"diamond botkiller rocket launcher mk.i"
+						"fire rate bonus"	999
+						"heal on hit for rapidfire"	100
+						"auto fires full clip"	100
+						"fire retardant"	100
+					}
+					Item	"diamond botkiller rocket launcher mk.i"
+					Item	"soldier's stash"
+					Item	"tour of duty badge advanced 3"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Artistry, stale god of memes"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	12500
+					Name	"Artistry, stale god of memes"
+					Scale	2.0
+					Class	Scout
+					Skill	Expert
+					WeaponRestrictions	PrimaryOnly
+					Tag	"bot_giant"
+					ItemAttributes
+					{
+						ItemName	"diamond botkiller scattergun mk.i"
+						"fire rate bonus"	999
+					}
+					Item	"diamond botkiller scattergun mk.i"
+					Item	"osx item"
+					Item	"the stereoscopic shades"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"L' Impossible CroissantSpy"
+			TotalCurrency	400
+			TotalCount	350
+			MaxActive	2
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	spy
+					Health	125
+					Name	"L' Impossible CroissantSpy"
+					Class	Spy
+					Skill	Expert
+					Attributes	"AlwaysCrit"
+					Item	"the ambassador"
+					Item	"fancy fedora"
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,632 @@
+#base robot_giant.pop
+#base robot_standard.pop
+
+WaveSchedule {
+    StartingCurrency 400
+    RespawnWaveTime 7
+    CanBotsAttackWhileInSpawnRoom no
+
+    Templates
+	{
+		T_TFBot_Heavyweapons_Deflector
+		{
+			Class Heavyweapons
+			Name "Deflector Heavy"
+			ClassIcon heavy_deflector
+			Skill Hard
+			Item "The U-clank-a"
+			Item "Deflector"
+			WeaponRestrictions PrimaryOnly
+			MaxVisionRange 1200
+			ItemAttributes 
+			{
+				ItemName "Deflector"
+				"attack projectiles" 1
+			}
+		}
+	}
+
+    Mission { // Sentry Buster
+        Objective DestroySentries
+        
+        InitialCooldown 5
+        Where spawnbot
+        BeginAtWave 1
+        RunForThisManyWaves 5
+
+        CooldownTime 20
+
+        TFBot {
+            Template T_TFBot_SentryBuster
+        }
+    }
+
+    Mission { // Spy Wave 2
+        Objective Spy
+
+        InitialCooldown 30
+        Where spawnbot_mission_spy
+        BeginAtWave 2
+        RunForThisManyWaves 1
+        CooldownTime 30
+        DesiredCount 3
+
+        TFBot {
+            Template T_TFBot_Spy
+        }
+    }
+
+    Mission { // Spy Wave 4
+        Objective Spy
+
+        InitialCooldown 30
+        Where spawnbot_mission_spy
+        BeginAtWave 4
+        RunForThisManyWaves 1
+        CooldownTime 30
+        DesiredCount 3
+
+        TFBot {
+            Template T_TFBot_Spy
+        }
+    }
+
+    Mission { // Spy Wave 5
+        Objective Spy
+
+        InitialCooldown 20
+        Where spawnbot_mission_spy
+        BeginAtWave 5
+        RunForThisManyWaves 1
+        CooldownTime 45
+        DesiredCount 3
+
+        TFBot {
+            Template T_TFBot_Spy
+        }
+    }
+
+    Mission { // Sniper Wave 3
+        Objective Sniper
+
+        InitialCooldown 25
+        Where spawnbot_mission_sniper
+        BeginAtWave 3
+        RunForThisManyWaves 1
+        CooldownTime 20
+        DesiredCount 4
+
+        TFBot {
+            Template T_TFBot_Sniper_Sydney_Sleeper
+        }
+    }
+
+    Mission { // Sniper Wave 5
+        Objective Sniper
+
+        InitialCooldown 40
+        Where spawnbot_mission_sniper
+        BeginAtWave 5
+        RunForThisManyWaves 1
+        CooldownTime 20
+        DesiredCount 4
+
+        TFBot {
+            Class Sniper
+            Skill Hard
+            Name Sniper
+            MaxVisionRange 3000
+        }
+    }
+
+    Wave { // Wave 1 // Currency 900
+        StartWaveOutput {
+            Target wave_start_relay
+            Action Trigger
+        }
+        DoneOutput {
+            Target wave_finished_relay
+            Action trigger
+        }
+        Checkpoint Yes
+
+        WaveSpawn { // Wave 01a: Giant Pyro + 2x Heavy Fist
+            Name "wave01a"
+            Where spawnbot
+            TotalCount 15
+            MaxActive 9
+            SpawnCount 3
+            WaitBeforeStarting 0
+            WaitBetweenSpawns 10
+            TotalCurrency 600
+
+            Squad {
+                TFBot {
+                    Template T_TFBot_Giant_Pyro
+                }
+                TFBot {
+                    Template T_TFBot_Heavyweapons_Fist
+                }
+                TFBot {
+                    Template T_TFBot_Heavyweapons_Fist
+                }
+            }
+        }
+
+        WaveSpawn { // Wave 01b: Bonk Scout
+            Name "wave01b"
+            Where spawnbot
+            TotalCount 30
+            MaxActive 10
+            SpawnCount 10
+            WaitBeforeStarting 0
+            WaitBetweenSpawns 20
+            TotalCurrency 300
+            
+            TFBot {
+                Template T_TFBot_Scout_Bonk
+            }
+        }
+    }
+
+    Wave { // Wave 2 // Currency 900
+        StartWaveOutput {
+            Target wave_start_relay
+            Action Trigger
+        }
+        DoneOutput {
+            Target wave_finished_relay
+            Action trigger
+        }
+        Checkpoint Yes
+
+        WaveSpawn { // Wave 02a: Giant Crit Soldier + 3x QuickFix
+            Name "wave02a"
+            Where spawnbot
+            TotalCount 12
+            MaxActive 8
+            SpawnCount 4
+            WaitBeforeStarting 0
+            WaitBetweenSpawns 15
+            TotalCurrency 600
+
+            Squad {
+                TFBot {
+                    Template T_TFBot_Giant_Soldier_Crit
+                }
+                TFBot {
+                    Template T_TFBot_Medic_QuickFix
+                }
+                TFBot {
+                    Template T_TFBot_Medic_QuickFix
+                }
+                TFBot {
+                    Template T_TFBot_Medic_QuickFix
+                }
+            }
+        }
+
+        WaveSpawn { // Wave 02b: Scout
+            Name "wave02b"
+            Where spawnbot
+            TotalCount 20
+            MaxActive 10
+            SpawnCount 10
+            WaitBeforeStarting 0
+            WaitBetweenSpawns 10
+            TotalCurrency 150
+
+            TFBot {
+                Class Scout
+                Skill Easy
+            }
+        }
+
+        WaveSpawn { // Wave 02c: Pyro
+            Name "wave02c"
+            Where spawnbot
+            TotalCount 10
+            MaxActive 5
+            SpawnCount 5
+            WaitForAllDead "wave02b"
+            WaitBeforeStarting 0
+            WaitBetweenSpawns 10
+            TotalCurrency 150
+
+            TFBot {
+                Class Pyro
+                Skill Easy
+            }
+        }
+    }
+
+    Wave { // Wave 3 // Currency 1000
+        StartWaveOutput {
+            Target wave_start_relay
+            Action Trigger
+        }
+        DoneOutput {
+            Target wave_finished_relay
+            Action trigger
+        }
+        Checkpoint Yes
+
+        WaveSpawn { // Wave 03aa: Tank 1
+            Name "wave03aa"
+            TotalCount 1
+            WaitBeforeStarting 0
+            TotalCurrency 250
+
+            FirstSpawnOutput {
+                Target boss_spawn_relay
+                Action Trigger
+            }
+
+            Tank {
+                Health 20000
+                Speed 75
+                Name "tankboss"
+                StartingPathTrackNode "boss_path_a1"
+
+                OnKilledOutput {
+                    Target boss_dead_relay
+                    Action Trigger
+                }
+
+                OnBombDroppedOutput {
+                    Target boss_deploy_relay
+                    Action Trigger
+                }
+            }
+        }
+
+        WaveSpawn { // Wave 03ab: Tank 2
+            Name "wave03ab"
+            TotalCount 1
+            WaitBeforeStarting 45
+            TotalCurrency 250
+
+            FirstSpawnOutput {
+                Target boss_spawn_relay
+                Action Trigger
+            }
+
+            Tank {
+                Health 20000
+                Speed 75
+                Name "tankboss"
+                StartingPathTrackNode "boss_path_b1"
+
+                OnKilledOutput {
+                    Target boss_dead_relay
+                    Action Trigger
+                }
+
+                OnBombDroppedOutput {
+                    Target boss_deploy_relay
+                    Action Trigger
+                }
+            }
+        }
+
+        WaveSpawn { // Wave 03b: Soldier + UberMed
+            Name "wave03b"
+            Where spawnbot
+            TotalCount 24
+            MaxActive 8
+            SpawnCount 4
+            WaitBeforeStarting 15
+            WaitBetweenSpawns 10
+            TotalCurrency 400
+
+            Squad {
+                TFBot {
+                    Class Soldier
+                    Skill Expert
+                }
+                TFBot {
+                    Template T_TFBot_Medic_QuickUber
+                }
+            }
+        }
+
+        WaveSpawn { // Wave 03c: Super Scout
+            Name "wave03c"
+            Where spawnbot
+            TotalCount 4
+            MaxActive 2
+            SpawnCount 2
+            WaitBeforeStarting 60
+            WaitBetweenSpawns 15
+            TotalCurrency 100
+
+            TFBot {
+                Template T_TFBot_Giant_Scout_Fast
+            }
+        }
+    }
+
+    Wave { // Wave 04 // Currency 1000
+        StartWaveOutput {
+            Target wave_start_relay
+            Action Trigger
+        }
+        DoneOutput {
+            Target wave_finished_relay
+            Action trigger
+        }
+        Checkpoint Yes
+
+        WaveSpawn { // Wave 04a: Giant Deflector + Giant Med + 2x Heavy Fist
+            Name "wave04a"
+            Where spawnbot
+            TotalCount 16
+            MaxActive 8
+            SpawnCount 4
+            WaitBeforeStarting 0
+            WaitBetweenSpawns 25
+            TotalCurrency 500
+
+            Squad {
+                TFBot {
+                    Template T_TFBot_Giant_Heavyweapons_Deflector
+                }
+                TFBot {
+                    Template T_TFBot_Giant_Medic
+                }
+                TFBot {
+                    Template T_TFBot_Heavyweapons_Fist
+                }
+                TFBot {
+                    Template T_TFBot_Heavyweapons_Fist
+                }
+            }
+        }
+
+        WaveSpawn { // Wave 04b: Crit Melee Scout
+            Name "wave04b"
+            Where spawnbot
+            TotalCount 40
+            MaxActive 20
+            SpawnCount 10
+            WaitBeforeStarting 0
+            WaitBetweenSpawns 10
+            TotalCurrency 200
+
+            TFBot {
+                Class Scout
+                Skill Expert
+                WeaponRestrictions MeleeOnly
+			    Attributes AlwaysCrit
+            }
+        }
+
+        WaveSpawn { // Wave 04c: Soldier
+            Name "wave04c"
+            Where spawnbot
+            TotalCount 25
+            MaxActive 10
+            SpawnCount 5
+            WaitForAllDead "wave04b"
+            WaitBeforeStarting 0
+            WaitBetweenSpawns 10
+            TotalCurrency 200
+
+            TFBot {
+                Class Soldier
+                Skill Expert
+            }
+        }
+
+        WaveSpawn { // Wave 04d: Huntsman (Left)
+            Name "wave04d"
+            Where spawnbot_left
+            TotalCount 12
+            MaxActive 6
+            SpawnCount 3
+            WaitBeforeStarting 15
+            WaitBetweenSpawns 20
+            TotalCurrency 100
+
+            Support 1
+
+            TFBot {
+                Template T_TFBot_Sniper_Huntsman
+                Tag nav_prefer_flank_left
+                BehaviorModifiers push
+            }
+        }
+
+        WaveSpawn { // Wave 04e: Huntsman (Right)
+            Name "wave04e"
+            Where spawnbot_right
+            TotalCount 12
+            MaxActive 6
+            SpawnCount 3
+            WaitBeforeStarting 15
+            WaitBetweenSpawns 20
+            TotalCurrency 100
+
+            Support 1
+
+            TFBot {
+                Template T_TFBot_Sniper_Huntsman
+                Tag nav_prefer_flank_right
+                BehaviorModifiers push
+            }
+        }
+    }
+
+    Wave { // WAVE 5 // Currency 1000
+        StartWaveOutput {
+            Target wave_start_relay
+            Action Trigger
+        }
+        DoneOutput {
+            Target wave_finished_relay
+            Action trigger
+        }
+        Checkpoint Yes
+
+        WaveSpawn { // Wave 05a: Tank 1
+            Name "wave05aa"
+            TotalCount 1
+            WaitBeforeStarting 0
+            TotalCurrency 100
+
+            FirstSpawnOutput {
+                Target boss_spawn_relay
+                Action Trigger
+            }
+
+            Tank {
+                Health 15000
+                Speed 75
+                Name "tankboss"
+                StartingPathTrackNode "boss_path_a1"
+
+                OnKilledOutput {
+                    Target boss_dead_relay
+                    Action Trigger
+                }
+
+                OnBombDroppedOutput {
+                    Target boss_deploy_relay
+                    Action Trigger
+                }
+            }
+        }
+
+        WaveSpawn { // Wave 05a: Tank 2
+            Name "wave05ab"
+            TotalCount 1
+            WaitBeforeStarting 30
+            TotalCurrency 100
+
+            FirstSpawnOutput {
+                Target boss_spawn_relay
+                Action Trigger
+            }
+
+            Tank {
+                Health 15000
+                Speed 75
+                Name "tankboss"
+                StartingPathTrackNode "boss_path_b1"
+
+                OnKilledOutput {
+                    Target boss_dead_relay
+                    Action Trigger
+                }
+
+                OnBombDroppedOutput {
+                    Target boss_deploy_relay
+                    Action Trigger
+                }
+            }
+        }
+
+        WaveSpawn { // Wave 05b: Pyro
+            Name "wave05b"
+            Where spawnbot
+            TotalCount 12
+            MaxActive 4
+            SpawnCount 4
+            WaitBeforeStarting 10
+            WaitBetweenSpawns 10
+            TotalCurrency 50
+
+            TFBot {
+                Class Pyro
+                Skill Easy
+            }
+        }
+
+        WaveSpawn { // Wave 05c: Giant Soldier + 3x UberMed
+            Name "wave05c"
+            Where spawnbot
+            TotalCount 16
+            MaxActive 4
+            SpawnCount 4
+            WaitBeforeStarting 15
+            WaitBetweenSpawns 0
+            TotalCurrency 400
+
+            Squad {
+                TFBot {
+                    Template T_TFBot_Giant_Soldier_Spammer
+                }
+                TFBot {
+                    Template T_TFBot_Medic_QuickUber
+                }
+                TFBot {
+                    Template T_TFBot_Medic_QuickUber
+                }
+                TFBot {
+                    Template T_TFBot_Medic_QuickUber
+                }
+            }
+        }
+
+        WaveSpawn { // Wave 05d: Demoknight
+            Name "wave05d"
+            Where spawnbot
+            TotalCount 30
+            MaxActive 15
+            SpawnCount 15
+            WaitForAllSpawned "wave05c"
+            WaitBeforeStarting 0
+            WaitBetweenSpawns 10
+            TotalCurrency 150
+
+            TFBot {
+                Template T_TFBot_Demoman_Knight
+            }
+        }
+
+        WaveSpawn { // Wave 05e: Deflector Heavy
+            Name "wave05e"
+            Where spawnbot
+            TotalCount 20
+            MaxActive 10
+            SpawnCount 10
+            WaitForAllSpawned "wave05c"
+            WaitBeforeStarting 10
+            WaitBetweenSpawns 10
+            TotalCurrency 150
+
+            TFBot {
+                Template T_TFBot_Heavyweapons_Deflector
+            }
+        }
+
+        WaveSpawn { // Wave 05f: Tank 3
+            Name "wave05f"
+            TotalCount 1
+            WaitForAllSpawned "wave05d"
+            TotalCurrency 50
+
+            FirstSpawnOutput {
+                Target boss_spawn_relay
+                Action Trigger
+            }
+
+            Tank {
+                Health 22000
+                Speed 75
+                Name "tankboss"
+                StartingPathTrackNode "boss_path_a1"
+
+                OnKilledOutput {
+                    Target boss_dead_relay
+                    Action Trigger
+                }
+
+                OnBombDroppedOutput {
+                    Target boss_deploy_relay
+                    Action Trigger
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,698 @@
+#base robot_giant.pop
+#base robot_standard.pop
+#base robot_gatebot.pop
+population
+{
+	StartingCurrency	1000
+	RespawnWaveTime	3
+	CanBotsAttackWhileInSpawnRoom	no
+	Templates
+	{
+	}
+	Mission
+	{
+		Objective	DestroySentries
+		Where	spawnbot
+		BeginAtWave	1
+		RunForThisManyWaves	13
+		InitialCooldown	30
+		CooldownTime	40
+		TFBot
+		{
+			Template	T_TFBot_SentryBuster
+		}
+	}
+	Mission
+	{
+		Objective	Sniper
+		Where	spawnbot_mission_sniper
+		BeginAtWave	3
+		RunForThisManyWaves	1
+		InitialCooldown	30
+		CooldownTime	30
+		DesiredCount	2
+		TFBot
+		{
+			Template	T_TFBot_Sniper
+		}
+	}
+	Mission
+	{
+		Objective	Spy
+		Where	spawnbot_mission_spy
+		BeginAtWave	3
+		RunForThisManyWaves	1
+		InitialCooldown	30
+		CooldownTime	60
+		DesiredCount	2
+		TFBot
+		{
+			Template	T_TFBot_Spy
+		}
+	}
+	Mission
+	{
+		Objective	Spy
+		Where	spawnbot_mission_spy
+		BeginAtWave	4
+		RunForThisManyWaves	1
+		InitialCooldown	30
+		CooldownTime	60
+		DesiredCount	2
+		TFBot
+		{
+			Template	T_TFBot_Spy
+		}
+	}
+	Mission
+	{
+		Objective	Spy
+		Where	spawnbot_mission_spy
+		BeginAtWave	6
+		RunForThisManyWaves	1
+		InitialCooldown	30
+		CooldownTime	60
+		DesiredCount	3
+		TFBot
+		{
+			Template	T_TFBot_Spy
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			TotalCurrency	400
+			TotalCount	48
+			MaxActive	6
+			SpawnCount	6
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	7
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	125
+					Name	"Scout"
+					Class	Scout
+					Skill	Easy
+					Item	"baby face's blaster"
+					Item	"pretty boy's pocket pistol"
+					Item	"the sandman"
+					Item	"the fed-fightin' fedora"
+					Item	"dillinger's duffel"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	200
+			TotalCount	16
+			MaxActive	6
+			SpawnCount	3
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	6
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	175
+					Name	"Pyro"
+					Class	Pyro
+					Skill	Easy
+					Item	"the homewrecker"
+					Item	"employee of the mmmph"
+					Item	"the frymaster"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			TotalCurrency	250
+			TotalCount	64
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	4
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	125
+					Name	"Scout"
+					Class	Scout
+					Skill	Easy
+					WeaponRestrictions	MeleeOnly
+					Item	"the fed-fightin' fedora"
+					Item	"dillinger's duffel"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	200
+			TotalCount	24
+			MaxActive	3
+			SpawnCount	3
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	200
+					Name	"Soldier"
+					Class	Soldier
+					Skill	Easy
+					Item	"dr's dapper topper"
+					Item	"lieutenant bites"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	150
+			TotalCount	12
+			MaxActive	3
+			SpawnCount	3
+			WaitBeforeStarting	25
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Health	175
+					Name	"Demopan"
+					Class	Demoman
+					Skill	Easy
+					Item	"frying pan"
+					Item	"the allbrero"
+					Item	"six pack abs"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			TotalCurrency	400
+			TotalCount	1
+			WaitBeforeStarting	0
+			Where	spawnbot
+			Squad
+			{
+				Tank
+				{
+					Health	15000
+					Name	uranus
+					Speed	75
+					StartingPathTrackNode	tank_path_a_1
+					OnKilledOutput
+					{
+						Target	boss_dead_relay
+						Action	Trigger
+					}
+					OnBombDroppedOutput
+					{
+						Target	boss_deploy_relay
+						Action	Trigger
+					}
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			TotalCurrency	350
+			TotalCount	80
+			MaxActive	10
+			SpawnCount	5
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	0
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	125
+					Name	"Scout"
+					Class	Scout
+					Skill	Easy
+					WeaponRestrictions	MeleeOnly
+					Item	"the holy mackerel"
+					Item	"the fed-fightin' fedora"
+					Item	"dillinger's duffel"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	350
+			TotalCount	30
+			MaxActive	6
+			SpawnCount	3
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	5
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Health	300
+					Name	"Hoovy"
+					Class	HeavyWeapons
+					Skill	Easy
+					Item	"tomislav"
+					Item	"the family business"
+					Item	"the eviction notice"
+					Item	"capone's capper"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			TotalCurrency	300
+			TotalCount	50
+			MaxActive	12
+			SpawnCount	6
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	4
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	125
+					Name	"Scout"
+					Class	Scout
+					Skill	Easy
+					WeaponRestrictions	MeleeOnly
+					Item	"the fed-fightin' fedora"
+					Item	"dillinger's duffel"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	0
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Heavyweapons
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			TotalCurrency	450
+			TotalCount	100
+			MaxActive	12
+			SpawnCount	4
+			WaitBeforeStarting	7
+			WaitBetweenSpawns	4
+			Support	1
+			Where	spawnbot
+			RandomChoice
+			{
+				Squad
+				{
+					TFBot
+					{
+						ClassIcon	scout
+						Health	125
+						Name	"Scout"
+						Class	Scout
+						Skill	Easy
+						WeaponRestrictions	MeleeOnly
+						Item	"the fed-fightin' fedora"
+						Item	"dillinger's duffel"
+					}
+				}
+				Squad
+				{
+					TFBot
+					{
+						ClassIcon	scout
+						Health	125
+						Name	"Scout"
+						Class	Scout
+						Skill	Easy
+						BehaviorModifiers	push
+						Tag	"nav_prefer_flank_right"
+						Item	"the fed-fightin' fedora"
+						Item	"dillinger's duffel"
+					}
+				}
+				Squad
+				{
+					TFBot
+					{
+						ClassIcon	scout
+						Health	125
+						Name	"Scout"
+						Class	Scout
+						Skill	Easy
+						BehaviorModifiers	push
+						Tag	"nav_prefer_flank_left"
+						Item	"the fed-fightin' fedora"
+						Item	"dillinger's duffel"
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	250
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	30
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Soldier_Crit
+					Item	"the all-father"
+					Item	"lieutenant bites"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			TotalCurrency	900
+			TotalCount	96
+			MaxActive	16
+			SpawnCount	8
+			WaitBeforeStarting	0
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	125
+					Name	"Scout"
+					Class	Scout
+					Skill	Easy
+					Item	"the fed-fightin' fedora"
+					Item	"dillinger's duffel"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			TotalCurrency	100
+			TotalCount	40
+			MaxActive	12
+			SpawnCount	4
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	0
+			Where	spawnbot
+			RandomChoice
+			{
+				Squad
+				{
+					TFBot
+					{
+						ClassIcon	scout
+						Health	125
+						Name	"Scout"
+						Class	Scout
+						Skill	Easy
+						Item	"the fed-fightin' fedora"
+						Item	"dillinger's duffel"
+					}
+				}
+				Squad
+				{
+					TFBot
+					{
+						ClassIcon	scout
+						Health	125
+						Name	"Scout"
+						Class	Scout
+						Skill	Easy
+						BehaviorModifiers	push
+						Tag	"nav_prefer_flank_right"
+						Item	"the fed-fightin' fedora"
+						Item	"dillinger's duffel"
+					}
+				}
+				Squad
+				{
+					TFBot
+					{
+						ClassIcon	scout
+						Health	125
+						Name	"Scout"
+						Class	Scout
+						Skill	Easy
+						BehaviorModifiers	push
+						Tag	"nav_prefer_flank_left"
+						Item	"the fed-fightin' fedora"
+						Item	"dillinger's duffel"
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	300
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	2
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	30
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Heavyweapons
+				}
+				TFBot
+				{
+					ClassIcon	medic_uber
+					Health	150
+					Name	"Shreklock"
+					Class	Medic
+					Skill	Normal
+					ItemAttributes
+					{
+						ItemName	tf_weapon_medigun
+						"ubercharge rate bonus"	5
+					}
+					CharacterAttributes
+					{
+						"heal rate bonus"	0.1
+					}
+					Item	"the nine-pipe problem"
+					Item	"private eye"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	wave08c
+			TotalCurrency	300
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	2
+			WaitBeforeStarting	15
+			WaitBetweenSpawns	30
+			Where	spawnbot_final
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Soldier_Crit
+				}
+				TFBot
+				{
+					ClassIcon	medic_uber
+					Health	150
+					Name	"Shreklock"
+					Class	Medic
+					Skill	Normal
+					ItemAttributes
+					{
+						ItemName	tf_weapon_medigun
+						"ubercharge rate bonus"	5
+					}
+					CharacterAttributes
+					{
+						"heal rate bonus"	0.1
+					}
+					Item	"the nine-pipe problem"
+					Item	"private eye"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllSpawned	wave08c
+			TotalCurrency	0
+			TotalCount	1
+			WaitBeforeStarting	30
+			Where	spawnbot
+			Squad
+			{
+				Tank
+				{
+					Health	20000
+					Name	posso
+					Speed	75
+					Skin	1
+					StartingPathTrackNode	tank_path_a_1
+					OnKilledOutput
+					{
+						Target	boss_dead_relay
+						Action	Trigger
+					}
+					OnBombDroppedOutput
+					{
+						Target	boss_deploy_relay
+						Action	Trigger
+					}
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,1189 @@
+#base robot_etemancipation.pop
+
+WaveSchedule
+{
+	StartingCurrency	900
+	RespawnWaveTime	-1
+	CanBotsAttackWhileInSpawnRoom	no
+	FixedRespawnWaveTime	Yes
+	Advanced	1
+
+	Wave
+	{
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		DoneOutput
+		{
+			Target wave_finished_relay
+			Action Trigger
+		}
+		Sound "announcer.incomingmob"
+		WaitWhenDone 60
+		Checkpoint Yes
+		WaveSpawn
+		{
+			Name	w1a
+			TotalCurrency	0
+			TotalCount	20
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	8
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_Soldier
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w1a
+			TotalCurrency	0
+			TotalCount	32
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	3
+			Where	spawnbot_side
+			TFBot
+			{
+				Template	solo_gate_Laser_Scout
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_flank_5
+			}
+		}
+		WaveSpawn
+		{
+			Name	w1b
+			WaitForAllDead	w1a
+			TotalCurrency	0
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	25
+			WaitBetweenSpawns	30
+			Where	spawnbot_side
+			TFBot
+			{
+				Name	"Giant Pyro Pusher"
+				Template	solo_gate_Giant_Pyro_Pusher
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_flank_5
+			}
+		}
+		WaveSpawn
+		{
+			Name	w1c
+			WaitForAllDead	w1a
+			TotalCurrency	0
+			TotalCount	25
+			MaxActive	5
+			SpawnCount	5
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	8
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_Demoknight
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w1c
+			WaitForAllDead	w1a
+			TotalCurrency	0
+			TotalCount	25
+			MaxActive	5
+			SpawnCount	5
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	8
+			Where	spawnbot_side
+			TFBot
+			{
+				Template	solo_gate_Demoknight
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w1cash
+			WaitForAllSpawned	w1c
+			WaitForAllDead	w1b
+			TotalCurrency	750
+			TotalCount	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_carrier_cash
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+	}
+	Wave
+	{
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		DoneOutput
+		{
+			Target wave_finished_relay
+			Action Trigger
+		}
+		Sound "announcer.incomingmob"
+		WaitWhenDone 60
+		Checkpoint Yes
+		WaveSpawn
+		{
+			Name	w2a
+			TotalCurrency	0
+			TotalCount	25
+			MaxActive	10
+			SpawnCount	5
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	12
+			Where	spawnbot_side
+			TFBot
+			{
+				Template	solo_Extended_Buff_Soldier
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_flank_2
+				Tag	nav_prefer_flank_3
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w2a
+			TotalCurrency	0
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	30
+			WaitBetweenSpawns	20
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_gate_Super_Laser_Scout
+				Tag	nav_prefer_flank_1
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w2b
+			WaitForAllDead	w2a
+			TotalCurrency	0
+			TotalCount	48
+			MaxActive	12
+			SpawnCount	6
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	5
+			Where	spawnbot_invasion
+			TFBot
+			{
+				Template	solo_Laser_Scout
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w2b
+			WaitForAllDead	w2a
+			TotalCurrency	0
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	20
+			WaitBetweenSpawns	20
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_gate_Giant_Manmelter
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_flank_2
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_flank_5
+			}
+		}
+		WaveSpawn
+		{
+			Name	w2c
+			WaitForAllDead	w2b
+			TotalCurrency	0
+			TotalCount	1
+			SpawnCount	1
+			WaitBeforeStarting	30
+			Where	spawnbot_side
+			TFBot
+			{
+				Template	solo_Giant_Phlog_Pyro
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w2support1
+			WaitForAllDead	w2b
+			TotalCurrency	0
+			TotalCount	8
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	8
+			Support	1
+			Where	spawnbot_invasion
+			RandomChoice
+			{
+				TFBot
+				{
+					Template	solo_Phlog_Pyro
+					Tag	nav_prefer_main_3
+					Tag	nav_prefer_main_4
+					Tag	nav_prefer_main_5
+					Tag	nav_prefer_main_6
+				}
+				TFBot
+				{
+					Template	solo_gate_Phlog_Pyro
+					Tag	nav_prefer_main_3
+					Tag	nav_prefer_main_4
+					Tag	nav_prefer_main_5
+					Tag	nav_prefer_main_6
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w2c
+			WaitForAllDead	w2b
+			TotalCurrency	0
+			TotalCount	8
+			MaxActive	4
+			SpawnCount	2
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	8
+			Where	spawnbot_side
+			TFBot
+			{
+				Template	solo_Gate_Iron_Gauntlet
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w2cash
+			WaitForAllDead	w2c
+			TotalCurrency	1000
+			TotalCount	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_carrier_cash
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+	}
+	Wave
+	{
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		DoneOutput
+		{
+			Target wave_finished_relay
+			Action Trigger
+		}
+		Sound "announcer.incomingmob"
+		WaitWhenDone 60
+		Checkpoint Yes
+		WaveSpawn
+		{
+			Name	w3gatetank
+			TotalCurrency	0
+			TotalCount 1
+			MaxActive 1
+			SpawnCount 1
+			WaitBetweenSpawns 0
+			WaitBeforeStarting	3
+			FirstSpawnOutput
+			{
+				Target boss_spawn_relay
+				Action Trigger
+			}
+			Tank
+			{
+				Name "Gate Tank"
+				Health 4333
+				Speed 60
+				StartingPathTrackNode tank_boss_path_1
+				Skin 1
+				OnKilledOutput
+				{
+					Target boss_tank_dead_relay
+					Action Trigger
+				}
+				OnBombDroppedOutput
+				{
+					Target boss_deploy_relay
+					Action Trigger
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w3a
+			TotalCurrency	0
+			TotalCount	18
+			MaxActive	6
+			SpawnCount	3
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	8
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_Bowman
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_flank_2
+				Tag	nav_prefer_flank_3
+				Tag	nav_prefer_flank_5
+			}
+		}
+		WaveSpawn
+		{
+			Name	w3b
+			WaitForAllDead	w3a
+			TotalCurrency	0
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	18
+			Where	spawnbot_side
+			TFBot
+			{
+				Template	solo_gate_Giant_Rapid_Fire_Demoman
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w3b
+			WaitForAllSpawned	w3a
+			TotalCurrency	0
+			TotalCount	25
+			MaxActive	15
+			SpawnCount	5
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	8
+			Where	spawnbot
+			TFBot
+			{
+				Skill	Hard
+				Template	solo_Laser_Scout
+				Attributes	"AlwaysCrit"
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_flank_2
+				Tag	nav_prefer_flank_3
+				Tag	nav_prefer_flank_4
+				Tag	nav_prefer_flank_5
+			}
+		}
+		WaveSpawn
+		{
+			Name	w3c
+			WaitForAllDead	w3b
+			TotalCurrency	0
+			TotalCount	60
+			MaxActive	20
+			SpawnCount	5
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	5
+			Where	spawnbot_invasion
+			RandomChoice
+			{
+				TFBot
+				{
+					Template	solo_Phlog_Pyro
+					Attributes	"AlwaysCrit"
+					Tag	nav_prefer_main_3
+					Tag	nav_prefer_main_4
+					Tag	nav_prefer_main_5
+					Tag	nav_prefer_main_6
+				}
+				TFBot
+				{
+					Template	solo_gate_Phlog_Pyro_crit
+					Tag	nav_prefer_main_3
+					Tag	nav_prefer_main_4
+					Tag	nav_prefer_main_5
+					Tag	nav_prefer_main_6
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w3c
+			WaitForAllDead	w3b
+			TotalCurrency	0
+			TotalCount	2
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	20
+			WaitBetweenSpawns	20
+			Where	spawnbot_side
+			TFBot
+			{
+				Template	solo_Giant_Burst_Fire_Soldier
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w3cash
+			WaitForAllDead	w3c
+			TotalCurrency	1000
+			TotalCount	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_carrier_cash
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+	}
+	Wave
+	{
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		Sound "announcer.incomingmob"
+		WaitWhenDone 60
+		Checkpoint Yes
+		WaveSpawn
+		{
+			Name	w4a
+			TotalCurrency	0
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	25
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_Super_Laser_Scout
+				Tag	nav_prefer_flank_1
+				Tag	nav_prefer_flank_4
+				Tag	nav_prefer_flank_5
+			}
+		}
+		WaveSpawn
+		{
+			Name	w4a
+			TotalCurrency	0
+			TotalCount	24
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	8
+			Where	spawnbot_side
+			TFBot
+			{
+				Template	solo_Manmelter
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w4b
+			WaitForAllDead	w4a
+			TotalCurrency	0
+			TotalCount	20
+			MaxActive	10
+			SpawnCount	5
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_Rapid_Fire_Soldier
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w4b
+			WaitForAllDead	w4a
+			TotalCurrency	0
+			TotalCount	28
+			MaxActive	6
+			SpawnCount	2
+			WaitBeforeStarting	8
+			WaitBetweenSpawns	4
+			Where	spawnbot_invasion
+			TFBot
+			{
+				Template	solo_gate_Urgent_Heavyweight_Champ
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_flank_4
+				Tag	nav_prefer_flank_5
+			}
+		}
+		WaveSpawn
+		{
+			Name	w4c
+			WaitForAllDead	w4b
+			TotalCurrency	0
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	20
+			WaitBetweenSpawns	18
+			Where	spawnbot_side
+			TFBot
+			{
+				Template	solo_Giant_Phlog_Pyro
+				Attributes	"AlwaysCrit"
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_flank_2
+				Tag	nav_prefer_flank_3
+				Tag	nav_prefer_main_5_1
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w4d
+			WaitForAllDead	w4b
+			TotalCurrency	0
+			TotalCount	24
+			MaxActive	12
+			SpawnCount	6
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	12
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_gate_Laser_Scout_expert_crit
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_flank_5
+			}
+		}
+		WaveSpawn
+		{
+			Name	w4e
+			WaitForAllDead	w4c
+			TotalCurrency	0
+			TotalCount	20
+			MaxActive	10
+			SpawnCount	5
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	10
+			Where	spawnbot_invasion
+			TFBot
+			{
+				Template	solo_Heavy_Shotgun
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+				Tag	nav_prefer_flank_4
+			}
+		}
+		WaveSpawn
+		{
+			Name	w4e
+			WaitForAllDead	w4c
+			TotalCurrency	0
+			TotalCount	20
+			MaxActive	10
+			SpawnCount	5
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	10
+			Where	spawnbot_invasion
+			TFBot
+			{
+				Template	solo_gate_Heavy_Shotgun
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+				Tag	nav_prefer_flank_4
+			}
+		}
+		WaveSpawn
+		{
+			Name	w4support1
+			WaitForAllDead	w4d
+			TotalCurrency	0
+			TotalCount	8
+			MaxActive	8
+			SpawnCount	4
+			Support	1
+			WaitBeforeStarting	4
+			WaitBetweenSpawns	5
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_Burst_Fire_Demo
+				Attributes	"AlwaysCrit"
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w4cash
+			WaitForAllDead	w4e
+			TotalCurrency	800
+			TotalCount	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_carrier_cash
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+	}
+	Wave
+	{
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		Sound "announcer.incomingmob"
+		WaitWhenDone 60
+		Checkpoint Yes
+		WaveSpawn
+		{
+			Name	w5a
+			TotalCurrency	0
+			TotalCount	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			Where	spawnbot_side
+			TFBot
+			{
+				Template	solo_gate_Giant_Deflector_Heavy
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w5a
+			TotalCurrency	0
+			TotalCount	50
+			MaxActive	20
+			SpawnCount	10
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	8
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_Laser_Scout
+				Tag	nav_prefer_flank_1
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_flank_4
+				Tag	nav_prefer_flank_5
+			}
+		}
+		WaveSpawn
+		{
+			Name	w5b
+			WaitForAllDead	w5a
+			TotalCurrency	0
+			TotalCount	32
+			MaxActive	16
+			SpawnCount	8
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	8
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_Demoman
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w5c
+			WaitForAllDead	w5a
+			TotalCurrency	0
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	18
+			WaitBetweenSpawns	18
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	solo_Giant_Burst_Fire_Soldier
+					Tag	nav_prefer_main_3
+					Tag	nav_prefer_main_4
+					Tag	nav_prefer_main_5
+					Tag	nav_prefer_main_6
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w5d
+			WaitForAllDead	w5b
+			TotalCurrency	0
+			TotalCount	20
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	4
+			WaitBetweenSpawns	8
+			Where	spawnbot
+			TFBot
+			{
+				Skill	Hard
+				Template	solo_Rapid_Fire_Soldier
+				Attributes	"AlwaysCrit"
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w5e
+			WaitForAllDead	w5c
+			TotalCurrency	0
+			TotalCount	48
+			MaxActive	16
+			SpawnCount	8
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	12
+			Where	spawnbot_side
+			TFBot
+			{
+				Template	solo_gate_Phlog_Pyro_crit
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_flank_2
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w5f
+			WaitForAllDead	w5d
+			TotalCurrency	0
+			TotalCount	10
+			MaxActive	6
+			SpawnCount	3
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	5
+			Where	spawnbot_invasion
+			TFBot
+			{
+				Template	solo_Iron_Gauntlet
+				Attributes	"AlwaysCrit"
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w5cash
+			WaitForAllSpawned	w5e
+			WaitForAllDead	w5f
+			TotalCurrency	1200
+			TotalCount	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_carrier_cash
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+	}
+	Wave
+	{
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		Sound "announcer.incomingmob"
+		WaitWhenDone 60
+		Checkpoint Yes
+		WaveSpawn
+		{
+			Name	w6a
+			TotalCurrency	0
+			TotalCount	40
+			MaxActive	20
+			SpawnCount	5
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	8
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_gate_Laser_Scout_expert_crit
+				ClassIcon	scout_cApper
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_flank_5
+			}
+		}
+		WaveSpawn
+		{
+			Name	w6a
+			TotalCurrency	0
+			TotalCount	3
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	20
+			WaitBetweenSpawns	20
+			Where	spawnbot_side
+			TFBot
+			{
+				Template	solo_Giant_Burst_Fire_Soldier
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w6b
+			WaitForAllDead	w6a
+			TotalCurrency	0
+			TotalCount	18
+			MaxActive	12
+			SpawnCount	6
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	10
+			Where	spawnbot_invasion
+			TFBot
+			{
+				Template	solo_Burst_Fire_Demo
+				Attributes	"AlwaysCrit"
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_flank_5
+			}
+		}
+		WaveSpawn
+		{
+			Name	w6b
+			WaitForAllDead	w6a
+			TotalCurrency	0
+			TotalCount	18
+			MaxActive	12
+			SpawnCount	6
+			WaitBeforeStarting	8
+			WaitBetweenSpawns	10
+			Where	spawnbot_invasion
+			TFBot
+			{
+				Template	solo_Rapid_Fire_Soldier
+				Attributes	"AlwaysCrit"
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_flank_5
+			}
+		}
+		WaveSpawn
+		{
+			Name	w6c
+			WaitForAllDead	w6a
+			TotalCurrency	0
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	15
+			WaitBetweenSpawns	20
+			Where	spawnbot_side
+			TFBot
+			{
+				Template	solo_gate_Super_Scout
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w6d
+			WaitForAllDead	w6b
+			TotalCurrency	0
+			TotalCount	18
+			MaxActive	9
+			SpawnCount	3
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	5
+			Where	spawnbot
+			TFBot
+			{
+				Skill	Expert
+				Template	solo_Heavy
+				Attributes	"AlwaysCrit"
+				Tag	nav_prefer_flank_1
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_flank_5
+			}
+		}
+		WaveSpawn
+		{
+			Name	w6d
+			WaitForAllDead	w6c
+			TotalCurrency	0
+			TotalCount	6
+			MaxActive	4
+			SpawnCount	2
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	15
+			Where	spawnbot
+			TFBot
+			{
+				Template	solo_gate_Giant_Phlog_Pyro_crit
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_flank_2
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+		WaveSpawn
+		{
+			Name	w6e
+			WaitForAllDead	w6d
+			TotalCurrency	1300
+			TotalCount 1
+			MaxActive 1
+			SpawnCount 1
+			WaitBetweenSpawns 0
+			WaitBeforeStarting	10
+			FirstSpawnOutput
+			{
+				Target boss_spawn_relay
+				Action Trigger
+			}
+			Tank
+			{
+				Name "Normal Tank"
+				Health 13000
+				Speed 65
+				StartingPathTrackNode tank_path_1
+				OnKilledOutput
+				{
+					Target boss_dead_relay
+					Action Trigger
+				}
+				OnBombDroppedOutput
+				{
+					Target boss_deploy_relay
+					Action Trigger
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w6support1
+			WaitForAllDead	w6d
+			TotalCurrency	0
+			TotalCount	12
+			MaxActive	12
+			SpawnCount	4
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	6
+			Support	1
+			Where	spawnbot_invasion
+			RandomChoice
+			{
+				TFBot
+				{
+					Skill	Expert
+					Template	solo_Laser_Scout
+					Attributes	"AlwaysCrit"
+					Tag	nav_prefer_main_3
+					Tag	nav_prefer_main_4
+					Tag	nav_prefer_main_5
+					Tag	nav_prefer_main_6
+				}
+				TFBot
+				{
+					Template	solo_gate_Laser_Scout_expert_crit
+					Tag	nav_prefer_main_3
+					Tag	nav_prefer_main_4
+					Tag	nav_prefer_main_5
+					Tag	nav_prefer_main_6
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w6support2
+			WaitForAllDead	w6d
+			TotalCurrency	0
+			TotalCount	10
+			MaxActive	10
+			SpawnCount	5
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot_side
+			TFBot
+			{
+				Skill	Expert
+				Template	solo_Phlog_Pyro
+				Attributes	"AlwaysCrit"
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_flank_2
+				Tag	nav_prefer_flank_3
+				Tag	nav_prefer_main_6
+			}
+		}
+	}
+	Wave
+	{
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		Sound "announcer.incomingmob"
+		WaitWhenDone 60
+		Checkpoint Yes
+		WaveSpawn
+		{
+			Name	"Xenotron 9001"
+			TotalCurrency	0
+			TotalCount	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			Where	spawnbot_boss_side
+			TFBot
+			{
+				Template	solo_boss_Xenotron_9001
+				Tag	nav_prefer_main_1
+				Tag	nav_prefer_main_2
+				Tag	nav_prefer_main_3
+				Tag	nav_prefer_main_4
+				Tag	nav_prefer_main_5
+				Tag	nav_prefer_main_6
+			}
+		}
+	}
+}

@@ -1,0 +1,897 @@
+#base robot_giant.pop
+#base robot_standard.pop
+#base robot_gatebot.pop
+
+WaveSchedule
+{
+
+	StartingCurrency		1700
+	RespawnWaveTime 		3
+	CanBotsAttackWhileInSpawnRoom no
+	FixedRespawnWaveTime No
+	Templates
+	{
+		T_TFGateBot_Chief_Heavyweapons_Gaben
+		{
+			Class Heavyweapons
+			Name "Gaben"
+			Health 70000
+			Scale 1.75
+			ClassIcon gaben
+
+
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag nav_prefer_gate1_flank	// having these will cause bots to run towards gates
+					Tag bot_gatebot				// having these will cause bots to run towards gates
+					BehaviorModifiers push		// having these will cause bots to run towards gates
+					Attributes IgnoreFlag		// having these will cause bots to run towards gates
+
+					Item "MvM GateBot Light Heavy"
+					Tag bot_giant
+					Skill Expert
+					Item "The Tungsten Toque"
+					Item "Deflector"
+					MaxVisionRange 1600
+					Attributes UseBossHealthBar
+					WeaponRestrictions PrimaryOnly
+					Attributes MiniBoss
+					ItemAttributes
+					{
+						ItemName "Deflector"
+						"damage bonus"	1.2
+						"attack projectiles" 2
+						"heal on kill" 8000
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.4
+						"damage force reduction" 0.3
+						"airblast vulnerability multiplier" 0.4
+						"airblast vertical vulnerability multiplier" 0.1
+						"rage giving scale"	0.6
+						"override footstep sound set" 2
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Heavy"
+					Tag bot_giant
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Heavy"
+						"item style override" 1
+					}
+					Skill Expert
+					Item "The Tungsten Toque"
+					Item "Deflector"
+					MaxVisionRange 1600
+					Attributes UseBossHealthBar
+					WeaponRestrictions PrimaryOnly
+					Attributes MiniBoss
+					ItemAttributes
+					{
+						ItemName "Deflector"
+						"damage bonus"	1.2
+						"attack projectiles" 2
+						"heal on kill" 8000
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.4
+						"damage force reduction" 0.3
+						"airblast vulnerability multiplier" 0.4
+						"airblast vertical vulnerability multiplier" 0.1
+						"rage giving scale"	0.6
+						"override footstep sound set" 2
+					}
+				}
+			}
+		}
+		T_TFBot_Chief_Soldier_Crocket
+		{
+			Class Soldier
+			Skill Expert
+			Name "Captain Crocket"
+			Scale 1.75
+			ClassIcon soldier_sergeant_crits
+			Health 40000
+			EventChangeAttributes
+			{
+				Default
+				{	
+					Tag bot_gatebot 				// having these will cause bots to run towards gates
+					Tag nav_prefer_gate1_flank		// having these will cause bots to run towards gates
+					BehaviorModifiers push			// having these will cause bots to run towards gates
+					Attributes IgnoreFlag 
+					Tag bot_giant
+					WeaponRestrictions PrimaryOnly
+					Item "The Team Captain"
+					Item "The Air Strike"
+					Item "Fancy Dress Uniform"
+					Item "The Gunboats"
+					Item "MvM GateBot Light Soldier"
+					Attributes MiniBoss
+					Attributes UseBossHealthBar
+					Attributes HoldFireUntilFullReload
+					Attributes AlwaysCrit
+					ItemAttributes
+					{
+						ItemName "The Air Strike"
+						"clip size upgrade atomic"	5.0
+						"damage bonus" 2
+						"damage causes airblast" 1
+						"faster reload rate" 0.7
+						"fire rate bonus" 0.1
+						"projectile spread angle penalty" 5
+						"blast radius increased" 2
+						"Projectile speed increased" 1
+						"heal on hit for rapidfire" 35
+						"heal on kill" 350
+					}
+					CharacterAttributes
+					{
+						"health regen"	10
+						"move speed bonus"	0.4
+						"damage force reduction" 0.4
+						"airblast vulnerability multiplier" 0.4
+						"override footstep sound set" 3
+						"airblast vertical vulnerability multiplier" 0.1
+					}
+				}
+				RevertGateBotsBehavior
+				{	
+					WeaponRestrictions PrimaryOnly
+					Item "The Team Captain"
+					Item "The Air Strike"
+					Item "Fancy Dress Uniform"
+					Item "The Gunboats"
+					Item "MvM GateBot Light Soldier"
+					Tag bot_giant
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Soldier"
+						"item style override" 1
+					}
+					Attributes MiniBoss
+					Attributes UseBossHealthBar
+					Attributes HoldFireUntilFullReload
+					Attributes AlwaysCrit
+					ItemAttributes
+					{
+						ItemName "The Air Strike"
+						"clip size upgrade atomic"	5.0
+						"damage bonus" 2
+						"damage causes airblast" 1
+						"faster reload rate" 0.7
+						"fire rate bonus" 0.1
+						"projectile spread angle penalty" 5
+						"blast radius increased" 2
+						"Projectile speed increased" 1
+						"heal on hit for rapidfire" 35
+						"heal on kill" 350
+					}
+					CharacterAttributes
+					{
+						"health regen"	10
+						"move speed bonus"	0.4
+						"damage force reduction" 0.4
+						"airblast vulnerability multiplier" 0.4
+						"override footstep sound set" 3
+						"airblast vertical vulnerability multiplier" 0.1
+					}
+				}
+			}
+		}
+	}
+
+	Mission // sentry buster
+	{
+		Objective DestroySentries
+
+		InitialCooldown 120
+		Where spawnbot_main0
+		BeginAtWave 1
+		RunForThisManyWaves 7
+
+		CooldownTime 100            
+
+            TFBot
+			{
+				Template T_TFBot_SentryBuster
+            }
+	}
+	Mission // Spy - wave 1
+	{
+		Objective Spy  
+
+		InitialCooldown 65
+		Where spawnbot_small0
+		BeginAtWave 1
+		RunForThisManyWaves 7
+		CooldownTime 75
+		DesiredCount 2
+
+		TFBot
+		{
+			Class Spy
+			Skill Expert
+			Name Spy
+		}
+	}	
+	Mission // Sniper - wave 1
+	{
+		Objective Sniper
+
+		InitialCooldown 30
+		Where spawnbot_right0
+		BeginAtWave 1
+		RunForThisManyWaves 7
+		CooldownTime 65
+		DesiredCount 3
+
+		TFBot
+		{
+			Class Sniper
+			Skill Hard
+			Name Sniper
+			MaxVisionRange 3000
+		}
+	}
+	
+	Wave // 940 Credit
+	{
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput
+			{
+				Target	reset_wave_relay
+				Action	Trigger
+			}
+		Checkpoint Yes
+		WaveSpawn
+		{
+			Name	w1_1
+			TotalCurrency	60
+			TotalCount	20
+			MaxActive	10
+			Where	spawnbot_small0
+			Where	spawnbot_right0
+			RandomSpawn 1
+			SpawnCount	5
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	1
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFGateBot_Scout_Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w1_2
+			WaitForAllDead	w1_1
+			TotalCurrency	200
+			TotalCount	50
+			MaxActive	15
+			SpawnCount	1
+			Where	spawnbot_main0
+			RandomSpawn 1
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	0
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Soldier_Extended_Buff_Banner
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w1_2
+			WaitForAllSpawned	w1_1
+			TotalCurrency	180
+			TotalCount	9
+			MaxActive	3
+			SpawnCount	3
+			Where	spawnbot_left0
+			RandomSpawn 1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Demoman_Samurai
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w1_2
+			WaitForAllDead	w1_1
+			TotalCurrency	400
+			TotalCount	4
+			MaxActive	2
+			SpawnCount	2
+			Where	spawnbot_main0
+			WaitBeforeStarting	20
+			WaitBetweenSpawns	10
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFGateBot_Giant_Soldier
+				}
+				TFBot
+				{
+					Template	T_TFBot_Giant_Medic
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w1_2
+			WaitForAllDead	w1_1
+			TotalCurrency	100
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			Where	spawnbot_left0
+			WaitBeforeStarting	60
+			WaitBetweenSpawns	10
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Heavyweapons
+				}
+			}
+		}
+	}	
+	Wave // 1270 Credit
+	{
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput
+			{
+				Target	reset_wave_relay
+				Action	Trigger
+			}
+		Checkpoint Yes
+		WaveSpawn
+		{
+			Name	w2_1
+			TotalCurrency	720
+			TotalCount	36
+			MaxActive	9
+			SpawnCount	3
+			Where	spawnbot_main0
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFGateBot_Giant_Pyro_AlwaysFire
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	450
+			TotalCount	90
+			MaxActive	10
+			SpawnCount	5
+			Where	spawnbot_right0
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	3
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Sniper_Huntsman
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w2_2
+			WaitForAllDead	w2_1
+			TotalCurrency	100
+			TotalCount	10
+			MaxActive	10
+			SpawnCount	1
+			Where	spawnbot_left0
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	1
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Demoman_Samurai
+				}
+			}
+		}
+		
+	}	
+	Wave // 1300 Credit
+	{
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput
+			{
+				Target	reset_wave_relay
+				Action	Trigger
+			}
+		Checkpoint Yes
+		WaveSpawn
+		{
+			Name	w3_1
+			TotalCurrency	900
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	45
+				Tank
+				{
+					Health	50000
+					Name	Tank
+					Speed	75
+					StartingPathTrackNode	boss_path_1
+					OnKilledOutput
+					{
+						Target	boss_dead_relay
+						Action	Trigger
+					}
+					OnBombDroppedOutput
+					{
+						Target	boss_deploy_relay
+						Action	Trigger
+					}
+				}
+		}
+		WaveSpawn
+		{
+			Name	w3_1
+			TotalCurrency	400
+			TotalCount	40
+			MaxActive	20
+			SpawnCount	10
+			Where	spawnbot_left0
+			WaitBeforeStarting	30
+			WaitBetweenSpawns	5
+			Support	1
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFGateBot_Heavyweapons_Shotgun
+				}
+			}
+		}	
+	}	
+	Wave // 650 Credit
+	{
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput
+			{
+				Target	reset_wave_relay
+				Action	Trigger
+			}
+		Checkpoint Yes
+		WaveSpawn
+		{
+			Name	w4_1
+			TotalCurrency	350
+			TotalCount	10
+			MaxActive	10
+			SpawnCount	2
+			Where	spawnbot_left0
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	20
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Scout
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	0
+			TotalCount	10
+			MaxActive	8
+			SpawnCount	8
+			Where	spawnbot_small0
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	1
+			Support	1
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFGateBot_Demo_Burst_Normal_Crit
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w4_2
+			TotalCurrency	300
+			WaitForAllSpawned	w4_1
+			TotalCount	6
+			MaxActive	2
+			SpawnCount	2
+			Where	spawnbot_main0
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	0
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Heavyweapons_Deflector
+				}
+				TFBot
+				{
+					Template	T_TFBot_Giant_Medic
+				}
+			}
+		}
+	}	
+	Wave // 1450 Credit
+	{
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput
+			{
+				Target	reset_wave_relay
+				Action	Trigger
+			}
+		Checkpoint Yes
+		WaveSpawn
+		{
+			TotalCurrency	0
+			TotalCount	20
+			MaxActive	4
+			SpawnCount	1
+			Where	spawnbot_right0
+			Where	spawnbot_small0
+			RandomSpawn 1
+			WaitBeforeStarting	35
+			WaitBetweenSpawns	5
+			Support	1
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Engineer_Sentry_Battle
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w5_1
+			TotalCurrency	600
+			TotalCount	12
+			MaxActive	6
+			SpawnCount	3
+			Where	spawnbot_main0
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	40
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFGateBot_Giant_Heavyweapons_Deflector
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w5_2
+			TotalCurrency	250
+			WaitForAllSpawned	w5_1
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	30
+				Tank
+				{
+					Health	46000
+					Name	Tank
+					Speed	75
+					StartingPathTrackNode	boss_path_1
+					OnKilledOutput
+					{
+						Target	boss_dead_relay
+						Action	Trigger
+					}
+					OnBombDroppedOutput
+					{
+						Target	boss_deploy_relay
+						Action	Trigger
+					}
+				}
+		}
+		WaveSpawn
+		{
+			Name	w5_2
+			TotalCurrency	600
+			TotalCount	12
+			MaxActive	6
+			SpawnCount	3
+			Where	spawnbot_left0
+			WaitBeforeStarting	25
+			WaitBetweenSpawns	40
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Soldier_Extended_Buff_Banner
+				}
+				TFBot
+				{
+					Template	T_TFBot_Giant_Soldier_Extended_Concheror
+				}
+				TFBot
+				{
+					Template	T_TFBot_Giant_Soldier_Extended_Battalion
+				}
+			}
+		}
+	}	
+	Wave // 780 Credit
+	{
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput
+			{
+				Target	reset_wave_relay
+				Action	Trigger
+			}
+		Checkpoint Yes
+		WaveSpawn
+		{
+			Name	w6_1
+			TotalCurrency	250
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	60
+				Tank
+				{
+					Health	40000
+					Name	Tank
+					Speed	75
+					StartingPathTrackNode	boss_path_1
+					OnKilledOutput
+					{
+						Target	boss_dead_relay
+						Action	Trigger
+					}
+					OnBombDroppedOutput
+					{
+						Target	boss_deploy_relay
+						Action	Trigger
+					}
+				}
+		}
+		WaveSpawn
+		{
+			Name w6_1
+			TotalCurrency	100
+			TotalCount	100
+			MaxActive	15
+			SpawnCount	1
+			Where	spawnbot_main0
+			Where	spawnbot_left0
+			RandomSpawn 1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	0
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Demoman_Samurai
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name w6_2
+			WaitForAllDead	w6_1
+			TotalCurrency	100
+			TotalCount	20
+			MaxActive	20
+			SpawnCount	2
+			Where	spawnbot_main0
+			Where	spawnbot_left0
+			RandomSpawn 1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	8
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFGateBot_Giant_Heavyweapons_Heater
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_QuickUber
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name w6_3
+			WaitForAllDead	w6_2
+			TotalCurrency	80
+			TotalCount	40
+			MaxActive	10
+			SpawnCount	2
+			Where	spawnbot_right0
+			Where	spawnbot_small0
+			RandomSpawn 1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	0
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Heavyweapons_Heavyweight_Champ
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_QuickUber
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	w6_3
+			WaitForAllDead	w6_2
+			TotalCurrency	250
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	30
+			WaitBetweenSpawns	0
+				Tank
+				{
+					Health	70000
+					Name	Tank
+					Skin	1
+					Speed	75
+					StartingPathTrackNode	boss_path_1
+					OnKilledOutput
+					{
+						Target	boss_dead_relay
+						Action	Trigger
+					}
+					OnBombDroppedOutput
+					{
+						Target	boss_deploy_relay
+						Action	Trigger
+					}
+				}
+		}
+	}	
+	Wave // 990 Credit
+	{
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput
+			{
+				Target	reset_wave_relay
+				Action	Trigger
+			}
+		Checkpoint Yes
+		WaveSpawn
+		{
+			Name	w7_1
+			TotalCurrency	900
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	3
+			Where	spawnbot_main0
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFGateBot_Chief_Heavyweapons_Gaben
+				}
+				TFBot
+				{
+					Template	T_TFBot_Chief_Soldier_Crocket
+				}
+				TFBot
+				{
+					Template	T_TFBot_Chief_Soldier_Crocket
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	90
+			TotalCount	45
+			MaxActive	15
+			SpawnCount	1
+			Where	spawnbot_small0
+			Where	spawnbot_right0
+			RandomSpawn 1
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	0
+			Support	1
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Soldier_Extended_Buff_Banner
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	0
+			TotalCount	20
+			MaxActive	4
+			SpawnCount	1
+			Where	spawnbot_right0
+			Where	spawnbot_small0
+			RandomSpawn 1
+			WaitBeforeStarting	35
+			WaitBetweenSpawns	5
+			Support	1
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Engineer_Sentry_Battle
+				}
+			}
+		}
+	}	
+}
