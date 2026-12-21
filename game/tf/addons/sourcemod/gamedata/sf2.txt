@@ -7,13 +7,13 @@
 			"CTFPlayer::WantsLagCompensationOnEntity"
 			{
 				"linux" "336"
-				"windows" "334"
+				"windows" "335"
 			}
 
 			"CTFWeaponBase::GetCustomDamageType"
 			{
-				"linux" "389"
-				"windows" "381"
+				"linux" "388"
+				"windows" "382"
 			}
 
 			"CBaseEntity::ShouldTransmit"
@@ -31,19 +31,19 @@
 			"CBaseProjectile::CanCollideWithTeammates"
 			{
 				"linux" "231"
-				"windows" "229"
+				"windows" "230"
 			}
 
 			"CTFPlayer::EquipWearable"
 			{
 				"linux" "440"
-				"windows" "438"
+				"windows" "439"
 			}
 
 			"CBaseTrigger::PassesTriggerFilters"
 			{
 				"linux" "209"
-				"windows" "207"
+				"windows" "208"
 			}
 		}
 
@@ -53,14 +53,14 @@
 			{
 				"library" "server"
 				"linux"	"@_ZN9CTFPlayer20PlaySpecificSequenceEPKc"
-				"windows" "\x55\x8B\xEC\x53\x56\x8B\x75\x08\x57\x56\x8B\xF9\xE8\x2A\x2A\x2A\x2A\x8B\xD8"
+				"windows" "\x55\x8B\xEC\x56\xFF\x75\x08\x8B\xF1\xE8\x2A\x2A\x2A\x2A\x8B\xCE\x83\xF8\xFF"
 			}
 
 			"CBaseTrigger::PointIsWithin"
 			{
 				"library" "server"
 				"linux"	"@_ZN12CBaseTrigger13PointIsWithinERK6Vector"
-				"windows" "\x53\x8B\xDC\x83\xEC\x08\x83\xE4\xF0\x83\xC4\x04\x55\x8B\x6B\x04\x89\x6C\x24\x04\x8B\xEC\x81\xEC\xAC\x00\x00\x00"
+				"windows" "\x53\x8B\xDC\x83\xEC\x08\x83\xE4\xF0\x83\xC4\x04\x55\x8B\x6B\x04\x89\x6C\x24\x04\x8B\xEC\x81\xEC\xBC\x00\x00\x00"
 			}
 
 			// "CreateEntityByName( %s, %d ) - CreateEdict failed."
