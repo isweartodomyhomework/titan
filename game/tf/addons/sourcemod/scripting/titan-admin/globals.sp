@@ -1,9 +1,11 @@
 // titan-admin: shared state and helpers.
 
 #define SBPP_LIBRARY "sourcebans++"
+#define IDLE_LIBRARY "idlesystem"
 
 bool g_bApi;
 bool g_bSbpp;
+bool g_bIdle;
 
 bool Admin_IsHuman(int client)
 {

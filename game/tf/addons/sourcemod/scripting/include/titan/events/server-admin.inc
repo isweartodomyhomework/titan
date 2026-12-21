@@ -40,6 +40,11 @@
 #define TITAN_EV_ADMIN_LOG_CLASS "admin"
 #define TITAN_EV_ADMIN_LOG_FLAGS TitanEmit_Default
 
+// admin.presence [admin] server-scoped, v1
+#define TITAN_EV_ADMIN_PRESENCE "admin.presence"
+#define TITAN_EV_ADMIN_PRESENCE_CLASS "admin"
+#define TITAN_EV_ADMIN_PRESENCE_FLAGS (TitanEmit_ServerScoped)
+
 // admin.unban [admin], v1
 #define TITAN_EV_ADMIN_UNBAN "admin.unban"
 #define TITAN_EV_ADMIN_UNBAN_CLASS "admin"

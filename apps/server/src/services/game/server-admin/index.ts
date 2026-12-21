@@ -1,8 +1,9 @@
 // Game domain: server-admin — owned by the server-admin domain (docs/game/ARCHITECTURE.md §15.2).
 //
 // Events: admin.log, admin.ban, admin.unban, admin.anticheat.ban,
-// admin.anticheat.ipban, admin.ip.ban, admin.ip.unban [admin], server.heartbeat,
-// server.map, server.round, server.player (live status, ./status.ts) and
+// admin.anticheat.ipban, admin.ip.ban, admin.ip.unban, admin.presence [admin],
+// server.heartbeat, server.map, server.round, server.player (live status,
+// ./status.ts) and
 // server.rcon.ack [session, server-scoped], server.seed [social].
 // Sections: roles, bans (private). Server sections: server, version, sponsor,
 // welcome, commands, content, ipbans. Read endpoints live in
@@ -17,6 +18,7 @@ import { registerBanEvents } from "./bans";
 import { registerIpBanEvents } from "./ip-ban-events";
 import { registerAdminLog } from "./log";
 import { registerServerOps } from "./ops";
+import { registerAdminPresence } from "./presence";
 import { registerServerAdminSections } from "./sections";
 import { registerServerStatus } from "./status";
 
@@ -25,6 +27,7 @@ export { loadRoles, staffRights } from "./roles";
 /** Register the server-admin domain's handlers. */
 export function register(): void {
 	registerAdminLog();
+	registerAdminPresence();
 	registerBanEvents();
 	registerAnticheatEvents();
 	registerIpBanEvents();

@@ -95,11 +95,31 @@ void Cache_Profile(int client, bool trackGain)
 	TitanLevel_ReadRebirth(client, rebirths, spentXp, boostPct);
 	g_Cache[client].rebirths = rebirths;
 	g_Cache[client].spentXp = spentXp;
+	Cache_AdminBadge(client);
 	char status[128];
 	if (TitanAPI_GetString(client, "profile.description", status, sizeof(status)))
 	{
 		TitanAPI_SanitizeRemoteText(status, sizeof(status));
 		strcopy(g_Cache[client].status, sizeof(HudCache::status), status);
+	}
+}
+
+/** profile.adminBadge (#1164): rank name ("" = no badge) and level. */
+void Cache_AdminBadge(int client)
+{
+	char rank[16], rankName[24];
+	int level;
+	g_Cache[client].adminRankName[0] = '\0';
+	g_Cache[client].adminLevel = 0;
+	if (TitanAPI_GetString(client, "profile.adminBadge.rank", rank, sizeof(rank)) && rank[0] != '\0'
+		&& TitanAPI_GetString(client, "profile.adminBadge.rankName", rankName, sizeof(rankName)) && rankName[0] != '\0')
+	{
+		TitanAPI_SanitizeRemoteText(rankName, sizeof(rankName));
+		strcopy(g_Cache[client].adminRankName, sizeof(HudCache::adminRankName), rankName);
+		if (TitanAPI_GetInt(client, "profile.adminBadge.level", level) && level > 0)
+		{
+			g_Cache[client].adminLevel = level;
+		}
 	}
 }
 

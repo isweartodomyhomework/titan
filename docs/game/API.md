@@ -14,6 +14,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `admin.ip.ban` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.ip.unban` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.log` | [server-admin](./api/server-admin.md) | `admin` | no |
+| `admin.presence` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.unban` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `casino.bounty.claim` | [casino](./api/casino.md) | `casino` | yes |
 | `casino.bounty.place` | [casino](./api/casino.md) | `casino` | yes |
@@ -1125,7 +1126,7 @@ _None declared yet._
 
 #### Section `profile` (public)
 
-Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday, the title they hold right now and their own time zone.
+Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday, the title they hold right now, the admin XP badge of a staff member and their own time zone.
 
 Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.rebirth.*`
 
@@ -1133,6 +1134,27 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
 {
   "type": "object",
   "properties": {
+    "adminBadge": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "rank": {
+          "type": "string"
+        },
+        "rankName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "rank",
+        "rankName"
+      ]
+    },
     "birthday": {
       "type": "boolean"
     },
@@ -1297,6 +1319,7 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
     }
   },
   "required": [
+    "adminBadge",
     "birthday",
     "country",
     "description",

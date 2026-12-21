@@ -387,7 +387,7 @@ Result:
 
 ### `admin.log`
 
-Staff action logged in game (`OnLogAction`) → admin `ServerLog` (status optional), or a fail-open ban check while the API was degraded (`kind: banCheckSkipped`, reviewable on the website). The actor is the event's player.
+Staff action logged in game (`OnLogAction`) → admin `ServerLog` (status optional); `action` names a kick, mute, gag, silence (or their undo) or `sm_warn` warning when the plugin recognised the line. Or a fail-open ban check while the API was degraded (`kind: banCheckSkipped`, reviewable on the website). The actor is the event's player.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -399,6 +399,27 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "action": {
+      "default": null,
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "gag",
+            "kick",
+            "mute",
+            "silence",
+            "ungag",
+            "unmute",
+            "unsilence",
+            "warn"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "kind": {
       "type": "string",
       "enum": [
@@ -451,6 +472,100 @@ Result:
   },
   "required": [
     "logId"
+  ],
+  "additionalProperties": false
+}
+```
+
+### `admin.presence`
+
+Staff on the server (#1164): every 5 minutes (`ADMIN_PRESENCE_INTERVAL_SECONDS`) while players with admin flag `b` or `z` are in game, titan-admin lists them with their flags, team, idle state (idlesystem; null without it), the seconds of the window they were in game and `activeSeconds`, the part of it they were not idle with at least `ADMIN_PRESENCE_MIN_HUMANS` humans on (sampled every `ADMIN_PRESENCE_SAMPLE_SECONDS`), plus the humans on the server now. A listed player's `activeSeconds` count as active admin time when the API finds a staff grant (or staff site role) that covers this server; `active` is how many players that was. Feeds admin XP (`server_time`).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `admin` | no | – | server | 1 | 2/min per server | 400 d | titan-admin |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "humans": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 101
+    },
+    "staff": {
+      "minItems": 1,
+      "maxItems": 101,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "activeSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 600
+          },
+          "flags": {
+            "type": "string",
+            "maxLength": 26
+          },
+          "idle": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 600
+          },
+          "steamId": {
+            "type": "string"
+          },
+          "team": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          }
+        },
+        "required": [
+          "activeSeconds",
+          "flags",
+          "idle",
+          "seconds",
+          "steamId",
+          "team"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "humans",
+    "staff"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "active": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "active"
   ],
   "additionalProperties": false
 }

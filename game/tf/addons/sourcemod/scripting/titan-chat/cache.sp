@@ -1,7 +1,7 @@
 // titan-chat: per-player values cached from the snapshot (TitanAPI_OnPlayerLoaded /
 // OnPlayerSectionUpdated). Formatting a chat line never calls a titan-api getter.
 //
-// Cross-domain snapshot paths read here (§12): profile.*, social.*, wallet.*,
+// Cross-domain snapshot paths read here (§12): profile.* (profile.adminBadge: adminbadge.sp), social.*, wallet.*,
 // stats.*, dodgeball.*, inventory.perks.spoiler, plus.customTitle(Color),
 // profile.plus.active and the loadout slots `chatdye`, `namedye`, `nametag`,
 // `nametagpost` (nametags.sp) and the text items `prefixdivider`, `deadtag`,
@@ -105,6 +105,7 @@ void Cache_Load(int client)
 		Chat_StripColorBytes(c.titleTag);
 		Cache_Hex(client, "profile.title.color", c.titleColor, sizeof(c.titleColor));
 	}
+	AdminBadge_Load(client, c);
 
 	if (!TitanAPI_GetString(client, "social.rank.country", c.country, sizeof(c.country)) || c.country[0] == '\0')
 	{

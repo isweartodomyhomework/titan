@@ -9,7 +9,7 @@ import {
 } from "@hype/game-contract";
 import { isPlusActive } from "../../core/badges";
 import { isBirthdayToday } from "../../core/birthday";
-import { gameTitleOf } from "../../titles/game-tag";
+import { gameAdminBadgeOf, gameTitleOf } from "../../titles/game-tag";
 
 import { registerCounters } from "./counters";
 import { profileLevelBody } from "./profile-level";
@@ -77,12 +77,17 @@ export function registerFoundation(): void {
 			if (!profile) {
 				return null;
 			}
-			const user = await UserModel.findById(profile.userId)
-				.select("role")
-				.lean<{ role?: string }>();
+			const [user, adminBadge, title] = await Promise.all([
+				UserModel.findById(profile.userId)
+					.select("role")
+					.lean<{ role?: string }>(),
+				gameAdminBadgeOf(profile.userId),
+				gameTitleOf(profile.userId),
+			]);
 			const plusUntil = profile.plusUntil ?? null;
 			return ProfileSectionSchema.parse({
 				...profileLevelBody(profile),
+				adminBadge,
 				birthday: isBirthdayToday(profile),
 				country: profile.country ?? "",
 				description: profile.statusText ?? "",
@@ -94,7 +99,7 @@ export function registerFoundation(): void {
 				},
 				siteRole: user?.role ?? "user",
 				steamId,
-				title: await gameTitleOf(profile.userId),
+				title,
 				userId: String(profile.userId),
 				username: profile.username ?? "",
 				zone: gameZone(profile.settings?.timezone),

@@ -14,7 +14,10 @@
 //   forwards after cutover. Ban hammer announcement (legacy titan/event.sp);
 // - StAC anti-cheat bans and IP bans (`sm_banip`) go to the website too; a
 //   banned address is refused at connect, also while the API is down (#673);
-// - staff actions logged with `LogAction` become `admin.log` (OnLogAction);
+// - staff actions logged with `LogAction` become `admin.log` (OnLogAction),
+//   with `action` set for mutes, gags, silences, kicks and `sm_warn` (#1164);
+// - `admin.presence` every 5 minutes: the staff in game and their active
+//   seconds, for admin XP (#1164, presence.sp);
 // - Titan+ expiry reminder at round end (legacy role.sp);
 // - admin commands of legacy titan/admin/* and sm_hiddenurl;
 // - `sm_forcertd` cannot force an RTD perk listed in `sm_rtd2_disabled` (#728),
@@ -42,6 +45,7 @@
 
 #undef REQUIRE_PLUGIN
 #include <sourcebanspp>
+#include <idlesystem>
 #define REQUIRE_PLUGIN
 
 #include "titan-api/sha256.sp"
@@ -54,6 +58,8 @@
 #include "titan-admin/log.sp"
 #include "titan-admin/plus.sp"
 #include "titan-admin/commands.sp"
+#include "titan-admin/warn.sp"
+#include "titan-admin/presence.sp"
 #include "titan-admin/rtdguard.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
@@ -64,7 +70,7 @@ public Plugin myinfo =
 {
 	name = "Titan Admin",
 	author = "Titan",
-	description = "Roles and bans from the website, ban mirroring, staff action log, admin commands",
+	description = "Roles and bans from the website, ban mirroring, staff action log and presence, admin commands",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
@@ -83,6 +89,8 @@ public void OnPluginStart()
 	Anticheat_Init();
 	Plus_Init();
 	AdminCommands_Init();
+	Warn_Init();
+	Presence_Init();
 	RtdGuard_Init();
 #if defined TITAN_LIVETEST
 	LiveTest_Init();
@@ -94,6 +102,7 @@ public void OnAllPluginsLoaded()
 {
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bSbpp = LibraryExists(SBPP_LIBRARY);
+	g_bIdle = LibraryExists(IDLE_LIBRARY);
 	// Late load: players already in game get their roles and ban check now.
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -116,6 +125,10 @@ public void OnLibraryAdded(const char[] name)
 	{
 		g_bSbpp = true;
 	}
+	else if (StrEqual(name, IDLE_LIBRARY))
+	{
+		g_bIdle = true;
+	}
 }
 
 public void OnLibraryRemoved(const char[] name)
@@ -128,18 +141,24 @@ public void OnLibraryRemoved(const char[] name)
 	{
 		g_bSbpp = false;
 	}
+	else if (StrEqual(name, IDLE_LIBRARY))
+	{
+		g_bIdle = false;
+	}
 }
 
 public void OnClientConnected(int client)
 {
 	Roles_Reset(client);
 	Bans_Reset(client);
+	Presence_Reset(client);
 }
 
 public void OnClientDisconnect(int client)
 {
 	Roles_Reset(client);
 	Bans_Reset(client);
+	Presence_Reset(client);
 }
 
 public void OnClientPostAdminCheck(int client)

@@ -50,6 +50,9 @@ enum struct HudCache
 	char status[128];
 	char badge[96];
 	char ranks[64];
+	// profile.adminBadge (#1164): admin XP rank name of staff ("" = none), level for staff viewers
+	char adminRankName[24];
+	int adminLevel;
 }
 
 HudCache g_Cache[MAXPLAYERS + 1];

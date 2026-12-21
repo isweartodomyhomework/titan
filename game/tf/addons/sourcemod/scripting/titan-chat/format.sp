@@ -70,13 +70,14 @@ static void Format_Symbols(int client, char[] out, int maxlen)
 }
 
 /**
- * Full display name: symbols, front name tag, held title, birthday badge, dyed name, back name tag, sponsor star.
+ * Full display name: symbols, admin rank badge (adminbadge.sp), front name tag, held title, birthday badge, dyed name,
+ * back name tag, sponsor star.
  * A player holds at most one title tag (the server sends the highest-priority one). With a birthday too the
  * order is title, birthday, name: the title is the rarer one, the birthday badge stays next to the name.
  */
 void Format_Name(int client, char[] out, int maxlen)
 {
-	char name[CHAT_MAX_NAME], symbols[128], front[NAME_TAG_MAX], back[NAME_TAG_MAX];
+	char name[CHAT_MAX_NAME], symbols[128], front[NAME_TAG_MAX], back[NAME_TAG_MAX], badge[ADMIN_BADGE_MAX];
 	Format_NameDye(client, name, sizeof(name));
 	if (g_Cache[client].birthday)
 	{
@@ -89,7 +90,8 @@ void Format_Name(int client, char[] out, int maxlen)
 	}
 	Format_Symbols(client, symbols, sizeof(symbols));
 	NameTags_Format(client, front, sizeof(front), back, sizeof(back));
-	Format(out, maxlen, "%s%s%s%s", symbols, front, name, back);
+	AdminBadge_Format(client, false, badge, sizeof(badge));
+	Format(out, maxlen, "%s%s%s%s%s", symbols, badge, front, name, back);
 	if (Cache_IsSponsor(client))
 	{
 		Format(out, maxlen, "%s★ Sponsor %s", C_SPONSOR, out);

@@ -2,7 +2,8 @@
 //
 // The ONLY plugin that hooks `say` / `say_team` (legacy core.sp:181-182 and
 // titan/chat/function.sp). It formats and broadcasts every chat line itself
-// (rank/level prefixes, name and chat dyes, name tags, Titan+ tags, mentions,
+// (rank/level prefixes, name and chat dyes, name tags, Titan+ tags, the admin
+// rank badge of staff with the level for staff viewers (#1164), mentions,
 // spoilers, easter eggs), logs it as `chat.message`, relays the cross-server
 // "IRC" chat (`!gc`, one open GET /chat/messages listen call), runs the anti-spam, the
 // `!report` flow (`support.report`), the rotating tips, the bot names and the
@@ -43,6 +44,7 @@
 #include "titan-chat/cache.sp"
 #include "titan-chat/nametags-pure.sp"
 #include "titan-chat/nametags.sp"
+#include "titan-chat/adminbadge.sp"
 #include "titan-chat/format.sp"
 #include "titan-chat/capture.sp"
 #include "titan-chat/mentions.sp"
@@ -94,6 +96,7 @@ public void OnPluginStart()
 	ItemMessages_Init();
 	Bubbles_Init();
 	Voice_Init();
+	AdminBadge_Init();
 
 	for (int client = 1; client <= MaxClients; client++)
 	{

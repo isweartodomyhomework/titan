@@ -227,6 +227,18 @@ export const debugCounterPrefix = defineCounterPrefix({
 /* -------------------------------- sections --------------------------------- */
 
 export const ProfileSectionSchema = z.object({
+	/**
+	 * Admin XP badge (#1164) of a current staff member with admin XP: `rank`
+	 * is the rank key (recruit, warden, sentinel, marshal, overseer, paragon),
+	 * `rankName` its display name and `level` the admin level. Every player
+	 * sees the rank next to the name; only staff viewers are shown the level
+	 * (the plugin decides per viewer). `rank` "" and `level` 0 = no badge.
+	 */
+	adminBadge: z.object({
+		level: z.number().int().min(0),
+		rank: z.string(),
+		rankName: z.string(),
+	}),
 	/** True while it is the player's birthday in their own time zone (chat badge). */
 	birthday: z.boolean(),
 	country: z.string(),
@@ -297,7 +309,7 @@ export type ProfileSection = z.infer<typeof ProfileSectionSchema>;
 
 export const profileSection = defineSection({
 	description:
-		"Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday, the title they hold right now and their own time zone.",
+		"Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday, the title they hold right now, the admin XP badge of a staff member and their own time zone.",
 	domain: "foundation",
 	name: "profile",
 	schema: ProfileSectionSchema,

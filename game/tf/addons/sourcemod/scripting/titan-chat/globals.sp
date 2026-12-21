@@ -63,6 +63,10 @@ enum struct ChatCache
 	bool birthday;     // profile.birthday: today is their birthday (their own time zone)
 	char titleTag[40];   // profile.title.name: the title they hold right now ("" = none)
 	char titleColor[16]; // profile.title.color: RRGGBB of the title's tone
+	// profile.adminBadge (adminbadge.sp, #1164): admin XP rank of staff ("" = none) and level (staff viewers only)
+	char adminRank[16];
+	char adminRankName[24];
+	int adminLevel;
 	char country[64];
 	// profile.name / profile.username: the titan.tf display name and handle (@mentions find a player by either)
 	char siteName[MAX_NAME_LENGTH];

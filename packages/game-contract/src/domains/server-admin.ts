@@ -33,6 +33,7 @@ import {
 	defineServerSection,
 	EmptyResult,
 } from "../registry";
+import { ADMIN_LOG_ACTIONS } from "./server-admin-staff";
 
 /** Domain key. */
 export const serverAdminDomain = "server-admin" as const;
@@ -90,6 +91,8 @@ export type ContentFileType = (typeof CONTENT_FILE_TYPES)[number];
 
 export const AdminLogPayload = z
 	.object({
+		/** What the staff action was, when titan-admin could tell (server-admin-staff.ts); null otherwise. */
+		action: z.enum(ADMIN_LOG_ACTIONS).nullable().default(null),
 		kind: z.enum(ADMIN_LOG_KINDS),
 		/** The `LogAction` text (or a short reason for the `*CheckSkipped` kinds). */
 		message: cleanString(512),
@@ -106,7 +109,7 @@ export const AdminLogPayload = z
 export const adminLog = defineEvent({
 	class: "admin",
 	description:
-		"Staff action logged in game (`OnLogAction`) → admin `ServerLog` (status optional), or a fail-open ban check while the API was degraded (`kind: banCheckSkipped`, reviewable on the website). The actor is the event's player.",
+		"Staff action logged in game (`OnLogAction`) → admin `ServerLog` (status optional); `action` names a kick, mute, gag, silence (or their undo) or `sm_warn` warning when the plugin recognised the line. Or a fail-open ban check while the API was degraded (`kind: banCheckSkipped`, reviewable on the website). The actor is the event's player.",
 	domain: "server-admin",
 	emitters: ["titan-admin"],
 	limits: { perPlayerPerMinute: 60, perServerPerMinute: 600 },

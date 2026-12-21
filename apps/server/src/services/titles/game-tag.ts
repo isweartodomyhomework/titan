@@ -8,12 +8,17 @@
 // sponsor is marked only on the server they sponsor, by titan-chat's
 // "★ Sponsor" (bootstrap `sponsor.steamId`). Worn, it shows no game tag, so
 // it never reads "Sponsor" on a server they do not sponsor (#1129).
+//
+// Staff also get their admin XP rank (`profile.adminBadge`, #1164), shown
+// next to the name; a change of rank or level reaches connected players
+// through refreshGameTitles like a title.
 import {
 	REGION_OWNER_XP_BOOST_PCT,
 	titleDef,
 } from "@hype/contracts/titles-catalog";
 
 import { logEvent } from "../../lib/request-log";
+import { adminBadgesFor } from "../admin-xp/badge";
 import { bumpRevs, revFromDate } from "../game/core/revs";
 
 import { equippedTitleOf } from "./equipped";
@@ -33,6 +38,48 @@ export interface GameTitle {
 }
 
 export const NO_GAME_TITLE: GameTitle = { color: "", name: "", xpBoostPct: 0 };
+
+/**
+ * The admin XP badge in the game snapshot (`profile.adminBadge`, #1164): a
+ * current staff member's admin rank, shown next to their name in chat and on
+ * the target HUD. The level is always sent: a game server is trusted, and the
+ * plugin shows it only to staff viewers. `rank` "" and `level` 0 = none.
+ */
+export interface GameAdminBadge {
+	level: number;
+	rank: string;
+	rankName: string;
+}
+
+export const NO_GAME_ADMIN_BADGE: GameAdminBadge = {
+	level: 0,
+	rank: "",
+	rankName: "",
+};
+
+/**
+ * The admin badge of a player, or NO_GAME_ADMIN_BADGE (not staff, no admin
+ * XP yet, or the ledger could not be read: the profile still loads).
+ */
+export async function gameAdminBadgeOf(
+	userId: unknown
+): Promise<GameAdminBadge> {
+	const key = String(userId);
+	const badge = await adminBadgesFor([key], { viewerIsStaff: true })
+		.then((badges) => badges.get(key))
+		.catch((error: unknown) => {
+			logEvent("warn", { action: "titles.admin_badge_failed" }, error);
+			return null;
+		});
+	if (!badge) {
+		return NO_GAME_ADMIN_BADGE;
+	}
+	return {
+		level: badge.level ?? 0,
+		rank: badge.rank,
+		rankName: badge.rankName,
+	};
+}
 
 /**
  * Tell the game servers that these players' `profile` section changed (a
