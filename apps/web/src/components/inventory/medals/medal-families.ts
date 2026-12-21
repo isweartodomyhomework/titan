@@ -76,8 +76,12 @@ function contributorGroup(p: MedalProgress | null): MedalGroup {
 	);
 }
 
-function donorGroup(p: MedalProgress | null): MedalGroup {
+function donorGroup(p: MedalProgress | null, tierOnly: boolean): MedalGroup {
 	const cents = p?.donatedCents ?? 0;
+	// Someone else's total is only known to its tier.
+	const given = tierOnly
+		? `${dollars(cents)} or more given`
+		: `${dollars(cents)} given so far`;
 	return group(
 		"donor",
 		"Donor",
@@ -87,7 +91,7 @@ function donorGroup(p: MedalProgress | null): MedalGroup {
 				`donor:${i + 1}`,
 				cents >= need,
 				`Give ${dollars(need)} in total.`,
-				`${dollars(cents)} given so far`
+				given
 			)
 		)
 	);
@@ -204,7 +208,7 @@ export function familyGroups(sources: MedalSources): MedalGroup[] {
 	return [
 		yearsGroup(sources.years),
 		contributorGroup(p),
-		donorGroup(p),
+		donorGroup(p, Boolean(sources.tierOnly)),
 		challengesGroup(p),
 		contractsGroup(p),
 		smissmasGroup(p),
