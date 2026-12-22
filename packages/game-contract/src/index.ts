@@ -8,11 +8,13 @@ export * from "./common";
 export * from "./domains/casino";
 export * from "./domains/casino-arcade";
 export * from "./domains/casino-bounty";
+export * from "./domains/casino-jackpot";
 export * from "./domains/challenges-contracts";
 export * from "./domains/economy";
 export * from "./domains/farm";
 export * from "./domains/items";
 export * from "./domains/items-found";
+export * from "./domains/items-weapons";
 
 // Domain contracts (each domain edits only its own file).
 export * from "./domains/maps";

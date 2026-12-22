@@ -56,9 +56,20 @@ export function MentionRowCard() {
 	);
 }
 
-/** Who they are at a glance: their handle and the title they wear. */
+/**
+ * Who they are at a glance: why they are suggested, else their handle and
+ * the title they wear.
+ */
 function RowHint({ player }: { player: MentionCandidate }) {
 	const title = player.title?.name;
+	// Why a suggestion is offered ("Commented on your post", #1056).
+	if (player.reason) {
+		return (
+			<span className="truncate text-muted-foreground text-xs">
+				{player.reason}
+			</span>
+		);
+	}
 	if (!(player.username || title)) {
 		return null;
 	}
@@ -155,6 +166,14 @@ export function MentionRow({
 						rebirths={player.rebirths}
 						steamId={player.steamId}
 					/>
+					{player.online ? (
+						<span
+							aria-label="Online now"
+							className="size-2 shrink-0 rounded-full bg-emerald-500"
+							role="img"
+							title="Online now"
+						/>
+					) : null}
 				</span>
 				<RowHint player={player} />
 			</span>

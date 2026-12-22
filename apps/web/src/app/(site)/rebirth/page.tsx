@@ -5,6 +5,7 @@ import {
 	RebirthBadges,
 	RebirthRules,
 } from "@/components/rebirth/rebirth-parts";
+import { RebirthPerksPanel } from "@/components/rebirth/rebirth-perks";
 import { RebirthView } from "@/components/rebirth/rebirth-view";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
@@ -41,7 +42,10 @@ export default async function RebirthPage() {
 						/>
 					)}
 					<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
-						<RebirthRules />
+						<div className="space-y-4">
+							<RebirthRules />
+							<RebirthPerksPanel />
+						</div>
 						<RebirthBadges />
 					</div>
 				</div>

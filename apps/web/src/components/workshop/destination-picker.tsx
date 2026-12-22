@@ -1,0 +1,286 @@
+"use client";
+
+// Where a Workshop item goes when accepted, and its price there (#1352):
+// the picker the Item Designer submits with, and the panel on a submission
+// that its creator (while pending) and moderators change it in. The list is
+// the API's live one (`GET /api/workshop/destinations`).
+import {
+	DEFAULT_DESTINATION,
+	formatWorkshopPrice,
+	WORKSHOP_PRICE_MAX,
+	type WorkshopCurrency,
+	type WorkshopDestination,
+	type WorkshopDestinations,
+	type WorkshopPlacement,
+	type WorkshopPlacementView,
+} from "@hype/contracts/workshop-destinations";
+import { Button } from "@hype/ui/components/button";
+import { Input } from "@hype/ui/components/input";
+import { Skeleton } from "@hype/ui/components/skeleton";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useId, useState } from "react";
+import { SIDE_TITLE } from "@/components/site/section-title";
+import { api } from "@/lib/api-client";
+import { toast } from "@/lib/toast";
+import { errorMessage } from "./client";
+import { Choice, Field } from "./submission-fields";
+
+export const destinationsQuery = {
+	queryFn: () => api.get<WorkshopDestinations>("/api/workshop/destinations"),
+	queryKey: ["workshop", "destinations"],
+	staleTime: 60_000,
+};
+
+/** The picker's value: the price as typed. */
+export interface PlacementDraft {
+	currency: WorkshopCurrency | null;
+	destination: string;
+	price: string;
+}
+
+export const DEFAULT_PLACEMENT_DRAFT: PlacementDraft = {
+	currency: "credits",
+	destination: DEFAULT_DESTINATION,
+	price: "",
+};
+
+const CURRENCY_LABEL: Record<WorkshopCurrency, string> = {
+	credits: "Credits",
+	gems: "Gems",
+};
+
+/** The destination's currency the draft uses: its pick, else the first. */
+function currencyOf(
+	draft: PlacementDraft,
+	destination: WorkshopDestination | undefined
+): WorkshopCurrency | null {
+	const currencies = destination?.currencies ?? [];
+	if (draft.currency && currencies.includes(draft.currency)) {
+		return draft.currency;
+	}
+	return currencies[0] ?? null;
+}
+
+/** What the API takes: credits in cents, gems whole. */
+export function placementOfDraft(
+	draft: PlacementDraft,
+	destinations: readonly WorkshopDestination[]
+): WorkshopPlacement {
+	const destination = destinations.find((d) => d.id === draft.destination);
+	const currency = currencyOf(draft, destination);
+	const typed = Number.parseFloat(draft.price);
+	if (!(currency && Number.isFinite(typed) && typed > 0)) {
+		return { currency, destination: draft.destination, price: 0 };
+	}
+	const price = Math.round(currency === "credits" ? typed * 100 : typed);
+	return {
+		currency,
+		destination: draft.destination,
+		price: Math.min(price, WORKSHOP_PRICE_MAX[currency]),
+	};
+}
+
+function typedPrice(p: WorkshopPlacement): string {
+	if (p.price <= 0) {
+		return "";
+	}
+	return p.currency === "credits"
+		? (p.price / 100).toFixed(2)
+		: String(p.price);
+}
+
+const draftOf = (p: WorkshopPlacement): PlacementDraft => ({
+	currency: p.currency,
+	destination: p.destination,
+	price: typedPrice(p),
+});
+
+export function DestinationFields({
+	destinations,
+	onChange,
+	value,
+}: {
+	destinations: readonly WorkshopDestination[];
+	onChange: (value: PlacementDraft) => void;
+	value: PlacementDraft;
+}) {
+	const ids = { currency: useId(), destination: useId(), price: useId() };
+	const destination = destinations.find((d) => d.id === value.destination);
+	const currency = currencyOf(value, destination);
+	const labels = new Map(destinations.map((d) => [d.id, d.label]));
+	const sold = destination?.kind === "shop" || destination?.kind === "chest";
+	return (
+		<div className="grid gap-3 sm:grid-cols-2">
+			<Field
+				hint={destination?.description}
+				htmlFor={ids.destination}
+				label="Where it goes"
+			>
+				<Choice
+					id={ids.destination}
+					label={(id) => labels.get(id) ?? id}
+					onChange={(id) => onChange({ ...value, destination: id })}
+					options={destinations.map((d) => d.id)}
+					value={value.destination}
+				/>
+			</Field>
+			{currency ? (
+				<div className="grid content-start gap-3 sm:grid-cols-2">
+					<Field
+						hint={sold ? "Left empty: 420.00 credits." : undefined}
+						htmlFor={ids.price}
+						label={`Price (${CURRENCY_LABEL[currency]})`}
+					>
+						<Input
+							id={ids.price}
+							inputMode={currency === "credits" ? "decimal" : "numeric"}
+							min="0"
+							onChange={(e) => onChange({ ...value, price: e.target.value })}
+							step={currency === "credits" ? "0.01" : "1"}
+							type="number"
+							value={value.price}
+						/>
+					</Field>
+					{(destination?.currencies.length ?? 0) > 1 ? (
+						<Field htmlFor={ids.currency} label="Currency">
+							<Choice
+								id={ids.currency}
+								label={(c) => CURRENCY_LABEL[c as WorkshopCurrency] ?? c}
+								onChange={(c) =>
+									onChange({ ...value, currency: c as WorkshopCurrency })
+								}
+								options={destination?.currencies ?? []}
+								value={currency}
+							/>
+						</Field>
+					) : null}
+				</div>
+			) : (
+				<p className="self-center text-muted-foreground text-sm">
+					No price: it is a reward there, not sold.
+				</p>
+			)}
+		</div>
+	);
+}
+
+/** The Item Designer's picker, loading the live list. */
+export function DestinationPicker({
+	onChange,
+	value,
+}: {
+	onChange: (value: PlacementDraft) => void;
+	value: PlacementDraft;
+}) {
+	const { data } = useQuery(destinationsQuery);
+	if (!data) {
+		return <Skeleton className="h-16 w-full" />;
+	}
+	return (
+		<DestinationFields
+			destinations={data.destinations}
+			onChange={onChange}
+			value={value}
+		/>
+	);
+}
+
+/**
+ * A submission's destination and price. Its creator (while pending) and
+ * moderators change it here; accepting puts the item there.
+ */
+export function PlacementPanel({
+	result,
+	submissionId,
+}: {
+	/** Its review result: read again once it is accepted or closed. */
+	result: string;
+	submissionId: string;
+}) {
+	const client = useQueryClient();
+	const path = `/api/workshop/submissions/${submissionId}/placement`;
+	const key = ["workshop", "placement", submissionId, result];
+	const placement = useQuery({
+		queryFn: () => api.get<WorkshopPlacementView>(path),
+		queryKey: key,
+	});
+	const destinations = useQuery(destinationsQuery);
+	const [draft, setDraft] = useState<PlacementDraft | null>(null);
+	const save = useMutation({
+		mutationFn: (body: WorkshopPlacement) =>
+			api.put<WorkshopPlacementView>(path, body),
+		onError: (error) => toast.error(errorMessage(error)),
+		onSuccess: (data) => {
+			client.setQueryData(key, data);
+			setDraft(null);
+			toast.success("Destination saved.");
+		},
+	});
+	if (placement.isLoading) {
+		return <Skeleton className="h-20 w-full" />;
+	}
+	const view = placement.data;
+	if (!view) {
+		return null;
+	}
+	return (
+		<section className="space-y-3">
+			<h2 className={SIDE_TITLE}>Where it goes</h2>
+			<div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-card p-4">
+				<div className="space-y-1">
+					<p className="font-medium text-sm">
+						{view.label}
+						{view.live ? "" : " (not available any more)"}
+					</p>
+					<p className="text-sm">
+						{formatWorkshopPrice(view.price, view.currency)}
+					</p>
+					<p className="text-muted-foreground text-xs">
+						{view.placedAt
+							? "It was put there when it was accepted."
+							: "It goes there the moment it is accepted."}
+					</p>
+				</div>
+				{view.canEdit && !draft ? (
+					<Button
+						onClick={() => setDraft(draftOf(view))}
+						size="sm"
+						type="button"
+						variant="outline"
+					>
+						Change
+					</Button>
+				) : null}
+			</div>
+			{draft && destinations.data ? (
+				<form
+					className="grid gap-3 rounded-2xl bg-card p-4"
+					onSubmit={(event) => {
+						event.preventDefault();
+						save.mutate(
+							placementOfDraft(draft, destinations.data.destinations)
+						);
+					}}
+				>
+					<DestinationFields
+						destinations={destinations.data.destinations}
+						onChange={setDraft}
+						value={draft}
+					/>
+					<div className="flex justify-end gap-2">
+						<Button
+							onClick={() => setDraft(null)}
+							type="button"
+							variant="ghost"
+						>
+							Cancel
+						</Button>
+						<Button disabled={save.isPending} type="submit">
+							Save
+						</Button>
+					</div>
+				</form>
+			) : null}
+		</section>
+	);
+}

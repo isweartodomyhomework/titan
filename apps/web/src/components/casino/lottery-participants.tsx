@@ -19,6 +19,7 @@ import { QueryError } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { LOTTERY_KEY } from "@/lib/live/query-keys";
+import { livePoll } from "@/lib/query-policy";
 import { countLabel, padTicket } from "./format";
 import { avatarUrl } from "./user-chip";
 
@@ -70,8 +71,9 @@ export function useLotteryParticipants(lotteryId: string | null | undefined) {
 			),
 		// Under LOTTERY_KEY: a purchase or a draw refreshes the list as well.
 		queryKey: [...LOTTERY_KEY, "participants", lotteryId, me?.user.id ?? null],
-		refetchInterval: (query) =>
-			query.state.data?.lottery.status === "open" ? 15_000 : false,
+		refetchInterval: livePoll<LotteryParticipants>((d) =>
+			d?.lottery.status === "open" ? 15_000 : false
+		),
 		staleTime: 10_000,
 	});
 }

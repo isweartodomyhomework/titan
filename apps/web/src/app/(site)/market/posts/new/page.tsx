@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 
+import { BOARD_HREF } from "@/components/market/posts/board-query";
 import { PostForm } from "@/components/market/posts/post-form";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -14,8 +15,8 @@ export default async function NewTradePostPage() {
 	const me = await getMe();
 	return (
 		<PageContainer>
-			<BackLink className="mb-3" href="/market/posts">
-				All trade posts
+			<BackLink className="mb-3" href={BOARD_HREF as Route}>
+				The Outpost
 			</BackLink>
 			<PageHeader
 				description="Say what you have and what you want for it. Others send you a trade offer. Nothing is held: your items stay in your inventory."

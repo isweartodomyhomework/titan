@@ -6,8 +6,8 @@ import {
 	type LegendClass,
 } from "@hype/contracts/legends-hunt";
 import type { LegendBossStats } from "@hype/contracts/legends-stats";
-import { fullNumber } from "@hype/contracts/number-format";
 
+import { Num } from "@/components/core/num";
 import { LineChart } from "@/components/servers/sparkline-chart";
 
 import { allUnknown } from "./legends-boss-url";
@@ -57,7 +57,7 @@ function Breakdown({
 					<li key={row.key ?? "unknown"}>
 						<span className="rotl-boss-split-label">{rowLabel(kind, row)}</span>
 						<span className="rotl-boss-split-value">
-							{fullNumber(row.damage)}
+							<Num value={row.damage} />
 						</span>
 						<span aria-hidden="true" className="rotl-boss-split-bar">
 							<span

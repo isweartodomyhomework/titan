@@ -14,6 +14,10 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		strcopy(why, whyLen, g_sSqSettledWhy);
 		return g_iSqSettled;
 	}
+	if (SideQuestDuel_Active())
+	{
+		return SideQuestDuel_Tick(timeUp, status, maxlen, why, whyLen); // #1274
+	}
 	float at[3];
 	switch (g_iSqKind)
 	{
@@ -76,15 +80,7 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		}
 		case SQ_KIND_CAPTURE:
 		{
-			SideQuestZone_Count(owners, enemies);
-			g_flSqProgress = SideQuest_CaptureStep(g_flSqProgress, owners, enemies, SQ_TICK);
-			SideQuestZone_Ring(owners > 0 && enemies > 0);
-			FormatEx(status, maxlen, "Held %d/%d s%s", RoundToFloor(g_flSqProgress), RoundToFloor(g_flSqGoal),
-				owners > 0 && enemies > 0 ? ", contested" : "");
-			if (g_flSqProgress >= g_flSqGoal)
-			{
-				return 1;
-			}
+			return SideQuestCapture_Tick(timeUp, status, maxlen, why, whyLen);
 		}
 		case SQ_KIND_DESTROY:
 		{
@@ -238,6 +234,10 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		{
 			return SideQuestLastStand_Tick(timeUp, status, maxlen, why, whyLen);
 		}
+		case SQ_KIND_FORT:
+		{
+			return SideQuestFort_Tick(timeUp, status, maxlen, why, whyLen);
+		}
 		case SQ_KIND_MEDIC:
 		{
 			return SideQuestMedic_Tick(timeUp, status, maxlen, why, whyLen);
@@ -266,6 +266,11 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 /** Markers, refreshed every 2 s (an annotation fades on its own). */
 void SideQuestKinds_Markers()
 {
+	if (SideQuestDuel_Active())
+	{
+		SideQuestDuel_Markers();
+		return;
+	}
 	char text[48];
 	float none[3];
 	switch (g_iSqKind)
@@ -295,8 +300,7 @@ void SideQuestKinds_Markers()
 		}
 		case SQ_KIND_CAPTURE:
 		{
-			FormatEx(text, sizeof(text), "Capture: %d/%d s", RoundToFloor(g_flSqProgress), RoundToFloor(g_flSqGoal));
-			SideQuestHud_Mark(SQ_ANNOTATION_ID + 3, 0, g_flSqZone, text);
+			SideQuestCapture_Markers();
 		}
 		case SQ_KIND_EXTRACT:
 		{
@@ -383,6 +387,10 @@ void SideQuestKinds_Markers()
 		case SQ_KIND_LASTSTAND:
 		{
 			SideQuestLastStand_Markers();
+		}
+		case SQ_KIND_FORT:
+		{
+			SideQuestFort_Markers();
 		}
 	}
 }
@@ -472,6 +480,10 @@ void SideQuestKinds_OnDeath(int victim, int attacker, int assister, int deathFla
 		case SQ_KIND_LASTSTAND:
 		{
 			SideQuestLastStand_OnDeath(victim, attacker, assister);
+		}
+		case SQ_KIND_FORT:
+		{
+			SideQuestFort_OnDeath(victim, attacker, assister);
 		}
 	}
 }

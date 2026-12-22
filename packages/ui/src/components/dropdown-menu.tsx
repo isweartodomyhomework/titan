@@ -216,10 +216,10 @@ function DropdownMenuSwitchItem({
 			{children}
 			<span
 				aria-hidden="true"
-				className="pointer-events-none ml-auto inline-flex h-[18.4px] w-[32px] shrink-0 items-center rounded-full border border-transparent bg-foreground/45 transition-all group-data-checked/switch-item:bg-primary dark:bg-input/80 dark:group-data-checked/switch-item:bg-primary"
+				className="pointer-events-none ml-auto inline-flex h-5 w-11 shrink-0 items-center rounded-full border-2 border-transparent bg-foreground/45 transition-all group-data-checked/switch-item:bg-primary dark:bg-foreground/22 dark:group-data-checked/switch-item:bg-primary"
 				data-slot="dropdown-menu-switch"
 			>
-				<span className="motion-toggle-thumb block size-4 translate-x-0 rounded-full bg-background group-data-checked/switch-item:translate-x-[calc(100%-2px)] dark:bg-foreground dark:group-data-checked/switch-item:bg-primary-foreground" />
+				<span className="motion-toggle-thumb block h-4 w-6 translate-x-0 rounded-full bg-background shadow-sm group-data-checked/switch-item:translate-x-[calc(100%-8px)] dark:bg-foreground dark:group-data-checked/switch-item:bg-primary-foreground" />
 			</span>
 		</MenuPrimitive.CheckboxItem>
 	);

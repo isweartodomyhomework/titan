@@ -3,9 +3,10 @@
 // Every equipped cosmetic that does something in the game: emotes (sprite above
 // the head, random-on-spawn, AFK sprite), sprays, battle cries, medic calls,
 // taunt / ubercharge reactions, death cries, round-end music (REM), trails,
-// dispenser themes and weapon items. Replaces titan/item/type/{emote,spray,
-// battlecall,mediccry,taunt,ubercharge,deathcry,rem,trail,dispenser,weapon,
-// function}.sp and the cosmetic hooks of titan/item/function/event.sp.
+// dispenser themes, spawn music (#305) and weapon items. Replaces
+// titan/item/type/{emote,spray,battlecall,mediccry,taunt,ubercharge,deathcry,
+// rem,trail,dispenser,weapon,function}.sp and the cosmetic hooks of
+// titan/item/function/event.sp.
 //
 // No persistence: the equipped items come from the `loadout` snapshot section
 // and the viewer's sound settings from `settings` (titan-api getters, cached on
@@ -50,6 +51,7 @@
 #include "titan-effects/rem.sp"
 #include "titan-effects/trail.sp"
 #include "titan-effects/dispenser.sp"
+#include "titan-effects/spawnmusic.sp"
 #include "titan-effects/weapon.sp"
 #include "titan-effects/volume.sp"
 #include "titan-effects/natives.sp"
@@ -58,7 +60,7 @@ public Plugin myinfo =
 {
 	name = "Titan Effects",
 	author = "Titan",
-	description = "Item effects: emotes, sprays, voice items, reactions, REM, trails, dispenser themes, weapons",
+	description = "Item effects: emotes, sprays, voice items, reactions, REM, trails, dispenser themes, spawn music, weapons",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
@@ -84,6 +86,7 @@ public void OnPluginStart()
 	Rem_Init();
 	Trail_Init();
 	Dispenser_Init();
+	SpawnMusic_Init();
 	Volume_Init();
 }
 
@@ -136,6 +139,7 @@ public void OnPluginEnd()
 		}
 	}
 	Dispenser_StopAll();
+	SpawnMusic_StopAll();
 }
 
 public void OnMapStart()
@@ -144,6 +148,13 @@ public void OnMapStart()
 	PrecacheModel(EMOTE_AFK_SPRITE, true);
 	PrecacheSound(SOUND_SPRAY, true);
 	Dispenser_OnMapStart();
+	SpawnMusic_OnMapStart();
+	Voice_OnMapStart();
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	SpawnMusic_OnEntityCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)
@@ -156,6 +167,7 @@ public void OnClientPutInServer(int client)
 	Cache_Reset(client);
 	Emote_OnClientPutInServer(client);
 	Sound_ClearVoice(client);
+	SpawnMusic_Reset(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -163,6 +175,8 @@ public void OnClientDisconnect(int client)
 	Emote_Remove(client, false);
 	Trail_Remove(client);
 	Sound_ClearVoice(client);
+	SpawnMusic_Stop(client);
+	SpawnMusic_Reset(client);
 	Cache_Reset(client);
 }
 
@@ -170,6 +184,7 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cache_Load(client);
 	Trail_OnLoadoutChanged(client);
+	SpawnMusic_OnLoadoutChanged(client);
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
@@ -178,6 +193,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	{
 		Cache_Load(client);
 		Trail_OnLoadoutChanged(client);
+		SpawnMusic_OnLoadoutChanged(client);
 	}
 }
 

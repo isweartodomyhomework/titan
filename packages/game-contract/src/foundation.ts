@@ -62,6 +62,7 @@ export const GAME_SETTINGS_SHAPE = {
 	missionStats: flag,
 	missions: flag,
 	mute: flag,
+	mvmAutoUpgrade: flag,
 	pyroVision: flag,
 	questNotifications: flag,
 	radioVolume: z.number().int().min(10).max(100),
@@ -252,18 +253,27 @@ export const ProfileSectionSchema = z.object({
 	/** True while it is the player's birthday in their own time zone (chat badge). */
 	birthday: z.boolean(),
 	/**
-	 * The role icons before the name in chat (#1241), drawn part by part as
-	 * `\x07<color><glyph>`: `staff` the admin rank's icon of a staff member
-	 * (the level badges of #1240) or the plain staff star, `contributor` the
-	 * contributor level's icon (#676) of a player whose Contributor badge
-	 * shows. Empty = no icon; what the player hides in their settings (#1242)
-	 * is left out, and `adminBadge` is then empty too. Titles never show in
-	 * chat, only over the head.
+	 * The role icons before the name in chat (#1241, #1342), drawn part by
+	 * part as `\x07<color><glyph>`, the site's role marks
+	 * (@hype/contracts/role-marks): `staff` the star of a staff member (Admin
+	 * purple, Mod green), `plus` the pink heart of Titan+ (empty for staff, who
+	 * wear their star, as on the site), `contributor` the teal diamond of a
+	 * Contributor. Never a level (#1308). Empty = no icon; undercover staff
+	 * send no staff or contributor icon and no `adminBadge`, and Role Icons off
+	 * (`hideRoleIcons`) sends none at all. Titles never show in chat, only over
+	 * the head.
 	 */
 	chatIcons: z.object({
 		contributor: z.array(ChatIconPartSchema).max(3),
+		plus: z.array(ChatIconPartSchema).max(3),
 		staff: z.array(ChatIconPartSchema).max(3),
 	}),
+	/**
+	 * True when the profile shows a Contributor badge (a merged contribution to
+	 * titantf), whatever the player hides: the Contributor chat prefix (#814,
+	 * #1342) is the player's own choice.
+	 */
+	contributor: z.boolean(),
 	country: z.string(),
 	/** Profile status text (legacy `description`). */
 	description: z.string(),
@@ -300,10 +310,14 @@ export const ProfileSectionSchema = z.object({
 	 * The title the player wears (Loadout > Title): it floats over their head
 	 * and never shows in chat (#945, #1241). `name` is "" without one,
 	 * `color` is the tag's RRGGBB, `xpBoostPct` the holder's XP bonus in
-	 * percent on top of every other boost (0 = none).
+	 * percent on top of every other boost (0 = none). `gradient` is the
+	 * title's gradient (#1343, contracts/title-gradient.ts), "<sweep|pulse>
+	 * <seconds> <RRGGBB>..." with every stop lifted to read on black, "" or
+	 * absent for a solid title.
 	 */
 	title: z.object({
 		color: z.string(),
+		gradient: z.string().optional(),
 		name: z.string(),
 		xpBoostPct: z.number().int().min(0),
 	}),

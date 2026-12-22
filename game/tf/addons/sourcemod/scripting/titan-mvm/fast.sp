@@ -170,7 +170,7 @@ public Action Command_FastMode(int client, int args)
 {
 	if (client == 0 || !Mvm_IsHuman(client))
 	{
-		ReplyToCommand(client, "[SM] Fast mode is %s (titan_mvm_fast).", g_cvFast.BoolValue ? "on" : "off");
+		ReplyToCommand(client, "%sFast mode is %s (titan_mvm_fast).", TITAN_CHAT_TAG, g_cvFast.BoolValue ? "on" : "off");
 		return Plugin_Handled;
 	}
 	if (!Mvm_Playing())
@@ -246,7 +246,7 @@ static bool Fast_ShowNative(int client, const int[] voters, int count)
 static bool Fast_ShowMenu(const int[] voters, int count)
 {
 	Menu vote = new Menu(Fast_OnMenu, MenuAction_VoteEnd | MenuAction_End);
-	vote.SetTitle(g_bFastVoteOn ? "Turn Fast mode on?\n(30,000 cash, waves ready up on their own)" : "Turn Fast mode off?");
+	Titan_MenuTitle(vote, g_bFastVoteOn ? "Turn Fast mode on?\n(30,000 cash, waves ready up on their own)" : "Turn Fast mode off?");
 	vote.AddItem("yes", "Yes");
 	vote.AddItem("no", "No");
 	vote.ExitButton = false;

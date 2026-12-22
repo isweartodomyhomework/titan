@@ -5,8 +5,9 @@ import type { SupplyOffer } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 
-import { CreditsIcon } from "@/components/core/currency-icon";
+import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { NAME_WRAP } from "@/components/items/item-name";
 import { fromBasic } from "@/components/items/preview/preview-from";
 import { RelativeTime } from "@/components/site/relative-time";
 import { formatNumber } from "@/lib/format";
@@ -213,12 +214,16 @@ function OfferHeading({
 				) : null}
 				{main ? <QualityTag quality={main.quality} /> : null}
 			</div>
+			{/* A long player-chosen name ("Name Tag: SLAAAA…") breaks inside the
+			    word and stops at two lines; the order dialog shows it whole. */}
 			<h3
 				className={cn(
-					"text-balance font-display font-extrabold uppercase leading-none",
+					NAME_WRAP,
+					"line-clamp-2 text-balance font-display font-extrabold uppercase leading-[1.05]",
 					compact ? "text-lg" : "text-2xl",
 					quiet && "text-muted-foreground"
 				)}
+				title={offer.title}
 			>
 				{offer.title}
 			</h3>
@@ -330,10 +335,14 @@ function PriceTag({
 			>
 				{credits ? (
 					<CreditsIcon className={compact ? "size-5" : "size-7"} />
-				) : null}
+				) : (
+					<GemsIcon className={compact ? "size-5" : "size-7"} />
+				)}
 				{was === null ? null : <span className="sr-only">Now </span>}
-				{priceLabel(offer.currency, offer.price)}
-				{credits ? <span className="sr-only"> credits</span> : null}
+				{credits
+					? priceLabel(offer.currency, offer.price)
+					: formatNumber(offer.price)}
+				<span className="sr-only">{credits ? " credits" : " gems"}</span>
 			</p>
 		</div>
 	);

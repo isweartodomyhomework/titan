@@ -6,7 +6,6 @@ import {
 	adminXpForLevel,
 } from "@hype/contracts/admin-xp";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { useEffect } from "react";
 
 import { Person } from "@/components/admin/kit/person";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
@@ -14,6 +13,7 @@ import { LoadError, RowsSkeleton } from "@/components/admin/people/list-states";
 import { AdminRankBadge } from "@/components/admin-xp/rank-badge";
 import { Num } from "@/components/core/num";
 import { StaffLevelBadge } from "@/components/progression/staff-level-badge";
+import { uniqueItems } from "@/components/site/infinite-list";
 import { EventHistory } from "./event-history";
 import { LevelBar } from "./level-bar";
 import { identityOf, useAdminXpDetail, useStaffDirectory } from "./queries";
@@ -30,7 +30,7 @@ function SummaryPanels({
 	const identity = identityOf(undefined, directory.data, summary.userId);
 	let who = "Former staff member";
 	if (self) {
-		who = "Your admin XP";
+		who = "Your team XP";
 	} else if (identity) {
 		who = identity.name;
 	}
@@ -164,29 +164,17 @@ function SourceBreakdown({ summary }: { summary: AdminXpSummary }) {
 
 /**
  * One staff member's admin XP: who, rank and level, today against the cap,
- * the per-source breakdown and the paged history. `page` comes from the
- * URL; the pages before it load first (the API pages with a cursor).
+ * the per-source breakdown and the endless history (the API pages with a
+ * cursor).
  */
 export function StaffXpDetail({
-	onPage,
-	page,
 	self,
 	userId,
 }: {
-	onPage: (page: number) => void;
-	page: number;
 	self: boolean;
 	userId: string;
 }) {
 	const detail = useAdminXpDetail(userId);
-	const loaded = detail.data?.pages.length ?? 0;
-	const { fetchNextPage, hasNextPage, isFetchingNextPage } = detail;
-	// A deep link (or Back to page 4) loads the pages before it in turn.
-	useEffect(() => {
-		if (loaded > 0 && loaded < page && hasNextPage && !isFetchingNextPage) {
-			fetchNextPage();
-		}
-	}, [fetchNextPage, hasNextPage, isFetchingNextPage, loaded, page]);
 
 	if (detail.isPending) {
 		return <RowsSkeleton rows={6} />;
@@ -196,32 +184,22 @@ export function StaffXpDetail({
 			<LoadError
 				error={detail.error}
 				onRetry={() => detail.refetch()}
-				title="Could not load this staff member's admin XP"
+				title="Could not load this staff member's team XP"
 			/>
 		);
 	}
 	const { pages } = detail.data;
 	const { summary } = pages[0];
-	// Past the last page: show the last one there is.
-	const waiting = loaded < page && hasNextPage;
-	const shown = Math.min(page, loaded);
-	const current = pages[shown - 1];
+	const events = uniqueItems(
+		pages.map((p) => ({ items: p.events })),
+		(e) => e.id
+	);
 	return (
 		<>
 			<SummaryPanels self={self} summary={summary} />
 			<div className="grid gap-5 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:items-start">
 				<SourceBreakdown summary={summary} />
-				{waiting ? (
-					<RowsSkeleton rows={8} />
-				) : (
-					<EventHistory
-						events={current.events}
-						hasNext={shown < loaded || Boolean(hasNextPage)}
-						loading={isFetchingNextPage}
-						onPage={onPage}
-						page={shown}
-					/>
-				)}
+				<EventHistory events={events} query={detail} />
 			</div>
 		</>
 	);

@@ -10,7 +10,7 @@ public Action Command_LostTrails(int client, int args)
 		return Plugin_Handled;
 	}
 	Menu menu = new Menu(Menu_LostTrails);
-	menu.SetTitle("Lost Trails\n \n");
+	Titan_MenuTitle(menu, "Lost Trails\n \n");
 	char label[128], name[96], id[4];
 	for (int i = 0; i < LOST_POINTS; i++)
 	{
@@ -95,7 +95,7 @@ void Lost_EffectsMenu(int client, int position)
 	}
 	int point = g_iLostMenuPoint[client];
 	Menu menu = new Menu(Menu_LostEffects);
-	menu.SetTitle("Lost Trails -> %s\n \n", point == LOST_ALL ? "Apply To All" : g_sLostLabels[point]);
+	Titan_MenuTitle(menu, "Lost Trails -> %s\n \n", point == LOST_ALL ? "Apply To All" : g_sLostLabels[point]);
 	char current[LOST_VALUE_MAX], label[128], info[96];
 	Lost_MenuCurrent(client, current, sizeof(current));
 	menu.AddItem(":", current[0] == '\0' ? "Off ✓" : "Off", current[0] == '\0' ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
@@ -177,7 +177,7 @@ void Lost_ParticlesMenu(int client, int position)
 	int point = g_iLostMenuPoint[client];
 	bool hats = g_iLostMenuGroup[client] == LOST_GROUP_HATS;
 	Menu menu = new Menu(Menu_LostParticles);
-	menu.SetTitle("Lost Trails -> %s -> %s\n \n", point == LOST_ALL ? "Apply To All" : g_sLostLabels[point], hats ? "Unusual Hat Effects" : "Unusual Taunt Effects");
+	Titan_MenuTitle(menu, "Lost Trails -> %s -> %s\n \n", point == LOST_ALL ? "Apply To All" : g_sLostLabels[point], hats ? "Unusual Hat Effects" : "Unusual Taunt Effects");
 	char current[LOST_VALUE_MAX], label[128], info[96];
 	Lost_MenuCurrent(client, current, sizeof(current));
 	int from = hats ? 0 : LOST_TAUNT_FROM;
@@ -317,7 +317,7 @@ void Lost_SelectRandomOnce(int client)
 void Lost_CopyMenu(int client)
 {
 	Menu menu = new Menu(Menu_LostCopy);
-	menu.SetTitle("Lost Trails -> Copy\n \n");
+	Titan_MenuTitle(menu, "Lost Trails -> Copy\n \n");
 	menu.AddItem("aim", ">> Looking at Player");
 	char id[16], name[MAX_NAME_LENGTH];
 	for (int i = 1; i <= MaxClients; i++)

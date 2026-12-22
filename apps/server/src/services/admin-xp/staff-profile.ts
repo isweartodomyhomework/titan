@@ -1,0 +1,364 @@
+// The Staff view of a staff member's profile (#1333): their Team level (the
+// Team levels member view, ./summary.ts), 30-day numbers, Team XP per week,
+// time on game servers and, for root, the follow ups asked of them. Staff
+// only (routes/admin/staff-profile.ts); actions are paged in ./staff-actions.ts.
+import { hasRole, highestRole } from "@hype/auth";
+import { ADMIN_XP_SOURCES, type AdminXpSource } from "@hype/contracts/admin-xp";
+import {
+	STAFF_PASSIVE_SOURCES,
+	STAFF_XP_SERIES,
+	type StaffFollowupState,
+	type StaffFollowups,
+	type StaffPeriodCount,
+	type StaffProfileView,
+	type StaffServerHoursDay,
+	type StaffTopServer,
+	type StaffXpSeries,
+	type StaffXpWeek,
+	staffXpSeriesOf,
+} from "@hype/contracts/staff-profile";
+import {
+	AdminXpEventModel,
+	mongoose,
+	RoleGrantModel,
+	ServerDisconnectModel,
+	ServerLogModel,
+	UserModel,
+} from "@hype/db";
+
+import { utcDayStart } from "./rules";
+import { sourceRows, summarize } from "./summary";
+
+type ObjectId = mongoose.Types.ObjectId;
+
+const DAY_MS = 86_400_000;
+const DAY_SECONDS = 86_400;
+/** The KPI window and the time on servers chart. */
+export const STAFF_PERIOD_DAYS = 30;
+/** Weeks in "Team XP by week". */
+export const STAFF_XP_WEEKS = 12;
+const TOP_SERVERS = 5;
+const FOLLOWUP_ROWS = 20;
+/** No staff grant or log is older than this (legacy rows with no date sit at 1970). */
+const FIRST_STAFF_DATE = Date.UTC(2000, 0, 1);
+
+const passive = new Set<AdminXpSource>(STAFF_PASSIVE_SOURCES);
+/** Ledger sources that are staff actions (not time on servers or Discord days). */
+export const STAFF_ACTION_SOURCES = ADMIN_XP_SOURCES.filter(
+	(s) => !passive.has(s)
+);
+
+interface StaffUser {
+	_id: ObjectId;
+	name?: string | null;
+	role?: string | null;
+	steamId?: string | null;
+}
+
+/** A current staff member (mod and up), else null. */
+export async function findStaffMember(
+	userId: string
+): Promise<StaffUser | null> {
+	if (!mongoose.Types.ObjectId.isValid(userId)) {
+		return null;
+	}
+	const user = await UserModel.findById(userId, {
+		name: 1,
+		role: 1,
+		steamId: 1,
+	}).lean<StaffUser>();
+	return user && hasRole(user.role, "mod") ? user : null;
+}
+
+const dayKey = (at: Date | number) => new Date(at).toISOString().slice(0, 10);
+
+/** Monday 00:00 UTC of `at`'s week. */
+export function weekStart(at: Date): Date {
+	const day = utcDayStart(at);
+	const sinceMonday = (day.getUTCDay() + 6) % 7;
+	return new Date(day.getTime() - sinceMonday * DAY_MS);
+}
+
+const emptySeries = (): Record<StaffXpSeries, number> =>
+	Object.fromEntries(STAFF_XP_SERIES.map((s) => [s, 0])) as Record<
+		StaffXpSeries,
+		number
+	>;
+
+/** Team XP per week and series, the last STAFF_XP_WEEKS weeks, oldest first. */
+async function weeklyXp(userId: ObjectId, now: Date): Promise<StaffXpWeek[]> {
+	const first = new Date(
+		weekStart(now).getTime() - (STAFF_XP_WEEKS - 1) * 7 * DAY_MS
+	);
+	const rows = await AdminXpEventModel.aggregate<{
+		_id: { day: string; source: AdminXpSource };
+		xp: number;
+	}>([
+		{ $match: { createdAt: { $gte: first, $lte: now }, userId } },
+		{
+			$group: {
+				_id: {
+					day: {
+						$dateToString: {
+							date: "$createdAt",
+							format: "%Y-%m-%d",
+							timezone: "UTC",
+						},
+					},
+					source: "$source",
+				},
+				xp: { $sum: "$xp" },
+			},
+		},
+	]);
+	const weeks = Array.from({ length: STAFF_XP_WEEKS }, (_, i) => ({
+		week: dayKey(first.getTime() + i * 7 * DAY_MS),
+		xp: emptySeries(),
+	}));
+	for (const row of rows) {
+		const at = Date.parse(`${row._id.day}T00:00:00Z`);
+		const index = Math.floor((at - first.getTime()) / (7 * DAY_MS));
+		const week = weeks[index];
+		if (week) {
+			week.xp[staffXpSeriesOf(row._id.source)] += row.xp;
+		}
+	}
+	return weeks;
+}
+
+const period = (value: number, previous: number): StaffPeriodCount => ({
+	previous,
+	value,
+});
+
+/** Actions, appeals decided and tickets closed: this period and the one before. */
+async function actionCounts(userId: ObjectId, now: Date) {
+	const from = new Date(now.getTime() - STAFF_PERIOD_DAYS * DAY_MS);
+	const before = new Date(from.getTime() - STAFF_PERIOD_DAYS * DAY_MS);
+	const rows = await AdminXpEventModel.aggregate<{
+		_id: { recent: boolean; source: AdminXpSource };
+		n: number;
+	}>([
+		{
+			$match: {
+				createdAt: { $gte: before, $lte: now },
+				kind: "grant",
+				source: { $in: STAFF_ACTION_SOURCES },
+				userId,
+			},
+		},
+		{
+			$group: {
+				_id: { recent: { $gte: ["$createdAt", from] }, source: "$source" },
+				n: { $sum: 1 },
+			},
+		},
+	]);
+	const sum = (recent: boolean, source?: AdminXpSource) =>
+		rows
+			.filter(
+				(r) => r._id.recent === recent && (!source || r._id.source === source)
+			)
+			.reduce((total, r) => total + r.n, 0);
+	return {
+		actions: period(sum(true), sum(false)),
+		appeals: period(sum(true, "appeal"), sum(false, "appeal")),
+		tickets: period(sum(true, "report"), sum(false, "report")),
+	};
+}
+
+const hoursOf = (seconds: number) => Math.round((seconds / 3600) * 10) / 10;
+
+/**
+ * Time on game servers from the session log (the same rows as the profile's
+ * year of play): hours per UTC day for the last 30 days, the 30 before as a
+ * total, and the top servers of the last 30 days.
+ */
+async function serverTime(steamId: string | null | undefined, now: Date) {
+	const today = utcDayStart(now).getTime();
+	const first = today - (STAFF_PERIOD_DAYS - 1) * DAY_MS;
+	const before = first - STAFF_PERIOD_DAYS * DAY_MS;
+	const days: StaffServerHoursDay[] = Array.from(
+		{ length: STAFF_PERIOD_DAYS },
+		(_, i) => ({ day: dayKey(first + i * DAY_MS), hours: 0 })
+	);
+	if (!steamId) {
+		return { days, hours: period(0, 0), top: [] as StaffTopServer[] };
+	}
+	const [perDay, perServer] = await Promise.all([
+		ServerDisconnectModel.aggregate<{ _id: string; seconds: number }>([
+			{ $match: { createdAt: { $gte: new Date(before) }, steamId } },
+			{
+				$group: {
+					_id: {
+						$dateToString: {
+							date: "$createdAt",
+							format: "%Y-%m-%d",
+							timezone: "UTC",
+						},
+					},
+					seconds: { $sum: "$sessionTime" },
+				},
+			},
+		]),
+		ServerDisconnectModel.aggregate<{ _id: string; seconds: number }>([
+			{ $match: { createdAt: { $gte: new Date(first) }, steamId } },
+			{
+				$group: {
+					_id: {
+						$cond: [
+							{ $gt: [{ $ifNull: ["$server", ""] }, ""] },
+							"$server",
+							{ $ifNull: ["$hostname", ""] },
+						],
+					},
+					seconds: { $sum: "$sessionTime" },
+				},
+			},
+			{ $sort: { seconds: -1 } },
+			{ $limit: TOP_SERVERS + 1 },
+		]),
+	]);
+	let earlier = 0;
+	for (const row of perDay) {
+		// A day has 86,400 seconds: overlapping or bad session rows never show more.
+		const seconds = Math.min(Math.max(row.seconds, 0), DAY_SECONDS);
+		const at = Date.parse(`${row._id}T00:00:00Z`);
+		const day = days[Math.round((at - first) / DAY_MS)];
+		if (day) {
+			day.hours = hoursOf(seconds);
+		} else if (at < first) {
+			earlier += seconds;
+		}
+	}
+	const recent = days.reduce((total, d) => total + d.hours, 0);
+	const top = perServer
+		.filter((row) => row.seconds > 0)
+		.slice(0, TOP_SERVERS)
+		.map((row) => ({
+			hours: hoursOf(row.seconds),
+			name: row._id || "Unknown server",
+		}));
+	return {
+		days,
+		hours: period(Math.round(recent * 10) / 10, hoursOf(earlier)),
+		top,
+	};
+}
+
+const knownDate = (date: Date | null | undefined) =>
+	date instanceof Date && date.getTime() >= FIRST_STAFF_DATE ? date : null;
+
+/** On the team since: the staff grant or the first staff log, whichever is older. */
+async function staffSince(user: StaffUser): Promise<string | null> {
+	const [grant, firstLog] = await Promise.all([
+		RoleGrantModel.findOne(
+			user.steamId
+				? { $or: [{ userId: user._id }, { steamId: user.steamId }] }
+				: { userId: user._id },
+			{ createdAt: 1 }
+		).lean<{ createdAt?: Date }>(),
+		ServerLogModel.findOne({ actorId: user._id }, { createdAt: 1 })
+			.sort({ createdAt: 1 })
+			.lean<{ createdAt?: Date }>(),
+	]);
+	const dates = [knownDate(grant?.createdAt), knownDate(firstLog?.createdAt)]
+		.filter((d): d is Date => d !== null)
+		.map((d) => d.getTime());
+	return dates.length > 0 ? new Date(Math.min(...dates)).toISOString() : null;
+}
+
+async function lastActionAt(userId: ObjectId): Promise<string | null> {
+	const last = await AdminXpEventModel.findOne(
+		{ kind: "grant", source: { $in: STAFF_ACTION_SOURCES }, userId },
+		{ createdAt: 1 }
+	)
+		.sort({ createdAt: -1 })
+		.lean<{ createdAt: Date }>();
+	return last ? last.createdAt.toISOString() : null;
+}
+
+const FOLLOWUP_STATE: Record<string, StaffFollowupState> = {
+	not_accepted: "reviewed",
+	rejected: "reviewed",
+	required: "asked",
+	submitted: "written",
+};
+
+/** Root only: follow ups asked of this staff member, newest first, and counts. */
+async function followupsOf(userId: ObjectId): Promise<StaffFollowups> {
+	const statuses = Object.keys(FOLLOWUP_STATE);
+	const [rows, counts] = await Promise.all([
+		ServerLogModel.find(
+			{ actorId: userId, status: { $in: statuses } },
+			{ createdAt: 1, explanation: 1, hostname: 1, message: 1, status: 1 }
+		)
+			.sort({ createdAt: -1 })
+			.limit(FOLLOWUP_ROWS)
+			.lean(),
+		ServerLogModel.aggregate<{ _id: string; n: number }>([
+			{ $match: { actorId: userId, status: { $in: statuses } } },
+			{ $group: { _id: "$status", n: { $sum: 1 } } },
+		]),
+	]);
+	const total: Record<StaffFollowupState, number> = {
+		asked: 0,
+		reviewed: 0,
+		written: 0,
+	};
+	for (const row of counts) {
+		const state = FOLLOWUP_STATE[row._id];
+		if (state) {
+			total[state] += row.n;
+		}
+	}
+	return {
+		counts: total,
+		rows: rows.map((r) => ({
+			createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : "",
+			explanation: r.explanation ?? "",
+			id: String(r._id),
+			message: r.message ?? "",
+			state: FOLLOWUP_STATE[r.status ?? ""] ?? "asked",
+			status: r.status ?? "",
+			where: r.hostname || "Website",
+		})),
+	};
+}
+
+/**
+ * The Staff view of a current staff member's profile; null when the user
+ * does not exist or is not staff. `root` adds the follow ups.
+ */
+export async function staffProfileOf(
+	userId: string,
+	{ now = new Date(), root = false }: { now?: Date; root?: boolean } = {}
+): Promise<StaffProfileView | null> {
+	const user = await findStaffMember(userId);
+	if (!user) {
+		return null;
+	}
+	const [rows, weekly, counts, time, since, last, followups] =
+		await Promise.all([
+			sourceRows([user._id], now),
+			weeklyXp(user._id, now),
+			actionCounts(user._id, now),
+			serverTime(user.steamId, now),
+			staffSince(user),
+			lastActionAt(user._id),
+			root ? followupsOf(user._id) : Promise.resolve(undefined),
+		]);
+	const summary = summarize(user, rows);
+	return {
+		counts: { ...counts, serverHours: time.hours },
+		...(followups ? { followups } : {}),
+		lastActionAt: last,
+		role: highestRole(user.role),
+		serverHoursDaily: time.days,
+		sources: summary.bySource,
+		staffSince: since,
+		summary,
+		topServers: time.top,
+		weekly,
+	};
+}

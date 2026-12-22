@@ -1,6 +1,8 @@
 <!-- Hand-made snapshot of the live server on 2026-12-21, not generated: see README.md in this folder. -->
 # SourceMod, UMC and third-party plugins (live server)
 
+No one holds root (`z`) on the game servers (titantf/titan#1312): the commands these plugins register with root show the flag that now reaches them, from `game/tf/addons/sourcemod/configs/admin_overrides.cfg` or (Building Hats) the plugin source.
+
 The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party plugins in the live server's `sm plugins list`. The Source column says where each was read; "inferred" rows were not read from the plugin's own source.
 
 ## Basic Chat
@@ -159,8 +161,8 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_edictcount` | admin | `z` |  | Poggicek/tf2-edict-limiter 2.0.0 |
-| `sm_spewedicts` | admin | `z` |  | Poggicek/tf2-edict-limiter 2.0.0 |
+| `sm_edictcount` | admin | `m` |  | Poggicek/tf2-edict-limiter 2.0.0 |
+| `sm_spewedicts` | admin | `m` |  | Poggicek/tf2-edict-limiter 2.0.0 |
 
 ## [TF2] Engineer Pads
 
@@ -191,8 +193,8 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 | --- | --- | --- | --- | --- |
 | `sm_buildinghats` | player |  | Turn building hats off / reroll | Pelipoika/Old-SourceMod-1.6-plugins (v2.0) |
 | `sm_rerollhat` | player |  | Turn building hats off / reroll | Pelipoika/Old-SourceMod-1.6-plugins (v2.0) |
-| `sm_bhats_reloadconfig` | admin | `z` |  | Pelipoika/Old-SourceMod-1.6-plugins (v2.0) |
-| `sm_buildinghateffect` | admin | `z` |  | Pelipoika/Old-SourceMod-1.6-plugins (v2.0) |
+| `sm_bhats_reloadconfig` | admin | `i` |  | Pelipoika/Old-SourceMod-1.6-plugins (v2.0) |
+| `sm_buildinghateffect` | admin | `n` |  | Pelipoika/Old-SourceMod-1.6-plugins (v2.0) |
 
 ## Quick Spectate
 
@@ -285,20 +287,20 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_rainbowme` | admin | `z` | Rainbow outline | Pelipoika/The-unfinished-and-abandoned |
+| `sm_rainbowme` | admin | `n` | Rainbow outline | Pelipoika/The-unfinished-and-abandoned |
 
 ## [TF2] Doomsday nuke
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_nuke` | admin | `z` | Place a nuke at your crosshair | AlliedModders thread |
+| `sm_nuke` | admin | `n` | Place a nuke at your crosshair | AlliedModders thread |
 
 ## [TF2Items] Advanced Give Item
 
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
-| `sm_giveitem` | admin | `z` | Give a custom item | AlliedModders thread |
-| `sm_gi` | admin | `z` | Give a custom item | AlliedModders thread |
+| `sm_giveitem` | admin | `n` | Give a custom item | AlliedModders thread |
+| `sm_gi` | admin | `n` | Give a custom item | AlliedModders thread |
 
 ## Trade Chat
 

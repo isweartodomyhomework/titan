@@ -48,7 +48,7 @@ import {
 import {
 	type GiftDef,
 	giftValues,
-	isCurrencyLike,
+	isRefundTicket,
 	loadGiftDefs,
 } from "./gift-rules";
 import { requireEvent, stageOf } from "./schedule";
@@ -71,10 +71,10 @@ export const parcelRef = (parcelId: Id) => ({
 /**
  * Re-create the parcel's rows in `owner`'s inventory (the giver's on a
  * return, the recipient's on delivery), with their original ids, through the
- * item gateway.
+ * item gateway. A private gift (`offFeed`) stays off the drops feed (#1061).
  */
 export async function putRows(
-	parcel: Pick<ParcelDoc, "_id" | "items" | "santaId">,
+	parcel: Pick<ParcelDoc, "_id" | "items" | "offFeed" | "santaId">,
 	owner: { steamId: string; userId: Id },
 	session: Session
 ): Promise<void> {
@@ -83,7 +83,8 @@ export async function putRows(
 		parcel.santaId,
 		owner,
 		parcelRef(parcel._id),
-		session
+		session,
+		{ offFeed: Boolean(parcel.offFeed) }
 	);
 }
 
@@ -139,18 +140,21 @@ const liveParcel = (event: EventDoc, actor: SantaActor, session: Session) =>
 		{ session }
 	).lean<ParcelDoc>();
 
-/** One item of a gift: not a currency stand-in, and worth MORE than the minimum. */
+/**
+ * One item of a gift: not a refund ticket, and worth MORE than the minimum.
+ * Gift Shop items (gift cards, Titan+ passes, EXP packs) are gifts (#1350).
+ */
 function assertGiftable(
 	def: GiftDef | undefined,
 	valueCents: number,
 	minCents: number
 ): void {
 	const name = def ? cleanItemName(def.name) : "This item";
-	if (!def || isCurrencyLike(def)) {
+	if (!def || isRefundTicket(def)) {
 		throw new SantaError(
 			400,
 			"ITEM_NOT_GIFTABLE",
-			`${name} cannot be given: gift cards, Titan+ passes, EXP packs and refund tickets are not gifts.`
+			`${name} cannot be given: refund tickets are not gifts.`
 		);
 	}
 	if (valueCents <= minCents) {
@@ -298,6 +302,7 @@ export async function wrapGift(
 					eventId: event._id,
 					items,
 					live: true,
+					...(input.offFeed ? { offFeed: true } : {}),
 					paper: input.paper,
 					recipientId: entry.recipientId ?? null,
 					santaId: actor.userId,

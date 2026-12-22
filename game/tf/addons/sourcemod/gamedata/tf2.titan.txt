@@ -55,6 +55,22 @@
 					}
 				}
 			}
+
+			// titan-mvm (#1381): MvM cash past TF2's 30,000 clamp.
+			"CTFPlayer::AddCurrency"
+			{
+				"signature"	"CTFPlayer::AddCurrency"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"entity"
+				"arguments"
+				{
+					"nAmount"
+					{
+						"type"	"int"
+					}
+				}
+			}
 		}
 		
 		"Offsets"
@@ -97,6 +113,13 @@
 			{
 				"library"	"server"
 				"linux"		"@_ZN9CTFPlayer10TakeHealthEfi"
+			}
+
+			"CTFPlayer::AddCurrency"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer11AddCurrencyEi"
+				"linux64"	"@_ZN9CTFPlayer11AddCurrencyEi"
 			}
 			
 			"CPopulationManager::UpdateObjectiveResource"

@@ -172,6 +172,10 @@ export function items(rows: readonly ItemRow[]): Block[] {
 export interface GiftInput {
 	readonly hatAlt: string;
 	readonly hatName: string;
+	/** The heading (set in caps, so never the brand name). */
+	readonly lead?: string;
+	/** What follows the hat's name. */
+	readonly line?: string;
 	/** The hat already drawn on the avatar, one PNG (hatAvatarUrl). */
 	readonly pictureUrl: string;
 }
@@ -187,8 +191,8 @@ export function birthdayGift(input: GiftInput): Block {
 	const left = picture
 		? `<td width="${width}" valign="middle" style="width:${width}px;padding:0 18px 0 0;font-size:0;line-height:0;"><img src="${esc(picture)}" width="${width}" height="${height}" alt="${esc(input.hatAlt)}" style="display:block;width:${width}px;height:${height}px;border:0;"></td>`
 		: "";
-	const lead = "A hat for your birthday";
-	const line = "is yours to keep. There's a new one every year.";
+	const lead = input.lead ?? "A hat for your birthday";
+	const line = input.line ?? "is yours to keep. There's a new one every year.";
 	return {
 		html: `${panelOpen("20px 24px")}<table ${TABLE} width="100%"><tr>${left}<td valign="middle"><p class="t-ink" style="margin:0 0 8px;font-family:${DISPLAY_FONT};font-stretch:125%;font-size:18px;line-height:22px;font-weight:800;text-transform:uppercase;color:${COLORS.ink};">${esc(lead)}</p><p class="t-body" style="margin:0;font-family:${TEXT_FONT};font-size:15px;line-height:23px;color:${COLORS.body};"><strong class="t-ink" style="color:${COLORS.ink};font-weight:700;">${esc(input.hatName)}</strong> ${esc(line)}</p></td></tr></table>${PANEL_CLOSE}`,
 		text: `${lead.toUpperCase()}\n${input.hatName} ${line}`,

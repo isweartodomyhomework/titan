@@ -78,7 +78,7 @@ void Towers_ShowPanel(int client)
 	char title[160];
 	Towers_FormatTitle(client, "WAGERED", "Level", "      1                 2       ", title, sizeof(title));
 	Panel panel = new Panel();
-	panel.SetTitle(title);
+	Titan_PanelTitle(panel, title);
 	Towers_DrawRows(panel, client, true);
 	Towers_DrawSpacers(panel, 6);
 	panel.DrawText(" \n   Use Staircase");
@@ -161,7 +161,7 @@ void Towers_ShowGameOver(int client)
 	char title[160];
 	Towers_FormatTitle(client, "LOST", "Lost at Level", "      1                 2         ", title, sizeof(title));
 	Panel panel = new Panel();
-	panel.SetTitle(title);
+	Titan_PanelTitle(panel, title);
 	Towers_DrawRows(panel, client, false);
 	Towers_DrawSpacers(panel, 9);
 	panel.DrawText(" \n \n");

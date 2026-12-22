@@ -1,5 +1,6 @@
 "use client";
 
+import { isBuildingTitleItemType } from "@hype/contracts/building-titles";
 import { isTitleItemType } from "@hype/contracts/player-titles";
 import { cn } from "@hype/ui/lib/utils";
 import { PackageIcon } from "lucide-react";
@@ -141,8 +142,12 @@ function useItemArt({
 	effect?: EffectItem;
 }): ReactElement {
 	// A title is drawn as a tag with its words in its colour (#1171), also
-	// before the server has given an old title item its name tag picture.
-	const drawn = isTitleItemType(effect?.type) ? "tag" : generatedArtKind(image);
+	// before the server has given an old title item its name tag picture; a
+	// building title (#1346) too.
+	const drawn =
+		isTitleItemType(effect?.type) || isBuildingTitleItemType(effect?.type)
+			? "tag"
+			: generatedArtKind(image);
 	const kind = alt ? drawn : null;
 	const tagColor = color ?? (kind === "tag" ? effect?.fn : null);
 	const src = paintedArt(image, alt) ?? itemImageUrl(image);

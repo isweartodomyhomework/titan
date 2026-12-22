@@ -10,10 +10,12 @@ import { PlugIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { wornId } from "@/components/flair/flair-model";
 import { ItemTile } from "@/components/inventory/item-tile";
 import { RebirthProfileCard } from "@/components/rebirth/rebirth-profile-card";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
+import { contributorLevelOf } from "@/components/social/contributor-level-chip";
 import { ProfileBadgesCard } from "@/components/social/profile-badges-card";
 import { ProfileMedalsCard } from "@/components/social/profile-medals-lazy";
 import { TimeAgo } from "@/components/social/time-ago";
@@ -175,7 +177,9 @@ export function ProfileSidebar({
 				steamId={user.steamId}
 			/>
 			<ProfileMedalsCard
+				adminBadge={adminBadgeOf(profile)}
 				career={user.level}
+				contributorLevel={contributorLevelOf(profile)}
 				isOwner={profile.isOwner}
 				name={user.name}
 				rebirths={user.rebirths}

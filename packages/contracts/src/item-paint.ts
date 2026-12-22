@@ -1,0 +1,184 @@
+// Paint Cans for name tags and titles (#1357), like TF2's paint. A Paint Can
+// used on an owned name tag or title recolours that one copy; painting again
+// overwrites the colour and removing the paint restores the item's own colour.
+// The Custom Paint Can takes any colour or gradient instead of a preset.
+//
+// A paint travels as one colour spec, the same as a title item's `function`
+// (#1343): "RRGGBB" for a solid colour, or a gradient spec
+// "<mode> <period> <RRGGBB> <RRGGBB>..." (./title-gradient). The paint on an
+// inventory copy (`InventoryItem.paint`) is its can's key plus that spec, so
+// the site, the API and the game plugins all read the same two strings.
+//
+// Pure data and functions: web, native, the server and the game contract
+// import this file.
+import { PAINTS } from "./tf2-trading/paints";
+import {
+	formatTitleGradient,
+	parseTitleGradient,
+	type TitleGradient,
+} from "./title-gradient";
+
+/** The store item type of every Paint Can; its `function` is the paint key. */
+export const PAINT_CAN_TYPE = "Paint Can";
+
+/** The key of the Custom Paint Can: any colour or gradient. */
+export const CUSTOM_PAINT_KEY = "custom";
+
+/** Item types a Paint Can can be used on. */
+export const PAINTABLE_TYPES = ["Name Tag", "Title"] as const;
+export type PaintableType = (typeof PAINTABLE_TYPES)[number];
+
+export interface PaintCan {
+	/** Where the paint comes from: TF2's paint list or titan's own colours. */
+	family: "tf2" | "titan";
+	/** Stable key, kebab case: the Paint Can item's `function`. */
+	key: string;
+	/** Shown on the can and in the "Paint Color: ..." line. */
+	name: string;
+	/** "RRGGBB" or a gradient spec. */
+	spec: string;
+}
+
+/** The paint on one inventory copy of a name tag or title. */
+export interface ItemPaint {
+	/** The can's key, or CUSTOM_PAINT_KEY. */
+	key: string;
+	/** "RRGGBB" or a gradient spec, already valid (`parsePaintSpec`). */
+	spec: string;
+}
+
+const hex = (value: number): string =>
+	value.toString(16).padStart(6, "0").toUpperCase();
+
+const DROPPED = /['.]/g;
+const NOT_WORD = /[^a-z0-9]+/g;
+const EDGE_DASH = /^-|-$/g;
+
+const kebab = (name: string): string =>
+	name
+		.toLowerCase()
+		.replace(DROPPED, "")
+		.replace(NOT_WORD, "-")
+		.replace(EDGE_DASH, "");
+
+/**
+ * TF2's paints. A team paint (a RED and a BLU colour) pulses slowly between
+ * its two colours, so a name shows both teams' shade.
+ */
+const TF2_CANS: readonly PaintCan[] = PAINTS.map((paint) => ({
+	family: "tf2" as const,
+	key: kebab(paint.name),
+	name: paint.name,
+	spec:
+		paint.blu === undefined
+			? hex(paint.id)
+			: formatTitleGradient({
+					mode: "pulse",
+					period: 6,
+					stops: [hex(paint.id), hex(paint.blu)],
+				}),
+}));
+
+/** titan's own paints: two solids and three gradients. */
+const TITAN_CANS: readonly PaintCan[] = [
+	{ family: "titan", key: "titan-teal", name: "Titan Teal", spec: "4FE3D0" },
+	{
+		family: "titan",
+		key: "uber-violet",
+		name: "Uber Violet",
+		spec: "A77BFF",
+	},
+	{
+		family: "titan",
+		key: "aurora",
+		name: "Aurora",
+		spec: "sweep 8 4FE3D0 7FB2FF B48CFF",
+	},
+	{
+		family: "titan",
+		key: "ember",
+		name: "Ember",
+		spec: "sweep 6 FF6A3D FFB347 FFE08A",
+	},
+	{
+		family: "titan",
+		key: "kritz-candy",
+		name: "Kritz Candy",
+		spec: "pulse 5 FF7AC8 8AD8FF",
+	},
+];
+
+/** Every preset Paint Can, TF2's list first. */
+export const PAINT_CANS: readonly PaintCan[] = [...TF2_CANS, ...TITAN_CANS];
+
+const CANS_BY_KEY = new Map(PAINT_CANS.map((can) => [can.key, can]));
+
+/** A preset can by key; undefined for CUSTOM_PAINT_KEY and unknown keys. */
+export const paintCanByKey = (key: string): PaintCan | undefined =>
+	CANS_BY_KEY.get(key);
+
+const SOLID = /^#?([0-9a-f]{6})$/i;
+
+/** A paint spec made valid: "RRGGBB" upper case or a clamped gradient spec. */
+export function parsePaintSpec(spec: string | null | undefined): string | null {
+	const solid = SOLID.exec((spec ?? "").trim())?.[1];
+	if (solid) {
+		return solid.toUpperCase();
+	}
+	const gradient = parseTitleGradient(spec);
+	return gradient ? formatTitleGradient(gradient) : null;
+}
+
+/** The gradient of a paint, null for a solid paint. */
+export const paintGradient = (paint: ItemPaint): TitleGradient | null =>
+	parseTitleGradient(paint.spec);
+
+/** The solid colour of a paint ("RRGGBB"), null for a gradient paint. */
+export const paintSolid = (paint: ItemPaint): string | null =>
+	SOLID.exec(paint.spec)?.[1]?.toUpperCase() ?? null;
+
+/**
+ * The paint a can puts on an item: the preset's spec, or for the Custom Paint
+ * Can the chosen spec. Null when the key or the custom spec is not valid.
+ */
+export function paintFromCan(
+	key: string,
+	customSpec?: string | null
+): ItemPaint | null {
+	if (key === CUSTOM_PAINT_KEY) {
+		const spec = parsePaintSpec(customSpec);
+		return spec ? { key, spec } : null;
+	}
+	const can = paintCanByKey(key);
+	return can ? { key, spec: can.spec } : null;
+}
+
+/** The paint's name for the "Paint Color: ..." line. */
+export function paintName(paint: ItemPaint): string {
+	const can = paintCanByKey(paint.key);
+	if (can) {
+		return can.name;
+	}
+	const solid = paintSolid(paint);
+	return solid ? `Custom #${solid}` : "Custom gradient";
+}
+
+/** The line a painted item shows, like TF2's: "Paint Color: Pink as Hell". */
+export const paintLine = (paint: ItemPaint): string =>
+	`Paint Color: ${paintName(paint)}`;
+
+/** Can a Paint Can be used on an item of this type? */
+export const isPaintable = (itemType: string): itemType is PaintableType =>
+	(PAINTABLE_TYPES as readonly string[]).includes(itemType);
+
+/**
+ * The colour spec an item shows: its paint's spec when painted, else its own
+ * `function` colour (a name tag's "RRGGBB" or a title's solid or gradient).
+ */
+export const shownColourSpec = (item: {
+	function?: string | null;
+	paint?: ItemPaint | null;
+}): string => item.paint?.spec ?? item.function ?? "";
+
+/** The custom paint picker's starting value: a two-colour sweep. */
+export const DEFAULT_CUSTOM_SPEC = "sweep 7 4FE3D0 B48CFF";

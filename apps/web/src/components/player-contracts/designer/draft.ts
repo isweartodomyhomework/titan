@@ -1,7 +1,9 @@
 // The Contract Designer's draft and its checks. The limits come from the
 // shared rules (@hype/contracts/player-contract-rules); the server checks the
-// same again and has the last word.
+// same again and has the last word. Every target list of a task is a
+// wildcard: empty is "any", else a group or a list of picks (#1003).
 import {
+	isPlayerContractLawCode,
 	PLAYER_CONTRACT_LIMITS as L,
 	PLAYER_CONTRACT_LAW,
 	type PlayerContractClass,
@@ -10,18 +12,35 @@ import {
 	playerContractCost,
 	playerContractGoalRange,
 } from "@hype/contracts/player-contract-rules";
-import type { PlayerContractCreateInput } from "@hype/contracts/player-contracts";
+import {
+	killTypeOf,
+	playerContractTakesKillTypes,
+	weaponGroupOf,
+	weaponOf,
+} from "@hype/contracts/player-contract-targets";
+import type {
+	PlayerContractCreateInput,
+	PlayerContractOptions,
+	PlayerContractSummary,
+	PlayerContractTask,
+} from "@hype/contracts/player-contracts";
 
 import { formatCredits, formatNumber } from "@/lib/format";
 
 export interface TaskDraft {
-	class: PlayerContractClass | "";
+	classes: PlayerContractClass[];
 	code: PlayerContractLawCode;
-	gamemode: string;
+	gamemodes: string[];
 	/** As typed: may be empty or out of range while editing. */
 	goal: string;
-	map: string;
+	killTypes: string[];
+	maps: string[];
+	mapTypes: string[];
+	/** Server ids (options.servers). */
+	servers: string[];
 	team: PlayerContractTeam | "";
+	weaponGroups: string[];
+	weapons: string[];
 }
 
 export interface Draft {
@@ -36,15 +55,39 @@ export interface Draft {
 }
 
 export const newTask = (code: PlayerContractLawCode = "kill"): TaskDraft => ({
-	class: "",
+	classes: [],
 	code,
-	gamemode: "",
+	gamemodes: [],
 	goal: String(
 		playerContractGoalRange(PLAYER_CONTRACT_LAW[code].class, 24).min
 	),
-	map: "",
+	killTypes: [],
+	maps: [],
+	mapTypes: [],
+	servers: [],
 	team: "",
+	weaponGroups: [],
+	weapons: [],
 });
+
+/**
+ * Drop the picks the task's classes or objective can no longer use (kill
+ * types only count on kill and assist objectives).
+ */
+export function fitTargets(t: TaskDraft): TaskDraft {
+	const usable = (classes: readonly PlayerContractClass[] = []) =>
+		t.classes.length === 0 || classes.some((c) => t.classes.includes(c));
+	return {
+		...t,
+		killTypes: playerContractTakesKillTypes(t.code)
+			? t.killTypes.filter((id) => usable(killTypeOf(id)?.classes))
+			: [],
+		weaponGroups: t.weaponGroups.filter((id) =>
+			usable(weaponGroupOf(id)?.classes)
+		),
+		weapons: t.weapons.filter((id) => usable(weaponOf(id)?.classes)),
+	};
+}
 
 export const EMPTY_DRAFT: Draft = {
 	description: "",
@@ -183,6 +226,36 @@ export function draftProblems(draft: Draft): string[] {
 	return out;
 }
 
+/** A task as the board and the ConTracker preview show it. */
+function previewTask(
+	t: TaskDraft,
+	serverName: (id: string) => string
+): Omit<PlayerContractTask, "label" | "name"> {
+	return {
+		classes: t.classes,
+		code: t.code,
+		gamemodes: t.gamemodes,
+		goal: int(t.goal) ?? 0,
+		killTypes: t.killTypes,
+		maps: t.maps,
+		mapTypes: t.mapTypes,
+		serverNames: t.servers.map(serverName),
+		servers: t.servers,
+		teams: t.team ? [t.team] : [],
+		weaponGroups: t.weaponGroups,
+		weapons: t.weapons,
+	};
+}
+
+/** The draft's tasks for the live preview (server names from the options). */
+export function previewTasks(
+	draft: Draft,
+	servers: PlayerContractOptions["servers"]
+) {
+	const names = new Map(servers.map((s) => [s.id, s.name]));
+	return draft.tasks.map((t) => previewTask(t, (id) => names.get(id) ?? id));
+}
+
 /** The request body of a draft. */
 export function toInput(draft: Draft): PlayerContractCreateInput {
 	return {
@@ -193,12 +266,67 @@ export function toInput(draft: Draft): PlayerContractCreateInput {
 		runLimitHours: draft.runLimitHours,
 		slots: int(draft.slots) ?? 0,
 		tasks: draft.tasks.map((t) => ({
-			classes: t.class ? [t.class] : [],
+			classes: t.classes,
 			code: t.code,
-			gamemodes: t.gamemode ? [t.gamemode] : [],
+			gamemodes: t.gamemodes,
 			goal: int(t.goal) ?? 0,
-			maps: t.map ? [t.map] : [],
+			killTypes: t.killTypes,
+			maps: t.maps,
+			mapTypes: t.mapTypes,
+			servers: t.servers,
 			teams: t.team ? [t.team] : [],
+			weaponGroups: t.weaponGroups,
+			weapons: t.weapons,
 		})),
+	};
+}
+
+/**
+ * A draft that starts from an existing contract (Duplicate): its text, money,
+ * run limit and tasks, keeping only what the designer still offers.
+ */
+export function fromContract(
+	pc: PlayerContractSummary,
+	options: Pick<
+		PlayerContractOptions,
+		"gamemodes" | "maps" | "modules" | "servers"
+	>
+): Draft {
+	const has = (list: readonly string[]) => (v: string) => list.includes(v);
+	const servers = options.servers.map((s) => s.id);
+	const tasks = pc.tasks.flatMap((t): TaskDraft[] => {
+		const { code } = t;
+		if (
+			!(
+				isPlayerContractLawCode(code) &&
+				options.modules.some((m) => m.code === code)
+			)
+		) {
+			return [];
+		}
+		return [
+			fitTargets({
+				classes: t.classes,
+				code,
+				gamemodes: t.gamemodes.filter(has(options.gamemodes)),
+				goal: String(t.goal),
+				killTypes: t.killTypes,
+				maps: t.maps.filter(has(options.maps)),
+				mapTypes: t.mapTypes,
+				servers: t.servers.filter(has(servers)),
+				team: t.teams.length === 1 ? (t.teams[0] ?? "") : "",
+				weaponGroups: t.weaponGroups,
+				weapons: t.weapons,
+			}),
+		];
+	});
+	return {
+		description: pc.description,
+		durationDays: EMPTY_DRAFT.durationDays,
+		name: pc.name,
+		reward: String(Math.round(pc.rewardCents / 100)),
+		runLimitHours: pc.runLimitHours,
+		slots: String(pc.slots),
+		tasks: tasks.slice(0, L.tasksMax),
 	};
 }

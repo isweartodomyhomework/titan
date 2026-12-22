@@ -116,7 +116,7 @@ describe("text kinds follow the game's rules", () => {
 		}
 	});
 
-	test("colours: only the game's 16", () => {
+	test("colours: any that reads on the chat box", () => {
 		expect(ITEM_TEXT_PALETTE).toHaveLength(16);
 		for (const { hex } of ITEM_TEXT_PALETTE) {
 			expect(textKindColor(hex)).toBe(hex.slice(1).toLowerCase());
@@ -124,7 +124,13 @@ describe("text kinds follow the game's rules", () => {
 				hex.slice(1).toLowerCase()
 			);
 		}
-		for (const off of ["ffcc00", "#000000", "fbeccb", "", "red", null]) {
+		for (const on of ["ffcc00", "fbeccb", "#B8383B", "5885a2"]) {
+			expect([on, textKindColor(on)]).toEqual([
+				on,
+				on.replace("#", "").toLowerCase(),
+			]);
+		}
+		for (const off of ["#000000", "123456", "1a1612", "", "red", null]) {
 			expect([off, textKindColor(off)]).toEqual([off, null]);
 		}
 	});

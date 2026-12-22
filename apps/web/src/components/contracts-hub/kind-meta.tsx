@@ -7,6 +7,7 @@ import {
 	TargetIcon,
 	TimerIcon,
 	TrophyIcon,
+	UsersIcon,
 } from "lucide-react";
 import type { CSSProperties } from "react";
 
@@ -48,8 +49,8 @@ export const KIND: Record<
 		color: "var(--accent-orange)",
 		Icon: BriefcaseIcon,
 		ink: DARK_INK,
-		label: "Bounty",
-		plural: "Bounties",
+		label: "Market",
+		plural: "Market contracts",
 	},
 	quest: {
 		color: "var(--accent-blue)",
@@ -83,19 +84,32 @@ export const kindVars = (kind: ContractKind): CSSProperties =>
 		"--kind-ink": KIND[kind].ink,
 	}) as CSSProperties;
 
-/** What a contract is called on its tag: "Bounty", "Daily", "S Class". */
-export const kindLabel = (c: Pick<HubContract, "kind" | "tier">): string =>
-	c.tier ? TIERS[c.tier].name : KIND[c.kind].label;
+/**
+ * What a contract is called on its tag: "Market", "Daily", "S Class", or
+ * "Team" for a team contract (#1251).
+ */
+export const kindLabel = (
+	c: Pick<HubContract, "kind" | "tier"> & Partial<Pick<HubContract, "team">>
+): string => {
+	if (c.team) {
+		return "Team";
+	}
+	return c.tier ? TIERS[c.tier].name : KIND[c.kind].label;
+};
 
-/** The folder tab at the top of a card. Needs `kindVars` on a parent. */
+/**
+ * The folder tab at the top of a card. Needs `kindVars` on a parent. A team
+ * contract (#1251) reads "Team" with the team icon instead of its kind.
+ */
 export function KindTab({
 	contract,
 	className,
 }: {
-	contract: Pick<HubContract, "hard" | "kind" | "tier">;
+	contract: Pick<HubContract, "hard" | "kind" | "tier"> &
+		Partial<Pick<HubContract, "team">>;
 	className?: string;
 }) {
-	const { Icon } = KIND[contract.kind];
+	const Icon = contract.team ? UsersIcon : KIND[contract.kind].Icon;
 	return (
 		<span
 			className={cn(

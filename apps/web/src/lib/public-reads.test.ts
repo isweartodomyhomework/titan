@@ -17,7 +17,7 @@ const SITE_SRC = join(SRC, "../../../packages/site/src");
 const ALLOWED: Record<string, string> = {
 	"app/(admin)/admin/alerts/page.tsx /api/admin/alerts":
 		"the alert editor reads its own fresh copy after saving",
-	"app/(site)/forum/tags/page.tsx /api/forum/categories":
+	"app/(admin)/admin/forum/tags/page.tsx /api/forum/categories":
 		"the tag manager (staff) must list a tag right after creating it",
 };
 

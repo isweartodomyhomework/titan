@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge } from "@hype/ui/components/badge";
-import { Button, buttonVariants } from "@hype/ui/components/button";
+import { buttonVariants } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyContent,
@@ -22,6 +22,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { PencilIcon } from "lucide-react";
 import Link from "next/link";
 import { Num } from "@/components/core/num";
+import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
@@ -60,7 +61,7 @@ const SAMPLE_VOTES: MyVote[] = SAMPLE_TITLES.map((title, n) => ({
 const hasEnded = (endsAt: string | null): boolean =>
 	endsAt !== null && Date.parse(endsAt) <= Date.now();
 
-/** "My Votes" table, newest first, with "Load more" (cursor pages). */
+/** "My Votes" table, newest first, endless (cursor pages). */
 export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
 	const query = useInfiniteQuery({
 		getNextPageParam: (last: MyVotesPage) => last.nextCursor ?? undefined,
@@ -168,18 +169,12 @@ export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
 					</div>
 				)}
 			</QueryView>
-			{query.hasNextPage ? (
-				<div className="flex justify-center">
-					<Button
-						disabled={query.isFetchingNextPage}
-						onClick={() => query.fetchNextPage()}
-						size="sm"
-						variant="outline"
-					>
-						Load more
-					</Button>
-				</div>
-			) : null}
+			<InfiniteEnd
+				count={votes?.length}
+				noun="votes"
+				query={query}
+				skeletonClassName="h-10 rounded-md"
+			/>
 		</div>
 	);
 }

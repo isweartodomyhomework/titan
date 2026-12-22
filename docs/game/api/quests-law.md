@@ -383,7 +383,8 @@ Payload:
         "tank",
         "sniper",
         "supply",
-        "laststand"
+        "laststand",
+        "fort"
       ]
     },
     "outcome": {
@@ -520,7 +521,8 @@ Payload:
         "tank",
         "sniper",
         "supply",
-        "laststand"
+        "laststand",
+        "fort"
       ]
     },
     "runKey": {

@@ -52,12 +52,13 @@ const FOOTER_LINKS = [
 
 /**
  * Right column of the timeline: announcements first, then the player's
- * widgets (#927, components/home-widgets, Secret Santa, the season, the
- * legend hunt and the advent calendar among them; `seed` is their first
- * data), then the community numbers. All figures come from the API.
- * `announcements` is the page: `/` also shows its own one. Below `xl` the
- * header's Panel button opens the same rail in a drawer (#760), `roomy`
- * there: Customise widgets gets finger-sized controls.
+ * widgets (#927, components/home-widgets, the mini chat, Secret Santa, the
+ * season, the legend hunt and the advent calendar among them; `seed` is
+ * their first data), then the community numbers. All figures come from the
+ * API. `announcements` is the page: `/` also shows its own one. Below `xl`
+ * the header's Panel button opens the same rail in a drawer (#760), `roomy`
+ * there: Customise widgets gets finger-sized controls, and the chat widget
+ * is a short card that opens /chat (#1334).
  */
 export function HomeRail({
 	announcements,

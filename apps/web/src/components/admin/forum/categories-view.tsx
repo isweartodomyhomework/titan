@@ -39,7 +39,7 @@ import {
 	fetchStaffCategories,
 } from "./thread-categories-dialog";
 
-/** The public category list of the forum pages (thread form, /forum/tags). */
+/** The public category list of the forum pages (thread form, Forum tags). */
 const SITE_CATEGORIES_KEY = ["forum", "categories"] as const;
 
 function deleteWords(category: StaffForumCategory): string {

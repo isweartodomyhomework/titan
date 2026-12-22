@@ -19,11 +19,13 @@ import { SubmissionList } from "@/components/support/cursor-list";
 import { load } from "@/components/support/server-api";
 import { YoutubeSponsorshipForm } from "@/components/support/sponsorship-form";
 import { SupportTabs } from "@/components/support/support-tabs";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description: "Get rewarded for publishing videos about our servers.",
+	path: "/sponsorship",
 	title: "Creator sponsorship",
-};
+});
 
 const REQUIREMENTS = [
 	"Content must be gameplay, commentary, showcases or promotions of our servers or website",

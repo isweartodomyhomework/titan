@@ -15,6 +15,14 @@
 // The MvM items (#1074, #295), named here because the slot gate uses them first.
 #define CASHPACK_FUNCTION "Item_MvMCashPack"
 #define TOURTICKET_FUNCTION "Item_MvMTourTicket"
+#define GIFTAPULT_FUNCTION "Item_Giftapult" // #276, giftapult.sp
+// The #271 / #1340 items, named here for the same reason.
+#define CLASSSWAP_FUNCTION "Item_ChangeClass"
+#define WARP_FUNCTION "Item_RandomTeleport"
+#define RTDALL_CHAOS "Item_ChaosRTD"
+#define RTDALL_SAME "Item_SameRTD"
+#define RTDALL_NECRO "Item_NecroSmashAll"
+#define GIANT_FUNCTION "Item_GiantYourself"
 
 bool g_bApi;
 bool g_bHud;
@@ -33,6 +41,7 @@ ConVar g_cvHotPotatoCooldown;
 ConVar g_cvCashPackShare;
 ConVar g_cvCashPackMin;
 ConVar g_cvCashPackMax;
+ConVar g_cvRtdAllCooldown;
 
 int g_iBeamSprite;
 int g_iHaloSprite;
@@ -63,6 +72,8 @@ void Globals_Init()
 		"Fewest credits an MvM Cash Pack gives; also the amount in wave 1, before any wave has dropped cash.", _, true, 0.0);
 	g_cvCashPackMax = CreateConVar("titan_cashpack_max", "0",
 		"Most credits an MvM Cash Pack gives (0 = no upper limit, so x10 and x1000 missions get their full share).", _, true, 0.0);
+	g_cvRtdAllCooldown = CreateConVar("titan_consumables_rtdall_cooldown", "1800",
+		"Seconds after a Chaos RTD, Same RTD or Necro Smash Everyone before anyone on this server can use one of them again (0 = no cooldown).", _, true, 0.0);
 	AutoExecConfig(true, "titan-consumables");
 	LoadTranslations("common.phrases");
 }
@@ -77,12 +88,15 @@ void Globals_OnMapStart()
 	Bridge_Precache();
 	Horsemann_Precache();
 	Party_Precache();
+	Giftapult_Precache();
 	Dud_Precache();
 	Medal_Precache();
 	Pinata_Precache();
 	Megaphone_Precache();
 	Potato_Precache();
 	CashPack_Precache();
+	RtdAll_Precache();
+	Giant_Precache();
 }
 
 bool Cons_IsHuman(int client)
@@ -139,9 +153,12 @@ int Cons_FreeRoom()
 	return freed;
 }
 
+char g_sConsLastLog[96]; // `what` of the last Cons_Log (the result of an inventory Use, #1316)
+
 /** One line per consumable use or refusal (#39): logs/titan-consumables.log. */
 void Cons_Log(int client, const char[] fn, const char[] what)
 {
+	strcopy(g_sConsLastLog, sizeof(g_sConsLastLog), what);
 	static char s_File[PLATFORM_MAX_PATH];
 	if (s_File[0] == '\0')
 	{
@@ -177,7 +194,7 @@ void Cons_Refuse(int client, const char[] fn, bool fault, const char[] reason, c
 void Cons_RarityColor(const char[] rarity, char[] out, int maxlen)
 {
 	static const char names[][] = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Holy", "Divine", "Grand", "Sacred", "Exotic", "Corrupted", "Lost", "Titanium" };
-	static const char colors[][] = { "7E7E7E", "00AA4C", "008EC1", "ac00e6", "DB9E1C", "FFD700", "1AA691", "6C70E8", "E66E32", "c887ec", "921B54", "7A1515", "332075", "EB4B4B" };
+	static const char colors[][] = { "7E7E7E", "00AA4C", "008EC1", "ac00e6", "DB9E1C", "FFD700", "1AA691", "6C70E8", "E66E32", "c887ec", "921B54", "7A1515", "0BB2D4", "EB4B4B" };
 	for (int i = 0; i < sizeof(names); i++)
 	{
 		if (StrEqual(rarity, names[i]))

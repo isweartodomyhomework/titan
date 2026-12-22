@@ -51,6 +51,18 @@ export interface LiveGoal {
 	progress: number;
 	/** What everyone who helps gets once the goal is met. */
 	reward: string | null;
+	/** That reward as the catalog item, for the item tile (#1113). */
+	rewardItem?: LiveRewardItem | null;
+}
+
+/** The goal's reward item, as `live_events` reads it from the feed. */
+export interface LiveRewardItem {
+	description: string | null;
+	/** Its picture (https), else null. */
+	image: string | null;
+	name: string;
+	/** "Legendary": the tile's colour. */
+	quality: string | null;
 }
 
 export interface LiveEvents {

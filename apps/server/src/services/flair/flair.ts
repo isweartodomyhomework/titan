@@ -8,8 +8,9 @@
 //
 // Season items (./season.ts) are contract rewards and birthday hats
 // (./birthday.ts) are given on the birthday: opening your flair or equipping
-// never gives either. Medals (./legacy.ts) come from the Titan 2
-// roster. Earned items (./earn.ts: play time, battle pass, achievements,
+// never gives either. Titan's own birthday hat (./titan-birthday.ts) is given
+// when the player opens their flair in Titan's birthday week. Medals
+// (./legacy.ts) come from the Titan 2 roster. Earned items (./earn.ts: play time, battle pass, achievements,
 // contracts) are given when the player opens their flair, or equips the item,
 // once the goal is met. Shop items are bought (./buy.ts). Both entry points
 // take `now` so tests can set the date.
@@ -33,9 +34,10 @@ import {
 	type ProfileNumbers,
 } from "./earn";
 import { flairNotFound, flairNotOwned, flairWrongKind } from "./errors";
-import { heldLegacyBadge } from "./legacy";
+import { heldLegacyBadges } from "./legacy";
 import { ownedFlairIds, ownsFlair } from "./ownership";
 import { seasonProgress } from "./season";
+import { giveTitanHatNow } from "./titan-birthday";
 
 export const toFlairItemDto = (item: FlairItem): FlairItemDto => ({
 	animated: item.animated,
@@ -62,8 +64,9 @@ export async function equippedFlair(steamId: string): Promise<FlairLoadout> {
  * `GET /api/flair/mine`: the catalogue, owned ids (catalogue order), equipped
  * ids, the credit balance, the player's progress toward earned items and
  * toward the season items of the open season. `items` is the catalogue as
- * the player may see it (listFlair). Earned items whose goal is met are given
- * first; nothing else is given here.
+ * the player may see it (listFlair). Earned items whose goal is met, and in
+ * Titan's birthday week that year's Titan hat, are given first; nothing else
+ * is given here.
  */
 export async function getMyFlair(
 	steamId: string,
@@ -77,11 +80,12 @@ export async function getMyFlair(
 			{ ...FLAIR_PROFILE_FIELDS, credits: 1, flair: 1 }
 		).lean<ProfileNumbers & { credits?: number; flair?: unknown }>(),
 	]);
-	const [{ given, progress }, season] = await Promise.all([
+	const [{ given, progress }, season, titanHat] = await Promise.all([
 		grantEarnedFlair(steamId, before.ids, now, profile),
 		seasonProgress(profile?.userId, now),
+		giveTitanHatNow(steamId, before.ids, now),
 	]);
-	const owned = new Set([...before.ids, ...given]);
+	const owned = new Set([...before.ids, ...given, ...titanHat]);
 	return {
 		badgeYear: before.badge?.year ?? null,
 		credits: profile?.credits ?? 0,
@@ -110,8 +114,11 @@ async function wearUpdate(steamId: string, item: FlairItem) {
 	if (item.kind !== "badge") {
 		return { $set: { [`flair.${item.kind}`]: item.id } };
 	}
-	const held = await heldLegacyBadge(steamId);
-	if (held?.id !== item.id) {
+	// A Titan 1 veteran may also wear the Titan 2 Legacy medal, yearless (#1331).
+	const held = (await heldLegacyBadges(steamId)).find(
+		(badge) => badge.id === item.id
+	);
+	if (!held) {
 		throw flairNotOwned();
 	}
 	return held.year === null

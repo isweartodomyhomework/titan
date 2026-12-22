@@ -1,10 +1,12 @@
 import { ADMIN_RANK_NAMES, type AdminRank } from "@hype/contracts/admin-xp";
 import { CONTRIBUTOR_LEVELS } from "@hype/contracts/contributor-levels";
+import { donorLevelLabel } from "@hype/contracts/donor-levels";
 import { cn } from "@hype/ui/lib/utils";
 
 import {
 	adminBadgeKey,
 	contributorLevelBadgeKey,
+	donorLevelBadgeKey,
 } from "@/components/badges-3d/badge-keys";
 import { formatNumber, formatNumberFull } from "@/lib/format";
 
@@ -12,8 +14,8 @@ import { adminLevelLook, contributorStep } from "./level-badge-model";
 import { staffBadgeArt } from "./staff-badge-art";
 
 /*
- * One badge per admin rank and level (#1164) and per contributor level
- * (#676), #1240: Designer 2's art (staff-badge-art.ts) picked by the
+ * One badge per admin rank and level (#1164) and per contributor and donor
+ * level (#676), #1240: Designer 2's art (staff-badge-art.ts) picked by the
  * level's key. From 28 px an admin badge carries its level on a plate at
  * its foot, so no two admin levels look alike; below that the chip beside
  * it says the level.
@@ -21,10 +23,14 @@ import { staffBadgeArt } from "./staff-badge-art";
 
 export type StaffLevelBadgeTarget =
 	| { kind: "admin"; level?: number; rank: AdminRank }
-	| { kind: "contributor"; level: number };
+	| { kind: "contributor"; level: number }
+	| { kind: "donor"; level: number };
 
-/** "Warden, admin level 7", "Warden admin rank", "Builder, contributor level 3". */
+/** "Warden, admin level 7", "Builder, contributor level 3", "Patron, donor level 3". */
 export function staffLevelLabel(target: StaffLevelBadgeTarget): string {
+	if (target.kind === "donor") {
+		return donorLevelLabel(target.level);
+	}
 	if (target.kind === "contributor") {
 		const step = contributorStep(target.level);
 		const name = CONTRIBUTOR_LEVELS[step - 1]?.name ?? "Contributor";
@@ -38,10 +44,14 @@ export function staffLevelLabel(target: StaffLevelBadgeTarget): string {
 }
 
 /** The badge's key (badge-keys.ts), which picks its art. */
-export const staffLevelBadgeKey = (target: StaffLevelBadgeTarget): string =>
-	target.kind === "admin"
-		? adminBadgeKey(target.rank, target.level)
+export function staffLevelBadgeKey(target: StaffLevelBadgeTarget): string {
+	if (target.kind === "admin") {
+		return adminBadgeKey(target.rank, target.level);
+	}
+	return target.kind === "donor"
+		? donorLevelBadgeKey(target.level)
 		: contributorLevelBadgeKey(target.level);
+}
 
 /** The level on a dark plate across the badge's foot. */
 function LevelPlate({ level }: { level: number }) {

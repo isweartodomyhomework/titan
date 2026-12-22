@@ -1,13 +1,19 @@
 // A minimal Discord Gateway client that keeps the bot online: it identifies
 // with a presence, heartbeats, and resumes or reconnects when Discord asks or
 // the connection dies. It asks for no intents unless told to (the DM help card
-// asks for DIRECT_MESSAGES) and hands other events to `onEvent`. Everything it touches from the outside (socket,
+// asks for DIRECT_MESSAGES) and hands other events to `onEvent`. When Discord
+// refuses privileged intents (4014) it drops them and connects again without
+// them, once. Everything it touches from the outside (socket,
 // timers, randomness, logging, the fatal stop) is passed in, so the tests
 // drive it with a fake socket and fake timers. Same client as Renown's
 // presence service (renown apps/discord/src/presence-gateway.ts).
 //
 // The token is only ever put into the IDENTIFY and RESUME frames. It is never
 // logged, never part of an error and never in the health answer.
+
+import { privilegedIn } from "./intents";
+
+export { Intent } from "./intents";
 
 export const GATEWAY_URL = "wss://gateway.discord.gg/?v=10&encoding=json";
 const GATEWAY_QUERY = "v=10&encoding=json";
@@ -43,14 +49,6 @@ const FRESH_SESSION_CLOSE_CODES = new Set([4007, 4009]);
 
 /** The close code this client uses when it drops a socket on purpose and wants to resume. */
 export const RESUME_CLOSE_CODE = 4000;
-
-/** Gateway intents this service may ask for. MESSAGE_CONTENT is never needed. */
-export const Intent = {
-	/** 1 << 12: MESSAGE_CREATE in DMs with the bot (DMs only, not servers). */
-	DirectMessages: 4096,
-	/** 1 << 9: MESSAGE_CREATE in servers, without the text (activity.ts). */
-	GuildMessages: 512,
-} as const;
 
 export const BACKOFF_BASE_MS = 1000;
 export const BACKOFF_MAX_MS = 60_000;
@@ -94,6 +92,11 @@ export interface GatewayOptions {
 	 * throw is caught and logged without its text.
 	 */
 	onEvent?: (type: string, data: unknown) => void;
+	/**
+	 * Called when Discord refused the privileged intents (4014) and the client
+	 * reconnects without them; `dropped` holds their bits.
+	 */
+	onIntentsRefused?: (dropped: number[]) => void;
 	token: string;
 }
 
@@ -157,12 +160,19 @@ export class GatewayClient {
 	private attempts = 0;
 	private ready = false;
 	private stopped: boolean;
+	private intentSum: number;
 
 	constructor(options: GatewayOptions, deps: GatewayDeps) {
 		this.options = options;
 		this.deps = deps;
 		this.acked = true;
 		this.stopped = false;
+		this.intentSum = options.intents ?? 0;
+	}
+
+	/** The intents the next IDENTIFY asks for (fewer after a 4014). */
+	get intents(): number {
+		return this.intentSum;
 	}
 
 	/** True between READY (or RESUMED) and the next drop. */
@@ -280,7 +290,7 @@ export class GatewayClient {
 				op: Op.Resume,
 			});
 		} else {
-			this.send(identifyPayload(this.options));
+			this.send(identifyPayload({ ...this.options, intents: this.intentSum }));
 		}
 	}
 
@@ -327,6 +337,9 @@ export class GatewayClient {
 		if (this.stopped) {
 			return;
 		}
+		if (code === 4014 && this.dropPrivileged()) {
+			return;
+		}
 		const fatal = FATAL_CLOSE_CODES.get(code);
 		if (fatal) {
 			this.stopped = true;
@@ -344,6 +357,22 @@ export class GatewayClient {
 			`presence: gateway closed ${code}${reason ? ` (${reason.slice(0, 120)})` : ""}; reconnecting in ${delay} ms`
 		);
 		this.scheduleReconnect(delay);
+	}
+
+	/** After a 4014: identifies again without the privileged intents, if it asked for any. */
+	private dropPrivileged(): boolean {
+		const dropped = privilegedIn(this.intentSum);
+		if (!dropped.length) {
+			return false;
+		}
+		this.intentSum -= dropped.reduce((sum, bit) => sum + bit, 0);
+		this.forgetSession();
+		this.deps.log(
+			"presence: Discord refused the privileged intents (4014); connecting again without them"
+		);
+		this.options.onIntentsRefused?.(dropped);
+		this.scheduleReconnect(this.nextBackoff());
+		return true;
 	}
 
 	/** Drops the current socket on purpose (keeping the session) and reconnects after `delay`. */

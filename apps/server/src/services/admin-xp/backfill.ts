@@ -39,6 +39,7 @@ import {
 	type AdminXpTakeBackInput,
 	adminXpKey,
 	grantAdminXp,
+	refreshGameAdminLevels,
 	takeBackAdminXp,
 } from "./ledger";
 import type { ServerIssueDeps } from "./sweep-server-issues";
@@ -296,6 +297,25 @@ async function defaultCollectors(): Promise<readonly BackfillCollector[]> {
 }
 
 /**
+ * A source row without a usable date (old imports, legacy rows) can't be
+ * placed in time for the caps, so it is left out and counted in a note.
+ */
+function dropUndated(read: BackfillStep[], notes: string[]): BackfillStep[] {
+	const undated = new Map<string, number>();
+	const dated = read.filter((step) => {
+		const ok = step.at instanceof Date && !Number.isNaN(step.at.getTime());
+		if (!ok) {
+			undated.set(step.source, (undated.get(step.source) ?? 0) + 1);
+		}
+		return ok;
+	});
+	for (const [source, n] of undated) {
+		notes.push(`${n} ${source} rows without a date skipped`);
+	}
+	return dated;
+}
+
+/**
  * Read every source, then (with `write`) run the steps oldest first through
  * the ledger. Never notifies; one summary line per run.
  */
@@ -318,8 +338,9 @@ export async function runAdminXpBackfill(
 		// biome-ignore lint/performance/noAwaitInLoops: one source at a time keeps the database load flat
 		read.push(...(await collect(ctx)));
 	}
+	const dated = dropUndated(read, notes);
 	const steps = orderSteps(
-		read.filter((step) => !ctx.since || step.at >= ctx.since)
+		dated.filter((step) => !ctx.since || step.at >= ctx.since)
 	);
 	const perSource: BackfillSummary["perSource"] = {};
 	for (const step of steps) {
@@ -376,6 +397,11 @@ export async function runAdminXpBackfill(
 			logEvent("warn", { action: "admin_xp.backfill_titles_failed" }, error);
 			return null;
 		}
+	);
+	// Connected staff refetch their game profile, so the in-game level is the
+	// board's without a reconnect.
+	await refreshGameAdminLevels(
+		[...earners.keys()].map((id) => ctx.staff.get(id))
 	);
 	const line = summaryLine(s);
 	await ServerLogModel.create({

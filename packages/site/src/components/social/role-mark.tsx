@@ -11,11 +11,12 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
-import { HeartIcon, StarIcon } from "lucide-react";
+import { DiamondIcon, HeartIcon, StarIcon } from "lucide-react";
 import {
 	type MouseEvent,
 	type PointerEvent,
 	useEffect,
+	useId,
 	useRef,
 	useState,
 } from "react";
@@ -23,10 +24,39 @@ import {
 /** How long a tapped mark keeps its tooltip open on a touch screen (ms). */
 const TAP_TIP_MS = 2500;
 
-function Glyph({ shape }: { shape: RoleMarkShape }) {
+function Glyph({
+	gradient,
+	shape,
+}: {
+	gradient?: readonly [string, string];
+	shape: RoleMarkShape;
+}) {
+	// An SVG id: React's ids hold characters a url(#…) reference may not.
+	const gradientId = `role-mark-${useId().replace(/[^\w-]/g, "")}`;
 	if (shape === "heart") {
+		const paint = gradient ? `url(#${gradientId})` : "currentColor";
 		return (
 			<HeartIcon
+				aria-hidden="true"
+				className="size-full"
+				fill={paint}
+				stroke={paint}
+				strokeWidth={1.5}
+			>
+				{gradient ? (
+					<defs>
+						<linearGradient id={gradientId} x1="0" x2="0.35" y1="0" y2="1">
+							<stop offset="0%" stopColor={gradient[0]} />
+							<stop offset="100%" stopColor={gradient[1]} />
+						</linearGradient>
+					</defs>
+				) : null}
+			</HeartIcon>
+		);
+	}
+	if (shape === "diamond") {
+		return (
+			<DiamondIcon
 				aria-hidden="true"
 				className="size-full"
 				fill="currentColor"
@@ -38,15 +68,16 @@ function Glyph({ shape }: { shape: RoleMarkShape }) {
 		<StarIcon
 			aria-hidden="true"
 			className="size-full"
-			fill={shape === "star" ? "currentColor" : "none"}
-			strokeWidth={shape === "star" ? 1.5 : 2.6}
+			fill="currentColor"
+			strokeWidth={1.5}
 		/>
 	);
 }
 
 /**
- * One role mark (#766, #767): the coloured symbol of a staff role, Titan+ or
- * Contributor next to a player's name, like the role markers in game chat.
+ * One role mark (#766, #767, #1342): the coloured symbol of a staff role,
+ * Titan+ (a pink gradient heart) or Contributor (a teal diamond) next to a
+ * player's name, the same marks game chat draws.
  * The role's name is only in the tooltip: on hover with a mouse, on a tap on
  * a touch screen (the tap opens the tooltip instead of following a link the
  * mark sits in). `label` replaces the tooltip text, such as the Contributor's
@@ -137,7 +168,7 @@ export function RoleMark({
 					/>
 				}
 			>
-				<Glyph shape={look.shape} />
+				<Glyph gradient={look.gradient} shape={look.shape} />
 			</TooltipTrigger>
 			<TooltipContent>{text}</TooltipContent>
 		</Tooltip>

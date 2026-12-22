@@ -1,5 +1,6 @@
 // Activity feed endpoints: posts, comments, likes, subscriptions, preview, home.
 
+import { POST_LIKES_PAGE, postLikesPageSchema } from "@hype/contracts/follows";
 import { linkCardChoiceSchema } from "@hype/contracts/link-card-schemas";
 import { FEED_SCOPES } from "@hype/contracts/news";
 import {
@@ -15,7 +16,7 @@ import {
 	subscriptionBodySchema,
 } from "@hype/contracts/social";
 import { PostModel, WITH_GUILD_ONLY } from "@hype/db";
-import { cursorQuerySchema } from "@hype/db/lib/pagination";
+import { cursorQuerySchema, MAX_LIMIT } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
@@ -49,6 +50,7 @@ import {
 	listFeedAfter,
 } from "../../services/social/feed";
 import { approveReply, dropReply } from "../../services/social/pending-replies";
+import { listPostLikers } from "../../services/social/post-likers";
 import {
 	setPostLike,
 	setPostSubscription,
@@ -71,6 +73,11 @@ const contentBody = contentBodySchema;
 /** A comment, and optionally the comment it answers. */
 const commentBody = contentBody(COMMENT_MAX_LENGTH).extend({
 	replyTo: objectId.optional(),
+});
+
+/** A page of a post's Likes list. */
+const likesQuery = cursorQuerySchema.extend({
+	limit: z.coerce.number().int().min(1).max(MAX_LIMIT).default(POST_LIKES_PAGE),
 });
 
 const feedQuery = cursorQuerySchema.extend({
@@ -281,6 +288,27 @@ export const feedRoutes = new Hono<AppEnv>()
 					actorOf(c),
 					c.req.valid("param").id,
 					c.req.valid("json").liked
+				)
+			)
+	)
+	/** GET /posts/:id/likes?cursor: who liked it, the Likes list (#800). */
+	.get(
+		"/posts/:id/likes",
+		describe({
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: postLikesPageSchema,
+			summary:
+				"Who liked a post: players you follow first, then everyone, newest first",
+			tags: ["social"],
+		}),
+		validate("param", idParam),
+		validate("query", likesQuery),
+		async (c) =>
+			c.json(
+				await listPostLikers(
+					c.req.valid("param").id,
+					c.req.valid("query"),
+					viewerOf(c)
 				)
 			)
 	)

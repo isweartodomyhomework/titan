@@ -59,19 +59,27 @@ stock void SideQuest_RaceScoreText(float red, float blu, char[] out, int maxlen)
 }
 
 
-// Pickup and cart races (#941 items 3, 4, 5, 7): what a race score counts.
-#define SQ_SCORE_SECONDS 0 // hotzone, crate, heist: "RED 12 s / BLU 7 s"
-#define SQ_SCORE_COUNT 1   // goldrush, ducks: "RED 5 / BLU 3"
-#define SQ_SCORE_PERCENT 2 // cart: "RED 40% / BLU 0%"
+// Pickup and cart races (#941 items 3, 4, 5, 7) and the PvP races of the
+// one-team kinds (#1274): what a race score counts.
+#define SQ_SCORE_SECONDS 0 // hotzone, crate, heist, capture: "RED 12 s / BLU 7 s"
+#define SQ_SCORE_COUNT 1   // goldrush, ducks, destroy, crits, line: "RED 5 / BLU 3"
+#define SQ_SCORE_PERCENT 2 // cart, escort, protect, defend, extract, ...: "RED 40 percent / BLU 0 percent"
 
 /** Race: what `kind`'s score counts (SQ_SCORE_*). */
 stock int SideQuest_RaceScoreUnit(int kind)
 {
-	if (kind == SQ_KIND_GOLDRUSH || kind == SQ_KIND_DUCKS)
+	switch (kind)
 	{
-		return SQ_SCORE_COUNT;
+		case SQ_KIND_GOLDRUSH, SQ_KIND_DUCKS, SQ_KIND_DESTROY, SQ_KIND_CRITS, SQ_KIND_LINE:
+		{
+			return SQ_SCORE_COUNT;
+		}
+		case SQ_KIND_CART, SQ_KIND_CAPTURE, SQ_KIND_ESCORT, SQ_KIND_PROTECT, SQ_KIND_DEFEND, SQ_KIND_EXTRACT, SQ_KIND_DEFUSE, SQ_KIND_SUPPLY, SQ_KIND_MEDIC, SQ_KIND_LASTSTAND, SQ_KIND_FORT:
+		{
+			return SQ_SCORE_PERCENT;
+		}
 	}
-	return kind == SQ_KIND_CART ? SQ_SCORE_PERCENT : SQ_SCORE_SECONDS;
+	return SQ_SCORE_SECONDS;
 }
 
 /** Race: both scores in `unit` (SQ_SCORE_*), whole numbers as the HUD shows them. */
@@ -83,7 +91,10 @@ stock void SideQuest_RaceScoreTextAs(float red, float blu, int unit, char[] out,
 	}
 	else if (unit == SQ_SCORE_PERCENT)
 	{
-		FormatEx(out, maxlen, "RED %d%% / BLU %d%%", RoundToFloor(red), RoundToFloor(blu));
+		// Never a "%": annotations, the side panel and hint text read "%...%"
+		// as a key bind and show "< NOT BOUND >" (#1283). The full-width "％"
+		// draws as a percent sign (#1307).
+		FormatEx(out, maxlen, "RED %d％ / BLU %d％", RoundToFloor(red), RoundToFloor(blu));
 	}
 	else
 	{

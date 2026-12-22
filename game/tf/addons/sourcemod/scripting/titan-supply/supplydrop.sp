@@ -123,11 +123,11 @@ void SupplyDrop_Launch(const float spot[3], const char[] why)
 	Util_HolidayName(holiday, season, sizeof(season));
 	if (apart >= SPOTS_FAR)
 	{
-		LogMessage("Supply drop (%s) at %.0f %.0f %.0f, season %s, model %s, first drop this map", why, spot[0], spot[1], spot[2], season, g_SupplyDrop[holiday].model);
+		LogMessage("Supply drop (%s) at %.0f %.0f %.0f, season %s, model %s, first drop this map, walk=%d (#1309)", why, spot[0], spot[1], spot[2], season, g_SupplyDrop[holiday].model, g_iTitanSpotsWalk);
 	}
 	else
 	{
-		LogMessage("Supply drop (%s) at %.0f %.0f %.0f, season %s, model %s, %.0f units from the nearest of the last drops", why, spot[0], spot[1], spot[2], season, g_SupplyDrop[holiday].model, apart);
+		LogMessage("Supply drop (%s) at %.0f %.0f %.0f, season %s, model %s, %.0f units from the nearest of the last drops, walk=%d (#1309)", why, spot[0], spot[1], spot[2], season, g_SupplyDrop[holiday].model, apart, g_iTitanSpotsWalk);
 	}
 	Spots_RememberDrop(spot);
 }

@@ -8,17 +8,23 @@
 // - sounds: a file name of letters, digits, "_" and "-", at most 64
 //   (titan-effects/voice.sp Voice_IsSafeName), played from
 //   Titan2.1/Content/Items/<folder>/<name>.mp3;
-// - dispenser theme: "<sound>,<loop seconds>" (titan-effects/cache.sp);
+// - dispenser theme and spawn music: "<sound>,<loop seconds>"
+//   (titan-effects/cache.sp);
 // - trail: a material path that ends in ".vmt" (titan-effects/trail.sp);
 // - emote and spray: a sprite name (titan-effects/emote.sp);
 // - gift card: Item_Gift<dollars>, EXP pack: Item_EXPPack<xp>
 //   (services/inventory/use.ts);
 // - consumables, chests and the special functions are fixed lists the server
 //   builds from the game contract (services/inventory/staff-items/function-patterns.ts);
-// - title: 6 hex digits, no "#", like a name tag (./staff-item-kind-title).
+// - title, building title: 6 hex digits, no "#", like a name tag
+//   (./staff-item-kind-title).
 
+import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
 import { TITLE_ITEM_TYPE } from "./player-titles";
-import { TITLE_ITEM_KIND } from "./staff-item-kind-title";
+import {
+	BUILDING_TITLE_ITEM_KIND,
+	TITLE_ITEM_KIND,
+} from "./staff-item-kind-title";
 
 export const ITEM_KIND_GROUPS = [
 	"cosmetic",
@@ -44,6 +50,7 @@ export const ITEM_KIND_IDS = [
 	"nameDye",
 	"chatDye",
 	"title",
+	"buildingTitle",
 	"trail",
 	"emote",
 	"battleCall",
@@ -53,6 +60,7 @@ export const ITEM_KIND_IDS = [
 	"uberchargeReaction",
 	"rem",
 	"dispenserTheme",
+	"spawnMusic",
 	"consumable",
 	"chest",
 	"giftCard",
@@ -76,6 +84,11 @@ export type ItemKindInput =
 	| "special";
 
 export interface ItemKindDef {
+	/**
+	 * The function format of this kind when it differs from its input's
+	 * (ITEM_FUNCTION_FORMATS): a title also takes a gradient spec (#1343).
+	 */
+	functionFormat?: RegExp;
 	group: ItemKindGroup;
 	/** One plain sentence: what the game does with the function. */
 	hint: string;
@@ -114,6 +127,7 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 		types: ["Chat Dye"],
 	},
 	TITLE_ITEM_KIND,
+	BUILDING_TITLE_ITEM_KIND,
 	{
 		group: "cosmetic",
 		hint: "The sprite material drawn behind the player.",
@@ -192,6 +206,15 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 		label: "Dispenser music",
 		soundDir: 22,
 		types: ["Dispenser Theme"],
+	},
+	{
+		group: "sound",
+		hint: "Music looped for the player while they are in their team's spawn room. The length is how long one loop lasts.",
+		id: "spawnMusic",
+		input: "soundSeconds",
+		label: "Spawn music",
+		soundDir: 78,
+		types: ["Spawn Music"],
 	},
 	{
 		group: "consumable",
@@ -336,6 +359,7 @@ const COSMETIC_TYPES: readonly string[] = [
 	"Emote",
 	"Badge",
 	TITLE_ITEM_TYPE,
+	BUILDING_TITLE_ITEM_TYPE,
 ];
 
 /** Item types counted as sounds and as cosmetics by the list's kind filter. */
@@ -380,7 +404,7 @@ export interface ItemFunctionParts {
 	name?: string;
 	/** Name dye: RED colour, 6 hex digits. */
 	red?: string;
-	/** Dispenser theme: length of one loop. */
+	/** Dispenser theme and spawn music: length of one loop. */
 	seconds?: number;
 }
 
@@ -395,7 +419,10 @@ export function composeItemFunction(
 ): string {
 	switch (ITEM_KIND_BY_ID[kind].input) {
 		case "color":
-			return hex(parts.color);
+			// A gradient spec ("sweep 7 RRGGBB ...") is kept as written.
+			return (parts.color ?? "").includes(" ")
+				? (parts.color ?? "").trim()
+				: hex(parts.color);
 		case "twoColors":
 			// The game reads RED first, then BLU.
 			return parts.red || parts.blu
@@ -414,16 +441,26 @@ export function composeItemFunction(
 	}
 }
 
+/** The function format the Item Editor accepts for a kind. */
+export const itemFunctionFormat = (kind: ItemKindId): RegExp | null => {
+	const def = ITEM_KIND_BY_ID[kind];
+	return def.functionFormat ?? ITEM_FUNCTION_FORMATS[def.input];
+};
+
 /** Read a function string back into the editor's inputs (best effort). */
 export function parseItemFunction(
 	kind: ItemKindId,
 	fn: string
 ): ItemFunctionParts {
 	const { input } = ITEM_KIND_BY_ID[kind];
-	const match = ITEM_FUNCTION_FORMATS[input]?.exec(fn) ?? null;
+	const match = itemFunctionFormat(kind)?.exec(fn) ?? null;
 	switch (input) {
 		case "color":
-			return { color: match ? fn.toUpperCase() : "" };
+			if (!match) {
+				return { color: "" };
+			}
+			// A gradient spec keeps its words; a plain colour is upper case.
+			return { color: fn.includes(" ") ? fn : fn.toUpperCase() };
 		case "twoColors":
 			return {
 				blu: match?.[2]?.toUpperCase() ?? "",

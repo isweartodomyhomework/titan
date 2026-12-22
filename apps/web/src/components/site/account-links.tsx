@@ -100,6 +100,7 @@ import { useRouter } from "next/navigation";
 import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { DOCS_URL } from "@/components/core/docs-link";
+import { LogoMark } from "@/components/site/logo";
 import { RAIL_MENU, useRailAnchor } from "@/components/site/nav-row";
 import { isNavVisible, type NavLink } from "@/config/nav";
 import { accountMenus } from "@/config/site-links";
@@ -108,7 +109,6 @@ import { openCustomise } from "@/hooks/use-nav-layout";
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 import { openNavHref } from "@/lib/open-nav-href";
 import { DisplaySwitchItems, DisplaySwitchRows } from "./display-switches";
-import { LogoMark } from "./logo";
 import { MenuFinePrint } from "./menu-fine-print";
 import { StudioMenuItem, StudioSheetLink } from "./studio-row";
 import { ThemePill, ThemeSnowRow, ThemeSubmenu } from "./theme-options";

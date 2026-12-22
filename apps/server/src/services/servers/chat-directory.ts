@@ -5,8 +5,10 @@ import {
 	GameServerModel,
 	ServerConnectModel,
 	ServerDisconnectModel,
+	ServerLiveModel,
 } from "@hype/db";
 import { LIMITS } from "@hype/game-contract";
+import { serverPlaceCode } from "@hype/game-contract/server-places";
 
 import {
 	type ChatPresenceEvent,
@@ -130,6 +132,28 @@ export const chatServerDirectoryImpl: ChatServerDirectory = {
 		return events
 			.sort((a, b) => a.at.getTime() - b.at.getTime())
 			.slice(0, limit);
+	},
+	async serverNames() {
+		const nodes = await GameServerModel.find({})
+			.select("address alias countryId region")
+			.lean();
+		const live = await ServerLiveModel.find({
+			serverId: { $in: nodes.map((n) => n._id) },
+		})
+			.select("serverId hostname")
+			.lean();
+		const hostOf = new Map(
+			live.map((l) => [String(l.serverId), l.hostname ?? ""])
+		);
+		return nodes.map((n) => ({
+			alias: n.alias ?? "",
+			hostname: hostOf.get(String(n._id)) ?? "",
+			ip: n.address,
+			place: serverPlaceCode({
+				countryId: n.countryId,
+				region: serverRegion(n),
+			}),
+		}));
 	},
 	presenceSources: () => [
 		{

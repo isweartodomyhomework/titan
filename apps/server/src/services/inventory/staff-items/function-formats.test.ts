@@ -25,6 +25,7 @@ import { ALL_CONFIRMED, attempt, BASE, codeOf } from "./rules.fixtures";
 describe("function formats per kind", () => {
 	const GOOD: Record<string, string[]> = {
 		battleCall: ["1400", "my_call-2"],
+		buildingTitle: ["E7B53B", "7a1515"],
 		chatDye: ["99CCFF", "99ccff"],
 		chest: ["Chest", "Chest_Halloween2017"],
 		consumable: ["Item_Nuke", "Item_StackOfChests"],
@@ -38,6 +39,7 @@ describe("function formats per kind", () => {
 		nameTag: ["E7B53B"],
 		other: ["Item_Refund", "Item_GiftPlus", "Chest_SupplyDrop_Fragment"],
 		rem: ["2101"],
+		spawnMusic: ["xmas_jingle_bells,77.14", "theme_a,92.5"],
 		tauntReaction: ["1650"],
 		title: ["E7B53B", "7a1515"],
 		trail: ["materials/sprites/trails/rainbow.vmt"],
@@ -45,6 +47,7 @@ describe("function formats per kind", () => {
 	};
 	const BAD: Record<string, string[]> = {
 		battleCall: ["../../etc/passwd", "a b", "x".repeat(65)],
+		buildingTitle: ["red", "#E7B53B", "E7B53B|Sentry"],
 		chatDye: ["#99CCFF", "99CCF", "GGGGGG"],
 		chest: ["Chest_Made_Up", "chest"],
 		consumable: ["Item_NotARealThing", "item_nuke"],
@@ -58,6 +61,7 @@ describe("function formats per kind", () => {
 		nameTag: ["red", "#E7B53B"],
 		other: ["Item_Anything", "DROP TABLE"],
 		rem: ["a b"],
+		spawnMusic: ["xmas_jingle_bells", "a b,12", ",12"],
 		tauntReaction: ["x y"],
 		title: ["red", "#E7B53B", "E7B53B|Admin"],
 		trail: ["materials/../secret.vmt", "trail.png", "a b.vmt"],

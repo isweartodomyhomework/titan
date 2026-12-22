@@ -6,11 +6,11 @@
 #define CHAT_MAX_NAME 192
 #define NAME_TAG_MAX 160 // a name tag with its colour codes (nametags.sp, #1139)
 
-/** Chat prefix choices (legacy settings `leveltiers` / `iChatPrefix`): -1 off, 0 random, 1..25. */
+/** Chat prefix choices (legacy settings `leveltiers` / `iChatPrefix`): -1 off, 0 random, 1..26. */
 #define CHAT_PREFIX_OFF -1
 #define CHAT_PREFIX_RANDOM 0
 #define CHAT_PREFIX_LEVEL_TIER 1
-#define CHAT_PREFIX_MAX 25
+#define CHAT_PREFIX_MAX 26
 
 /** Legacy colours (morecolors titan palette). */
 #define C_DEFAULT "\x01"
@@ -27,6 +27,13 @@
 #define C_TEAM_BLU "\x075885A2"
 #define C_SPONSOR "\x07F47FFF"
 #define CHAT_TAG "\x01\x07C8CBC2titan.tf |\x07FFFFFF"
+/**
+ * The Titan+ chat tag (prefix 21, #1342): "Titan+" swept from light to deep
+ * pink, the site's gradient heart (contracts/role-marks.ts) one colour a letter.
+ */
+#define CHAT_PLUS_TAG "\x07FF8AC6T\x07F971B8i\x07F45AAAt\x07EF4293a\x07E33383n\x07D6246F+"
+/** The Contributor chat tag (prefix 26, #814): the teal of the Contributor diamond. */
+#define CHAT_CONTRIBUTOR_TAG "\x070D9488Contributor"
 /** Birthday badge before the name: "Birthday" swept through the site's accent colours (amber, pink, violet, cyan). */
 #define CHAT_BIRTHDAY_TAG "\x07F5B754Bi\x07F7559Art\x078A7CF8hd\x075EE3F2ay "
 
@@ -61,10 +68,13 @@ enum struct ChatCache
 	bool spoiler;
 	bool plus;
 	bool birthday;     // profile.birthday: today is their birthday (their own time zone)
-	// profile.chatIcons (adminbadge.sp, #1241): the staff and contributor icons as colour codes ("" = none)
-	char staffIcon[48];
-	char contributorIcon[48];
-	// profile.adminBadge (adminbadge.sp, #1164): admin XP rank of staff ("" = none) and level (staff viewers only)
+	// profile.chatIcons (adminbadge.sp, #1241, #1342) as colour codes ("" = none), never a level (#1308):
+	// the staff star, the Titan+ heart and the Contributor diamond
+	char staffIcon[24];
+	char plusIcon[24];
+	char contributorIcon[24];
+	bool contributor;  // profile.contributor: may wear the Contributor prefix (#814)
+	// profile.adminBadge (adminbadge.sp, #1164): admin XP rank of staff ("" = none) and level (!adminlevel only)
 	char adminRank[16];
 	char adminRankName[24];
 	int adminLevel;

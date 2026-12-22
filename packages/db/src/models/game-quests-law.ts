@@ -208,6 +208,7 @@ const gameSideQuestRunSchema = new Schema(
 				"sniper",
 				"supply",
 				"laststand",
+				"fort",
 			],
 			required: true,
 			type: String,

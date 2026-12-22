@@ -68,6 +68,7 @@ export const siteSettingsSchema = new Schema(
 		fullWidth: { default: false, type: Boolean }, // (new) "Full width" look; replaced boxed (9 Dec 2026)
 		hideAdminLevel: { default: false, type: Boolean }, // (new) hide the admin rank and level from other players (#1242)
 		hideContributorLevel: { default: false, type: Boolean }, // (new) hide the contributor level from other players (#1242)
+		hideRoleIcons: { default: false, type: Boolean }, // (new) no role icons before the name in game chat (#1342)
 		intensity: { default: 600, type: Number }, // intensity (100–800, default 600)
 		inverseNavbar: { default: false, type: Boolean }, // inverse_navbar
 		navbar: { default: "grey", type: String }, // navbar (colour name)

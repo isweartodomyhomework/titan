@@ -39,6 +39,8 @@ export const OPEN_STATUSES = ["active", "complete"] as const;
 export type { ClassTier } from "@hype/contracts/contract-ranks";
 
 export interface ContractInfo {
+	/** Accept voice line (`Contract.acceptSound`, #328), else unset. */
+	acceptSound?: string;
 	author: string;
 	category: ContractCategory;
 	description: string;
@@ -77,7 +79,7 @@ export async function contractInfos(
 	const [contracts, metas] = await Promise.all([
 		ContractModel.find(
 			{ _id: { $in: ids }, ...(enabledOnly ? { enabled: true } : {}) },
-			{ description: 1, kind: 1, name: 1, season: 1 },
+			{ acceptSound: 1, description: 1, kind: 1, name: 1, season: 1 },
 			opt(session)
 		).lean(),
 		GameContractMetaModel.find(
@@ -112,6 +114,7 @@ export async function contractInfos(
 			return [
 				String(c._id),
 				{
+					...(c.acceptSound ? { acceptSound: c.acceptSound } : {}),
 					author: meta?.author ?? "",
 					category,
 					description: c.description ?? "",

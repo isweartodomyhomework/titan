@@ -92,13 +92,11 @@ describe("text kinds", () => {
 		}
 	});
 
-	test("only the game's 16 colours", async () => {
+	test("any colour that reads in game chat, none too dark", async () => {
 		expect((await text("hud-title", "Hi", "FF4040")).status).toBe(201);
-		const off = await text("hud-title", "Hi", "ffcc00");
-		expect([off.status, off.code]).toEqual([
-			422,
-			"DESIGN_COLOR_NOT_IN_PALETTE",
-		]);
+		expect((await text("hud-title", "Hi", "ffcc00")).status).toBe(201);
+		const off = await text("hud-title", "Hi", "123456");
+		expect([off.status, off.code]).toEqual([422, "DESIGN_COLOR_TOO_DARK"]);
 		const noColour = await submit(
 			designed({ kind: "hud-title", tagText: "Hi" })
 		);

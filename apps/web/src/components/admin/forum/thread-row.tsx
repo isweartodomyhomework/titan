@@ -17,6 +17,8 @@ import {
 	Trash2Icon,
 } from "lucide-react";
 import { lazy, type MouseEvent } from "react";
+import { RowCheckbox } from "@/components/admin/bulk/bulk-bar";
+import type { BulkSelection } from "@/components/admin/bulk/use-bulk-selection";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import { hexColor } from "@/components/forum/author-chip";
@@ -154,11 +156,14 @@ export function ThreadRow({
 	busy,
 	onOpen,
 	onAction,
+	selection,
 }: {
 	row: StaffThreadRow;
 	busy: boolean;
 	onOpen: () => void;
 	onAction: (action: ThreadAction) => void;
+	/** Bulk selection of the list (#1214): a checkbox before the title. */
+	selection?: BulkSelection;
 }) {
 	const actions = threadActions(row);
 	const trigger = (
@@ -176,7 +181,20 @@ export function ThreadRow({
 		onOpen();
 	};
 	return (
-		<TableRow className="cursor-pointer" onClick={open}>
+		<TableRow
+			className="cursor-pointer"
+			data-state={selection?.isPicked(row.id) ? "selected" : undefined}
+			onClick={open}
+		>
+			{selection ? (
+				<TableCell className="w-10 pl-3" onClick={(e) => e.stopPropagation()}>
+					<RowCheckbox
+						id={row.id}
+						label={`the thread ${row.title}`}
+						selection={selection}
+					/>
+				</TableCell>
+			) : null}
 			<TableCell className="w-full max-w-0 whitespace-normal py-2.5 pl-3">
 				<button
 					className="block w-full rounded-sm text-left font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"

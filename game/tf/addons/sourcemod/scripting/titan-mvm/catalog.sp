@@ -2,7 +2,15 @@
 // a readable name, the difficulty and the number of waves (#683). TF2's own
 // missions have the name TF2 shows; a community mission's name and difficulty
 // come from its file name (mvm_alps_int_siege_of_the_week → "Siege Of The
-// Week", Intermediate). The waves are counted in the popfile itself.
+// Week", Intermediate). The waves are counted in the popfile itself, the way
+// TF2's scoreboard counts them (one per "Wave" block): a 41-wave challenge
+// really is "Wave n/41" in game. A survival or endless mission is one long
+// wave, so the menu says "Survival" or "Endless" there instead of "1 wave"
+// (#1310). A popfile with no wave at all (a templates file) is no mission.
+
+#define MISSION_WAVES    0 // a mission of `waves` waves
+#define MISSION_SURVIVAL 1 // one long wave of robots until it's beaten ("survival" in the name)
+#define MISSION_ENDLESS  2 // TF2's endless mode (IsEndless 1), or "endless" in the name
 
 enum struct MissionEntry
 {
@@ -10,6 +18,7 @@ enum struct MissionEntry
 	char label[64];
 	int tier;                     // index in g_sTierNames
 	int waves;                    // 0: not known
+	int kind;                     // MISSION_*
 }
 
 // Same order and names as Attack on Teufort's mission menu.
@@ -21,6 +30,7 @@ char g_sTierNames[][] = { "Normal", "Intermediate", "Advanced", "Expert", "666",
 
 static ArrayList g_hCatalog;              // MissionEntry, of one map
 static char g_sCatalogMap[PLATFORM_MAX_PATH];
+static int g_iCatalogPopfiles;            // popfiles the catalog was made from (templates files left out)
 
 void Catalog_Clear()
 {
@@ -42,17 +52,24 @@ ArrayList Catalog_Get()
 	}
 	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
-	if (g_hCatalog != null && StrEqual(map, g_sCatalogMap) && g_hCatalog.Length == popfiles.Length)
+	if (g_hCatalog != null && StrEqual(map, g_sCatalogMap) && g_iCatalogPopfiles == popfiles.Length)
 	{
 		return g_hCatalog;
 	}
 	delete g_hCatalog;
 	g_hCatalog = new ArrayList(sizeof(MissionEntry));
 	strcopy(g_sCatalogMap, sizeof(g_sCatalogMap), map);
+	g_iCatalogPopfiles = popfiles.Length;
 	MissionEntry entry;
 	for (int i = 0; i < popfiles.Length; i++)
 	{
 		popfiles.GetString(i, entry.name, sizeof(entry.name));
+		bool read, endless;
+		entry.waves = Catalog_CountWaves(entry.name, read, endless);
+		if (read && entry.waves == 0)
+		{
+			continue; // no "Wave" block: templates for other popfiles, not a mission
+		}
 		char tier[8];
 		if (Mission_Stock(entry.name, entry.label, sizeof(entry.label), tier, sizeof(tier)))
 		{
@@ -62,11 +79,47 @@ ArrayList Catalog_Get()
 		{
 			Catalog_Describe(map, entry);
 		}
-		entry.waves = Catalog_CountWaves(entry.name);
+		entry.kind = Catalog_KindOf(entry.name, entry.waves, endless);
 		g_hCatalog.PushArray(entry);
 	}
 	g_hCatalog.SortCustom(Catalog_Compare);
 	return g_hCatalog;
+}
+
+/** MISSION_ENDLESS, MISSION_SURVIVAL or MISSION_WAVES for a popfile of `waves` waves. */
+int Catalog_KindOf(const char[] popfile, int waves, bool endless)
+{
+	if (endless || StrContains(popfile, "endless", false) != -1)
+	{
+		return MISSION_ENDLESS;
+	}
+	// "survival", "survive": one long wave. A survival pack of real waves keeps its count.
+	if (waves <= 1 && StrContains(popfile, "surviv", false) != -1)
+	{
+		return MISSION_SURVIVAL;
+	}
+	return MISSION_WAVES;
+}
+
+/** How long a mission is, for menus: "Survival", "Endless", "1 wave", "41 waves"; empty when not known. */
+void Catalog_Length(MissionEntry entry, char[] out, int maxlen)
+{
+	if (entry.kind == MISSION_SURVIVAL)
+	{
+		strcopy(out, maxlen, "Survival");
+	}
+	else if (entry.kind == MISSION_ENDLESS)
+	{
+		strcopy(out, maxlen, "Endless");
+	}
+	else if (entry.waves > 0)
+	{
+		FormatEx(out, maxlen, "%d wave%s", entry.waves, entry.waves == 1 ? "" : "s");
+	}
+	else
+	{
+		out[0] = '\0';
+	}
 }
 
 /** The entry of a popfile of the current map, in any case. */
@@ -179,9 +232,14 @@ void Catalog_Describe(const char[] map, MissionEntry entry)
 	}
 }
 
-/** The "Wave" blocks right below the popfile's root block; 0 when it cannot be read. */
-int Catalog_CountWaves(const char[] popfile)
+/**
+ * The "Wave" blocks right below the popfile's root block (TF2's own wave count);
+ * 0 when it cannot be read (`read` false). `endless`: the root block says IsEndless.
+ */
+int Catalog_CountWaves(const char[] popfile, bool &read, bool &endless)
 {
+	read = false;
+	endless = false;
 	char path[PLATFORM_MAX_PATH];
 	Format(path, sizeof(path), "%s%s.pop", POPULATION_PATH, popfile);
 	File file = OpenFile(path, "r", true);
@@ -189,8 +247,10 @@ int Catalog_CountWaves(const char[] popfile)
 	{
 		return 0;
 	}
+	read = true;
 	int depth, waves;
-	char line[1024], word[8];
+	bool endlessKey; // the last word was IsEndless, right below the root block
+	char line[1024], word[16];
 	while (file.ReadLine(line, sizeof(line)))
 	{
 		int len;
@@ -206,6 +266,11 @@ int Catalog_CountWaves(const char[] popfile)
 					len = 0;
 					word[0] = '\0';
 				}
+				else
+				{
+					Catalog_Word(word, depth, endlessKey, endless);
+					len = 0;
+				}
 			}
 			else if (quoted)
 			{
@@ -219,15 +284,21 @@ int Catalog_CountWaves(const char[] popfile)
 			{
 				waves += depth == 1 && StrEqual(word, "wave", false) ? 1 : 0;
 				word[0] = '\0';
+				endlessKey = false;
 				depth++;
 			}
 			else if (c == '}')
 			{
 				word[0] = '\0';
+				endlessKey = false;
 				depth--;
 			}
 			else if (c <= ' ')
 			{
+				if (len > 0)
+				{
+					Catalog_Word(word, depth, endlessKey, endless);
+				}
 				len = 0;
 			}
 			else
@@ -240,8 +311,23 @@ int Catalog_CountWaves(const char[] popfile)
 	return waves;
 }
 
-/** Adds a character to the word being read; too long a word is never "wave". */
-static void Catalog_Push(char word[8], int &len, int c)
+/** A whole word was read: "IsEndless 1" right below the root block turns on TF2's endless mode. */
+static void Catalog_Word(const char[] word, int depth, bool &endlessKey, bool &endless)
+{
+	if (endlessKey)
+	{
+		if (StringToInt(word) != 0)
+		{
+			endless = true;
+		}
+		endlessKey = false;
+		return;
+	}
+	endlessKey = depth == 1 && StrEqual(word, "IsEndless", false);
+}
+
+/** Adds a character to the word being read; too long a word is never "wave" or "IsEndless". */
+static void Catalog_Push(char word[16], int &len, int c)
 {
 	if (len < sizeof(word) - 1)
 	{

@@ -23,7 +23,7 @@ import {
 	CollectorOpenButton,
 	useCollectorOpener,
 } from "@/components/badges/collector-window-context";
-import { LevelNum, Num } from "@/components/core/num";
+import { Credits, LevelNum, Num } from "@/components/core/num";
 import { StatGlyph } from "@/components/stats/stat-glyphs";
 import {
 	FEATURED_GLYPH,
@@ -56,7 +56,7 @@ export function useFeaturedStats(
 	});
 }
 
-/** A value as its unit reads: "#1,204", "2.31", "1,840 SR", "12.4K". */
+/** A value as its unit reads: "#1,204", "2.31", "1,840 SR", "12.4K", "48%". */
 export function FeaturedValue({
 	unit,
 	value,
@@ -65,8 +65,12 @@ export function FeaturedValue({
 	value: number;
 }): ReactNode {
 	switch (unit) {
+		case "credits":
+			return <Credits cents={value} />;
 		case "level":
 			return <LevelNum value={value} />;
+		case "percent":
+			return `${value}%`;
 		case "rank":
 			return `#${fullNumber(value)}`;
 		case "ratio":

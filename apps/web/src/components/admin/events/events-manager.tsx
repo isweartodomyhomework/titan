@@ -15,11 +15,16 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { CalendarIcon, PlusIcon, SearchXIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
@@ -27,13 +32,12 @@ import {
 	FilterBar,
 	FilterChips,
 	type FilterOption,
-	Pager,
 	SearchField,
 	SortSelect,
 } from "../kit/controls";
 import { StatusPill } from "../kit/status-pill";
 import { EmptyState, Panel, StaffPage } from "../kit/surface";
-import { pageOf, useUrlFilters } from "../kit/use-url-filters";
+import { useUrlFilters } from "../kit/use-url-filters";
 import { ListError, ListSkeleton } from "../news/list-state";
 import { ToggleChip } from "../news/toggle-chip";
 import { useSearchText } from "../news/use-search";
@@ -50,7 +54,6 @@ const LIMIT = 25;
  */
 const DEFAULTS = {
 	host: "",
-	page: "1",
 	q: "",
 	series: "",
 	sort: "",
@@ -184,19 +187,20 @@ export function EventsManager() {
 		setFilters({ q })
 	);
 	const requested = isStatus(filters.status) ? filters.status : "auto";
-	const page = pageOf(filters.page);
 	const asked = sortOf(filters.sort);
 	const seriesOnly = filters.series === "1";
 	// Anything but a user id in the address is ignored, not sent to fail.
 	const host = USER_ID.test(filters.host) ? filters.host : "";
 
-	const query = useQuery({
+	const query = useInfiniteQuery({
+		getNextPageParam: (last: StaffEventList) => nextPageParam(last),
+		initialPageParam: 1,
 		placeholderData: keepPreviousData,
-		queryFn: () =>
+		queryFn: ({ pageParam }) =>
 			api.get<StaffEventList>("/api/events/admin", {
 				host: host || undefined,
 				limit: LIMIT,
-				page,
+				page: pageParam,
 				q: filters.q || undefined,
 				series: seriesOnly ? 1 : undefined,
 				sort: asked ?? undefined,
@@ -209,10 +213,10 @@ export function EventsManager() {
 			asked,
 			seriesOnly,
 			host,
-			page,
 		],
 	});
-	const { data } = query;
+	const data = query.data?.pages[0];
+	const items = uniqueItems(query.data?.pages, (row) => row.id);
 	const shown: StaffEventStatus =
 		requested === "auto" ? (data?.status ?? "pending") : requested;
 	const options: FilterOption<StaffEventStatus>[] = STATUSES.map((s) => ({
@@ -234,7 +238,7 @@ export function EventsManager() {
 		) : (
 			<ListSkeleton />
 		);
-	} else if (data.items.length === 0 && narrowed) {
+	} else if (items.length === 0 && narrowed) {
 		body = (
 			<NoMatchingEvents
 				onClear={() => {
@@ -244,7 +248,7 @@ export function EventsManager() {
 				q={filters.q}
 			/>
 		);
-	} else if (data.items.length === 0) {
+	} else if (items.length === 0) {
 		body = (
 			<EmptyState
 				action={shown === "upcoming" ? <NewEventLink primary={false} /> : null}
@@ -256,15 +260,8 @@ export function EventsManager() {
 	} else {
 		body = (
 			<>
-				<EventsTable items={data.items} />
-				<Pager
-					limit={data.limit}
-					noun="event"
-					onPage={(next) => setFilters({ page: String(next) })}
-					page={data.page}
-					pages={data.pages}
-					total={data.total}
-				/>
+				<EventsTable items={items} />
+				<InfiniteEnd count={items.length} noun="events" query={query} />
 			</>
 		);
 	}

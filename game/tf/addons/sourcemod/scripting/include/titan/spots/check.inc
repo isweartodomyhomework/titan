@@ -147,8 +147,14 @@ stock bool TitanSpots_IsMvMRobot(int client)
 /** Every check on one candidate. Fills `spot` with the floor point on success. */
 stock bool TitanSpots_Check(const float pos[3], const TitanSpotOptions opt, const float taken[][3], int takenCount, float spot[3])
 {
-	static const float hullMins[3] = { -24.0, -24.0, 0.0 };
-	static const float hullMaxs[3] = { 24.0, 24.0, 82.0 };
+	// The hull that must fit: a player's, or a boss's when the caller asks (#1309).
+	float r = opt.hullRadius > 0.0 ? opt.hullRadius : 24.0;
+	float hullMins[3], hullMaxs[3];
+	hullMins[0] = -r;
+	hullMins[1] = -r;
+	hullMaxs[0] = r;
+	hullMaxs[1] = r;
+	hullMaxs[2] = opt.hullHeight > 0.0 ? opt.hullHeight : 82.0;
 	if (!TitanSpots_Ground(pos, spot))
 	{
 		g_iTitanSpotsRejects[TitanSpotReject_Ground]++;

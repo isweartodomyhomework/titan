@@ -84,19 +84,14 @@ void Format_NameDye(int client, char[] out, int maxlen)
 }
 
 /**
- * The Titan+ heart (admin flag custom4) and the Titan+ custom title in front
- * of the name. The staff and contributor icons come from the API
- * (adminbadge.sp, #1241), no longer from admin flags, so a player's hide
- * settings (#1242) hold on every server.
+ * The Titan+ custom title in front of the name. Every role icon (staff star,
+ * Titan+ heart, Contributor diamond) comes from the API (adminbadge.sp, #1241,
+ * #1342), no longer from admin flags, so a player's hide settings (#1242) hold
+ * on every server.
  */
 static void Format_Symbols(int client, char[] out, int maxlen)
 {
 	out[0] = '\0';
-	if (!CheckCommandAccess(client, "root_admin", ADMFLAG_ROOT, false)
-		&& CheckCommandAccess(client, "custom4_admin", ADMFLAG_CUSTOM4, false))
-	{
-		StrCat(out, maxlen, "\x07EF4293❤");
-	}
 	if (g_Cache[client].customTag[0] != '\0')
 	{
 		if (g_Cache[client].customTagColor[0] == '\0')
@@ -112,13 +107,14 @@ static void Format_Symbols(int client, char[] out, int maxlen)
 }
 
 /**
- * Full display name: role icons (staff and contributor: adminbadge.sp), symbols, front name tag,
+ * Full display name: role icons (staff, Titan+, contributor: adminbadge.sp), symbols, front name tag,
  * birthday badge, dyed name, back name tag, sponsor star.
  * No title: the worn title floats over the head (titan-hud), never in chat (#945, #1241).
  */
 void Format_Name(int client, char[] out, int maxlen)
 {
 	char name[CHAT_MAX_NAME], symbols[128], front[NAME_TAG_MAX], back[NAME_TAG_MAX], icons[2 * ADMIN_BADGE_MAX];
+	Cache_Restore(client); // a map change: the kept icons and tags until titan-api has the player (#1311)
 	Format_NameDye(client, name, sizeof(name));
 	if (g_Cache[client].birthday)
 	{
@@ -274,7 +270,7 @@ static void Format_Special(bool eligible, const char[] tag, const char[] fan, ch
 	}
 }
 
-/** The prefix part of `FormatChatRank` for `prefix` (1..25). */
+/** The prefix part of `FormatChatRank` for `prefix` (1..26). */
 void Format_Prefix(int client, int prefix, char[] out, int maxlen)
 {
 	char value[48];
@@ -366,7 +362,7 @@ void Format_Prefix(int client, int prefix, char[] out, int maxlen)
 		}
 		case 19: Format_Special(g_Cache[client].youtube[0] != '\0', "\x07FF0000YouTuber", "YouTube", out, maxlen);
 		case 20: Format_Special(g_Cache[client].twitch[0] != '\0', "\x079147ffTwitch Streamer", "Twitch", out, maxlen);
-		case 21: Format_Special(Format_PrefixAllowed(client, 21), "\x07EF4293Titan+", "Titan+", out, maxlen);
+		case 21: Format_Special(Format_PrefixAllowed(client, 21), CHAT_PLUS_TAG, "Titan+", out, maxlen);
 		case 22, 23, 24, 25:
 		{
 			if (Format_RoleShownByIcon(client, prefix))
@@ -381,6 +377,7 @@ void Format_Prefix(int client, int prefix, char[] out, int maxlen)
 				case 25: Format_Special(Format_PrefixAllowed(client, 25), "\x074bdeffDeveloper", "Developers", out, maxlen);
 			}
 		}
+		case 26: Format_Special(g_Cache[client].contributor, CHAT_CONTRIBUTOR_TAG, "Contributors", out, maxlen);
 	}
 }
 

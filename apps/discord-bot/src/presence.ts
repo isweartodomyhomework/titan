@@ -3,9 +3,11 @@
 // it (Discord POSTs them to the bot in src/index.ts); without it the bot only
 // looks offline. It is the only part of the bot that holds the Discord bot
 // token. It also answers plain DMs to the bot with a help card listing the
-// commands (dm-reply.ts), for which it asks for the DIRECT_MESSAGES intent;
-// it reads nothing else from Discord. Staff answers on tickets opened with
-// /bug and /ticket go out as DMs from here too (dm-relay.ts).
+// commands (dm-reply.ts), for which it asks for the DIRECT_MESSAGES intent.
+// Staff answers on tickets opened with /bug and /ticket go out as DMs from
+// here too (dm-relay.ts), and it runs the community server's member, message
+// and moderation logs, starboard and honeypot (guild-features.ts), each off
+// until its channel is set and asking only the intents it needs.
 //
 //   bun run presence      (from apps/discord-bot)
 //
@@ -25,12 +27,18 @@
 //   DISCORD_SERVER_BOARD_CHANNEL
 //                           optional, off: the live server list in that
 //                           channel, kept in one message (server-board.ts)
+//   DISCORD_LOG_MEMBERS_CHANNEL, DISCORD_LOG_MESSAGES_CHANNEL,
+//   DISCORD_LOG_MODERATION_CHANNEL, DISCORD_STARBOARD_CHANNEL,
+//   DISCORD_STARBOARD_MIN, DISCORD_HONEYPOT_CHANNEL
+//                           optional, off: logs, starboard and honeypot in
+//                           the community server (guild-features.ts)
 //   HOST, PORT              health server, default 127.0.0.1:3020
 //
 // GET /health answers {"connected":true} with 200 while the bot is online,
 // {"connected":false} with 503 while it connects or reconnects, and
 // {"connected":false,"error":"..."} with 503 after Discord refused the token
-// (close code 4004) or the setup (4010 to 4014). After such a refusal the
+// (close code 4004) or the setup (4010 to 4014; a 4014 for privileged intents
+// only turns off the jobs that need them). After such a refusal the
 // service stays up without reconnecting, so a wrong token cannot loop: fix
 // the token and restart the container. The token is never logged, printed or
 // part of any answer.
@@ -46,6 +54,13 @@ import {
 	relayConfig,
 } from "./dm-relay";
 import { createDmHelp } from "./dm-reply";
+import {
+	createGuildFeatures,
+	describeFeatures,
+	type GuildFeatures,
+	guildFeaturesConfig,
+} from "./guild-features";
+import { sumIntents } from "./intents";
 import {
 	type Activity,
 	GatewayClient,
@@ -280,6 +295,19 @@ function readBoard(
 	});
 }
 
+/** The community server's logs, starboard and honeypot, when a channel is set. */
+function readGuildFeatures(botToken: string): GuildFeatures | null {
+	const { config, problems } = guildFeaturesConfig(process.env);
+	for (const problem of problems) {
+		log(`presence: warning: ${problem}`);
+	}
+	if (!config) {
+		return null;
+	}
+	log(`presence: community jobs: ${describeFeatures(config)}`);
+	return createGuildFeatures(config, { log, token: botToken });
+}
+
 function main(): void {
 	const result = presenceConfig(process.env);
 	if ("problem" in result) {
@@ -310,16 +338,21 @@ function main(): void {
 	const backend = readBackend();
 	const community = readCommunity(backend, config.token);
 	const board = readBoard(backend, config.token);
+	const features = readGuildFeatures(config.token);
 	const client = new GatewayClient(
 		{
 			activity: config.activity,
-			intents:
-				(dmHelp ? Intent.DirectMessages : 0) +
-				(community?.onEvent ? Intent.GuildMessages : 0),
+			intents: sumIntents([
+				dmHelp ? Intent.DirectMessages : 0,
+				community?.onEvent ? Intent.GuildMessages : 0,
+				...(features?.intents ?? []),
+			]),
 			onEvent: (type, data) => {
 				dmHelp?.onEvent(type, data);
 				community?.onEvent?.(type, data);
+				features?.onEvent(type, data);
 			},
+			onIntentsRefused: (dropped) => features?.onIntentsRefused(dropped),
 			token: config.token,
 		},
 		deps
@@ -335,7 +368,7 @@ function main(): void {
 		port: config.port,
 	});
 	log(
-		`presence: health on ${config.host}:${config.port}/health; activity type ${config.activity.type} "${config.activity.name}"; DM help ${config.dmHelp ? "on" : "off"}`
+		`presence: health on ${config.host}:${config.port}/health; activity type ${config.activity.type} "${config.activity.name}"; DM help ${config.dmHelp ? "on" : "off"}; intents ${client.intents}`
 	);
 
 	const relay = backend ? startRelay(backend, config.token) : null;

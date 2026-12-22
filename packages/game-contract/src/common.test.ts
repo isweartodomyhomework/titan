@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { z } from "zod";
 
-import { keyedShape } from "./common";
+import { cleanStyledText, keyedShape, styledText } from "./common";
 
 describe("keyedShape", () => {
 	it("puts the same schema under every key, in key order", () => {
@@ -20,5 +20,23 @@ describe("keyedShape", () => {
 
 	it("is empty for no keys", () => {
 		expect(keyedShape([], z.number())).toEqual({});
+	});
+});
+
+describe("cleanStyledText (cross-server chat, #813)", () => {
+	it("keeps the SayText2 colour codes with their hex digits", () => {
+		const line = "\u0001\u0007B8383BName\u0008FFFFFF80 : hi";
+		expect(cleanStyledText(line, 512)).toBe(line);
+	});
+
+	it("drops other control bytes and colour bytes without their digits", () => {
+		expect(cleanStyledText("\u0003a\u0007zzb\u0008FFc\nd\u0000", 512)).toBe(
+			"azzbFFcd"
+		);
+	});
+
+	it("cuts to the limit and defaults to an empty string", () => {
+		expect(cleanStyledText("x".repeat(20), 8)).toBe("xxxxxxxx");
+		expect(styledText(8).parse(undefined)).toBe("");
 	});
 });

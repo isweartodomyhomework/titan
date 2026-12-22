@@ -30,6 +30,7 @@ StringMap g_hMaIntelForceDrop;
 int g_iMaIntelCarrier[MA_INTEL_ENTITIES];  // userid of the player carrying the flag (0 none)
 int g_iMaIntelPick[MA_INTEL_ENTITIES];     // serial of the current carry (0 none)
 float g_fMaIntelNext[MA_INTEL_ENTITIES];   // game time the flag can be taken again
+bool g_bMaIntelHooked[MA_INTEL_ENTITIES];  // a RED flag of a Machine Attacks map (ma-intel-near.sp checks these)
 int g_iMaIntelCarry[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 int g_iMaIntelSerial;
 
@@ -65,6 +66,7 @@ void MaIntel_OnMapStart()
 	{
 		MaIntel_ReadLump();
 	}
+	MaIntelNear_OnMapStart();
 }
 
 /** The map's own ForceDrop delay of each RED flag, from its OnPickup outputs. */
@@ -153,29 +155,60 @@ void MaIntel_Hook(int flag)
 	g_iMaIntelCarrier[flag] = 0;
 	g_iMaIntelPick[flag] = 0;
 	g_fMaIntelNext[flag] = 0.0;
+	g_bMaIntelHooked[flag] = true;
 	SDKHook(flag, SDKHook_Touch, MaIntel_Touch);
+}
+
+void MaIntel_OnDestroyed(int entity)
+{
+	if (entity > MaxClients && entity < MA_INTEL_ENTITIES)
+	{
+		g_bMaIntelHooked[entity] = false;
+	}
 }
 
 public Action MaIntel_Touch(int flag, int other)
 {
-	if (!g_bMaIntelMap || other < 1 || other > MaxClients || g_iMaIntelCarrier[flag] != 0 || GetGameTime() < g_fMaIntelNext[flag])
+	if (other >= 1 && other <= MaxClients)
 	{
-		return Plugin_Continue;
+		char why[64];
+		MaIntel_TryPick(flag, other, "touch", why, sizeof(why));
 	}
-	if (!IsClientInGame(other) || IsFakeClient(other) || !IsPlayerAlive(other) || GetClientTeam(other) != view_as<int>(TFTeam_Red)
-		|| MaIntel_Carrying(other) != -1 || !Mvm_Playing())
+	return Plugin_Continue;
+}
+
+/** Picks the flag up for the player when the rules allow it; why stays "" or says why not. */
+void MaIntel_TryPick(int flag, int client, const char[] via, char[] why, int whyLen)
+{
+	if (!g_bMaIntelMap || !g_bMaIntelHooked[flag] || g_iMaIntelCarrier[flag] != 0 || GetGameTime() < g_fMaIntelNext[flag])
 	{
-		return Plugin_Continue;
+		strcopy(why, whyLen, "flag busy or cooling down");
+		return;
+	}
+	if (!IsClientInGame(client) || IsFakeClient(client) || !IsPlayerAlive(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
+	{
+		strcopy(why, whyLen, "not a living RED human");
+		return;
+	}
+	if (MaIntel_Carrying(client) != -1)
+	{
+		strcopy(why, whyLen, "already carries a flag");
+		return;
+	}
+	if (!Mvm_Playing())
+	{
+		strcopy(why, whyLen, "not an MvM game");
+		return;
 	}
 	// A map input may have changed the flag's team or disabled it; a real carry (should TF2 ever allow it) wins.
 	if (GetEntProp(flag, Prop_Send, "m_iTeamNum") != view_as<int>(TFTeam_Red)
 		|| (HasEntProp(flag, Prop_Send, "m_bDisabled") && GetEntProp(flag, Prop_Send, "m_bDisabled") != 0)
 		|| (HasEntProp(flag, Prop_Send, "m_nFlagStatus") && GetEntProp(flag, Prop_Send, "m_nFlagStatus") != 0))
 	{
-		return Plugin_Continue;
+		strcopy(why, whyLen, "flag disabled, not RED or not at home");
+		return;
 	}
-	MaIntel_PickUp(flag, other);
-	return Plugin_Continue;
+	MaIntel_PickUp(flag, client, via);
 }
 
 /** The flag the player carries, or -1. */
@@ -189,7 +222,7 @@ int MaIntel_Carrying(int client)
 	return flag;
 }
 
-void MaIntel_PickUp(int flag, int client)
+void MaIntel_PickUp(int flag, int client, const char[] via)
 {
 	g_iMaIntelSerial = (g_iMaIntelSerial % MA_INTEL_SERIAL_MASK) + 1;
 	g_iMaIntelPick[flag] = g_iMaIntelSerial;
@@ -202,6 +235,7 @@ void MaIntel_PickUp(int flag, int client)
 	AcceptEntityInput(flag, "SetParentAttachment", client, client);
 	FireEntityOutput(flag, "OnPickup", client);
 	FireEntityOutput(flag, "OnPickupTeam1", client);
+	int buffs = MaIntel_GiveBuffs(flag, client);
 	char name[64];
 	GetEntPropString(flag, Prop_Data, "m_iName", name, sizeof(name));
 	int ms;
@@ -215,7 +249,7 @@ void MaIntel_PickUp(int flag, int client)
 	}
 	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
-	LogMessage("Machine Attacks buff intel (#987): %L picked up %s on %s (map ForceDrop after %d ms, -1 = carried until dropped)", client, name, map, ms);
+	LogMessage("Machine Attacks buff intel (#987): %L picked up %s on %s by %s, %d buffs given (map ForceDrop after %d ms, -1 = carried until dropped)", client, name, map, via, buffs, ms);
 }
 
 public Action MaIntel_TimerDrop(Handle timer, int data)

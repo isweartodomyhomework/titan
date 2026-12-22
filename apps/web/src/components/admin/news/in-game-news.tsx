@@ -13,22 +13,25 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { MegaphoneIcon, PlusIcon, SearchXIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
 
 import {
 	FilterBar,
 	FilterChips,
 	type FilterOption,
-	Pager,
 	SearchField,
 	SortSelect,
 } from "../kit/controls";
 import { EmptyState, Panel } from "../kit/surface";
-import { pageOf } from "../kit/use-url-filters";
 import {
 	GAME_NEWS_KEY,
 	InGameNewsDialog,
@@ -95,27 +98,29 @@ export function InGameNews({
 	const status: StaffNewsStatus = isStatus(filters.state)
 		? filters.state
 		: "all";
-	const page = pageOf(filters.page);
 	const asked = newsSortOf(filters.sort);
 	const [search, setSearch] = useSearchText(filters.q, (q) =>
 		setFilters({ q })
 	);
 
-	const query = useQuery({
+	const query = useInfiniteQuery({
+		getNextPageParam: (last: StaffNewsList) => nextPageParam(last),
+		initialPageParam: 1,
 		placeholderData: keepPreviousData,
-		queryFn: () =>
+		queryFn: ({ pageParam }) =>
 			api.get<StaffNewsList>("/api/servers/admin/news", {
 				limit: LIMIT,
-				page,
+				page: pageParam,
 				q: filters.q || undefined,
 				sort: asked ?? undefined,
 				status,
 			}),
-		queryKey: [...GAME_NEWS_KEY, status, filters.q, asked, page],
+		queryKey: [...GAME_NEWS_KEY, status, filters.q, asked],
 		// States change with the clock: keep "Live" and "Scheduled" honest.
 		refetchInterval: 60_000,
 	});
-	const { data } = query;
+	const data = query.data?.pages[0];
+	const items = uniqueItems(query.data?.pages, (row) => row.id);
 	const options: FilterOption<StaffNewsStatus>[] = STATES.map((s) => ({
 		...s,
 		count: data?.counts[s.value],
@@ -133,7 +138,7 @@ export function InGameNews({
 		) : (
 			<ListSkeleton rows={4} />
 		);
-	} else if (data.items.length === 0 && filters.q) {
+	} else if (items.length === 0 && filters.q) {
 		body = (
 			<EmptyState
 				action={
@@ -146,7 +151,7 @@ export function InGameNews({
 				title={`No news contains “${filters.q}” here`}
 			/>
 		);
-	} else if (data.items.length === 0) {
+	} else if (items.length === 0) {
 		body = (
 			<EmptyState
 				action={
@@ -187,19 +192,16 @@ export function InGameNews({
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{data.items.map((row) => (
+							{items.map((row) => (
 								<InGameNewsRow key={row.id} onEdit={onEditor} row={row} />
 							))}
 						</TableBody>
 					</Table>
 				</Panel>
-				<Pager
-					limit={data.limit}
-					noun="news item"
-					onPage={(next) => setFilters({ page: String(next) })}
-					page={data.page}
-					pages={data.pages}
-					total={data.total}
+				<InfiniteEnd
+					count={items.length}
+					noun="news items"
+					query={query}
 				/>
 			</>
 		);

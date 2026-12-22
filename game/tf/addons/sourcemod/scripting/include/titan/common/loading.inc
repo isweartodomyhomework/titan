@@ -1,8 +1,10 @@
 // The "loading" panel with moving dots, shown while a menu waits for titan-api
 // (legacy titan/function/loading.sp). Ask: Titan_ShowLoading before the request.
 // Answer: `if (!Titan_HideLoading(client)) return;` before the menu or the error.
-// Frames stay ASCII (plus an em dash): the braille spinner glyphs are missing from
-// the fonts some TF2 clients draw menus with, so they would show as boxes.
+// Styles: dots, slash (ASCII plus an em dash) and braille (U+2800 block, #101).
+// Braille glyphs are missing from the fonts some TF2 clients draw menus with (they
+// would show as boxes), so TitanLoading_Braille draws the slash frames unless the
+// server sets titan_loading_braille 1. The site's spinner has the same frames.
 #if defined _titan_loading_included
  #endinput
 #endif
@@ -18,7 +20,9 @@
 enum TitanLoadingStyle
 {
 	TitanLoading_Dots = 0,
-	TitanLoading_Slash
+	TitanLoading_Slash,
+	/** Braille spinner; the slash frames while titan_loading_braille is 0. */
+	TitanLoading_Braille
 }
 
 enum struct TitanLoadingState
@@ -32,6 +36,22 @@ enum struct TitanLoadingState
 }
 
 static TitanLoadingState s_TitanLoading[MAXPLAYERS + 1];
+static ConVar s_TitanLoadingBraille;
+
+/**
+ * The braille frames only where the server says the clients can draw them.
+ * Every plugin with this include asks for the same cvar; the first one makes it.
+ */
+static stock bool Titan_LoadingBrailleOn()
+{
+	if (s_TitanLoadingBraille == null)
+	{
+		s_TitanLoadingBraille = CreateConVar("titan_loading_braille", "0",
+			"1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			_, true, 0.0, true, 1.0);
+	}
+	return s_TitanLoadingBraille.BoolValue;
+}
 
 /** Show the animation until Titan_HideLoading, another menu, or the limit. */
 stock void Titan_ShowLoading(int client, const char[] text = "", TitanLoadingStyle style = TitanLoading_Dots)
@@ -88,14 +108,29 @@ static stock void Titan_DrawLoading(int client)
 {
 	static const char slash[][] = { "/", "—", "\\", "|" };
 	static const char dots[][] = { ".", "..", "...", "....", "....." };
+	static const char braille[][] = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" };
 	int frame = s_TitanLoading[client].frame;
 	char line[96];
 	if (s_TitanLoading[client].text[0] != '\0')
 	{
 		FormatEx(line, sizeof(line), "%s\n", s_TitanLoading[client].text);
 	}
-	StrCat(line, sizeof(line), s_TitanLoading[client].style == TitanLoading_Slash
-		? slash[frame % sizeof(slash)] : dots[frame % sizeof(dots)]);
+	switch (s_TitanLoading[client].style)
+	{
+		case TitanLoading_Braille:
+		{
+			StrCat(line, sizeof(line), Titan_LoadingBrailleOn()
+				? braille[frame % sizeof(braille)] : slash[frame % sizeof(slash)]);
+		}
+		case TitanLoading_Slash:
+		{
+			StrCat(line, sizeof(line), slash[frame % sizeof(slash)]);
+		}
+		default:
+		{
+			StrCat(line, sizeof(line), dots[frame % sizeof(dots)]);
+		}
+	}
 
 	Panel panel = new Panel();
 	panel.DrawText(line);

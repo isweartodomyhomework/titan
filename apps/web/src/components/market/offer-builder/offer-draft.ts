@@ -35,6 +35,16 @@ export const isOfferEmpty = (draft: OfferDraft) =>
 			!hasAmount(draft[side].gems)
 	);
 
+/**
+ * The offer may be sent as a gift (#1351): you give at least one item and
+ * ask for nothing back.
+ */
+export const canGift = (draft: OfferDraft) =>
+	draft.mine.items.length > 0 &&
+	draft.theirs.items.length === 0 &&
+	!hasAmount(draft.theirs.credits) &&
+	!hasAmount(draft.theirs.gems);
+
 const otherSide = (side: Side): Side => (side === "mine" ? "theirs" : "mine");
 
 /**
@@ -93,9 +103,11 @@ export function sendOfferBody(
 	draft: OfferDraft,
 	message: string,
 	partner: string,
-	secret: string
+	secret: string,
+	gift = false
 ): SendOfferBody {
 	return {
+		...(gift && canGift(draft) ? { gift: true } : {}),
 		message,
 		myCredits: draft.mine.credits || 0,
 		myGems: Number(draft.mine.gems) || 0,

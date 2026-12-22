@@ -29,17 +29,19 @@ import { CreditCardIcon, GiftIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useIsMinor } from "@/components/age/use-minor";
 import { BirthdayGiftNote } from "@/components/birthday/birthday-gift-note";
-import { CreditsIcon } from "@/components/core/currency-icon";
+import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
 import { Credits } from "@/components/core/num";
 import { BrandCard } from "@/components/items/brand-cards/brand-card";
 import { useBrandReveal } from "@/components/items/brand-cards/brand-card-reveal";
 import { brandCardOf, giftSpec } from "@/components/items/brand-cards/spec";
+import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { formatNumber } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 import { SAMPLE_GIFT_SHOP } from "./commerce-sample";
@@ -214,11 +216,15 @@ function Section({
 									{kind === "exppack" ? null : <GiftIcon />}
 									{kind === "giftcard" ? (
 										<CreditsIcon className="size-3.5" />
-									) : null}
-									{priceLabel(kind, item.price)}
-									{kind === "giftcard" ? (
-										<span className="sr-only"> credits</span>
-									) : null}
+									) : (
+										<GemsIcon className="size-3.5" />
+									)}
+									{kind === "giftcard"
+										? priceLabel(kind, item.price)
+										: formatNumber(item.price)}
+									<span className="sr-only">
+										{kind === "giftcard" ? " credits" : " gems"}
+									</span>
 								</Button>
 							}
 							item={item}
@@ -281,19 +287,22 @@ function GiftDialog({
 		undefined
 	);
 	const recipient = picked === undefined ? (preset ?? null) : picked;
+	const [offFeed, setOffFeed] = useState(false);
+	const toFriend = recipient !== null && recipient.id !== me?.user.id;
+	const keepOff = toFriend && offFeed;
 	const attempts = useAttemptKeys();
 	const moment = usePurchaseMoment();
 	const brandReveal = useBrandReveal();
 	const buyButton = useRef<HTMLElement | null>(null);
 	const what = selected
-		? `${selected.kind}:${selected.item.id}:${recipient?.id ?? ""}`
+		? `${selected.kind}:${selected.item.id}:${recipient?.id ?? ""}:${keepOff}`
 		: "";
 	const buy = useMutation({
 		mutationFn: () => {
 			if (!selected) {
 				throw new Error("nothing selected");
 			}
-			return buyGift(selected, recipient, attempts.keyFor(what));
+			return buyGift(selected, recipient, attempts.keyFor(what), keepOff);
 		},
 		onError: (e) => {
 			attempts.settle(what, e);
@@ -326,6 +335,7 @@ function GiftDialog({
 			toast.success(words.toast);
 			attempts.done(what);
 			setRecipient(undefined);
+			setOffFeed(false);
 			onClose();
 			await invalidate();
 		},
@@ -389,6 +399,9 @@ function GiftDialog({
 							onChange={setRecipient}
 							recipient={recipient}
 						/>
+					) : null}
+					{needsRecipient && toFriend ? (
+						<OffFeedSwitch checked={offFeed} onCheckedChange={setOffFeed} />
 					) : null}
 					<DialogFooter>
 						{me ? (

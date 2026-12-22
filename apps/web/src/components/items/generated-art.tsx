@@ -1,5 +1,7 @@
 import { type ReactNode, useId } from "react";
 
+import { fitTagText } from "./tag-fit";
+
 /**
  * Item art built from the item's own data, for the item types that share one
  * generic picture on the old site: thousands of name tags (titles), name and
@@ -189,42 +191,12 @@ function Frame({ label, children }: { label: string; children: ReactNode }) {
 	);
 }
 
-/** Splits a title into one or two lines that fit the tag. */
-function tagLines(text: string): string[] {
-	if (text.length <= 11) {
-		return [text];
-	}
-	const words = text.split(" ");
-	if (words.length === 1) {
-		return [text.length > 18 ? `${text.slice(0, 17)}…` : text];
-	}
-	let best: [string, string] = [text, ""];
-	let bestWidth = Number.POSITIVE_INFINITY;
-	for (let i = 1; i < words.length; i += 1) {
-		const a = words.slice(0, i).join(" ");
-		const b = words.slice(i).join(" ");
-		const width = Math.max(a.length, b.length);
-		if (width < bestWidth) {
-			best = [a, b];
-			bestWidth = width;
-		}
-	}
-	return best.map((line) =>
-		line.length > 18 ? `${line.slice(0, 17)}…` : line
-	);
-}
-
 /** Where the blank face of the tag render sits, in the 128 unit frame. */
 const TAG_FACE = { angle: -4.8, width: 70, x: 79, y: 74 };
 
 function Tag({ name, fill }: { name: string; fill: string }) {
-	const lines = tagLines(bareName(name));
-	const longest = Math.max(...lines.map((line) => line.length), 1);
-	// A narrow heavy letter is about half an em wide.
-	const size = Math.max(
-		6.5,
-		Math.min(lines.length > 1 ? 15 : 20, TAG_FACE.width / (longest * 0.5))
-	);
+	// Shrunk to fit the face, then cut with "…" (tag-fit.ts, #1305).
+	const { lines, size } = fitTagText(bareName(name), TAG_FACE.width);
 	return (
 		<>
 			<Prop name="tag" paints={{ a: fill }} />
@@ -244,7 +216,11 @@ function Tag({ name, fill }: { name: string; fill: string }) {
 				}
 			>
 				{lines.map((line, index) => (
-					<tspan dy={index === 0 ? 0 : size * 1.05} key={line} x={TAG_FACE.x}>
+					<tspan
+						dy={index === 0 ? 0 : size * 1.05}
+						key={index === 0 ? "first" : "second"}
+						x={TAG_FACE.x}
+					>
 						{line}
 					</tspan>
 				))}

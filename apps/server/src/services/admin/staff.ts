@@ -5,6 +5,8 @@
 // core `core-expire-role-grants` job demotes expired grants — there is no
 // second staff store or expiry job. `RoleGrant.servers` limits where the
 // in-game flags apply (docs/game/STAFF-SYNC.md); root is always every server.
+// In game, admins and root get ADMIN_GAME_FLAGS instead of their letters and
+// `z` never leaves the website (game/server-admin/roles.ts, #1312).
 import {
 	type mongoose,
 	RoleGrantModel,
@@ -27,6 +29,13 @@ type Id = string | mongoose.Types.ObjectId;
 
 /** Legacy manage.php default flags for a new role. */
 export const DEFAULT_STAFF_FLAGS = "abcfjkot:80";
+
+/**
+ * What admins and root hold on the game servers: every SourceMod flag but
+ * root (a–t, no `z`), so every admin level reaches every command (#1312).
+ * The site role (mod/admin/root) stays for display and the website only.
+ */
+export const ADMIN_GAME_FLAGS = "abcdefghijklmnopqrst";
 
 /** SourceMod admin flags (a–z) with optional ":immunity" (0–100). */
 export const STAFF_FLAGS_RE = /^[a-z]{0,26}(?::\d{1,3})?$/;

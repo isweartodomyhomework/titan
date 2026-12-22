@@ -3,9 +3,11 @@
  * hats and their two moving parts. Hats sit on the avatar picture, not on the
  * page, so one set of colours works in light and dark. Shade and shine are
  * the shared tones every rack hat uses for depth. The yearly birthday hats
- * use them too and keep their colours in ./flair-birthday.css.
+ * use them too and keep their colours in ./flair-birthday.css, and so do
+ * Titan's own birthday hats (./flair-titan-birthday.css).
  */
 @import "./flair-birthday.css";
+@import "./flair-titan-birthday.css";
 
 @layer components {
 	.flair-hat {

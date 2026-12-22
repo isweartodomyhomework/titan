@@ -19,6 +19,7 @@ import { toast } from "@/lib/toast";
 import { CommentsSection, errorMessage, ReasonDialog } from "./client";
 import { DefaultThumbnail } from "./default-thumbnail";
 import { SubmissionDesign } from "./designer/submission-design";
+import { PlacementPanel } from "./destination-picker";
 import { ItemPreviewCard } from "./item-preview";
 import { ReviewActions } from "./review-actions";
 import { ReviewResultAlert } from "./review-result-alert";
@@ -101,7 +102,7 @@ function ItemCard({ detail }: { detail: WorkshopDetail }) {
 				description={s.itemDescription}
 				image={s.itemImage}
 				name={s.itemName}
-				price={s.itemPrice}
+				price={s.itemPrice > 0 ? s.itemPrice : undefined}
 				rarity={s.itemRarity}
 			/>
 		);
@@ -187,6 +188,10 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 					</section>
 					{/* The designed item: chat preview or the sound's player (Item Designer). */}
 					<SubmissionDesign detail={detail} onChanged={refresh} />
+					{/* Where it goes when accepted, and its price there (#1352). */}
+					{s.type === "Item" ? (
+						<PlacementPanel result={s.result} submissionId={id} />
+					) : null}
 					{/* Votes, favourite, "Add to collection", "In N collections". */}
 					<SubmissionSocialPanel detail={detail} />
 					{detail.changelogs.length ? (

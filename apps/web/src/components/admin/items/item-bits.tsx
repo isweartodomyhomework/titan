@@ -3,10 +3,16 @@
 import { cn } from "@hype/ui/lib/utils";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
+import { GemsIcon } from "@/components/core/currency-icon";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import type { PreviewItem } from "@/components/items/preview/preview-data";
 
-import { percentLabel, priceLabel, stateInfo } from "./items-format";
+import {
+	isGemPriced,
+	percentLabel,
+	priceLabel,
+	stateInfo,
+} from "./items-format";
 
 /** The item's art in its quality frame, as the backpack shows it. */
 export function ItemThumb({
@@ -83,15 +89,20 @@ export function ItemPrice({
 			<span className={cn("text-muted-foreground", className)}>No price</span>
 		);
 	}
+	const gem = isGemPriced(fn) ? (
+		<GemsIcon className="mr-1 size-3.5 align-[-0.15em]" />
+	) : null;
 	if (sale <= 0) {
 		return (
 			<span className={cn("tabular-nums", className)}>
+				{gem}
 				{priceLabel(price, fn)}
 			</span>
 		);
 	}
 	return (
 		<span className={cn("tabular-nums", className)}>
+			{gem}
 			{priceLabel(salePrice, fn)}{" "}
 			<s className="text-muted-foreground text-xs">{priceLabel(price, fn)}</s>
 			<span className="sr-only"> ({percentLabel(sale)} off)</span>

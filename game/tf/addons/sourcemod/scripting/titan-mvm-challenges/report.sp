@@ -75,7 +75,7 @@ Action Report_Command(int client, int args)
 		return Plugin_Handled;
 	}
 	Panel panel = new Panel();
-	panel.SetTitle("Mission challenges");
+	Titan_PanelTitle(panel, "Mission challenges");
 	Challenge c;
 	char line[128];
 	for (int i = 0; i < g_Challenges.Length; i++)

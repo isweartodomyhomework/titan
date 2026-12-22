@@ -31,6 +31,8 @@ import { resolveOfferPartner } from "./trade-post-offers";
 import { transferAllowedEffect } from "./transfer-guard";
 
 export interface SendOfferInput {
+	/** Sent as a gift (#1351): asks for nothing back. */
+	gift?: boolean;
 	message: string;
 	myCredits: number;
 	myGems: number;
@@ -165,6 +167,19 @@ const createOffer = Effect.fnUntraced(function* (
 	const myItems = [...new Set(input.myItems)];
 	const theirItems = [...new Set(input.theirItems)];
 	yield* validateOfferShape(input, myItems, theirItems);
+	if (
+		input.gift &&
+		(myItems.length === 0 ||
+			theirItems.length > 0 ||
+			input.theirCredits > 0 ||
+			input.theirGems > 0)
+	) {
+		return yield* marketFail(
+			400,
+			"BAD_GIFT",
+			"A gift gives at least one item and asks for nothing back."
+		);
+	}
 	const [mine, theirs] = yield* Effect.all(
 		[
 			fromPromise(() => getBalances(senderId)),
@@ -203,6 +218,7 @@ const createOffer = Effect.fnUntraced(function* (
 					[
 						{
 							gems: input.myGems,
+							...(input.gift ? { gift: true } : {}),
 							message: input.message,
 							money: input.myCredits,
 							partnerGems: input.theirGems,

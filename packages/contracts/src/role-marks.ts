@@ -1,19 +1,22 @@
 /**
- * Role marks (#766, #767): the staff, Titan+ and Contributor markers next to
- * a player's name on the website and in the launcher. Each one is a small
- * coloured symbol, like the role markers in game chat (titan-chat
- * format.sp: a pink heart for Titan+, a red star for developers); the name
- * of the role shows only in the tooltip.
+ * Role marks (#766, #767, #1342): the staff, Titan+ and Contributor markers
+ * next to a player's name on the website, in the launcher and in game chat.
+ * Each one is a small coloured symbol; the name of the role shows only in the
+ * tooltip. Game chat draws the same mark as `glyph` in `color`
+ * (apps/server services/game/core/chat-icons.ts, titan-chat adminbadge.sp), so
+ * a role looks the same everywhere.
  *
  * | mark        | symbol         | colour                                 |
  * |-------------|----------------|----------------------------------------|
  * | Admin       | filled star    | the in-game Admin purple               |
  * | Mod         | filled star    | the in-game Mod green, darkened        |
- * | Titan+      | filled heart   | the in-game Titan+ pink                |
- * | Contributor | outlined star  | the in-game developer star red         |
+ * | Titan+      | filled heart   | the Titan+ pink, a pink gradient on the site |
+ * | Contributor | filled diamond | teal, so it reads as no staff star     |
  *
  * Every colour keeps at least 3:1 contrast on both the light and the dark
- * page, so one value serves both themes (WCAG 1.4.11 for graphics).
+ * page, so one value serves both themes (WCAG 1.4.11 for graphics). The
+ * gradient's middle is the solid colour; game chat, one colour a letter,
+ * draws the solid colour.
  *
  * The owner ("root") wears the Admin mark and is called "Admin" everywhere.
  * Only the label is shared: the owner-only rights stay with the root role
@@ -25,25 +28,41 @@ export type RoleMarkKind = "admin" | "contributor" | "mod" | "plus";
 /** The staff / Titan+ badge the server sends (precedence root > admin > mod > plus). */
 export type StaffBadge = "root" | "admin" | "mod" | "plus";
 
-export type RoleMarkShape = "heart" | "star" | "star-outline";
+export type RoleMarkShape = "diamond" | "heart" | "star";
 
 export interface RoleMarkLook {
-	/** CSS colour of the symbol. */
+	/** CSS colour of the symbol ("#rrggbb"), also its colour in game chat. */
 	color: string;
+	/** The symbol as one character, as game chat draws it. */
+	glyph: string;
+	/** A top-to-bottom gradient for the site's symbol, `color` in its middle. */
+	gradient?: readonly [string, string];
 	label: string;
 	shape: RoleMarkShape;
 }
 
 export const ROLE_MARKS: Record<RoleMarkKind, RoleMarkLook> = {
-	admin: { color: "#8a45ee", label: "Admin", shape: "star" },
+	admin: { color: "#8a45ee", glyph: "★", label: "Admin", shape: "star" },
 	contributor: {
-		color: "#eb2b2b",
+		color: "#0d9488",
+		glyph: "◆",
 		label: "Contributor",
-		shape: "star-outline",
+		shape: "diamond",
 	},
-	mod: { color: "#3a9c30", label: "Mod", shape: "star" },
-	plus: { color: "#ef4293", label: "Titan+", shape: "heart" },
+	mod: { color: "#3a9c30", glyph: "★", label: "Mod", shape: "star" },
+	plus: {
+		color: "#ef4293",
+		glyph: "❤",
+		gradient: ["#ff8ac6", "#d6246f"],
+		label: "Titan+",
+		shape: "heart",
+	},
 };
+
+/** A mark's colour as game chat writes it: "RRGGBB", no "#". */
+export function roleMarkChatColor(kind: RoleMarkKind): string {
+	return ROLE_MARKS[kind].color.slice(1).toUpperCase();
+}
 
 /** The mark a staff / Titan+ badge shows: the owner wears Admin's. */
 export function roleMarkOf(

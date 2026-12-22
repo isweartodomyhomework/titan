@@ -272,7 +272,7 @@ describe("PATCH /api/core/player-settings", () => {
 			{ snow: false, volume: 33.5 },
 			{ radioVolume: 0 },
 			{ snow: "false" },
-			{ chatPrefix: 26 },
+			{ chatPrefix: 27 },
 			{ appearance: "pink" },
 			{ launchOptions: "x".repeat(513) },
 			{ launchOptions: "-novid\n-console" },
@@ -305,7 +305,9 @@ describe("PATCH /api/core/player-settings", () => {
 		});
 		expect(ok.status).toBe(200);
 		const view = (await ok.json()) as PlayerSettingsResponse;
-		expect(view.lockedSettings).toEqual([]);
+		// Titan+ unlocks every Titan+ setting; the staff-only badge rows (#1242)
+		// stay locked for a player who is not staff.
+		expect(view.lockedSettings).toEqual(["hideAdminLevel", "undercover"]);
 		expect(view.values.nameColor).toBe("FF0000");
 		const profile = await profileOf(plus);
 		expect(profile?.nameColor).toBe("FF0000");

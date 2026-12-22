@@ -128,6 +128,18 @@ export const LegendGameSchema = z.object({
 	/** Main class (`soldier`), or null while not known: the plugin skips it. */
 	className: z.string().nullable(),
 	cosmetics: z.array(LegendGameItemSchema),
+	/**
+	 * The healer escort while it lives (#1002), else null: a robot server
+	 * brings a Medic robot by this name that heals the legend's robot.
+	 */
+	escort: z
+		.object({
+			hp: z.number().int(),
+			maxHp: z.number().int(),
+			name: z.string(),
+		})
+		.nullable()
+		.optional(),
 	/** Pool left. */
 	health: z.number().int(),
 	id: z.string(),
@@ -200,6 +212,32 @@ export const LegendHealGameSchema = z.object({
 	text: z.string(),
 });
 
+/** Scheduled raids listed at most (#383). */
+export const LEGEND_RAIDS_MAX = 8;
+
+/**
+ * A scheduled Legends raid (#383): an approved event tagged `raid` set on a
+ * Titan server. On its own server (`here`) titan-legends keeps a legend out
+ * from start to end; every raid is listed in game (`!raids`).
+ */
+export const LegendRaidGameSchema = z.object({
+	/** The raid server's "host:port" (the in-game list offers a connect box). */
+	address: z.string(),
+	/** Unix seconds the raid ends (an all-day event ends 24 h after its start). */
+	endsAt: z.number().int(),
+	/** The raid runs on the server asking. */
+	here: z.boolean(),
+	/** The event id. */
+	id: z.string(),
+	/** The server's name from its last live report, else its address. */
+	server: z.string(),
+	/** Unix seconds the raid starts. */
+	startsAt: z.number().int(),
+	/** The event title. */
+	title: z.string(),
+});
+export type LegendRaidGame = z.infer<typeof LegendRaidGameSchema>;
+
 /** `GET /api/game/v1/legends`: the legends awake now (empty while the event is off). */
 export const LegendsGameResponseSchema = z.object({
 	/** Heals of the last 30 minutes, oldest first, at most 20. */
@@ -209,6 +247,11 @@ export const LegendsGameResponseSchema = z.object({
 	news: z.array(LegendNewsGameSchema),
 	/** Unix seconds of this answer. */
 	now: z.number().int(),
+	/**
+	 * Raids running now or starting within 7 days, soonest first (#383): every
+	 * raid of the server asking, then other servers', at most LEGEND_RAIDS_MAX.
+	 */
+	raids: z.array(LegendRaidGameSchema).max(LEGEND_RAIDS_MAX).optional(),
 	/** The rotation's target now; null or absent while the event is off. */
 	target: LegendTargetGameSchema.nullable().optional(),
 });

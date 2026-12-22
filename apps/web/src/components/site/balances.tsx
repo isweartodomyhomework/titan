@@ -1,10 +1,12 @@
 "use client";
 
+import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 } from "@hype/ui/components/popover";
+import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import { type CSSProperties, type ReactNode, useState } from "react";
@@ -73,7 +75,8 @@ const CurrencyWallet = dynamic(
 /**
  * The balance chip (open rail, phone drawer, admin top bar): credits, gems
  * and lucky coins in short figures. Pressing it opens the leather wallet
- * (#968) in a popover, with all four currencies as pull-out cards. Its name
+ * (#968) in a popover, or a bottom sheet on phones, with each currency as a
+ * pull-out card. Its name
  * and title carry every exact figure ("Credits: $976,402.10, …"), so
  * keyboard, touch and screen-reader users get what the figures stand for.
  * The account menu and the phone account sheet show `BalanceTiles` instead.
@@ -94,31 +97,60 @@ export function Balances({
 	side?: "bottom" | "right" | "top";
 }) {
 	const [open, setOpen] = useState(false);
+	const phone = useIsMobile();
 	const full = ITEMS.map(
 		(item) => `${item.label}: ${item.full(balances[item.key])}`
 	).join(", ");
+	const chip = {
+		"aria-label": `Open wallet. ${full}`,
+		className: cn(
+			"h-8 items-center rounded-full bg-muted px-1 font-mono font-semibold text-xs tabular-nums outline-none hover:bg-foreground/[0.07] focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-foreground/[0.07]",
+			className ?? "hidden sm:flex"
+		),
+		"data-testid": "balances",
+		title: full,
+	};
+	const figures = ITEMS.map((item) => (
+		<span
+			aria-hidden="true"
+			className="flex min-w-0 items-center justify-center gap-1.5 px-1.5"
+			key={item.key}
+		>
+			<item.icon aria-hidden="true" className="size-3.5 shrink-0" />
+			<span className="truncate">{item.format(balances[item.key])}</span>
+		</span>
+	));
+	const wallet = open ? (
+		<CurrencyWallet
+			onNavigate={() => {
+				setOpen(false);
+				onNavigate?.();
+			}}
+		/>
+	) : null;
+	// Phones get the wallet in a bottom sheet of at most half the screen; it
+	// scrolls inside when a card is open (#999).
+	if (phone) {
+		return (
+			<>
+				<button
+					{...chip}
+					aria-expanded={open}
+					aria-haspopup="dialog"
+					onClick={() => setOpen(true)}
+					type="button"
+				>
+					{figures}
+				</button>
+				<BottomSheet onOpenChange={setOpen} open={open} title="Wallet">
+					<SheetBody className="px-3 pt-1 pb-4">{wallet}</SheetBody>
+				</BottomSheet>
+			</>
+		);
+	}
 	return (
 		<Popover onOpenChange={setOpen} open={open}>
-			<PopoverTrigger
-				aria-label={`Open wallet. ${full}`}
-				className={cn(
-					"h-8 items-center rounded-full bg-muted px-1 font-mono font-semibold text-xs tabular-nums outline-none hover:bg-foreground/[0.07] focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-foreground/[0.07]",
-					className ?? "hidden sm:flex"
-				)}
-				data-testid="balances"
-				title={full}
-			>
-				{ITEMS.map((item) => (
-					<span
-						aria-hidden="true"
-						className="flex min-w-0 items-center justify-center gap-1.5 px-1.5"
-						key={item.key}
-					>
-						<item.icon aria-hidden="true" className="size-3.5 shrink-0" />
-						<span className="truncate">{item.format(balances[item.key])}</span>
-					</span>
-				))}
-			</PopoverTrigger>
+			<PopoverTrigger {...chip}>{figures}</PopoverTrigger>
 			<PopoverContent
 				align={align}
 				aria-label="Wallet"
@@ -127,14 +159,7 @@ export function Balances({
 				side={side}
 				sideOffset={8}
 			>
-				{open ? (
-					<CurrencyWallet
-						onNavigate={() => {
-							setOpen(false);
-							onNavigate?.();
-						}}
-					/>
-				) : null}
+				{wallet}
 			</PopoverContent>
 		</Popover>
 	);

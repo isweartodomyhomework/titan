@@ -88,6 +88,7 @@ export function toCampaignDto(c: CampaignDoc): AdminCampaignDto {
 
 interface ContractDoc {
 	_id: Id;
+	acceptSound?: string | null;
 	chance?: number | null;
 	description?: string | null;
 	enabled?: boolean | null;
@@ -105,6 +106,7 @@ export function toContractDto(
 	const id = String(c._id);
 	return {
 		_id: id,
+		acceptSound: c.acceptSound || null,
 		chance: c.chance ?? 100,
 		description: c.description ?? "",
 		enabled: c.enabled !== false,
@@ -268,10 +270,20 @@ export async function campaignRewards(
 	});
 }
 
+/** `acceptSound: null` (or "") clears the voice line: stored as unset (#328). */
+function splitAcceptSound(input: Record<string, unknown>) {
+	const { acceptSound, ...rest } = input;
+	const clear = "acceptSound" in input && !acceptSound;
+	return {
+		rest: acceptSound ? { ...rest, acceptSound } : rest,
+		unset: clear ? { acceptSound: 1 as const } : null,
+	};
+}
+
 export async function createContract(
 	input: Record<string, unknown>
 ): Promise<AdminContractDto> {
-	const contract = await ContractModel.create(input);
+	const contract = await ContractModel.create(splitAcceptSound(input).rest);
 	return toContractDto(contract);
 }
 
@@ -279,10 +291,14 @@ export async function updateContract(
 	id: string,
 	input: Record<string, unknown>
 ): Promise<AdminContractDto> {
+	const { rest, unset } = splitAcceptSound(input);
 	// A player contract is changed only through its own staff actions.
 	const contract = await ContractModel.findOneAndUpdate(
 		{ _id: id, ...STAFF_CONTRACT_FILTER },
-		{ $set: input },
+		{
+			...(Object.keys(rest).length > 0 ? { $set: rest } : {}),
+			...(unset ? { $unset: unset } : {}),
+		},
 		{ returnDocument: "after", runValidators: true }
 	).lean<ContractDoc>();
 	if (!contract) {

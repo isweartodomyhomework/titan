@@ -1,4 +1,5 @@
 import type { GuildDetail } from "@hype/contracts/guilds";
+import { GUILD_RANK_LABELS } from "@hype/contracts/guilds-limits";
 import type { Metadata, Route } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -86,7 +87,7 @@ export default async function GuildManagePage({ params }: Props) {
 								{JOIN_TEXT[guild.joinMode]}
 								{guild.owner ? (
 									<>
-										{" · Owner "}
+										{` · ${GUILD_RANK_LABELS.owner} `}
 										<PlayerLink
 											className="hover:underline"
 											steamId={guild.owner.steamId}

@@ -5,11 +5,11 @@ import type {
 	LegendBoardSort,
 	LegendSortOrder,
 } from "@hype/contracts/legends-stats";
-import { fullNumber } from "@hype/contracts/number-format";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import Link from "next/link";
 
+import { Num } from "@/components/core/num";
 import { profileHref } from "@/components/site/user-chip";
 import { api } from "@/lib/api-client";
 
@@ -133,13 +133,21 @@ export function BossBoard({
 										)}
 									</td>
 									<td>
-										{fullNumber(row.damage)}
+										<Num value={row.damage} />
 										<small>{percent(row.share)}</small>
 									</td>
-									<td>{fullNumber(row.kills)}</td>
-									<td>{fullNumber(row.assists)}</td>
-									<td>{fullNumber(row.ubers)}</td>
-									<td>{fullNumber(row.legendKills)}</td>
+									<td>
+										<Num value={row.kills} />
+									</td>
+									<td>
+										<Num value={row.assists} />
+									</td>
+									<td>
+										<Num value={row.ubers} />
+									</td>
+									<td>
+										<Num value={row.legendKills} />
+									</td>
 									<td>
 										<LegendsHuntTime value={row.lastAt} />
 									</td>

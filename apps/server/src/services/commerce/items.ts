@@ -5,6 +5,7 @@ import {
 	itemLevelRange,
 	itemTypeExplanation,
 } from "@hype/contracts/item-schema";
+import { titleColourCode } from "@hype/contracts/player-titles";
 import { StoreItemModel } from "@hype/db";
 import { PREVIEWABLE_TYPES } from "./constants";
 import { CommerceError } from "./errors";
@@ -36,6 +37,8 @@ const ESCAPED_NEWLINE = /\\n/gu;
 const ESCAPED_CR = /\\r/gu;
 const ESCAPED_SQUOTE = /\\'/gu;
 const ESCAPED_DQUOTE = /\\"/gu;
+/** A real Windows (`\r\n`) or old Mac (`\r`) line break. */
+const CR_BREAK = /\r\n?/gu;
 
 /**
  * Strip `#RRGGBB` colour codes and un-double `''` (legacy display rule):
@@ -43,9 +46,14 @@ const ESCAPED_DQUOTE = /\\"/gu;
  */
 export const cleanItemName = (name: string): string => plainText(name).trim();
 
-/** Legacy descriptions store escaped `\n`, `\r`, quotes. Returns plain text. */
+/**
+ * Legacy descriptions store escaped `\n`, `\r`, quotes. Returns plain text
+ * whose every line break is one real `\n` (#1257): a pasted `\r\n` would
+ * otherwise reach the game files and Discord with a stray carriage return.
+ */
 export const cleanItemDescription = (desc: string | null | undefined): string =>
 	(desc ?? "")
+		.replace(CR_BREAK, "\n")
 		.replaceAll("''", "'")
 		.replace(ESCAPED_NEWLINE, "\n")
 		.replace(ESCAPED_CR, "")
@@ -158,8 +166,8 @@ export function serializeItem(item: StoreItemLean) {
 	const sale = item.sale ?? 0;
 	return {
 		description: cleanItemDescription(item.description),
-		/** A text item's `#RRGGBB|text` (Chat Bubble phrase, title, tag), else null. */
-		effect: publicEffectFunction(item),
+		/** A text item's `#RRGGBB|text` (Chat Bubble phrase, title, tag), a title's own "RRGGBB" (#517), else null. */
+		effect: publicEffectFunction(item) ?? titleColourCode(item),
 		featured: Boolean(item.featured),
 		id: String(item._id),
 		image: item.image ?? "",

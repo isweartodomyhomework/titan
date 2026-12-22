@@ -26,6 +26,7 @@ const sampleRow = (index: number): OverallRow => ({
 	assists: 12_345,
 	battlepassKillingCamp: 100,
 	battlepassTourOfDestruction: 100,
+	contractsCompleted: 1234,
 	country: { code: "", name: index % 3 === 0 ? "Singapore" : "Philippines" },
 	credits: 1_234_567,
 	deaths: 23_456,
@@ -66,6 +67,7 @@ const WINDOWS: WindowCounts = {
 const GENERAL_KEYS = [
 	"assists",
 	"communityLevel",
+	"contractsCompleted",
 	"countries",
 	"credits",
 	"deaths",
@@ -78,7 +80,6 @@ const GENERAL_KEYS = [
 	"itemsInCirculation",
 	"kills",
 	"players",
-	"questsCompleted",
 	"robotAssists",
 	"robotDeaths",
 	"robotKills",

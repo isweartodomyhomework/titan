@@ -80,17 +80,18 @@ function designedTag(input: DesignInput): DesignRecord {
 }
 
 /**
- * A text kind (Hud Title, Join Message…): one colour of the game's palette
- * and one line that passes the game's rules for the type (`textProblem`:
- * length, plain text, the word filter, `{name}` in a message).
+ * A text kind (Hud Title, Join Message…): one colour that reads on the
+ * game's chat box (any but the ones too dark) and one line that passes the
+ * game's rules for the type (`textProblem`: length, plain text, the word
+ * filter, `{name}` in a message).
  */
 function designedText(kind: DesignerKind, input: DesignInput): DesignRecord {
 	requireColor(input.color, "the colour");
 	const color = textKindColor(input.color);
 	if (!color) {
 		throw invalid(
-			"DESIGN_COLOR_NOT_IN_PALETTE",
-			"Pick one of the 16 colours the game shows"
+			"DESIGN_COLOR_TOO_DARK",
+			"Pick a brighter colour: this one is too dark to read in game chat"
 		);
 	}
 	const text = normalizeItemText(input.tagText ?? "");

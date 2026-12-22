@@ -239,10 +239,27 @@ export interface RaidItem {
 	startedAt: string;
 }
 
+/** A scheduled raid on one Titan server (#383): an approved event tagged `raid`. */
+export interface ScheduledRaidItem {
+	/** The server's "host:port" (connect). */
+	address: string;
+	endsAt: string;
+	/** The event id (/events/:id). */
+	id: string;
+	/** Running now. */
+	live: boolean;
+	/** The server's name from its last live report, else its address. */
+	server: string;
+	startsAt: string;
+	title: string;
+}
+
 export interface RaidsResponse {
 	current: RaidItem | null;
 	history: RaidItem[];
 	pool: string[];
+	/** Scheduled raids running now or starting within 7 days, soonest first. */
+	scheduled: ScheduledRaidItem[];
 }
 
 export interface ChallengeSetOption {

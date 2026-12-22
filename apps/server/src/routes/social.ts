@@ -13,6 +13,7 @@ import { insightRoutes } from "./social/insights";
 import { levelRoutes } from "./social/levels";
 import { linkCardRoutes } from "./social/link-cards";
 import { newsRoutes } from "./social/news";
+import { profileBanRoutes } from "./social/profile-bans";
 import { profileRoutes } from "./social/profiles";
 import { rssRoutes } from "./social/rss";
 import { socialStaffRoutes } from "./social/staff";
@@ -27,6 +28,8 @@ export const socialRoutes = new Hono<AppEnv>()
 	.route("/", linkCardRoutes)
 	.route("/follows", followRoutes)
 	.route("/blocks", blockRoutes)
+	// A player's public ban history (#433), the profile's "Ban history" card.
+	.route("/profiles", profileBanRoutes)
 	.route("/profiles", profileRoutes)
 	.route("/rss", rssRoutes)
 	.route("/levels", levelRoutes)

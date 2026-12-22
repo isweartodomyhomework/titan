@@ -5,10 +5,13 @@
 // the screen, and keeps the fallback when WebGL is missing or fails. Draws
 // only on screen and in a visible tab, and frees the GPU on unmount.
 // Reduced motion and the Quiet look: no shake, the reward fades in.
+// Data saver: the drawn present stays and three.js never loads, as the coins
+// do (`prefersDataSaver` in core/coin/coin-3d.tsx).
 
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { prefersDataSaver } from "@/components/core/coin/coin-3d";
 import { useReached } from "@/components/worn-look/use-reached";
 import { prefersReducedMotion } from "@/lib/a11y";
 
@@ -46,6 +49,9 @@ async function loadScene() {
  * when the reveal starts. Safe to call often: everything loads once.
  */
 export function warmGift3D(): void {
+	if (prefersDataSaver()) {
+		return;
+	}
 	loadScene().catch(() => undefined);
 }
 
@@ -94,7 +100,8 @@ export function Gift3D({
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		const holder = box.current;
-		if (!(reached && canvas && holder)) {
+		// Data saver: the drawn present is the still, with nothing to load.
+		if (!(reached && canvas && holder) || prefersDataSaver()) {
 			return;
 		}
 		const mountedAt = performance.now();
@@ -180,7 +187,6 @@ export function Gift3D({
 				{fallback}
 			</span>
 			<canvas
-				aria-hidden="true"
 				className={cn(
 					"pointer-events-none absolute opacity-0 transition-opacity duration-300",
 					canvasClassName ?? "inset-0 size-full",

@@ -31,8 +31,19 @@ is always set and letters of a higher role are dropped on save:
 | `admin` | `b` | `abcdefgjk` | 80 |
 | `mod` | `o` | `acdejko` | 50 |
 
-`root` always has every server. Ban rights in game: `d` (or `z`, or site role mod and up)
-bans, `e` (or `z`, or site role admin and up) unbans. On the website mods and up may ban and
+`root` always has every server. Ban rights in game: `d` (or site role mod and up) bans, `e` (or
+site role admin and up) unbans.
+
+No root tier in game (#1312): the role levels are for display and the website. On the game
+servers every admin and root gets every SourceMod flag but root, `a` to `t` (`ADMIN_GAME_FLAGS`
+in `services/admin/staff.ts`), whatever letters the grant holds; root also gets immunity 100.
+`z` stays on the website only: the `roles` section never carries it, the plugin ignores it, and
+the `titan-admins` group (`game/server/setup-admins.sh`) is `a` to `t` too. Mods keep the letters
+of their grant. The commands that needed root now need an admin flag (`m` rcon for server
+internals, `i` config for events and reloads, `n` cheats for spawning and god mode, `g` for
+`sm_restartmap`). Proof on a server: `sm_adminflags` (server console or rcon) prints each admin's
+flags and how many admin commands they can use, and logs
+`adminflags: summary admins N, root holders 0, admin commands N, needing root 0`. On the website mods and up may ban and
 unban players they outrank (unchanged).
 
 Staff whose grant is limited to some servers ban inside it only:
@@ -83,7 +94,7 @@ for every server takes a player out of them.
 
 ```json
 {
-  "flags": "abcdefgjkrt",
+  "flags": "abcdefghijklmnopqrst",
   "group": "",
   "immunity": 80,
   "expiresAt": null,
@@ -92,7 +103,7 @@ for every server takes a player out of them.
 }
 ```
 
-- `flags` only holds what applies on the calling server. A grant limited to other servers gives
+- `flags` only holds what applies on the calling server, never `z`; admins and root get `a` to `t`. A grant limited to other servers gives
   no staff flags there and no site-role fallback either; Titan+ (`rt`) still applies.
 - `servers` is the grant's scope, informational for the plugin.
 
@@ -130,6 +141,21 @@ Renown's flat `GET /api/game/staff` list maps one to one: `admins[]` = `roles` p
    answers it by refetching `roles,bans` for every connected player: new flags apply, a newly
    banned player is kicked. A server with the command already waiting is not queued twice.
    Offline servers need nothing: they fetch fresh sections when players join.
+
+## Partner servers (Renown, AOT)
+
+titan's staff are SourceMod admins on partner servers titan trusts too (#57), without a hand-edited
+`admins_simple.ini`. Staff set `titanStaff: true` on the server's row
+(`PATCH /api/admin/partner-servers/:id`); its titan-partner plugin then pulls
+`GET /api/partner/v1/staff` (signed with the partner key like the XP reports, empty payload) at
+every map start and every 5 minutes, and adds the list in `OnRebuildAdminCache`, rebuilding the
+admin cache when it changed. The list is the site's mods, admins and root with the `roles` flags
+of a server in no mode (`services/partner-xp/titan-staff.ts`): grants limited to some servers or
+modes give nothing there, admins and root get `a` to `t`, never `z`, Titan+ is left out. A staff
+change reaches a partner within 5 minutes (no RCON queue: titan has no RCON on those servers).
+titan.tf down keeps the last list; a revoked key (401) or `titanStaff: false` empties it. Proof
+on the server: the log line `titan-partner: N titan.tf staff are SourceMod admins on this server`
+and `sm_titan_partner`. Test: `apps/server/src/services/partner-xp/titan-staff.test.ts`.
 
 ## Fail open
 

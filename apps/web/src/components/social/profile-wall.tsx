@@ -17,6 +17,7 @@ import {
 import { FlagIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { InfiniteEnd, uniqueItems } from "@/components/site/infinite-list";
 import { QueryView } from "@/components/site/query-state";
 import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import { CommentBox, CommentBoxActions } from "@/components/social/comment-box";
@@ -174,7 +175,7 @@ export function ProfileWall({ steamId }: { steamId: string }) {
 			setEditorKey((k) => k + 1);
 		},
 	});
-	const items = wall.data?.pages.flatMap((p) => p.items) ?? [];
+	const items = uniqueItems(wall.data?.pages, (c) => c.id);
 	return (
 		<div className="space-y-3">
 			{me.data ? (
@@ -238,15 +239,8 @@ export function ProfileWall({ steamId }: { steamId: string }) {
 					</ul>
 				)}
 			</QueryView>
-			{wall.hasNextPage ? (
-				<Button
-					className="w-full"
-					disabled={wall.isFetchingNextPage}
-					onClick={() => wall.fetchNextPage()}
-					variant="outline"
-				>
-					Load more
-				</Button>
+			{wall.data ? (
+				<InfiniteEnd count={items.length} noun="comments" query={wall} />
 			) : null}
 		</div>
 	);

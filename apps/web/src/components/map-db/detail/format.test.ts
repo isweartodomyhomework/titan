@@ -82,6 +82,21 @@ describe("uploadCredit", () => {
 		).toBe("Screenshot: Fillmore via GameBanana");
 	});
 
+	test("an imported still's credit as written", () => {
+		expect(
+			uploadCredit({
+				camera: "In-game capture by titan.tf",
+				kind: "scraped",
+			})
+		).toBe("In-game capture by titan.tf");
+		expect(
+			uploadCredit({
+				camera: "Steam Workshop: Teien",
+				kind: "scraped",
+			})
+		).toBe("Steam Workshop: Teien");
+	});
+
 	test("rig shots and empty captions give none", () => {
 		expect(
 			uploadCredit({ camera: "spec_cam_mid", kind: "spectator" })

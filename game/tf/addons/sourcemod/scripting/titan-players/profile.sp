@@ -35,7 +35,7 @@ public Action Command_Profiles(int client, int args)
 		return Plugin_Handled;
 	}
 	Menu menu = new Menu(Menu_Profiles, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Profiles\n \n");
+	Titan_MenuTitle(menu, "Profiles\n \n");
 	menu.AddItem("web", "[Web UI: My Profile]");
 	char id[16], name[MAX_NAME_LENGTH];
 	IntToString(GetClientUserId(client), id, sizeof(id));
@@ -141,7 +141,7 @@ void Profile_Show(int client, int target, bool fromBoard = false)
 	Titan_FormatNumber(g_Player[target].lucky, lucky, sizeof(lucky));
 
 	Menu menu = new Menu(Menu_Profile, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("%N's Profile\n%s\n \nUser Id: %s\nCountry: %s\nSession: %.0f min\n \nLevel: %s\nXP: %s / %s\nTotal XP: %s\nGlobal Rank: #%s\nNational Rank: #%s\n \nGems: %s\nCredits: %s\nLucky Coins: %s\n \n",
+	Titan_MenuTitle(menu, "%N's Profile\n%s\n \nUser Id: %s\nCountry: %s\nSession: %.0f min\n \nLevel: %s\nXP: %s / %s\nTotal XP: %s\nGlobal Rank: #%s\nNational Rank: #%s\n \nGems: %s\nCredits: %s\nLucky Coins: %s\n \n",
 		target, Profile_IsPlus(target) ? "Titan Plus" : "Player", userId[0] != '\0' ? userId : "-",
 		g_Player[target].country[0] != '\0' ? g_Player[target].country : "Unknown", GetClientTime(target) / 60.0,
 		level, xp, span, total, rank, national, gems, credits, lucky);
@@ -192,7 +192,7 @@ public int Menu_Profile(Menu menu, MenuAction action, int client, int item)
 void Profile_ShowStatistics(int client, int target)
 {
 	Menu menu = new Menu(Menu_ProfileStatistics, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("%N's Statistics\n%s\n \n", target, Profile_IsPlus(target) ? "Titan Plus" : "Player");
+	Titan_MenuTitle(menu, "%N's Statistics\n%s\n \n", target, Profile_IsPlus(target) ? "Titan Plus" : "Player");
 	char id[16];
 	IntToString(GetClientUserId(target), id, sizeof(id));
 	Profile_AddStatistics(menu, id, g_Player[target].kills, g_Player[target].assists, g_Player[target].deaths,

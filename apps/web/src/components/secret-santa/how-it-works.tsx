@@ -98,9 +98,10 @@ export function HowItWorks({ event }: { event: SantaEventView }) {
 				<Part glyph="tag" title="The gift">
 					<p>
 						A gift is 1 to {SANTA_GIFT_MAX_ITEMS} items from your inventory, and
-						each item must be worth more than {minimum} at the shop price.
-						Credits and gems cannot be given, nor can gift cards, Titan+ passes,
-						EXP packs or refund tickets.
+						each item must be worth more than {minimum} at the shop price. Gift
+						Shop items (gift cards, Titan+ passes, EXP packs) count, and so do
+						items you were given. Credits, gems and refund tickets cannot be
+						given.
 					</p>
 					<p>
 						When you put your gift in, the items leave your inventory and wait

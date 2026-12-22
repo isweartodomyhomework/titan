@@ -58,7 +58,7 @@ void Menu_ShowHub(int client)
 	Titan_FormatAmount(lucky, coins, sizeof(coins));
 
 	Menu menu = new Menu(Menu_HubHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
-	menu.SetTitle("Casino\nLucky Coins: %s\n \n", coins);
+	Titan_MenuTitle(menu, "Casino\nLucky Coins: %s\n \n", coins);
 	menu.AddItem("1", "[Bounty Hunt]\nAdd a bounty reward to a player.\n \n");
 	menu.AddItem("2", "[Jackpot]\nDeposit cash into the pot. Winner takes\nit all.\n \n");
 	menu.AddItem("3", "[Towers]\nClimb to the top of the tower to win!\nBail out anytime.\n \n");
@@ -122,7 +122,7 @@ static void Menu_ShowExplanation(int client)
 	char title[96];
 	Format(title, sizeof(title), "Casino -> %s\n \n", s_GameNames[game]);
 	Panel panel = new Panel();
-	panel.SetTitle(title);
+	Titan_PanelTitle(panel, title);
 	switch (game)
 	{
 		case Game_Bounty:
@@ -205,7 +205,7 @@ static void Menu_ShowRules(int client)
 	char title[96];
 	Format(title, sizeof(title), "Casino -> %s\n \n", s_GameNames[game]);
 	Panel panel = new Panel();
-	panel.SetTitle(title);
+	Titan_PanelTitle(panel, title);
 	switch (game)
 	{
 		case Game_Bounty:

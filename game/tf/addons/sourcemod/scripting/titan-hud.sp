@@ -20,7 +20,8 @@
 // Modules (titan-hud/*.sp): globals, cache, level, target, panel, item-cards
 // (Hud Title and Death Card items, include/titan/item-effects.inc) and overhead
 // (the worn title above the head, #945), event-host (the Event host role over
-// the host's head while their event runs on this server, #836).
+// the host's head while their event runs on this server, #836), building-titles
+// (the worn Building Title above the owner's Engineer buildings, #1346).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -39,6 +40,8 @@
 #include <titan/perf>
 #include <titan/common/worldtext>
 #include <titan/common/shimmer>
+#include <titan/common/shimmer-letters>
+#include <titan/common/utf8>
 #undef REQUIRE_PLUGIN
 #include <idlesystem>
 #include <titan/chat>
@@ -53,6 +56,8 @@
 #include "titan-hud/panel.sp"
 #include "titan-hud/event-host.sp"
 #include "titan-hud/overhead.sp"
+#include "titan-hud/overhead-letters.sp"
+#include "titan-hud/building-titles.sp"
 
 public Plugin myinfo =
 {
@@ -82,6 +87,9 @@ public void OnPluginStart()
 	HookEvent("player_death", Event_PlayerDeath);
 	HookEvent("player_hurt", Event_PlayerHurt);
 	HookEvent("player_team", Event_PlayerTeam);
+	HookEvent("player_builtobject", Event_BTitleBuilt);
+	HookEvent("player_dropobject", Event_BTitleBuilt);
+	HookEvent("player_carryobject", Event_BTitleCarried);
 
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -108,12 +116,19 @@ public void OnMapStart()
 	CreateTimer(PANEL_TICK, Timer_RightPanel, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(OVERHEAD_TICK, Timer_Overhead, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(EVENT_HOST_TICK, Timer_EventHost, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	CreateTimer(BTITLE_TICK, Timer_BuildingTitles, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	EventHost_Load();
 }
 
 public void OnPluginEnd()
 {
 	Overhead_RemoveAll();
+	BTitle_RemoveAll();
+}
+
+public void OnEntityDestroyed(int entity)
+{
+	BTitle_OnEntityDestroyed(entity);
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -145,6 +160,7 @@ public void OnClientPutInServer(int client)
 	Hud_ResetClient(client);
 	EventHost_Reset(client);
 	Overhead_ResetClient(client);
+	BTitle_ResetClient(client);
 	Cards_Reset(client);
 	if (!IsFakeClient(client))
 	{
@@ -158,6 +174,7 @@ public void OnClientDisconnect(int client)
 	EventHost_OnDisconnect(client);
 	Hud_ResetClient(client);
 	Overhead_ResetClient(client);
+	BTitle_ResetClient(client);
 	Cards_Reset(client);
 	Panel_ClearClient(client);
 	// Another client may be viewing this one: drop stale target references.

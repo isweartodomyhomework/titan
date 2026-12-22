@@ -26,6 +26,7 @@ const SUBJECTS: Record<EmailKind, string> = {
 	"season-result": "Season 1: you finished #87",
 	"sign-in-link": "Your titan.tf sign-in link",
 	"ticket-reply": "Ticket #1043: new support reply",
+	"titan-birthday": "Titan turns 12",
 	"trade-completed": "Another Player accepted your trade",
 	"trade-offer": "Another Player sent you a trade offer",
 	"verify-address": "Your titan.tf code: 482913",
@@ -42,7 +43,7 @@ const ALL_CAPS_BRAND = /\bTITAN\b(?! \|)/;
 
 describe("email templates", () => {
 	test("every kind renders the sample data", () => {
-		expect(EMAIL_KINDS).toHaveLength(16);
+		expect(EMAIL_KINDS).toHaveLength(17);
 		for (const kind of EMAIL_KINDS) {
 			const mail = render(kind);
 			expect(mail.subject).toBe(SUBJECTS[kind]);
@@ -237,6 +238,58 @@ describe("email copy", () => {
 		for (const gone of ["Level", "Kills", "Rounds won", "Most played map"]) {
 			expect(mail.text).not.toContain(gone);
 		}
+	});
+
+	test("titan birthday: Titan's age from 10 November 2015, and its hat", () => {
+		const mail = render("titan-birthday");
+		expect(mail.text).toContain(
+			"Titan started on November 10, 2015. Today it turns 12, so we made a hat for the day, and one for you."
+		);
+		expect(mail.text).toContain(
+			"12 Years of Titan\nFounded November 10, 2015."
+		);
+		expect(mail.text).toContain("12 YEARS IN NUMBERS");
+		expect(mail.text).toContain("Players: 48,210");
+		expect(mail.text).toContain("Hours played: 318,450 h");
+		expect(mail.text).toContain("You've been here since November 2023.");
+		expect(mail.text).toContain(
+			"Founders' Topper (2027) is yours to keep. Every Titan birthday has its own."
+		);
+		expect(mail.text).toContain(`Wear it: ${linkUrl("/loadout#look")}`);
+		expect(mail.html).toContain("/email/titan-birthday-hero-2027.png");
+		expect(mail.html).toContain(
+			'/api/core/email/titan-hat/2027/default.png" width="80" height="106"'
+		);
+		expect(mail.html).not.toContain("/email/titan-hat-2027.png");
+	});
+
+	test("titan birthday: unknown numbers and join date are left out", () => {
+		const mail = renderEmail(
+			"titan-birthday",
+			{
+				hatName: "Sword Crown",
+				stats: { countries: 0, hours: null, players: 51_000, rounds: null },
+				year: 2028,
+			},
+			SAMPLE_CONTEXT
+		);
+		expect(mail.subject).toBe("Titan turns 13");
+		expect(mail.text).toContain("13 Years of Titan");
+		expect(mail.text).toContain("- Players: 51,000");
+		for (const gone of [
+			"Countries",
+			"Hours played",
+			"Rounds played",
+			"here since",
+		]) {
+			expect(mail.text).not.toContain(gone);
+		}
+		const bare = renderEmail(
+			"titan-birthday",
+			{ hatName: "Sword Crown", year: 2028 },
+			SAMPLE_CONTEXT
+		);
+		expect(bare.text).not.toContain("IN NUMBERS");
 	});
 
 	test("ban notice gives the end date or says it is permanent", () => {

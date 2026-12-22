@@ -14,6 +14,11 @@
 // next to the name; a change of rank or level reaches connected players
 // through refreshGameTitles like a title.
 import {
+	formatTitleGradient,
+	gameTitleGradient,
+	parseTitleGradient,
+} from "@hype/contracts/title-gradient";
+import {
 	REGION_OWNER_XP_BOOST_PCT,
 	titleDef,
 } from "@hype/contracts/titles-catalog";
@@ -32,6 +37,11 @@ const SITE_ONLY_TITLE_KEYS = ["sponsor"] as const;
 export interface GameTitle {
 	/** RRGGBB of the tag, "" without a title. */
 	color: string;
+	/**
+	 * Gradient spec of the title, stops lifted to read on black (#1343,
+	 * contracts/title-gradient.ts); absent on a solid title.
+	 */
+	gradient?: string;
 	/** Text of the tag ("Gift Giver", "Admin"), "" without a title. */
 	name: string;
 	/** XP bonus in percent while holding it (0 = none). */
@@ -128,8 +138,12 @@ export async function gameTitleOf(
 		worn && !siteOnly.some((def) => def && String(def._id) === worn.itemId)
 			? worn
 			: null;
+	const gradient = parseTitleGradient(shown?.gradient);
 	return {
 		color: shown?.gameColor ?? "",
+		...(gradient
+			? { gradient: formatTitleGradient(gameTitleGradient(gradient)) }
+			: {}),
 		name: shown?.name ?? "",
 		xpBoostPct,
 	};

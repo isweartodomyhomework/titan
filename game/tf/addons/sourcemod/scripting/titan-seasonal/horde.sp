@@ -3,9 +3,16 @@
 // ghosts (25 %), bosses (14 %) or robots (1 %) at a remembered player
 // position after a short show; they die after 60 s. (The automatic horde
 // timer was disabled in the legacy core.) Skeleton damage feeds the
-// `npc_hurt` event and a kill progresses law `kill_skeleton`.
+// `npc_hurt` event and a kill progresses law `kill_skeleton`. The horde point
+// is a portal (#1277): a purple summoning circle on the ground under
+// MONOCULUS' vortex, stock particles precached at map start.
 
 #define MINPLAYERS_HORDE 6
+#define HORDE_PORTAL_GROUND "utaunt_arcane_purple_parent" // the summoning circle on the ground
+#define HORDE_PORTAL_VORTEX "eyeboss_death_vortex"        // the vortex over it while the horde wakes
+#define HORDE_PORTAL_OPEN "eyeboss_tp_vortex"             // the burst as the horde comes through
+#define HORDE_SOUND_RISE "misc/halloween/spell_skeleton_horde_rise.wav"
+#define HORDE_SOUND_HELL "misc/halloween/gotohell.wav"
 #define EF_BONEMERGE        (1 << 0)
 #define EF_NOSHADOW         (1 << 4)
 #define EF_NODRAW           (1 << 5)
@@ -64,12 +71,16 @@ float g_flHordePos[3];
 
 void Horde_Init()
 {
-	RegAdminCmd("sm_spawnhorde", Command_SpawnHorde, ADMFLAG_ROOT, "Raise a zombie horde where you stand");
+	RegAdminCmd("sm_spawnhorde", Command_SpawnHorde, ADMFLAG_CHEATS, "Raise a zombie horde where you stand");
 }
 
 void Horde_OnMapStart()
 {
-	PrecacheSound("misc/halloween/spell_skeleton_horde_rise.wav", true);
+	PrecacheSound(HORDE_SOUND_RISE, true);
+	PrecacheSound(HORDE_SOUND_HELL, true);
+	Titan_PrecacheParticle(HORDE_PORTAL_GROUND);
+	Titan_PrecacheParticle(HORDE_PORTAL_VORTEX);
+	Titan_PrecacheParticle(HORDE_PORTAL_OPEN);
 	if (Seasonal_IsNormalMode() || Seasonal_IsMvM())
 	{
 		CreateTimer(GetRandomFloat(30.0, 40.0), Timer_SaveHordePosition, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -103,8 +114,12 @@ void Horde_Start(bool ignorePlayers)
 		return;
 	}
 	Seasonal_HudAll(173, 255, 47, "A ZOMBIE HORDE IS AWAKENING...!", false);
+	float ground[3];
+	ground = g_flHordePos;
+	ground[2] += 4.0;
+	Titan_CreateParticleAt(HORDE_PORTAL_GROUND, ground, 12.0);
 	g_flHordePos[2] += 75.0;
-	Titan_CreateParticleAt("eyeboss_death_vortex", g_flHordePos, 10.0);
+	Titan_CreateParticleAt(HORDE_PORTAL_VORTEX, g_flHordePos, 10.0);
 	char sound[PLATFORM_MAX_PATH];
 	strcopy(sound, sizeof(sound), g_sHordeSounds[GetRandomInt(0, sizeof(g_sHordeSounds) - 1)]);
 	PrecacheSound(sound);
@@ -114,15 +129,15 @@ void Horde_Start(bool ignorePlayers)
 
 public Action Timer_HordeTeleport(Handle timer)
 {
-	EmitSoundToAll("misc/halloween/gotohell.wav");
+	EmitSoundToAll(HORDE_SOUND_HELL);
 	CreateTimer(2.5, Timer_HordeSpawn, _, TIMER_FLAG_NO_MAPCHANGE);
 	return Plugin_Stop;
 }
 
 public Action Timer_HordeSpawn(Handle timer)
 {
-	Titan_CreateParticleAt("eyeboss_tp_vortex", g_flHordePos, 3.0);
-	EmitSoundToAll("misc/halloween/spell_skeleton_horde_rise.wav");
+	Titan_CreateParticleAt(HORDE_PORTAL_OPEN, g_flHordePos, 3.0);
+	EmitSoundToAll(HORDE_SOUND_RISE);
 	int type = GetRandomInt(1, 100);
 	int count = GetRandomInt(5, 12);
 	for (int i = 0; i < count; i++)

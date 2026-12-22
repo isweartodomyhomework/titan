@@ -75,14 +75,15 @@ function EmptyBoard({
 
 /**
  * The trade posts board: filters on top, then one wide HAS → WANTS row per
- * post, recently bumped first. `initial` is the server-rendered first page
- * for `initialFilters`; any other filter set loads from the API.
+ * post, recently bumped first. `initial` is a server-rendered first page
+ * for `initialFilters`; without it (the Outpost's titan view) or for any
+ * other filter set the board loads from the API.
  */
 export function PostsBoard({
 	initial,
 	initialFilters,
 }: {
-	initial: TradePostPage;
+	initial?: TradePostPage;
 	initialFilters: BoardFilters;
 }) {
 	const { data: me } = useMe();

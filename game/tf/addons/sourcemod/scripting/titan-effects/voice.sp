@@ -132,6 +132,43 @@ static const char g_VoiceTable[][] =
 	"death|1395|8|Titan2.1/Content/Items/15/1395/spy0%i.mp3|3",
 };
 
+/**
+ * Item sounds that are on FastDL but not yet in the Titan Core pack (so not in
+ * configs/titan/content-defaults.txt): the meme Medic Calls and Battle Cries
+ * of #1267 and #1341 (game/custom/meme-sounds/CREDITS.md) and the Christmas
+ * spawn and dispenser music of #305 (game/custom/christmas-music/CREDITS.md).
+ * Clients fetch them from sv_downloadurl on join; the server needs no copy.
+ * Drop a line once the Core pack carries the file.
+ */
+static const char g_FastDlSounds[][] =
+{
+	"sound/Titan2.1/Content/Items/7/meme_huh_cat.mp3",
+	"sound/Titan2.1/Content/Items/7/meme_roblox_oof.mp3",
+	"sound/Titan2.1/Content/Items/7/meme_bruh_classic.mp3",
+	"sound/Titan2.1/Content/Items/7/meme_vine_boom.mp3",
+	"sound/Titan2.1/Content/Items/7/meme_emotional_damage.mp3",
+	"sound/Titan2.1/Content/Items/7/meme_emergency_meeting.mp3",
+	"sound/Titan2.1/Content/Items/6/meme_mlg_airhorn.mp3",
+	"sound/Titan2.1/Content/Items/6/meme_yeet_vine.mp3",
+	"sound/Titan2.1/Content/Items/6/meme_cheems_bonk.mp3",
+	"sound/Titan2.1/Content/Items/6/meme_metal_pipe.mp3",
+	"sound/Titan2.1/Content/Items/6/meme_fbi_open_up.mp3",
+	"sound/Titan2.1/Content/Items/6/meme_taco_bell.mp3",
+	"sound/Titan2.1/Content/Items/6/meme_fart_reverb.mp3",
+	"sound/Titan2.1/Content/Items/6/meme_anime_wow.mp3",
+	"sound/Titan2.1/Content/Items/78/xmas_jingle_bells.mp3",
+	"sound/Titan2.1/Content/Items/22/xmas_jingle_bells.mp3",
+};
+
+/** Map start: offer the FastDL-only item sounds for download. */
+void Voice_OnMapStart()
+{
+	for (int i = 0; i < sizeof(g_FastDlSounds); i++)
+	{
+		AddFileToDownloadsTable(g_FastDlSounds[i]);
+	}
+}
+
 /** Item functions are ids/names; never let one escape the sound directory. */
 stock bool Voice_IsSafeName(const char[] name)
 {

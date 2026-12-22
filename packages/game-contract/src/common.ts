@@ -80,6 +80,27 @@ export const cleanString = (max: number) =>
 		.transform((s) => s.normalize("NFC").replace(CONTROL_RE, "").trim())
 		.transform((s) => s.slice(0, max));
 
+const STYLED_STRIP_RE =
+	// biome-ignore lint/suspicious/noControlCharactersInRegex: strips control bytes on purpose
+	/\u0007(?![0-9a-fA-F]{6})|\u0008(?![0-9a-fA-F]{8})|[\u0000\u0002-\u0006\u0009-\u001F\u007F]/g;
+
+/**
+ * A chat line as a game server's chat formatter drew it (cross-server chat,
+ * titantf/titan#813): only the SayText2 colour codes \x01 (reset),
+ * \x07RRGGBB and \x08RRGGBBAA stay; every other control byte, and a colour
+ * byte without its full hex digits, is removed. Cut to `max` characters.
+ */
+export const cleanStyledText = (text: string, max: number): string =>
+	text.normalize("NFC").replace(STYLED_STRIP_RE, "").trim().slice(0, max);
+
+/** Optional styled chat line (`cleanStyledText`) that defaults to "". */
+export const styledText = (max: number) =>
+	z
+		.string()
+		.max(max * 4)
+		.transform((s) => cleanStyledText(s, max))
+		.default("");
+
 /** Optional bounded text that defaults to "". */
 export const optionalText = (max: number) => cleanString(max).default("");
 

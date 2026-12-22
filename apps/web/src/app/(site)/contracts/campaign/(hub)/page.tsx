@@ -29,7 +29,7 @@ import { getMe } from "@/lib/session";
 export const metadata: Metadata = pageMetadata({
 	description: TAB_LINE.campaign,
 	path: TAB_HREF.campaign,
-	title: "Campaign",
+	title: "Campaign contracts",
 });
 
 /**

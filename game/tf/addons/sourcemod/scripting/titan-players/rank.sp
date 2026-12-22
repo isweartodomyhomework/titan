@@ -203,7 +203,7 @@ public void OnLeaderboards(int status, JSON body, const char[] error, any userid
 	{
 		strcopy(title, sizeof(title), "Leaderboards - Overall\n \n");
 	}
-	panel.SetTitle(title);
+	Titan_PanelTitle(panel, title);
 	Board_Begin(client, BOARD_XP);
 	int count = items == null ? 0 : items.Length;
 	for (int i = 0; i < count; i++)
@@ -315,7 +315,7 @@ public void OnTopNations(int status, JSON body, const char[] error, any userid)
 	}
 	JSONArray items = view_as<JSONArray>(view_as<JSONObject>(body).Get("items"));
 	Menu menu = new Menu(Menu_TopNations, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Top Countries - Overall\n \n");
+	Titan_MenuTitle(menu, "Top Countries - Overall\n \n");
 	char name[64], code[8], score[24], line[128];
 	int count = items == null ? 0 : items.Length;
 	for (int i = 0; i < count; i++)

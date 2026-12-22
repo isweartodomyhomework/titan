@@ -25,6 +25,7 @@ const overall = (i: number, score: number): OverallRow => ({
 	assists: 0,
 	battlepassKillingCamp: 0,
 	battlepassTourOfDestruction: 0,
+	contractsCompleted: 0,
 	country: { code: "SG", name: "Singapore" },
 	credits: 0,
 	deaths: 0,
@@ -46,6 +47,7 @@ const country = (
 ): CountryRow => ({
 	assists: 0,
 	battlepassKillingCamp: 0,
+	contractsCompleted: 0,
 	credits: 0,
 	deaths: 0,
 	gems: 0,

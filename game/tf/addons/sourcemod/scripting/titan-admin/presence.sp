@@ -31,7 +31,7 @@ void Presence_Reset(int client)
 
 static bool Presence_IsStaff(int client)
 {
-	return Admin_IsHuman(client) && (GetUserFlagBits(client) & (ADMFLAG_GENERIC | ADMFLAG_ROOT)) != 0;
+	return Admin_IsHuman(client) && (GetUserFlagBits(client) & ADMFLAG_GENERIC) != 0;
 }
 
 static bool Presence_IsIdle(int client)

@@ -10,7 +10,8 @@
 #define BOOST_FRIDAY 4
 #define BOOST_FRIDAY_NAME_TAG 5
 #define BOOST_LOW_PLAYERS 6
-#define BOOST_COUNT 7
+#define BOOST_MVM 7
+#define BOOST_COUNT 8
 
 enum struct BoostFlag
 {
@@ -27,7 +28,8 @@ static const char g_sBoostKeys[BOOST_COUNT][] =
 	"twilight",
 	"friday",
 	"fridayNameTag",
-	"lowPlayers"
+	"lowPlayers",
+	"mvm"
 };
 
 #define SUPERCHARGE_TIERS 6
@@ -48,10 +50,11 @@ static const char g_sBoostDefaultNames[BOOST_COUNT][] =
 	"Twilight Hours",
 	"Double XP Friday",
 	"Friday Multiplier",
-	"< 5 Players"
+	"< 5 Players",
+	"MvM"
 };
 
-static const int g_iBoostDefaultPct[BOOST_COUNT] = { 500, 200, 200, 400, 200, 200, 50 };
+static const int g_iBoostDefaultPct[BOOST_COUNT] = { 500, 200, 200, 400, 200, 200, 50, MVM_BOOST_BASE_PCT };
 
 void Boosts_Init()
 {
@@ -165,8 +168,56 @@ bool Boosts_Applies(int client, int kind)
 			int humans = Gamemode_HumanCount();
 			return Gamemode_IsMvM() ? humans < 3 : humans < 5;
 		}
+		case BOOST_MVM:
+		{
+			// Same rule as the server (an mvm_ map), recomputed live: the bootstrap is per map.
+			return Gamemode_MapContains("mvm_");
+		}
 	}
 	return g_Boost[kind].active;
+}
+
+/** MvM defenders (#140): humans on RED; bots, SourceTV and spectators never count. */
+static int Boosts_MvMDefenders()
+{
+	return Titan_CountPlayers(2);
+}
+
+/** Defender slots of the MvM fill (sv_visiblemaxplayers, clamped like the server). */
+static int Boosts_MvMFillSlots()
+{
+	ConVar visibleMax = FindConVar("sv_visiblemaxplayers");
+	return Boosts_MvMSlots(visibleMax != null ? visibleMax.IntValue : 0);
+}
+
+/** Bonus ×100 of boost `kind` now: the MvM boost follows the fill, the rest come from the bootstrap. */
+int Boosts_Pct(int kind)
+{
+	if (kind == BOOST_MVM)
+	{
+		return Boosts_MvMPct(Boosts_MvMDefenders(), Boosts_MvMFillSlots());
+	}
+	return g_Boost[kind].pct;
+}
+
+/** Display name of boost `kind` ("MvM 4/10 Players", "MvM Full Server" for the MvM boost). */
+void Boosts_Name(int kind, char[] out, int maxlen)
+{
+	if (kind != BOOST_MVM)
+	{
+		strcopy(out, maxlen, g_Boost[kind].name);
+		return;
+	}
+	int defenders = Boosts_MvMDefenders();
+	int slots = Boosts_MvMFillSlots();
+	if (defenders >= slots)
+	{
+		strcopy(out, maxlen, "MvM Full Server");
+	}
+	else
+	{
+		Format(out, maxlen, "MvM %d/%d Players", defenders, slots);
+	}
 }
 
 /** Supercharge tier index for the client's connection time (-1 = none). */
@@ -193,7 +244,7 @@ int Boosts_BonusPct(int client)
 	{
 		if (Boosts_Applies(client, i))
 		{
-			pct += g_Boost[i].pct;
+			pct += Boosts_Pct(i);
 		}
 	}
 	int tier = Boosts_SuperchargeTier(client);
@@ -213,21 +264,22 @@ int Boosts_BonusPct(int client)
 int Boosts_DescribeAward(int client, int baseMilli, char[] out, int maxlen, bool lines)
 {
 	int bonus = 0;
-	char label[16], amount[24];
+	char label[16], amount[24], name[64];
 	for (int i = 0; i < BOOST_COUNT; i++)
 	{
 		if (!Boosts_Applies(client, i))
 		{
 			continue;
 		}
-		int pct = g_Boost[i].pct;
+		int pct = Boosts_Pct(i);
 		int milli = baseMilli * pct / 100;
 		bonus += milli;
 		if (lines)
 		{
 			Boosts_Label(pct, label, sizeof(label));
 			Display_Xp(milli, amount, sizeof(amount));
-			Format(out, maxlen, "%s%s (%s) +%s\n", out, g_Boost[i].name, label, amount);
+			Boosts_Name(i, name, sizeof(name));
+			Format(out, maxlen, "%s%s (%s) +%s\n", out, name, label, amount);
 		}
 	}
 	int tier = Boosts_SuperchargeTier(client);
@@ -265,14 +317,15 @@ void Boosts_ShowHint(int client)
 		return;
 	}
 	char text[512] = "XP Boosts";
-	char label[16];
+	char label[16], name[64];
 	bool any = false;
 	for (int i = 0; i < BOOST_COUNT; i++)
 	{
 		if (Boosts_Applies(client, i))
 		{
-			Boosts_Label(g_Boost[i].pct, label, sizeof(label));
-			Format(text, sizeof(text), "%s\n%s (%s)", text, g_Boost[i].name, label);
+			Boosts_Label(Boosts_Pct(i), label, sizeof(label));
+			Boosts_Name(i, name, sizeof(name));
+			Format(text, sizeof(text), "%s\n%s (%s)", text, name, label);
 			any = true;
 		}
 	}
@@ -290,12 +343,21 @@ void Boosts_ShowHint(int client)
 		Format(text, sizeof(text), "%s\nRegion owner (%s)", text, label);
 		any = true;
 	}
+	if (Boosts_Applies(client, BOOST_MVM) && Boosts_Pct(BOOST_MVM) < MVM_BOOST_FULL_PCT)
+	{
+		Boosts_Label(MVM_BOOST_FULL_PCT, label, sizeof(label));
+		Format(text, sizeof(text), "%s\nFill all %d slots: MvM (%s). Invite your friends!", text, Boosts_MvMFillSlots(), label);
+	}
 	PrintHintText(client, "%s", any ? text : "No active XP multipliers.");
 }
 
 void Boosts_ShowOnJoin(int client)
 {
 	Boosts_ShowHint(client);
+	if (Boosts_Applies(client, BOOST_MVM))
+	{
+		Titan_PrintToChat(client, "MvM XP boost: +100％ XP, rising to +300％ when all %d defender slots are taken by players. Invite your friends!", Boosts_MvMFillSlots());
+	}
 	if (g_bRaidActive)
 	{
 		Titan_PrintToChat(client, "This server is running the daily raid gamemode (%s). 2x XP and 2x gems boosts are active.", g_sRaidGamemode);

@@ -26,7 +26,7 @@ describe("/guild", () => {
 		expect(hero).toMatchObject({
 			figure: { label: "Season place", value: "#3" },
 			lines: [
-				"[FIX] · Owner Fixture Alpha",
+				"[FIX] · Guildmaster Fixture Alpha",
 				"Payload every night. Friendly, loud, and [x](https://e.x).",
 			],
 			name: "Fixture Guild",
@@ -44,7 +44,7 @@ describe("/guild", () => {
 			throw new Error("no member rows");
 		}
 		expect(members.rows[0]).toEqual({
-			note: "Owner · Level 50",
+			note: "Guildmaster · Level 50",
 			rank: 1,
 			text: "Fixture Alpha",
 			values: ["354,840 XP"],
@@ -232,6 +232,23 @@ describe("/item and /market", () => {
 		const missing = await none.run("item", undefined, opt("name", "[zz]"));
 		expect(missing.private).toBe(true);
 		expect(missing.content).toContain('"\\[zz\\]"');
+	});
+
+	test("a three-line description keeps its lines apart (#1257)", async () => {
+		const base = item();
+		if (base.status !== "ok") {
+			throw new Error("fixture");
+		}
+		const description = "Line one\nLine two\r\n\r\nLine three\n";
+		const { run } = bot({
+			item: () =>
+				Promise.resolve({ ...base, item: { ...base.item, description } }),
+		});
+		const res = await run("item", undefined, opt("name", "fixture hat"));
+		const about = "Line one · Line two · Line three";
+		expect(res.card?.blocks[0]).toMatchObject({ lines: ["Rare Hat", about] });
+		expect(res.embed?.description).toContain(about);
+		expect(res.embed?.description).not.toContain("\\n");
 	});
 });
 

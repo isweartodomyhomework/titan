@@ -145,7 +145,7 @@ void Menu_Show(int client)
 	int draw = g_Pending[client] ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT;
 
 	Menu menu = new Menu(Menu_Handler);
-	menu.SetTitle("Titan Farm\n%s\n%s\n%s%s\n ", crop, drips, week, status);
+	Titan_MenuTitle(menu, "Titan Farm\n%s\n%s\n%s%s\n ", crop, drips, week, status);
 	menu.AddItem("w1", "Water 1 drip", canWater ? draw : ITEMDRAW_DISABLED);
 	menu.AddItem("w10", "Water 10 drips", canWater ? draw : ITEMDRAW_DISABLED);
 	menu.AddItem("wall", "Water all", canWater ? draw : ITEMDRAW_DISABLED);
@@ -209,7 +209,7 @@ public int Menu_Handler(Menu menu, MenuAction action, int client, int param)
 void Menu_ShowSeeds(int client)
 {
 	Menu menu = new Menu(Menu_SeedHandler);
-	menu.SetTitle("Plant a seed\n ");
+	Titan_MenuTitle(menu, "Plant a seed\n ");
 	char label[80];
 	for (int i = 0; i < FARM_CROPS; i++)
 	{

@@ -93,6 +93,10 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "exchange",
 		text: "Taken back: Steam reversed your trade with the bot",
 	},
+	"exchange.bot-reversed-owed": {
+		group: "exchange",
+		text: "Still owed after Steam reversed your trade with the bot",
+	},
 	"exchange.buy": { group: "exchange", text: "Gems for your metal order" },
 	"exchange.buy-credits": {
 		group: "exchange",
@@ -170,6 +174,10 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"inventory.sell": { group: "shop", text: "Sold an item back to the shop" },
 	"inventory.use.exppack": { group: "rewards", text: "Used an EXP pack" },
 	"inventory.use.giftcard": { group: "gifts", text: "Used a gift card" },
+	"inventory.use.redpacket": {
+		group: "gifts",
+		text: "Opened a Lunar New Year red packet",
+	},
 	"inventory.use.refund": { group: "shop", text: "Used a refund voucher" },
 	"legends.loot": { group: "rewards", text: "Legend loot" },
 	"legends.tier": { group: "rewards", text: "Legend contributor tier" },
@@ -229,6 +237,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"shop.gift.plus": { group: "gifts", text: "Sent a Titan+ pass" },
 	"shop.purchase": { group: "shop", text: "Bought from the shop" },
 	"site:levelUp": { group: "rewards", text: "Level up reward" },
+	"site:partner.xp": { group: "rewards", text: "XP from a partner server" },
 	"social.temperature_of_love": {
 		group: "rewards",
 		text: "Likes on your posts",

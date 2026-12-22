@@ -1,7 +1,8 @@
 "use client";
 
 // The builder side of the Contract Designer: name and description, the tasks
-// as sentences, then money and timing as one more sentence.
+// as sentences with wildcard pickers, then money and timing as one more
+// sentence.
 import {
 	PLAYER_CONTRACT_LIMITS as L,
 	type PlayerContractLawCode,
@@ -113,8 +114,8 @@ export function DesignerFields({
 				))}
 				{options.modules.length === 0 ? (
 					<p className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">
-						No objectives are open for player bounties right now, so a contract
-						cannot be posted. Try again later.
+						No objectives are open for workshop contracts right now, so a
+						contract cannot be posted. Try again later.
 					</p>
 				) : null}
 				{hasModules && addCode ? (

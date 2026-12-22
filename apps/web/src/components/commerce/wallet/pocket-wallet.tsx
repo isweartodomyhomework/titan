@@ -151,8 +151,8 @@ export function PocketWallet({
 	/** Names the wallet for screen readers ("Your wallet"). */
 	label: string;
 	leather?: Leather;
-	/** Pressed into the leather of the pocket ("Titan"). */
-	stamp?: string;
+	/** Pressed into the leather of the pocket (the Titan mark). */
+	stamp?: ReactNode;
 }) {
 	const reduced = usePrefersReducedMotion();
 	const { look } = useLook();
@@ -374,6 +374,8 @@ export function PocketWallet({
 							className="pw-card"
 							data-dragging={dragging === i ? "" : undefined}
 							data-open={isOpen ? "" : undefined}
+							// In a phone's bottom sheet, a drag moves the card, not the sheet.
+							data-sheet-nodrag=""
 							key={card.id}
 							onClickCapture={(event) => {
 								if (performance.now() - draggedAt.current < 400) {

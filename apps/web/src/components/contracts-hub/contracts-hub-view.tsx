@@ -12,19 +12,11 @@ import { SignInRequired } from "@/components/site/sign-in-required";
 
 import { ContractCard } from "./contract-card";
 import { ContractsHeader } from "./contracts-header";
-import { FestiveProgress } from "./festive-progress";
 import { useHubClock } from "./hub-clock";
 import { HubFilters } from "./hub-filters";
-import { ms, openCount, sortContracts } from "./hub-model";
-import {
-	FilterEmpty,
-	HubEmpty,
-	HubSkeleton,
-	QuestSlots,
-	RestockTile,
-	ZoneHeading,
-} from "./hub-states";
-import { HubSummary } from "./hub-summary";
+import { ms, sortContracts } from "./hub-model";
+import { FilterEmpty, HubEmpty, HubSkeleton, ZoneHeading } from "./hub-states";
+import { HubPanel } from "./hub-summary";
 import { type ContractsTab, scopeHub, TAB_HREF } from "./hub-tabs";
 import { heldContract } from "./take-words";
 import type {
@@ -80,15 +72,14 @@ function Cards({
 	hub,
 	nowMs,
 	actions,
-	tail,
+	className = "grid gap-4 md:grid-cols-2 xl:grid-cols-3",
 }: Pick<BoardProps, "actions" | "hub" | "nowMs"> & {
 	list: HubContract[];
-	/** A last tile after the cards (the next restock). */
-	tail?: ReactNode;
+	className?: string;
 }) {
 	const holding = heldContract(hub.contracts);
 	return (
-		<ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+		<ul className={className}>
 			{list.map((contract) => (
 				<li className="flex [&>article]:w-full" key={contract.id}>
 					<ContractCard
@@ -100,44 +91,24 @@ function Cards({
 					/>
 				</li>
 			))}
-			{tail}
 		</ul>
 	);
 }
 
-/** The heading over a tab's cards while no filter is on. */
-function boardHeading(tab: ContractsTab, hub: ContractsHub, nowMs: number) {
-	if (tab === "daily") {
-		const held = openCount(hub.contracts, "quest", nowMs);
-		return {
-			note: `No time limit. ${held} of ${hub.quests.max} slots`,
-			title: "Your daily contracts",
-		};
-	}
-	if (tab === "bounties") {
-		return {
-			note: `Side contracts today: ${hub.side.today} of ${hub.side.perDay}`,
-			title: "Bounty board",
-		};
-	}
-	return null;
-}
-
 /**
- * The tab's cards. With no filter on, Daily ends with its free slots and
- * Bounties with the next restock; a filter that matches nothing says so.
+ * The tab's cards, one list with no heading or tiles of its own: the side
+ * panel holds the clocks and counts (#1264). A tab with nothing to show says
+ * what comes next; a filter that matches nothing says so.
  */
 function Board(props: BoardProps & { visible: HubContract[] }) {
 	const { hub, nowMs, view, actions, onViewChange, tab, visible } = props;
-	if (hub.contracts.length === 0) {
+	if (
+		hub.contracts.length === 0 ||
+		(visible.length === 0 && isDefaultView(view))
+	) {
 		return <HubEmpty hub={hub} nowMs={nowMs} tab={tab} />;
 	}
-	const plain = isDefaultView(view);
-	const slots =
-		tab === "daily" && plain
-			? Math.max(0, hub.quests.max - openCount(hub.contracts, "quest", nowMs))
-			: 0;
-	if (visible.length === 0 && slots === 0) {
+	if (visible.length === 0) {
 		return (
 			<FilterEmpty
 				hub={hub}
@@ -146,38 +117,14 @@ function Board(props: BoardProps & { visible: HubContract[] }) {
 			/>
 		);
 	}
-	const heading = plain ? boardHeading(tab, hub, nowMs) : null;
 	return (
-		<section aria-labelledby={heading ? "zone-board" : undefined}>
-			{heading ? (
-				<ZoneHeading
-					id="zone-board"
-					note={heading.note}
-					title={heading.title}
-				/>
-			) : null}
-			<div className="space-y-4">
-				<Cards
-					actions={actions}
-					hub={hub}
-					list={visible}
-					nowMs={nowMs}
-					tail={
-						tab === "bounties" && plain ? (
-							<RestockTile
-								nowMs={nowMs}
-								restockMs={ms(hub.jobs.nextRestockAt) ?? nowMs}
-							/>
-						) : undefined
-					}
-				/>
-				<QuestSlots
-					free={slots}
-					nextDropMs={ms(hub.quests.nextDropAt)}
-					nowMs={nowMs}
-				/>
-			</div>
-		</section>
+		<Cards
+			actions={actions}
+			className="grid gap-4 md:grid-cols-2"
+			hub={hub}
+			list={visible}
+			nowMs={nowMs}
+		/>
 	);
 }
 
@@ -185,12 +132,12 @@ function Board(props: BoardProps & { visible: HubContract[] }) {
 const SIGN_IN: Record<ContractsTab, { description: string; title: string }> = {
 	bounties: {
 		description:
-			"Take a contract from the board, finish its tasks on a Titan server before the time runs out, and claim the pay here.",
-		title: "Sign in to take bounties",
+			"Take a contract from the Contract market, finish its tasks on a Titan server before the time runs out, and claim the pay here.",
+		title: "Sign in to take contracts",
 	},
 	campaign: {
 		description:
-			"Campaigns count on their own while you play. Sign in to see your progress and claim rewards here.",
+			"Campaign contracts count on their own while you play. Sign in to see your progress and claim rewards here.",
 		title: "Sign in to follow campaigns",
 	},
 	daily: {
@@ -230,10 +177,12 @@ function Visitor({
 }
 
 /**
- * One tab of the Contracts page on the hub's data: Daily, Bounties, or
- * Campaign while the campaign sets are off. It only draws what it is given;
- * a container fetches the hub, keeps the view (in the URL and per user) and
- * wires the actions.
+ * One tab of the Contracts page on the hub's data: Daily contracts, the
+ * Contract market, or Campaign contracts while the campaign sets are off.
+ * Signed in, the tab is its list with one side panel on the right (on a
+ * phone, over the list). It only draws what it is given; a container
+ * fetches the hub, keeps the view (in the URL and per user) and wires the
+ * actions.
  */
 export function ContractsHubView({
 	banner,
@@ -244,7 +193,7 @@ export function ContractsHubView({
 	actions,
 	loading = false,
 }: {
-	/** A strip under the header (side objectives running on Bounties). */
+	/** A strip under the header (side objectives running, on the market). */
 	banner?: ReactNode;
 	/** The whole hub: the tab picks its own kinds out of it. */
 	hub: ContractsHub;
@@ -263,27 +212,34 @@ export function ContractsHubView({
 		const result = viewResult(hub, view, nowMs);
 		const visible = inOrder(hub, result.ids);
 		body = (
-			<div className="flex flex-col gap-5">
-				<HubSummary actions={actions} hub={hub} nowMs={nowMs} tab={tab} />
-				<FestiveProgress contracts={hub.contracts} nowMs={nowMs} />
-				{hub.contracts.length > 0 ? (
-					<HubFilters
-						facets={result.facets}
-						hub={hub}
-						onChange={onViewChange}
-						shown={visible.length}
-						view={view}
-					/>
-				) : null}
-				<Board
+			<div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
+				<HubPanel
 					actions={actions}
+					className="lg:col-start-2 lg:row-start-1"
 					hub={hub}
 					nowMs={nowMs}
-					onViewChange={onViewChange}
 					tab={tab}
-					view={view}
-					visible={visible}
 				/>
+				<div className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-start-1">
+					{hub.contracts.length > 0 ? (
+						<HubFilters
+							facets={result.facets}
+							hub={hub}
+							onChange={onViewChange}
+							shown={visible.length}
+							view={view}
+						/>
+					) : null}
+					<Board
+						actions={actions}
+						hub={hub}
+						nowMs={nowMs}
+						onViewChange={onViewChange}
+						tab={tab}
+						view={view}
+						visible={visible}
+					/>
+				</div>
 			</div>
 		);
 	} else {

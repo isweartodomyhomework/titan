@@ -19,23 +19,28 @@
 //
 // Players change the mission between waves with !mission (#683), or pick an
 // Escort, Raid or Demolition run there (#1095, titan_mvm_escort / _raid /
-// _demolition), the Civilian run: keep 3 friendly Engineers alive (#1096,
-// titan_mvm_civilian), or Defend the Fort: keep the fort by the bomb hatch
-// standing (#1142, titan_mvm_fort).
+// _demolition), or the Civilian run: keep 3 friendly Engineers alive (#1096,
+// titan_mvm_civilian). Defend the Fort is a team contract of titan-missions
+// now (#1290, sidequest-fort.sp), not a run.
 //
 // Modules (titan-mvm/*.sp): globals, mission, catalog, menu, vote, wave,
 // entities, novus, upgrade-files, mission-files, mission-files-assets,
-// scale-pure, scale, scale-wave, run-pure, run-fort-pure, run, run-menu,
-// run-route, run-civilian, run-raid, run-engineers, run-fort-spot, run-fort,
-// run-fort-bar, ma-intel. mission-files puts the custom files of the map's
+// scale-pure, scale, scale-wave, run-pure, run, run-menu, run-route,
+// run-civilian, run-raid, run-engineers, ma-intel. mission-files puts the custom files of the map's
 // missions in the download list and precaches them (#890).
 // ma-intel lets RED humans take the buff intel of the Machine Attacks maps,
 // which MvM itself never lets defenders pick up (#987).
 // chaos, chaos-pure and chaos-effects: Chaos mode on Machine Attacks maps and
 // Nightmare missions, voted on with !chaos, with an effect vote every minute (#693).
+// chaos-mission: where Chaos may run, judged on the mission running now (#1291).
+// ma-vanilla: the Machine Attacks features that need no Machine Attacks map (Chaos) on
+// every mvm_ map (titan_mvm_ma_vanilla, #307), with a log line per map of what runs.
 // ready: AFK defenders are readied up between waves (#1154). fast: Fast mode,
 // 30,000 starting cash and waves that ready up on their own (titan_mvm_fast or
 // a !fastmode vote, #1150).
+// stall: staff alert when robots stop spawning in an active wave or the wave
+// stays at 0 with humans on (admin.log mvmStalled, #411).
+// cash: MvM cash past TF2's 30,000 cap (CTFPlayer::AddCurrency detour, #1381).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -56,6 +61,7 @@
 #include <titan/common/chat>
 #include <titan/common/particle>
 #include <titan/events/presentation-gamemodes>
+#include <titan/events/server-admin>
 #include <titan/spots>
 #include <entitylump>
 #include <titan/giant>
@@ -75,22 +81,23 @@
 #include "titan-mvm/scale.sp"
 #include "titan-mvm/scale-wave.sp"
 #include "titan-mvm/run-pure.sp"
-#include "titan-mvm/run-fort-pure.sp"
 #include "titan-mvm/run.sp"
 #include "titan-mvm/run-menu.sp"
 #include "titan-mvm/run-route.sp"
 #include "titan-mvm/run-civilian.sp"
 #include "titan-mvm/run-raid.sp"
 #include "titan-mvm/run-engineers.sp"
-#include "titan-mvm/run-fort-spot.sp"
-#include "titan-mvm/run-fort.sp"
-#include "titan-mvm/run-fort-bar.sp"
 #include "titan-mvm/ma-intel.sp"
+#include "titan-mvm/ma-intel-near.sp"
+#include "titan-mvm/ma-vanilla.sp"
 #include "titan-mvm/chaos-pure.sp"
 #include "titan-mvm/chaos.sp"
 #include "titan-mvm/chaos-effects.sp"
+#include "titan-mvm/chaos-mission.sp"
 #include "titan-mvm/fast.sp"
 #include "titan-mvm/ready.sp"
+#include "titan-mvm/stall.sp"
+#include "titan-mvm/cash.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-mvm/livetest.sp"
@@ -125,9 +132,12 @@ public void OnPluginStart()
 	Scale_Init();
 	Run_Init();
 	MaIntel_Init();
+	MaVanilla_Init();
 	Chaos_Init();
 	Fast_Init();
 	Ready_Init();
+	Stall_Init();
+	Cash_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Mvm_ResetClient(client);
@@ -173,11 +183,13 @@ public void OnMapStart()
 	MaIntel_OnMapStart();
 	Chaos_OnMapStart();
 	Ready_OnMapStart();
+	Stall_OnMapStart();
 }
 
 public void OnConfigsExecuted()
 {
 	Run_OnConfigsExecuted();
+	MaVanilla_OnConfigsExecuted();
 }
 
 public void OnMapEnd()
@@ -235,6 +247,11 @@ public void OnEntityCreated(int entity, const char[] classname)
 {
 	Entities_OnCreated(entity, classname);
 	MaIntel_OnCreated(entity, classname);
+}
+
+public void OnEntityDestroyed(int entity)
+{
+	MaIntel_OnDestroyed(entity);
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)

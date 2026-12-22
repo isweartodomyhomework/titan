@@ -6,6 +6,8 @@
 // When the clock runs out the bomb goes off: an explosion and its sound, no
 // damage. PvP: the enemy team is told to guard it. MvM: the defenders defuse,
 // and the bomb lies next to a living robot (the robot planted it).
+// PvP race (#1274): one bomb, and each team keeps its own defuse bar; the
+// other team in the zone pauses it. The first team to finish wins.
 
 #include <titan/common/particle>
 
@@ -19,6 +21,7 @@
 static int s_iSqDefuseBomb = INVALID_ENT_REFERENCE;
 static bool s_bSqDefuseTold; // the enemy team heard about the bomb
 static int s_iSqDefuseTick;
+static float s_flSqDefuseHeld[4]; // race: each team's defuse, in seconds
 
 void SideQuestDefuse_Init()
 {
@@ -138,9 +141,16 @@ bool SideQuestDefuse_Setup(char[] why, int maxlen)
 		strcopy(why, maxlen, "the bomb could not be placed (no free entity)");
 		return false;
 	}
-	g_flSqGoal = SideQuest_DefuseHold(SideQuest_CountTeam(g_iSqTeam));
+	int humans = g_bSqRace ? (SideQuest_CountTeam(SQ_TEAM_RED) + SideQuest_CountTeam(SQ_TEAM_BLU) + 1) / 2 : SideQuest_CountTeam(g_iSqTeam);
+	g_flSqGoal = SideQuest_DefuseHold(humans);
 	g_flSqProgress = 0.0;
-	if (robot != 0)
+	s_flSqDefuseHeld[SQ_TEAM_RED] = 0.0;
+	s_flSqDefuseHeld[SQ_TEAM_BLU] = 0.0;
+	if (g_bSqRace)
+	{
+		strcopy(g_sSqGoal, SQ_GOAL_LEN, "Race: defuse the bomb first; the other team in its zone pauses yours");
+	}
+	else if (robot != 0)
 	{
 		int cls = view_as<int>(TF2_GetPlayerClass(robot));
 		FormatEx(g_sSqGoal, SQ_GOAL_LEN, "Defuse the bomb a %s robot planted: stand in its zone", cls > 0 && cls < 10 ? g_sSqClassNames[cls] : "rogue");
@@ -195,8 +205,28 @@ static void SideQuestDefuse_Explode()
 	EmitSoundToAll(SQ_DEFUSE_SOUND_BOOM, SOUND_FROM_WORLD, SNDCHAN_AUTO, SNDLEVEL_RAIDSIREN, SND_NOFLAGS, SNDVOL_NORMAL, SNDPITCH_NORMAL, -1, at);
 }
 
+/** Race: each team's own bar on the one bomb. */
+static int SideQuestDefuse_RaceTick(bool timeUp, char[] status, int maxlen, char[] why, int whyLen)
+{
+	int red;
+	int blu;
+	SideQuestZone_CountTeams(red, blu);
+	s_flSqDefuseHeld[SQ_TEAM_RED] = SideQuest_DefuseStep(s_flSqDefuseHeld[SQ_TEAM_RED], g_flSqGoal, red, blu, SQ_TICK);
+	s_flSqDefuseHeld[SQ_TEAM_BLU] = SideQuest_DefuseStep(s_flSqDefuseHeld[SQ_TEAM_BLU], g_flSqGoal, blu, red, SQ_TICK);
+	g_flSqRaceScore[SQ_TEAM_RED] = float(SideQuest_Percent(s_flSqDefuseHeld[SQ_TEAM_RED], g_flSqGoal));
+	g_flSqRaceScore[SQ_TEAM_BLU] = float(SideQuest_Percent(s_flSqDefuseHeld[SQ_TEAM_BLU], g_flSqGoal));
+	SideQuestZone_RingFor(SideQuest_RaceHolder(red, blu), red > 0 && blu > 0);
+	SideQuestRace_Status(red, blu, " defused", status, maxlen);
+	return SideQuestDuel_Result(SideQuest_DuelFirst(s_flSqDefuseHeld[SQ_TEAM_RED] >= g_flSqGoal, s_flSqDefuseHeld[SQ_TEAM_BLU] >= g_flSqGoal,
+		s_flSqDefuseHeld[SQ_TEAM_RED], s_flSqDefuseHeld[SQ_TEAM_BLU], timeUp), "the bomb went off", why, whyLen);
+}
+
 int SideQuestDefuse_Tick(bool timeUp, char[] status, int maxlen, char[] why, int whyLen)
 {
+	if (g_bSqRace)
+	{
+		s_bSqDefuseTold = true; // both teams defuse: nobody guards
+	}
 	if (!s_bSqDefuseTold)
 	{
 		s_bSqDefuseTold = true; // after the start call-out, not before it
@@ -204,9 +234,38 @@ int SideQuestDefuse_Tick(bool timeUp, char[] status, int maxlen, char[] why, int
 	}
 	int owners;
 	int enemies;
-	SideQuestZone_Count(owners, enemies);
-	g_flSqProgress = SideQuest_DefuseStep(g_flSqProgress, g_flSqGoal, owners, enemies, SQ_TICK);
-	SideQuestZone_Ring(enemies > 0);
+	int result;
+	if (g_bSqRace)
+	{
+		result = SideQuestDefuse_RaceTick(timeUp, status, maxlen, why, whyLen);
+	}
+	else
+	{
+		SideQuestZone_Count(owners, enemies);
+		g_flSqProgress = SideQuest_DefuseStep(g_flSqProgress, g_flSqGoal, owners, enemies, SQ_TICK);
+		SideQuestZone_Ring(enemies > 0);
+		SideQuestDefuse_Status(owners, enemies, status, maxlen);
+		result = SideQuest_DefuseResult(g_flSqProgress, g_flSqGoal, timeUp);
+	}
+	if (result < 0)
+	{
+		if (!g_bSqRace)
+		{
+			strcopy(why, whyLen, "the bomb went off");
+		}
+		SideQuestDefuse_Explode();
+	}
+	else if (result == 0 && SideQuest_DefuseBeeps(SideQuest_Left(), s_iSqDefuseTick++))
+	{
+		float at[3];
+		SideQuestDefuse_Above(at, 16.0);
+		EmitSoundToAll(SQ_DEFUSE_SOUND_BEEP, SOUND_FROM_WORLD, SNDCHAN_AUTO, SNDLEVEL_NORMAL, SND_NOFLAGS, 0.6, SNDPITCH_NORMAL, -1, at);
+	}
+	return result;
+}
+
+static void SideQuestDefuse_Status(int owners, int enemies, char[] status, int maxlen)
+{
 	int percent = SideQuest_Percent(g_flSqProgress, g_flSqGoal);
 	if (enemies > 0)
 	{
@@ -220,25 +279,21 @@ int SideQuestDefuse_Tick(bool timeUp, char[] status, int maxlen, char[] why, int
 	{
 		FormatEx(status, maxlen, "Defusing %d%%", percent);
 	}
-	int result = SideQuest_DefuseResult(g_flSqProgress, g_flSqGoal, timeUp);
-	if (result < 0)
-	{
-		strcopy(why, whyLen, "the bomb went off");
-		SideQuestDefuse_Explode();
-	}
-	else if (result == 0 && SideQuest_DefuseBeeps(SideQuest_Left(), s_iSqDefuseTick++))
-	{
-		float at[3];
-		SideQuestDefuse_Above(at, 16.0);
-		EmitSoundToAll(SQ_DEFUSE_SOUND_BEEP, SOUND_FROM_WORLD, SNDCHAN_AUTO, SNDLEVEL_NORMAL, SND_NOFLAGS, 0.6, SNDPITCH_NORMAL, -1, at);
-	}
-	return result;
 }
 
 void SideQuestDefuse_Markers()
 {
 	char text[48];
-	FormatEx(text, sizeof(text), "Bomb: %d%% defused", SideQuest_Percent(g_flSqProgress, g_flSqGoal));
+	if (g_bSqRace)
+	{
+		char score[40];
+		SideQuestRace_Score(score, sizeof(score));
+		FormatEx(text, sizeof(text), "Bomb: %s", score);
+	}
+	else
+	{
+		FormatEx(text, sizeof(text), "Bomb: %d%% defused", SideQuest_Percent(g_flSqProgress, g_flSqGoal));
+	}
 	SideQuestHud_Mark(SQ_ANNOTATION_ID + 3, 0, g_flSqZone, text);
 }
 

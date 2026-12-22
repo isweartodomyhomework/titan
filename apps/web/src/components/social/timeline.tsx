@@ -81,6 +81,8 @@ export async function Timeline({
 		: false;
 
 	// The right column, in the aside from `xl` and in the Panel drawer below.
+	// The mini chat is one of its widgets (#1334); in the drawer it is a short
+	// card that opens /chat (a 440px chat does not fit the half-height drawer).
 	const rail = (roomy: boolean) => (
 		<HomeRail
 			announcements={variant}

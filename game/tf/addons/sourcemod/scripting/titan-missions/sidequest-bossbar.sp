@@ -2,7 +2,8 @@
 // (#1092, Renown's objective_hud.inc), for every player of both teams: the
 // Civilian (escort), the lowest Engineer (protect), the spot (defend), the
 // marked giant robot or Sentry Buster on MvM (giant #1086, buster #1088), or
-// the revived Medic (medic, #1184).
+// the revived Medic (medic, #1184). The capture point (#1277) fills it up
+// instead, with no low warning.
 // Server side only: the map's monster_resource (m_iBossHealthPercentageByte
 // 0..255, 0 hides it), or one made when the map has none. TF2 has one bar:
 // while a Tank, MONOCULUS, Horsemann or Merasmus is alive, or something else
@@ -25,6 +26,10 @@ void SideQuestBar_OnMapStart()
 /** The objective's health now, with its name for the warning; false when the running kind has none. */
 static bool SideQuestBar_Health(int &health, int &most, char[] name, int maxlen)
 {
+	if (SideQuestDuel_Active())
+	{
+		return SideQuestDuel_BarHealth(health, most, name, maxlen); // #1274: the race leader's progress
+	}
 	switch (g_iSqKind)
 	{
 		case SQ_KIND_ESCORT:
@@ -60,6 +65,10 @@ static bool SideQuestBar_Health(int &health, int &most, char[] name, int maxlen)
 			strcopy(name, maxlen, g_iSqKind == SQ_KIND_GIANT ? "The giant" : "The Sentry Buster");
 			return health > 0;
 		}
+		case SQ_KIND_CAPTURE:
+		{
+			return SideQuestCapture_BarHealth(health, most, name, maxlen);
+		}
 		case SQ_KIND_DEFUSE:
 		{
 			return SideQuestDefuse_BarHealth(health, most, name, maxlen);
@@ -79,6 +88,10 @@ static bool SideQuestBar_Health(int &health, int &most, char[] name, int maxlen)
 		case SQ_KIND_LASTSTAND:
 		{
 			return SideQuestLastStand_BarHealth(health, most, name, maxlen);
+		}
+		case SQ_KIND_FORT:
+		{
+			return SideQuestFort_BarHealth(health, most, name, maxlen);
 		}
 		case SQ_KIND_MEDIC:
 		{
@@ -140,7 +153,7 @@ static void SideQuestBar_Write(int resource, int value)
 /** Once a quest, at 25%: a chat line and a sound for the quest team. */
 static void SideQuestBar_Warn(int health, int most, const char[] name)
 {
-	if (g_bSqBarWarned || !SideQuest_BarLow(health, most))
+	if (g_bSqBarWarned || g_bSqRace || !SideQuest_BarLow(health, most))
 	{
 		return;
 	}
@@ -170,7 +183,10 @@ void SideQuestBar_Tick()
 	{
 		return;
 	}
-	SideQuestBar_Warn(health, most, name);
+	if (g_iSqKind != SQ_KIND_CAPTURE) // it rises from 0, nothing to warn about
+	{
+		SideQuestBar_Warn(health, most, name);
+	}
 	int resource = SideQuestBar_Resource(!SideQuestBar_ValveBoss());
 	if (resource == -1)
 	{

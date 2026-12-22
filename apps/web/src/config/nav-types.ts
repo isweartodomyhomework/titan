@@ -25,6 +25,12 @@ export interface NavChild extends NavVisibility {
 	 * Community tab's Stats and Events, main-tabs.ts).
 	 */
 	pages?: NavChild[];
+	/**
+	 * Only the command palette lists it: out of the rail, its flyouts and the
+	 * phone drawer (#1334). Its page still lights up its parent row, and the
+	 * page that leads there keeps its own link (the Shop's cart button).
+	 */
+	paletteOnly?: true;
 	title: string;
 }
 

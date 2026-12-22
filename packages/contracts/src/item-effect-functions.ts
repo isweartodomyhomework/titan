@@ -8,10 +8,10 @@ import {
 	itemEffectOf,
 } from "./item-effects";
 import {
+	itemTextColor,
 	normalizeItemText,
 	PLAIN_TEXT_MESSAGES,
 	type PlainTextProblem,
-	paletteColor,
 	plainTextProblem,
 } from "./item-text-rules";
 
@@ -104,7 +104,7 @@ export function parseEffectFunction(
 	}
 	const colorPart = raw.slice(0, bar);
 	const color =
-		colorPart === "" ? DEFAULT_EFFECT_COLOR : paletteColor(colorPart);
+		colorPart === "" ? DEFAULT_EFFECT_COLOR : itemTextColor(colorPart);
 	if (!color) {
 		return { ok: false, problem: "color" };
 	}

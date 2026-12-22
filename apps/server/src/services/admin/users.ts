@@ -204,6 +204,33 @@ export async function searchUsers(
 	};
 }
 
+/** Rows for these user ids, in their order (the staff player pickers, #1056). */
+export async function userRowsByIds(
+	ids: string[],
+	now = new Date()
+): Promise<UserRow[]> {
+	if (ids.length === 0) {
+		return [];
+	}
+	const profiles = await ProfileModel.find(
+		{ userId: { $in: ids } },
+		PROFILE_FIELDS
+	).lean<ProfileLite[]>();
+	const users = await UserModel.find(
+		{ _id: { $in: profiles.map((p) => p.userId) } },
+		USER_FIELDS
+	).lean<UserLite[]>();
+	const byId = new Map(users.map((u) => [String(u._id), u]));
+	const perk = await perkOnPage(profiles, byId, now);
+	const rows = new Map(
+		profiles.map((p) => [
+			String(p.userId),
+			toRow(p, byId.get(String(p.userId)), perk),
+		])
+	);
+	return ids.flatMap((id) => rows.get(id) ?? []);
+}
+
 /** Who is looking at a user's detail page. */
 export interface DetailViewer {
 	id: string;

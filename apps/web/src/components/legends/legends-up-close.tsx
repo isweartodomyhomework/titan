@@ -7,10 +7,11 @@
 // them hardest. Beside the roster on wide screens, in a bottom drawer on
 // phones.
 
-import { fullNumber } from "@hype/contracts/number-format";
+import { compactNumber, fullNumber } from "@hype/contracts/number-format";
 import type { MercSpec } from "@hype/tf-stage";
 import dynamic from "next/dynamic";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { Num } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
 import { ClassIcon } from "@/components/servers/player-faces";
 import { LoadingBox } from "@/components/site/skullet";
@@ -188,6 +189,7 @@ function UpCloseState({ entry }: { entry: RosterEntry }) {
 	}
 	const health = Math.max(0, live.health);
 	const text = `${fullNumber(health)} of ${fullNumber(live.maxHealth)}`;
+	const short = `${compactNumber(health)} of ${compactNumber(live.maxHealth)}`;
 	return (
 		<div className="rotl-up-health">
 			<p className="rotl-up-state">
@@ -206,8 +208,8 @@ function UpCloseState({ entry }: { entry: RosterEntry }) {
 			>
 				<span style={{ width: `${healthPercent(health, live.maxHealth)}%` }} />
 			</div>
-			<p aria-hidden="true" className="rotl-up-numbers">
-				{text} health left
+			<p aria-hidden="true" className="rotl-up-numbers" title={text}>
+				{short} health left
 			</p>
 		</div>
 	);
@@ -229,7 +231,9 @@ function UpCloseTop({ entry }: { entry: RosterEntry }) {
 						<span className="rotl-up-top-name">
 							<PlayerName>{row.name}</PlayerName>
 						</span>
-						<span className="rotl-up-top-damage">{fullNumber(row.damage)}</span>
+						<span className="rotl-up-top-damage">
+							<Num value={row.damage} />
+						</span>
 					</li>
 				))}
 			</ol>

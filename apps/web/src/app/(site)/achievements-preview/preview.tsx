@@ -76,6 +76,7 @@ function sample(
 			region: null,
 		},
 		stats: {
+			contractsCompleted: n(96),
 			credits: 0,
 			deaths: n(61_000),
 			dodgeball: {

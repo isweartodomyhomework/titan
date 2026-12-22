@@ -21,6 +21,8 @@ export const giftBody = z.object({
 	card: z.string().max(SANTA_CARD_MAX).default(""),
 	/** The service refuses more than SANTA_GIFT_MAX_ITEMS, by name. */
 	items: z.array(objectId).min(1).max(ITEM_IDS_MAX),
+	/** Keep this gift off the drops feed (#1061). */
+	offFeed: z.boolean().default(false),
 	paper: z.enum(SANTA_PAPERS),
 });
 
@@ -104,6 +106,7 @@ const viewer = z.object({
 			card: z.string(),
 			id: z.string(),
 			items: z.array(parcelItem),
+			offFeed: z.boolean().optional(),
 			openedAt: z.string().nullable(),
 			paper,
 			returnedReason: z.string().nullable(),

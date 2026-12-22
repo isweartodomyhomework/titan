@@ -11,7 +11,6 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { OpenSection } from "@/components/core/open-section";
-import { LocalTime } from "./hub-clock";
 import type { ContractsTab } from "./hub-tabs";
 import { KIND } from "./kind-meta";
 import type { ContractsHub, HubView } from "./types";
@@ -36,59 +35,6 @@ export function ZoneHeading({
 			</h2>
 			{note ? <p className="text-muted-foreground text-xs">{note}</p> : null}
 		</div>
-	);
-}
-
-/** The free daily slots as one dashed box, with the time of the next drop. */
-export function QuestSlots({
-	free,
-	nextDropMs,
-	nowMs,
-}: {
-	free: number;
-	nextDropMs: number | null;
-	nowMs: number;
-}) {
-	if (free <= 0) {
-		return null;
-	}
-	return (
-		<div className="rounded-2xl border border-border border-dashed px-4 py-5 text-center">
-			<p className="font-display font-extrabold text-lg uppercase leading-none">
-				{free === 1 ? "1 empty slot" : `${free} empty slots`}
-			</p>
-			<p className="mt-1.5 text-muted-foreground text-xs">
-				{nextDropMs !== null && nextDropMs > nowMs
-					? `The next daily contract drops in ${formatSpan(nextDropMs - nowMs)}, while you are on a Titan server.`
-					: "A daily contract drops the next time you are on a Titan server."}
-			</p>
-		</div>
-	);
-}
-
-/**
- * The last tile of the board: when the board restocks, and that a
- * restock is a roll per contract, not a promise. It fills the odd cell of the
- * grid, or runs across both columns under an even number of cards.
- */
-export function RestockTile({
-	restockMs,
-	nowMs,
-}: {
-	restockMs: number;
-	nowMs: number;
-}) {
-	return (
-		<li className="flex flex-col justify-center rounded-2xl border border-border border-dashed px-4 py-5 text-center md:odd:col-span-2">
-			<p className="font-display font-extrabold text-lg uppercase leading-none">
-				Board restocks in {formatSpan(restockMs - nowMs)}
-			</p>
-			<p className="mx-auto mt-1.5 max-w-sm text-muted-foreground text-xs">
-				The board restocks on <LocalTime date={restockMs} nowMs={nowMs} />. Each
-				contract has its own chance to return, so a restock can bring nothing
-				new.
-			</p>
-		</li>
 	);
 }
 
@@ -155,7 +101,7 @@ export function FilterEmpty({
 function emptyWords(tab: ContractsTab, hub: ContractsHub, nowMs: number) {
 	if (tab === "bounties") {
 		const restock = new Date(hub.jobs.nextRestockAt).getTime();
-		return `The board restocks in ${formatSpan(restock - nowMs)}. Side contracts pop up during a round on a Titan server. Everything you take is tracked here on its own.`;
+		return `The Contract market restocks in ${formatSpan(restock - nowMs)}. Side contracts pop up during a round on a Titan server. Everything you take is tracked here on its own.`;
 	}
 	if (tab === "campaign") {
 		return "No campaign is running for you right now. New ones open with events and updates, and count on their own while you play.";
@@ -195,14 +141,19 @@ const CARD_KEYS = ["a", "b", "c", "d"];
 /** The page while the first answer loads: the same blocks, greyed. */
 export function HubSkeleton() {
 	return (
-		<div aria-busy="true" className="space-y-5">
+		<div
+			aria-busy="true"
+			className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6"
+		>
 			<span className="sr-only">Loading your contracts</span>
-			<Skeleton className="h-24 w-full rounded-2xl" />
-			<Skeleton className="h-8 w-72 max-w-full rounded-full" />
-			<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-				{CARD_KEYS.map((key) => (
-					<Skeleton className="h-72 w-full rounded-2xl" key={key} />
-				))}
+			<Skeleton className="h-48 w-full rounded-2xl lg:col-start-2 lg:row-start-1" />
+			<div className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-1">
+				<Skeleton className="h-9 w-72 max-w-full rounded-full" />
+				<div className="grid gap-4 md:grid-cols-2">
+					{CARD_KEYS.map((key) => (
+						<Skeleton className="h-72 w-full rounded-2xl" key={key} />
+					))}
+				</div>
 			</div>
 		</div>
 	);

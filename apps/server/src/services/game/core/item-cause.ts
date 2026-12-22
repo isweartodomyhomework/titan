@@ -20,6 +20,8 @@ const REASON_RULES: readonly [RegExp, Origin, string][] = [
 	[/^loot:/, "drop", "loot"],
 	[/^Item_StackOfChests$/, "drop", "stack-of-chests"],
 	[/^Item_BasketOfEggs$/, "drop", "basket-of-eggs"],
+	[/^Item_Giftapult$/, "drop", "giftapult"],
+	[/^Item_GiftWrap$/, "drop", "gift_wrap"],
 	[/Fragment/, "chest", "fragment"],
 	[/^contracts?\./, "reward", "contract"],
 	[/^quests?\./, "reward", "quest"],
@@ -72,6 +74,9 @@ export function causeServer(ctx: EventCtx): Promise<CauseServer> {
 const GIFT_VIA_BY_REASON: ReadonlyMap<string, ItemGiftVia> = new Map([
 	["Item_BasketOfEggs", "basket-of-eggs"],
 	["Item_StackOfChests", "stack-of-chests"],
+	// #1351: a Giftapult fired at someone, a Gift Wrap present unwrapped.
+	["Item_Giftapult", "giftapult"],
+	["Item_GiftWrap", "gift_wrap"],
 ]);
 
 /**

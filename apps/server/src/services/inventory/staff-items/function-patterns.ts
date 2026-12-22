@@ -56,6 +56,7 @@ export interface ItemFunctionPattern {
 
 const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 	battleCall: { example: "1400", source: "titan-effects/battlecall.sp" },
+	buildingTitle: { example: "E7B53B", source: "titan-hud/building-titles.sp" },
 	chatDye: { example: "99CCFF", source: "titan-chat/cache.sp" },
 	chest: { example: "Chest", source: "services/inventory/chests.ts" },
 	consumable: {
@@ -72,6 +73,10 @@ const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 	nameTag: { example: "E7B53B", source: "titan-chat/cache.sp" },
 	other: { example: "Item_Refund", source: "services/inventory/use.ts" },
 	rem: { example: "2101", source: "titan-effects/rem.sp" },
+	spawnMusic: {
+		example: "xmas_jingle_bells,77.14",
+		source: "titan-effects/spawnmusic.sp",
+	},
 	tauntReaction: { example: "1650", source: "titan-effects/reactions.sp" },
 	title: { example: "E7B53B", source: "services/titles/grants.ts" },
 	trail: {
@@ -98,7 +103,7 @@ function valuesOf(kind: ItemKindId): readonly string[] | null {
 export const ITEM_FUNCTION_PATTERNS: readonly ItemFunctionPattern[] =
 	ITEM_KINDS.map((kind) => ({
 		example: SOURCES[kind.id].example,
-		format: ITEM_FUNCTION_FORMATS[kind.input],
+		format: kind.functionFormat ?? ITEM_FUNCTION_FORMATS[kind.input],
 		kind: kind.id,
 		label: kind.label,
 		source: SOURCES[kind.id].source,

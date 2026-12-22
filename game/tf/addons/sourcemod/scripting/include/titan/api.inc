@@ -15,6 +15,7 @@
 #define _titan_api_included
 
 #include <ripext>
+#include <titan/menu> // Titan_MenuTitle / Titan_PanelTitle for every titan menu (#1325)
 
 #define TITAN_API_LIBRARY "titan-api"
 

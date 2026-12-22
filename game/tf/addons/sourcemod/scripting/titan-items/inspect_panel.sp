@@ -16,7 +16,7 @@
 static const char g_EquippableTypes[][] =
 {
 	"Badge", "Name Tag", "Name Dye", "Chat Dye", "Battle Call", "Medic Cry", "Taunt Reaction",
-	"Trail", "REM", "Dispenser Theme", "Charge Reaction", "Ubercharge Reaction", "Death Cry"
+	"Trail", "REM", "Dispenser Theme", "Spawn Music", "Charge Reaction", "Ubercharge Reaction", "Death Cry"
 };
 
 static bool Inspect_TypeContains(int client, const char[] needle)
@@ -70,7 +70,7 @@ void Inspect_Panel(int client)
 	int pages = Inspect_TextPage(client, TITAN_PANEL_BYTES - (strlen(title) + 1) - INSPECT_TAIL_BYTES, text, sizeof(text));
 
 	Panel panel = new Panel();
-	panel.SetTitle(title);
+	Titan_PanelTitle(panel, title);
 	int key = 0;
 	Inspect_Key(panel, client, key, " ", Action_None, ITEMDRAW_SPACER);
 	if (text[0] != '\0')
@@ -209,7 +209,15 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int ke
 		// Equip, unequip and favourite answer at once (titan-items/actions.sp).
 		case Action_Equip:
 		{
-			Actions_Equip(client);
+			// A consumable asks which slot (#1316), unless the loadout is filling one.
+			if (Inspect_TypeContains(client, "Consumable") && g_Menu[client].region[0] == '\0')
+			{
+				Actions_EquipSlotMenu(client);
+			}
+			else
+			{
+				Actions_Equip(client);
+			}
 		}
 		case Action_Unequip:
 		{
@@ -293,4 +301,17 @@ static void Inspect_Use(int client)
 	{
 		TitanPerf_Log("chest", "cache", startedAt);
 	}
+}
+
+/** TitanItems_GetUsedItem: the item open in the inspect panel (its "Use" is being answered, #1316). */
+public any Native_GetUsedItem(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	if (client < 1 || client > MaxClients || g_Selected[client].inventoryId[0] == '\0')
+	{
+		return false;
+	}
+	SetNativeString(2, g_Selected[client].name, GetNativeCell(3));
+	SetNativeString(4, g_Selected[client].quality, GetNativeCell(5));
+	return true;
 }

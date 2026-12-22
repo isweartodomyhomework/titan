@@ -19,6 +19,11 @@
 
 #define SQ_PUMPKIN_MIN 6
 #define SQ_PUMPKIN_MAX 12
+// Pumpkin harvest (#1306): a destroyed pumpkin scores for the team of the
+// player who set it off; each enemy its blast kills is a bonus point.
+#define SQ_PUMPKIN_HARVEST_POINTS 1.0
+#define SQ_PUMPKIN_BLAST_POINTS 1.0
+#define SQ_PUMPKIN_GOAL "Destroy pumpkins: 1 point each, +1 per enemy the blast kills. Most points wins"
 
 stock char g_sSqWagerNames[SQ_WAGER_COUNT][] = { "melee kills", "headshots", "airshots" };
 stock char g_sSqWagerCalls[SQ_WAGER_COUNT][] = { "MELEE ONLY", "HEADSHOTS ONLY", "AIRSHOTS ONLY" };
@@ -154,6 +159,12 @@ stock int SideQuest_PumpkinTarget(int humans)
 {
 	int count = SQ_PUMPKIN_MIN + (humans > 0 ? humans / 3 : 0);
 	return count > SQ_PUMPKIN_MAX ? SQ_PUMPKIN_MAX : count;
+}
+
+/** Pumpkin harvest's score, both teams' points and pumpkins destroyed: "RED 5 / BLU 1 points (4 / 1 pumpkins)". */
+stock void SideQuest_PumpkinScoreText(float red, float blu, int redHarvested, int bluHarvested, char[] out, int maxlen)
+{
+	FormatEx(out, maxlen, "RED %d / BLU %d points (%d / %d pumpkins)", RoundToFloor(red), RoundToFloor(blu), redHarvested, bluHarvested);
 }
 
 /** A kill race's score: "RED 3 / BLU 1 headshots". */

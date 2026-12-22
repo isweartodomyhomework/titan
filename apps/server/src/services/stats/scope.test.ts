@@ -166,6 +166,7 @@ describe("region standings (sums of the country rows)", () => {
 		averageScore: players ? Math.round(score / players) : 0,
 		battlepassKillingCamp: 0,
 		code,
+		contractsCompleted: 0,
 		credits: 0,
 		deaths: 0,
 		gems: 0,

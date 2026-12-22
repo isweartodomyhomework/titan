@@ -4,6 +4,8 @@ import { describe, expect, test } from "bun:test";
 import type { SitePromos } from "@hype/contracts/admin";
 
 import {
+	RENOWN_BANNER,
+	RENOWN_PLAYLISTS,
 	RENOWN_PROMO_COPY,
 	RENOWN_PROMO_STORAGE_KEY,
 	renownPromoHref,
@@ -49,6 +51,25 @@ describe("copy", () => {
 			expect(text.length).toBeLessThanOrEqual(100);
 		}
 		expect(RENOWN_PROMO_COPY.title.length).toBeLessThanOrEqual(32);
+	});
+
+	test("lists Renown's four playlists, no em or en dashes", () => {
+		expect(RENOWN_PLAYLISTS.map((list) => list.name)).toEqual([
+			"Missions",
+			"Expeditions",
+			"Blitz",
+			"Elite Ops",
+		]);
+		for (const { length, name } of RENOWN_PLAYLISTS) {
+			for (const dash of DASHES) {
+				expect(`${name} ${length}`.includes(dash)).toBe(false);
+			}
+			expect(length.length).toBeLessThanOrEqual(20);
+		}
+	});
+
+	test("serves the banner from this site", () => {
+		expect(RENOWN_BANNER.startsWith("/art/")).toBe(true);
 	});
 });
 

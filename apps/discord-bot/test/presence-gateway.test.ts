@@ -402,6 +402,47 @@ describe("fatal close codes", () => {
 	});
 });
 
+describe("privileged intents refused (4014)", () => {
+	const asked =
+		Intent.GuildMembers + Intent.MessageContent + Intent.GuildMessages;
+
+	test("connects again without them, says which, and is not fatal", () => {
+		const refused: number[][] = [];
+		h = new Harness({
+			intents: asked,
+			onIntentsRefused: (dropped) => refused.push(dropped),
+		});
+		h.client.start();
+		h.socket.receive({ d: { heartbeat_interval: 40_000 }, op: Op.Hello });
+		expect(
+			(h.socket.sent[0]?.d as { intents?: number } | undefined)?.intents
+		).toBe(asked);
+		h.socket.serverClose(4014, "Disallowed intent(s).");
+		expect(h.fatals).toEqual([]);
+		expect(refused).toEqual([[Intent.GuildMembers, Intent.MessageContent]]);
+		expect(h.client.intents).toBe(Intent.GuildMessages);
+		h.advance(BACKOFF_MAX_MS);
+		expect(h.sockets).toHaveLength(2);
+		h.socket.receive({ d: { heartbeat_interval: 40_000 }, op: Op.Hello });
+		const identify = h.socket.sent.find((frame) => frame.op === Op.Identify);
+		expect((identify?.d as { intents?: number } | undefined)?.intents).toBe(
+			Intent.GuildMessages
+		);
+	});
+
+	test("a second 4014 without privileged intents is fatal", () => {
+		h = new Harness({ intents: asked });
+		h.client.start();
+		h.socket.serverClose(4014);
+		h.advance(BACKOFF_MAX_MS);
+		h.socket.serverClose(4014);
+		expect(h.fatals).toEqual([
+			{ code: 4014, reason: FATAL_CLOSE_CODES.get(4014) as string },
+		]);
+		expect(h.logs.join("\n")).not.toContain(TOKEN);
+	});
+});
+
 describe("stop", () => {
 	test("closes with 1000, clears timers and never reconnects", () => {
 		h.goOnline();

@@ -221,7 +221,12 @@ export interface SearchProvider {
 	/** Max results (legacy: servers ∞, players 5, items 7, activity 7, forum 5). */
 	limit: number;
 	order: number;
-	search: (q: string, limit: number) => Promise<SearchResult[]>;
+	/** `viewerId` is the signed-in player (null when signed out). */
+	search: (
+		q: string,
+		limit: number,
+		viewerId: string | null
+	) => Promise<SearchResult[]>;
 	title: string;
 }
 
@@ -231,26 +236,37 @@ export function registerSearchProvider(provider: SearchProvider): void {
 	providers.set(provider.key, provider);
 }
 
+/** A player as a global search row; `note` leads the description ("Online · Friends"). */
+export const toPlayerResult = (
+	u: UserSearchHit,
+	note?: string | null
+): SearchResult => ({
+	description: `${note ? `${note} · ` : ""}${u.rebirths ? `${rebirthMark(u.rebirths)} · ` : ""}Lvl ${u.level} · ${u.steamId}`,
+	href: `/u/${u.steamId}`,
+	id: u.steamId,
+	image: u.avatar,
+	tags: u.tags ?? null,
+	title: u.name,
+});
+
+// Signed out. social/player-suggestions.ts replaces this section with one
+// ranked for the viewer (#1056).
 registerSearchProvider({
 	key: "players",
 	limit: 5,
 	order: 20,
 	search: async (q, limit) =>
-		(await searchUsers(q, limit)).map((u) => ({
-			description: `${u.rebirths ? `${rebirthMark(u.rebirths)} · ` : ""}Lvl ${u.level} · ${u.steamId}`,
-			href: `/u/${u.steamId}`,
-			id: u.steamId,
-			image: u.avatar,
-			tags: u.tags ?? null,
-			title: u.name,
-		})),
+		(await searchUsers(q, limit)).map((u) => toPlayerResult(u)),
 	title: "Players",
 });
 
 /** Minimum query length (legacy navbar search: 3 characters). */
 export const GLOBAL_SEARCH_MIN = 3;
 
-export async function globalSearch(q: string): Promise<SearchSection[]> {
+export async function globalSearch(
+	q: string,
+	viewerId: string | null = null
+): Promise<SearchSection[]> {
 	const term = q.trim().slice(0, 64);
 	if (term.length < GLOBAL_SEARCH_MIN) {
 		return [];
@@ -258,7 +274,7 @@ export async function globalSearch(q: string): Promise<SearchSection[]> {
 	const list = [...providers.values()].sort((a, b) => a.order - b.order);
 	// A provider that fails or hits SEARCH_MAX_TIME_MS yields an empty section.
 	const settled = await withSearchSlot(() =>
-		Promise.allSettled(list.map((p) => p.search(term, p.limit)))
+		Promise.allSettled(list.map((p) => p.search(term, p.limit, viewerId)))
 	);
 	return list.map((p, i) => {
 		const result = settled[i];

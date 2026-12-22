@@ -20,7 +20,7 @@ static const float s_fNeutralOffsets[][] =
 	{ 320.0, 320.0 }, { -320.0, 320.0 }, { 320.0, -320.0 }, { -320.0, -320.0 }
 };
 
-/** Entities a neutral legend may not touch: captures, the intelligence, resupply. */
+/** Entities a neutral legend may not touch: captures, the intelligence, resupply (a robot server's legend: all but resupply, mvm-boss.sp #1294). */
 static const char s_sNeutralBlocked[][] =
 {
 	"trigger_capture_area", "func_capturezone", "item_teamflag", "func_regenerate"
@@ -72,7 +72,7 @@ void Neutral_OnEntityCreated(int entity, const char[] classname)
 
 public Action Neutral_OnBlockedTouch(int entity, int other)
 {
-	if (other >= 1 && other <= MaxClients && Neutral_IsNeutral(other))
+	if (other >= 1 && other <= MaxClients && (Neutral_IsNeutral(other) || MvmBoss_Blocks(entity, other)))
 	{
 		return Plugin_Handled;
 	}

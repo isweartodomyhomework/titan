@@ -8,7 +8,6 @@
 //   Raid        capture the points on the robots' side one after another (run-raid.sp)
 //   Demolition  destroy the robot sentries on the robots' side (run-raid.sp, renowntf/renown#8)
 //   Civilian    keep 3 friendly Engineers alive until the clock runs out (run-engineers.sp, #1096)
-//   Defend the Fort  keep the fort by the bomb hatch standing until the clock runs out (run-fort.sp, #1142)
 // It is won at its goal; it is lost when the Civilian or an Engineer dies, the clock runs out
 // (Civilian: that is its win) or the robots take the wave. A game_round_win shows the result,
 // readying up is held, a HUD line counts down ("Escort won · next mission in 18 s") and then a normal mission loads: a random one of the map,
@@ -63,7 +62,6 @@ void Run_Init()
 	g_cvRunXpCap = CreateConVar("titan_mvm_run_xp_cap", "1000", "Most base XP one defender gets from one run (0 no cap)", _, true, 0.0, true, 10000.0);
 	g_cvRunHitCap = CreateConVar("titan_mvm_run_hit_cap", "0.08", "Most of its max health one hit may take from the Civilian, a Civilian run Engineer or a robot sentry, as a share (0 off)", _, true, 0.0, true, 1.0);
 	g_cvRunModel = CreateConVar("titan_mvm_escort_model", "models/player/civilian/civilian.mdl", "Model of the escorted Civilian (titan content pack). Without this file on the server Escort is not offered");
-	Fort_Init();
 	AddCommandListener(Run_OnReady, "tournament_player_readystate");
 	HookEvent("mvm_begin_wave", Event_RunWaveStart, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_failed", Event_RunWaveFailed, EventHookMode_PostNoCopy);
@@ -81,13 +79,11 @@ void Run_OnMapStart()
 	Route_OnMapStart();
 	Raid_OnMapStart();
 	Engineers_OnMapStart();
-	Fort_OnMapStart();
 }
 
 void Run_OnConfigsExecuted()
 {
 	Civilian_CheckModel();
-	Fort_CheckModel();
 }
 
 void Run_OnMapEnd()
@@ -100,7 +96,6 @@ void Run_OnPluginEnd()
 	Run_Reset();
 	Route_Cleanup();
 	Engineers_Cleanup();
-	Fort_Cleanup();
 }
 
 void Run_OnDisconnect(int client)
@@ -113,10 +108,6 @@ void Run_OnDisconnect(int client)
 /** Seconds on the clock of a run of `kind`. */
 static float Run_Seconds(int kind)
 {
-	if (kind == RUN_FORT)
-	{
-		return Fort_Seconds();
-	}
 	return kind == RUN_CIVILIAN ? g_cvRunCivilianSeconds.FloatValue : g_cvRunSeconds.FloatValue;
 }
 
@@ -218,7 +209,6 @@ bool Run_Switch(int client, MissionEntry entry)
 		case RUN_ESCORT: Titan_PrintToChatAll("Walk the Civilian to the robots' side within %d minutes. It walks only with one of you close, and the run is lost if it dies.", minutes);
 		case RUN_RAID: Titan_PrintToChatAll("Capture %d points on the robots' side within %d minutes, one after another.", Run_PointCount(Route_Length()), minutes);
 		case RUN_CIVILIAN: Titan_PrintToChatAll("Keep all %d Engineers alive for %d minutes. They stand at marked spots when the wave starts, and the run is lost the moment one goes down.", RUN_ENGINEERS, minutes);
-		case RUN_FORT: Titan_PrintToChatAll("Keep the fort by the bomb hatch standing for %d minutes. The hatch is shut, the robots go for the fort, and the run is lost if it falls.", minutes);
 		default: Titan_PrintToChatAll("Destroy %d robot sentries on the robots' side within %d minutes.", RUN_TARGETS, minutes);
 	}
 	LogMessage("titan-mvm: %s run armed on %s (route %.0f units)", g_sRunNames[kind], running, Route_Length());
@@ -245,7 +235,6 @@ public void Event_RunWaveStart(Event event, const char[] name, bool dontBroadcas
 	{
 		case RUN_ESCORT: started = Civilian_Start();
 		case RUN_CIVILIAN: started = Engineers_Start();
-		case RUN_FORT: started = Fort_Start();
 		default: started = Raid_Start(g_iRunKind);
 	}
 	if (!started)
@@ -283,10 +272,6 @@ public void Event_RunDeath(Event event, const char[] name, bool dontBroadcast)
 	{
 		Engineers_OnDeath(victim);
 	}
-	else if (g_iRunKind == RUN_FORT)
-	{
-		Fort_OnDeath(victim);
-	}
 }
 
 public Action Timer_RunTick(Handle timer, any serial)
@@ -306,7 +291,6 @@ public Action Timer_RunTick(Handle timer, any serial)
 	{
 		case RUN_ESCORT: Civilian_Tick();
 		case RUN_CIVILIAN: Engineers_Tick(g_fRunSeconds - left, g_fRunSeconds);
-		case RUN_FORT: Fort_Tick(g_fRunSeconds - left, g_fRunSeconds);
 		default: Raid_Tick();
 	}
 	if (g_RunPhase != RunPhase_Live)
@@ -328,7 +312,6 @@ static void Run_ShowHud(float left)
 	{
 		case RUN_ESCORT: Civilian_State(state, sizeof(state));
 		case RUN_CIVILIAN: Engineers_State(state, sizeof(state));
-		case RUN_FORT: Fort_State(state, sizeof(state));
 		default: Raid_State(state, sizeof(state));
 	}
 	SetHudTextParams(-1.0, 0.1, RUN_TICK * 4.0 + 0.3, 255, 200, 60, 255, 0, 0.0, 0.0, 0.0);
@@ -341,7 +324,7 @@ static void Run_ShowHud(float left)
 	}
 }
 
-/** run-civilian.sp, run-raid.sp, run-engineers.sp, run-fort.sp: a leg, point, sentry or quarter of the clock is done; pays the step XP. */
+/** run-civilian.sp, run-raid.sp, run-engineers.sp: a leg, point, sentry or quarter of the clock is done; pays the step XP. */
 void Run_Step(const char[] text)
 {
 	EmitSoundToAll(RUN_SOUND_STEP);
@@ -479,6 +462,5 @@ static void Run_StopObjective()
 	Civilian_Stop();
 	Raid_Stop();
 	Engineers_Stop();
-	Fort_Stop();
 	Route_Hide();
 }

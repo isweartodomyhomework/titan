@@ -23,6 +23,7 @@ const main = read("titan-mvm.sp");
 const pure = read("titan-mvm/chaos-pure.sp");
 const chaos = read("titan-mvm/chaos.sp");
 const effects = read("titan-mvm/chaos-effects.sp");
+const mission = read("titan-mvm/chaos-mission.sp");
 const sm = read("tests/test-titan-mvm-chaos.sp");
 const EM_DASH = "\u2014";
 
@@ -35,7 +36,12 @@ function body(source: string, head: string) {
 
 describe("MvM Chaos mode (#693)", () => {
 	test("the Chaos files are included in order and hooked into the plugin", () => {
-		const files = ["chaos-pure.sp", "chaos.sp", "chaos-effects.sp"];
+		const files = [
+			"chaos-pure.sp",
+			"chaos.sp",
+			"chaos-effects.sp",
+			"chaos-mission.sp",
+		];
 		let last = main.indexOf('#include "titan-mvm/vote.sp"');
 		expect(last).toBeGreaterThan(0);
 		for (const file of files) {
@@ -63,7 +69,7 @@ describe("MvM Chaos mode (#693)", () => {
 				used: false,
 			});
 		}
-		for (const source of [pure, chaos, effects, sm]) {
+		for (const source of [pure, chaos, effects, mission, sm]) {
 			expect(source.includes(EM_DASH)).toBe(false);
 		}
 	});
@@ -71,9 +77,22 @@ describe("MvM Chaos mode (#693)", () => {
 	test("Machine Attacks maps and Nightmare missions only", () => {
 		const allowed = body(pure, "stock bool Chaos_AllowedOn(");
 		expect(allowed).toContain('StrContains(map, "mvm_ma_", false) == 0');
-		expect(allowed).toContain('StrContains(popfile, "nightmare", false) != -1');
-		expect(body(chaos, "bool Chaos_Here()")).toContain(
-			"Chaos_AllowedOn(map, popfile)"
+		expect(allowed).toContain("Chaos_IsNightmare(popfile, tier)");
+		// #1291: a 666 difficulty is Nightmare too (Ghost Town 666 has no "nightmare" in its name).
+		const night = body(pure, "stock bool Chaos_IsNightmare(");
+		expect(night).toContain('StrEqual(tier, "666")');
+		expect(night).toContain('StrContains(popfile, "nightmare", false) != -1');
+		expect(body(mission, "bool Chaos_Here()")).toContain("Chaos_Check(");
+		// Judged on the popfile running now, again whenever it changes (a mission switch).
+		const judge = body(mission, "static bool Chaos_JudgeMission()");
+		expect(judge).toContain("Mvm_Popfile(popfile, sizeof(popfile));");
+		expect(judge).toContain("Catalog_Find(popfile, entry)");
+		expect(judge).toContain("Chaos_AllowedOn(map, popfile, tier)");
+		expect(body(mission, "void Chaos_LogCheck(")).toContain(
+			'"Chaos mode %s: %s (%s) [%s, %s]", ok ? "allowed" : "refused"'
+		);
+		expect(body(chaos, "public Action Timer_Chaos(")).toContain(
+			'Chaos_LogCheck("new mission");'
 		);
 		// !chaos refuses elsewhere, but always lets a running Chaos be voted off.
 		expect(body(chaos, "public Action Command_Chaos(")).toContain(

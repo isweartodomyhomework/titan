@@ -1,16 +1,22 @@
 // The role icons before a player's name in game chat (`profile.chatIcons`,
-// #1241) and the admin badge the game shows (`profile.adminBadge`), after the
-// player's own choices (#1242). Titles are no longer a chat tag; they float
-// over the head (#945).
+// #1241, #1342) and the admin badge the game shows (`profile.adminBadge`),
+// after the player's own choices (#1242). Titles are no longer a chat tag; they
+// float over the head (#945).
 //
-// Staff wear their admin rank's icon (a star in the rank's colour, sparkles
-// from Marshal up), or the plain staff star (Admin red, Mod blue) without
-// admin XP or with their admin level hidden. A contributor whose Contributor
-// badge shows (GitHub link shown and the title worn, #676) wears their level's
-// icon, or the level 1 icon with the level hidden. Undercover staff wear
-// neither and send no admin badge.
+// The icons are the site's role marks (@hype/contracts/role-marks), so a role
+// looks the same on the site and in game: one staff or Titan+ mark, as the
+// site shows one (Admin purple star for admins and the owner, Mod green star,
+// else the Titan+ pink heart), then the Contributor teal diamond. Chat shows no
+// level of any kind (#1308): admin and contributor levels stay on the profile
+// and the website (#1164, #1240). Undercover staff wear no staff or
+// contributor icon and send no admin badge; Role Icons off (Settings > Privacy
+// > Badges, `hideRoleIcons`) takes every icon out of chat.
 import { highestRole } from "@hype/auth";
-import type { AdminRank } from "@hype/contracts/admin-xp";
+import {
+	ROLE_MARKS,
+	type RoleMarkKind,
+	roleMarkChatColor,
+} from "@hype/contracts/role-marks";
 import type { mongoose } from "@hype/db";
 import type { ProfileSection } from "@hype/game-contract";
 
@@ -23,39 +29,22 @@ import {
 
 type ChatIconParts = ProfileSection["chatIcons"]["staff"];
 
-const part = (glyph: string, color: string) => ({ color, glyph });
-
-// The chat icons of the level badges, as Designer 2 drew them for #1240 in
-// packages/contracts/src/level-badges.ts (ADMIN_RANK_BADGES and
-// CONTRIBUTOR_LEVEL_BADGES `chat`). Read them from there once it is on main.
-const ADMIN_RANK_ICONS: Record<AdminRank, ChatIconParts> = {
-	marshal: [part("★", "C2621A"), part("✧", "C2DEE1")],
-	overseer: [part("✧", "AFE0F7"), part("★", "A774F2"), part("✧", "AFE0F7")],
-	paragon: [part("✦", "3CB4F2"), part("★", "E0B341"), part("✦", "3CB4F2")],
-	recruit: [part("★", "9CA3AF")],
-	sentinel: [part("★", "0F9488")],
-	warden: [part("★", "2B7FD0")],
-};
-
-/** Contributor levels 1 to 5, index 0 is level 1. */
-const CONTRIBUTOR_ICONS: readonly ChatIconParts[] = [
-	[part("☆", "EB2B2B")],
-	[part("★", "EB2B2B")],
-	[part("★", "EB2B2B"), part("✧", "EFCA61")],
-	[part("✧", "C2DEE1"), part("★", "EB2B2B"), part("✧", "C2DEE1")],
-	[part("✦", "AFE0F7"), part("★", "EB2B2B"), part("✦", "AFE0F7")],
+/** One role mark as game chat draws it. */
+const markOf = (kind: RoleMarkKind): ChatIconParts => [
+	{ color: roleMarkChatColor(kind), glyph: ROLE_MARKS[kind].glyph },
 ];
 
-/** The staff star without an admin rank, in the old chat's role colours. */
-const STAFF_ROLE_ICONS = {
-	admin: [part("★", "EB2B2B")],
-	mod: [part("★", "4169E1")],
-} satisfies Record<string, ChatIconParts>;
+const NO_CHAT_ICONS: ProfileSection["chatIcons"] = {
+	contributor: [],
+	plus: [],
+	staff: [],
+};
 
 /** What a player chose to hide (Settings > Privacy > Badges, #1242). */
 export interface BadgeChoices {
 	hideAdminLevel?: boolean | null;
 	hideContributorLevel?: boolean | null;
+	hideRoleIcons?: boolean | null;
 	undercover?: boolean | null;
 }
 
@@ -64,13 +53,10 @@ export interface GameRoleBadges {
 	chatIcons: ProfileSection["chatIcons"];
 }
 
-const isAdminRank = (rank: string): rank is AdminRank =>
-	Object.hasOwn(ADMIN_RANK_ICONS, rank);
-
 /**
- * The contributor level whose icon a player wears: 1 to 5, 1 for a badge
- * from commits alone, 0 when the profile shows no Contributor badge or the
- * accounts could not be read (the profile section still loads).
+ * The contributor level of a player: 1 to 5, 1 for a badge from commits
+ * alone, 0 when the profile shows no Contributor badge or the accounts could
+ * not be read (the profile section still loads).
  */
 export async function contributorLevelOf(
 	userId: mongoose.Types.ObjectId
@@ -86,46 +72,49 @@ export async function contributorLevelOf(
 	return Math.min(5, Math.max(1, contributor.level?.level ?? 1));
 }
 
-/** The staff icon: the admin rank's, else the role's star, [] for players. */
-function staffIconOf(
-	role: string | null | undefined,
-	badge: GameAdminBadge
-): ChatIconParts {
-	if (isAdminRank(badge.rank)) {
-		return ADMIN_RANK_ICONS[badge.rank];
-	}
+/** The staff star of a role, [] for players. The owner wears Admin's. */
+function staffIconOf(role: string | null | undefined): ChatIconParts {
 	const rank = highestRole(role);
 	if (rank === "admin" || rank === "root") {
-		return STAFF_ROLE_ICONS.admin;
+		return markOf("admin");
 	}
-	return rank === "mod" ? STAFF_ROLE_ICONS.mod : [];
+	return rank === "mod" ? markOf("mod") : [];
 }
 
-/** The icons and admin badge other players see in game. */
+/**
+ * The icons and admin badge other players see in game. `contributorLevel`
+ * only says whether there is a Contributor badge (above 0): chat never shows
+ * the level (#1308). `plus` is an active Titan+ subscription; staff show
+ * their star instead, as on the site.
+ */
 export function gameRoleBadges(input: {
 	adminBadge: GameAdminBadge;
 	choices: BadgeChoices | null | undefined;
 	contributorLevel: number;
+	plus?: boolean;
 	role: string | null | undefined;
 }): GameRoleBadges {
-	const { choices, contributorLevel } = input;
+	const { choices } = input;
+	const adminBadge =
+		choices?.undercover || choices?.hideAdminLevel
+			? NO_GAME_ADMIN_BADGE
+			: input.adminBadge;
+	if (choices?.hideRoleIcons) {
+		return { adminBadge, chatIcons: NO_CHAT_ICONS };
+	}
 	if (choices?.undercover) {
 		return {
-			adminBadge: NO_GAME_ADMIN_BADGE,
-			chatIcons: { contributor: [], staff: [] },
+			adminBadge,
+			chatIcons: { ...NO_CHAT_ICONS, plus: input.plus ? markOf("plus") : [] },
 		};
 	}
-	const adminBadge = choices?.hideAdminLevel
-		? NO_GAME_ADMIN_BADGE
-		: input.adminBadge;
-	const level = choices?.hideContributorLevel
-		? Math.min(1, contributorLevel)
-		: Math.min(5, contributorLevel);
+	const staff = staffIconOf(input.role);
 	return {
 		adminBadge,
 		chatIcons: {
-			contributor: level > 0 ? (CONTRIBUTOR_ICONS[level - 1] ?? []) : [],
-			staff: staffIconOf(input.role, adminBadge),
+			contributor: input.contributorLevel > 0 ? markOf("contributor") : [],
+			plus: staff.length === 0 && input.plus ? markOf("plus") : [],
+			staff,
 		},
 	};
 }

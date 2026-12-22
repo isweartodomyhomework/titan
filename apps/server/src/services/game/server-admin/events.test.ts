@@ -17,7 +17,7 @@ import {
 } from "@hype/db";
 
 import type { App } from "../../../app";
-import { upsertStaff } from "../../admin/staff";
+import { ADMIN_GAME_FLAGS, upsertStaff } from "../../admin/staff";
 import { createSimServer } from "../testing/sim";
 import {
 	ADMIN,
@@ -381,9 +381,10 @@ describe("roles section", () => {
 			await sim.snapshot(ADMIN, { sections: ["roles"] }),
 			"roles"
 		);
+		// Admins hold every flag but root in game (#1312).
 		expect(admin).toMatchObject({
 			expiresAt: null,
-			flags: "abcdfjkort",
+			flags: ADMIN_GAME_FLAGS,
 			immunity: 80,
 			siteRole: "admin",
 		});

@@ -18,6 +18,7 @@ import {
 	type StoreItemLike,
 	toItemDefView,
 } from "./catalog";
+import { isCollectableTier } from "./collectables";
 import { oid } from "./queries";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -61,9 +62,14 @@ export async function favouritePool(
 /** `GameLoadoutRoll.slot` of a preset slot (`<preset>:<slot key>`). */
 export const rollSlotId = (preset: number, key: string) => `${preset}:${key}`;
 
-/** Rows of the pool that fit a slot category (legacy `LIKE %category%`). */
+/**
+ * Rows of the pool that fit a slot category (legacy `LIKE %category%`).
+ * Collectable tiers never roll into a "Random Item" slot (#821).
+ */
 export const poolFor = (pool: readonly FavouriteRow[], category: string) =>
-	pool.filter((r) => fitsSlot(r.item.type ?? "", category));
+	pool.filter(
+		(r) => fitsSlot(r.item.type ?? "", category) && !isCollectableTier(r.item)
+	);
 
 /** Distinct favourite item definitions that fit a slot category. */
 export const poolSizeOf = (pool: readonly FavouriteRow[], category: string) =>

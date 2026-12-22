@@ -7,11 +7,13 @@ import { HOME_WIDGET_TITLES, type HomeWidgetId } from "@/lib/home-widgets";
 
 import { WidgetCard, WidgetLoading } from "./widget-card";
 import { AdventWidget } from "./widgets/advent";
+import { ChatWidget } from "./widgets/chat";
 import { NewsWidget } from "./widgets/news";
 import { ServersWidget } from "./widgets/servers";
 
 /*
- * Every widget of the home page's right panel by id. Servers, news and the
+ * Every widget of the home page's right panel by id. The mini chat (#1334)
+ * draws in the first HTML as it did above the widgets. Servers, news and the
  * advent calendar start from what the page read on the server, so they render
  * in the first HTML; the others read their own data in
  * the browser, each in a chunk of its own (`/` is first-load JS for everyone,
@@ -33,6 +35,7 @@ const loadingOf = (id: HomeWidgetId) =>
 
 export const HOME_WIDGET_VIEWS: Record<HomeWidgetId, ComponentType> = {
 	advent: AdventWidget,
+	chat: ChatWidget,
 	drops: dynamic(() => import("./widgets/drops").then((m) => m.DropsWidget), {
 		loading: loadingOf("drops"),
 		ssr: false,

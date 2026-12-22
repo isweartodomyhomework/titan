@@ -33,7 +33,7 @@ export function adminBadgeLabel(badge: AdminBadge): string {
 			: `${badge.rankName}, admin level ${badge.level}`;
 	return badge.xp === undefined
 		? label
-		: `${label}, ${formatNumberFull(badge.xp)} admin XP`;
+		: `${label}, ${formatNumberFull(badge.xp)} team XP`;
 }
 
 /**

@@ -68,7 +68,7 @@ void Menu_ShowQuests(int client)
 	QL_Number(g_iCompleted[client], completed, sizeof(completed));
 
 	Menu menu = new Menu(Menu_QuestsHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
-	menu.SetTitle("Your Contracts\n%s\n \nNext Contract: %s\nNext Replace: %s\nCompleted: %s\n \n", track, nextDrop, nextReplace, completed);
+	Titan_MenuTitle(menu, "Your Contracts\n%s\n \nNext Contract: %s\nNext Replace: %s\nCompleted: %s\n \n", track, nextDrop, nextReplace, completed);
 	menu.AddItem("web", "Web UI: Contracts\n \n");
 
 	char text[384];
@@ -154,7 +154,7 @@ void Menu_ShowActions(int client, int slot)
 	char info[8];
 	IntToString(slot, info, sizeof(info));
 	Menu menu = new Menu(Menu_ActionsHandler, MenuAction_Select | MenuAction_End);
-	menu.SetTitle("What do you want to do with this contract?\n%s\n \n", g_Quest[index].description);
+	Titan_MenuTitle(menu, "What do you want to do with this contract?\n%s\n \n", g_Quest[index].description);
 	menu.AddItem(info, g_Quest[index].pinned ? "Unpin Contract" : "Pin Contract");
 	menu.AddItem(info, "Replace Contract", Actions_CanReplace(client) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	menu.AddItem(info, "Report Contract");
@@ -199,7 +199,7 @@ static void Menu_ShowReplaceConfirm(int client, int slot)
 	char info[8];
 	IntToString(slot, info, sizeof(info));
 	Menu menu = new Menu(Menu_ReplaceConfirmHandler, MenuAction_Select | MenuAction_End);
-	menu.SetTitle("You can only replace one contract every 6 hours. Are you sure you\nwant to replace this contract?");
+	Titan_MenuTitle(menu, "You can only replace one contract every 6 hours. Are you sure you\nwant to replace this contract?");
 	menu.AddItem(info, "Yes");
 	menu.AddItem(info, "No");
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -239,7 +239,7 @@ static void Menu_ShowReplaceGamemode(int client, int slot)
 	char info[8];
 	IntToString(slot, info, sizeof(info));
 	Menu menu = new Menu(Menu_ReplaceGamemodeHandler, MenuAction_Select | MenuAction_End);
-	menu.SetTitle("Do you want to receive a new contract from the same gamemode as this one?");
+	Titan_MenuTitle(menu, "Do you want to receive a new contract from the same gamemode as this one?");
 	menu.AddItem(info, "Same Gamemode");
 	menu.AddItem(info, "Different Gamemode");
 	menu.Display(client, MENU_TIME_FOREVER);

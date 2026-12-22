@@ -4,7 +4,7 @@
 //   protect  keep the friendly Engineers alive until the clock runs out
 //   defend   keep the enemy off the spot until the clock runs out
 //   destroy  kill enough of the enemy team's most played class
-//   capture  hold the zone alone for SQ_CAPTURE_HOLD seconds
+//   capture  capture the marked control point to 100 percent (sidequest-capture-rules.sp, #1277)
 //   extract  every living teammate in the extraction point at once
 //   line     let fewer enemies than allowed walk over the marked line
 //   crits    kill enough enemies inside a crit window (sidequest-crits.sp)
@@ -30,6 +30,7 @@
 //   sniper     MvM: kill the elite Sniper on high ground (sidequest-sniper.sp, #1183)
 //   supply     carry the briefcase to the drop zone (sidequest-supply.sp, #1185)
 //   laststand  keep the marked teammate alive (sidequest-laststand.sp, #1187)
+//   fort       from setup: keep the fort standing (sidequest-fort.sp, #1290)
 // The giant, money and buster kinds live on in sidequest-mvm.sp (robots,
 // packs, waves). The tick, markers and kill counting of each kind are in
 // sidequest-kinds-tick.sp.
@@ -97,6 +98,10 @@ int SideQuestKinds_Feasible()
 	{
 		bits |= 1 << SQ_KIND_LASTSTAND;
 	}
+	if (SideQuestFort_CanStart())
+	{
+		bits |= 1 << SQ_KIND_FORT;
+	}
 	if (SideQuestMedic_CanStart())
 	{
 		bits |= 1 << SQ_KIND_MEDIC;
@@ -136,6 +141,10 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 	{
 		strcopy(why, maxlen, "MvM only: this kind needs the robots and waves of Mann vs. Machine");
 		return false;
+	}
+	if (SideQuestDuel_Active())
+	{
+		return SideQuestDuel_Setup(why, maxlen); // #1274: a RED and BLU race
 	}
 	switch (g_iSqKind)
 	{
@@ -217,8 +226,10 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 			}
 			else
 			{
-				g_flSqGoal = SQ_CAPTURE_HOLD;
-				FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Hold the marked zone alone for %d seconds", RoundToFloor(SQ_CAPTURE_HOLD));
+				// Percent, as on a TF2 control point: one capper takes
+				// SQ_CAPTURE_HOLD seconds, more capture faster (#1277).
+				g_flSqGoal = 100.0;
+				strcopy(g_sSqGoal, sizeof(g_sSqGoal), "Capture the marked control point: stand on it, more teammates capture faster");
 			}
 		}
 		case SQ_KIND_EXTRACT:
@@ -294,6 +305,10 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 		case SQ_KIND_LASTSTAND:
 		{
 			return SideQuestLastStand_Setup(why, maxlen);
+		}
+		case SQ_KIND_FORT:
+		{
+			return SideQuestFort_Setup(why, maxlen);
 		}
 		case SQ_KIND_GIANT:
 		{
@@ -387,6 +402,7 @@ void SideQuestKinds_Init()
 	SideQuestSniper_Init();
 	SideQuestSupply_Init();
 	SideQuestLastStand_Init();
+	SideQuestFort_Init();
 }
 
 /** Map start of the batch 2 kinds: precache and forget the last map's entities. */
@@ -397,11 +413,14 @@ void SideQuestKinds_OnMapStart()
 	SideQuestSniper_OnMapStart();
 	SideQuestSupply_OnMapStart();
 	SideQuestLastStand_OnMapStart();
+	SideQuestFort_OnMapStart();
 }
 
-/** The quest ended or its setup failed: the races, medic, nest and each batch 2 kind remove what they made (each returns at once when it made nothing). */
+/** The quest ended or its setup failed: the zone's look, the races, medic, nest and each batch 2 kind remove what they made (each returns at once when it made nothing). */
 void SideQuestKinds_End()
 {
+	SideQuestDuel_End();
+	SideQuestLook_End();
 	SideQuestRace_End();
 	SideQuestMedic_End();
 	SideQuestNest_End();
@@ -410,4 +429,5 @@ void SideQuestKinds_End()
 	SideQuestSniper_End();
 	SideQuestSupply_End();
 	SideQuestLastStand_End();
+	SideQuestFort_End();
 }

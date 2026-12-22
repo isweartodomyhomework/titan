@@ -60,15 +60,23 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/lfg", "/servers/parties"],
 	["/lfg/new", "/servers/parties/new"],
 	// Duplicates merged (13 Dec 2026): factions are guilds, and "your votes"
-	// and "your trade posts" are tabs of their boards.
+	// and "your trade posts" are tabs of their boards (trade posts live in the
+	// Outpost since #1356).
 	["/factions", "/guilds"],
 	["/docs/community/factions", "/docs/community/guilds"],
 	["/votes/my", "/votes?scope=mine"],
-	["/market/posts/mine", "/market/posts?scope=mine"],
+	["/market/posts/mine", "/market?tab=tf2&kind=titan&show=mine"],
 	// The HUD builder is a tab of Studio (18 Dec 2026, #742). Only the page
 	// itself: /hud/tf2/* are the builder's pictures (public/hud). Next keeps
 	// the query string.
-	["/hud", "/sfm/hud"],
+	["/hud", "/studio/hud"],
+	// Studio's tools moved from /sfm to /studio/<tool> (21 Dec 2026, #1293).
+	// Next keeps the query string: a film link carries its loadout in it
+	// (components/tf2/loadout-link.ts).
+	["/sfm", "/studio/film"],
+	["/sfm/hud", "/studio/hud"],
+	["/sfm/missions", "/studio/missions"],
+	["/sfm/:path+", "/studio/film"],
 	// The community picture wall (the old weare.titan.tf).
 	["/gallery", "/weare"],
 	["/we-are-titan", "/weare"],

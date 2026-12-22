@@ -26,11 +26,12 @@ describe("the old site footer's links (#759, #1054)", () => {
 			"/events",
 			"/weare",
 			"/servers/sponsored",
-			"/sponsorship",
 			"/downloads",
 		]) {
 			expect(onRail.has(href)).toBe(true);
 		}
+		// Creator sponsorship moved to Help and support (#1334).
+		expect(inMenus).toContain("/sponsorship");
 	});
 
 	test("Discord and the Steam group are rows of More from Titan", () => {

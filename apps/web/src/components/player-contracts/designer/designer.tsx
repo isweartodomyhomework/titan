@@ -4,13 +4,15 @@
 // money as a receipt that stays in view, and a live preview of the board card
 // and the in-game ConTracker text. Every gate is shown before sending (level
 // and account age with the player's own numbers, credits, limits); the
-// server checks all of it again.
+// server checks all of it again. `from` starts the draft from an existing
+// contract (Duplicate, #1003).
 import {
 	PLAYER_CONTRACT_LIMITS as L,
 	type PlayerContractLawCode,
 } from "@hype/contracts/player-contract-rules";
 import type {
 	PlayerContractCreateResult,
+	PlayerContractDetail,
 	PlayerContractOptions,
 } from "@hype/contracts/player-contracts";
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
@@ -22,7 +24,15 @@ import { useState } from "react";
 
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
-import { draftProblems, EMPTY_DRAFT, newTask, receipt, toInput } from "./draft";
+import {
+	draftProblems,
+	EMPTY_DRAFT,
+	fromContract,
+	newTask,
+	previewTasks,
+	receipt,
+	toInput,
+} from "./draft";
 import { DesignerFields } from "./fields";
 import { Preview } from "./preview";
 import { Receipt, ReceiptBar } from "./receipt";
@@ -30,20 +40,27 @@ import { Submitted } from "./submitted";
 
 export function ContractDesigner({
 	author,
+	from,
 	options,
 }: {
 	author: { avatar: string; name: string; steamId: string };
+	/** The contract to duplicate, or null for a blank draft. */
+	from: PlayerContractDetail | null;
 	options: PlayerContractOptions;
 }) {
 	const [draft, setDraft] = useState(() => {
-		// Start with one task on an objective that is open for player bounties: the
-		// default when it is, else the first open one, else none.
+		const copy = from ? fromContract(from, options) : null;
+		if (copy && copy.tasks.length > 0) {
+			return copy;
+		}
+		// Start with one task on an objective that is open for workshop
+		// contracts: the default when it is, else the first open one, else none.
 		const open = EMPTY_DRAFT.tasks.filter((t) =>
 			options.modules.some((m) => m.code === t.code)
 		);
 		const first = options.modules[0]?.code;
 		return {
-			...EMPTY_DRAFT,
+			...(copy ?? EMPTY_DRAFT),
 			tasks:
 				open.length > 0 || !first
 					? open
@@ -85,7 +102,7 @@ export function ContractDesigner({
 				rewardCents: money.rewardCents,
 				runLimitHours: draft.runLimitHours,
 				slots: input.slots,
-				tasks: input.tasks,
+				tasks: previewTasks(draft, options.servers),
 			}}
 		/>
 	);

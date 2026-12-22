@@ -1,8 +1,9 @@
 // Which items a Chemistry Set may name, and how a dropped set picks one.
 // Allowed: base items (no parent) of a quality that is neither crafted nor
 // staff-only, that are not chests, sets, trash or battle passes, are not
-// currency-like and whose function mints nothing (credits, gems, XP, other
-// items).
+// currency-like, whose function mints nothing (credits, gems, XP, other
+// items) and that are not meant to be used (consumables and anything a use
+// path accepts: a crafted rarity is a collectable, #821).
 import { CHEMISTRY_SET_TYPE } from "@hype/contracts/chemistry-rules";
 import { CRAFTED_QUALITIES, STAFF_QUALITIES } from "@hype/contracts/items";
 import {
@@ -13,6 +14,7 @@ import {
 import { pickWeighted } from "@hype/db/lib/fair";
 import { escapeRegex } from "@hype/db/lib/text";
 
+import { isUsableItem, usableClauses } from "../inventory/collectables";
 import type { ClientSession, Id, StoreItemDoc } from "../inventory/items";
 import { cached } from "../stats/cache";
 
@@ -58,6 +60,7 @@ export function isAllowedTarget(def: TargetLike): boolean {
 		NOT_TARGET_QUALITIES.includes(def.quality ?? "Common") ||
 		(EXCLUDED_TARGET_TYPES as readonly string[]).includes(def.type ?? "") ||
 		MINTING_FUNCTION_RE.test(def.function ?? "") ||
+		isUsableItem(def) ||
 		(CURRENCY_LIKE_LEGACY_IDS as readonly unknown[]).includes(def.legacyId) ||
 		(CURRENCY_LIKE_NAMES as readonly string[]).includes(def.name)
 	);
@@ -65,6 +68,7 @@ export function isAllowedTarget(def: TargetLike): boolean {
 
 /** Mongo filter equivalent to `isAllowedTarget`. */
 export const allowedTargetFilter = (): Record<string, unknown> => ({
+	$nor: usableClauses(),
 	function: { $not: MINTING_FUNCTION_RE },
 	legacyId: { $nin: [...CURRENCY_LIKE_LEGACY_IDS] },
 	name: { $nin: [...CURRENCY_LIKE_NAMES] },

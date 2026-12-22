@@ -11,17 +11,17 @@
 bool Results_IsKnownFunction(const char[] fn)
 {
 	static const char known[][] = {
-		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", "Item_ChatMegaphone",
-		"Item_ContractBooster", "Item_Deflator", "Item_DrTrager", "Item_DudNuke",
-		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", "Item_GlowingDust",
+		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", CLASSSWAP_FUNCTION, RTDALL_CHAOS,
+		"Item_ChatMegaphone", "Item_ContractBooster", "Item_Deflator", "Item_DrTrager", "Item_DudNuke",
+		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", GIANT_FUNCTION, "Item_GlowingDust",
 		"Item_GoldenKey", "Item_HorsemannEgg", "Item_HotPotato", "Item_InflatableHands", "Item_InflatableHead",
 		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_LegendEgg1", "Item_LegendEgg2",
 		"Item_LegendEgg3", "Item_LegendEgg4", "Item_LegendEgg5", "Item_LegendEgg6", "Item_LegendEgg7",
 		"Item_MagicCircle", "Item_MapBallot",
-		"Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, TOURTICKET_FUNCTION, "Item_Nuke", "Item_PandorasCamp", "Item_PartyPack",
-		"Item_PartyPopper", "Item_Pinata", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", "Item_Reanimate",
-		"Item_Saxxy", "Item_SkeletonHordeEgg", "Item_Slender_SpecialRound", "Item_SpaceWarp", "Item_SSfSS",
-		"Item_StackOfChests", "Item_TheDesigner", "Item_ThanosSnap", "Item_WeatherMachine"
+		"Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, TOURTICKET_FUNCTION, RTDALL_NECRO, "Item_Nuke", "Item_PandorasCamp", "Item_PartyPack",
+		"Item_PartyPopper", "Item_Pinata", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", WARP_FUNCTION, "Item_Reanimate",
+		RTDALL_SAME, "Item_Saxxy", "Item_SkeletonHordeEgg", "Item_Slender_SpecialRound", "Item_SpaceWarp", "Item_SSfSS",
+		"Item_StackOfChests", "Item_TheDesigner", "Item_ThanosSnap", "Item_WeatherMachine", GIFTAPULT_FUNCTION
 	};
 	for (int i = 0; i < sizeof(known); i++)
 	{
@@ -108,7 +108,7 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	}
 	if (StrEqual(fn, "Item_HorsemannEgg"))
 	{
-		return Horsemann_Apply(client);
+		return Horsemann_Apply(client, eventId); // refunded later when he never gets to fight
 	}
 	if (StrEqual(fn, "Item_PartyPopper"))
 	{
@@ -146,6 +146,22 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return LegendEgg_Apply(client, fn, eventId); // refunded later when its neutral legend never comes
 	}
+	if (StrEqual(fn, CLASSSWAP_FUNCTION))
+	{
+		return ClassSwap_Apply(client, pending.choice); // the class picked from its menu
+	}
+	if (StrEqual(fn, WARP_FUNCTION))
+	{
+		return Warp_Apply(client);
+	}
+	if (RtdAll_Is(fn))
+	{
+		return RtdAll_Apply(client, fn);
+	}
+	if (StrEqual(fn, GIANT_FUNCTION))
+	{
+		return Giant_Apply(client);
+	}
 	return Bridge_Apply(client, fn);
 }
 
@@ -153,7 +169,7 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 bool Results_IsServerSide(const char[] fn)
 {
 	return StrEqual(fn, "Item_StackOfChests") || StrEqual(fn, "Item_BasketOfEggs") || StrEqual(fn, "Item_QuestAlter")
-		|| StrEqual(fn, "Item_GoldenKey") || StrEqual(fn, TOURTICKET_FUNCTION) || Results_IsApiOnly(fn);
+		|| StrEqual(fn, "Item_GoldenKey") || StrEqual(fn, TOURTICKET_FUNCTION) || StrEqual(fn, GIFTAPULT_FUNCTION) || Results_IsApiOnly(fn);
 }
 
 /** Consumes that wait for the server's result: server-side ones, and the Cash Pack (refundable). */
@@ -221,7 +237,7 @@ static void Results_FromResult(int client, JSONObject result, ConsumePending pen
 	pending.slot = result.GetInt("slot");
 	pending.target = 0;
 	pending.session[0] = '\0';
-	pending.choice[0] = '\0'; // a Map Ballot lost its pick: refunded
+	pending.choice[0] = '\0'; // a Map Ballot or Change Class lost its pick: refunded
 	JSONObject item = view_as<JSONObject>(result.Get("item"));
 	item.GetString("itemRef", pending.itemRef, sizeof(pending.itemRef));
 	item.GetString("function", pending.func, sizeof(pending.func));
@@ -319,7 +335,10 @@ void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventS
 		FakeClientCommandEx(client, "sm_quests");
 	}
 	JSONArray grants = view_as<JSONArray>(result.Get("grants"));
-	Results_ShowGrants(client, pending.func, grants);
+	if (!Giftapult_Announce(client, pending.func, grants))
+	{
+		Results_ShowGrants(client, pending.func, grants);
+	}
 	delete grants;
 	Slots_Load(client);
 }
@@ -331,7 +350,7 @@ void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventS
 static bool Results_IsRuleCode(const char[] code)
 {
 	return StrEqual(code, "GOLDEN_KEY_ARMED") || StrEqual(code, "PARTY_PACK_ACTIVE")
-		|| StrEqual(code, "CONTRACT_NONE") || StrEqual(code, "CONTRACT_PLAYER_JOB") || StrEqual(code, "CONTRACT_BOOST_ACTIVE") || StrEqual(code, "NOT_MVM");
+		|| StrEqual(code, "CONTRACT_NONE") || StrEqual(code, "CONTRACT_PLAYER_JOB") || StrEqual(code, "CONTRACT_BOOST_ACTIVE") || StrEqual(code, "NOT_MVM") || StrEqual(code, "NO_GIFT_RECIPIENT");
 }
 
 static void Results_ShowFailure(int client, TitanEventStatus status, const char[] code, const char[] name, const char[] fn)
@@ -382,7 +401,7 @@ static void Results_ShowFailure(int client, TitanEventStatus status, const char[
 	{
 		TourTicket_ShowLate(client);
 	}
-	else
+	else if (!Giftapult_ShowFailure(client, code))
 	{
 		Titan_PrintPlain(client, "\x07FF4040The titan.tf service refused this item. The item was not consumed. (%s)", code[0] != '\0' ? code : "no reason given");
 	}
@@ -443,53 +462,4 @@ void Results_OnGift(int client, JSONObject data)
 	Titan_RemoveHexColors(display, sizeof(display));
 	PrintToChat(client, "\x01You have %s: \x07%s%s",
 		StrEqual(source, "Item_StackOfChests") ? "received from a stack of chests" : "received from an egg basket", color, display);
-}
-
-/** Ask the server to refund a consume whose effect could not be delivered (also the Chat Megaphone's wait). */
-void Results_Undelivered(int client, const char[] consumeEventId, const char[] fn = "")
-{
-	bool alive = IsPlayerAlive(client);
-	JSONObject payload = new JSONObject();
-	payload.SetString("consumeEventId", consumeEventId);
-	payload.SetString("reason", alive ? "notDelivered" : "dead");
-	bool queued = TitanAPI_Emit(client, TITAN_EV_STORE_CONSUME_UNDELIVERED, payload, TITAN_EV_STORE_CONSUME_UNDELIVERED_FLAGS);
-	delete payload;
-	Cons_Log(client, fn, queued ? (alive ? "undelivered refund=queued alive=1" : "undelivered refund=queued alive=0")
-		: "refuse kind=fault reason=refund_not_queued");
-	if (queued)
-	{
-		Titan_PrintToChat(client, "The item could not be used right now. It will be returned to your inventory.");
-	}
-	else
-	{
-		Titan_PrintToChat(client, "The item could not be used right now, and its refund could not be queued. Contact staff with the time if it is missing.");
-	}
-}
-
-void Results_OnRefund(const char[] steamId64, TitanEventStatus status, const char[] code)
-{
-	if (status == TitanEvent_Retry)
-	{
-		return; // still queued: the final result follows
-	}
-	int client = g_bApi ? TitanAPI_FindClientBySteamId64(steamId64) : 0;
-	if (client == 0 || status == TitanEvent_Duplicate || StrEqual(code, "ALREADY_REFUNDED"))
-	{
-		return;
-	}
-	if (status == TitanEvent_Applied)
-	{
-		Titan_PrintPlain(client, "Your unused consumable was returned to your inventory.");
-		Slots_Load(client);
-		return;
-	}
-	// CONSUME_NOT_FOUND: the consume itself was refused, so nothing was taken (its refusal was shown).
-	char what[96];
-	Format(what, sizeof(what), "refuse kind=%s reason=refund_refused:%s", StrEqual(code, "CONSUME_NOT_FOUND") ? "rule" : "fault", code[0] != '\0' ? code : "-");
-	Cons_Log(client, "", what);
-	LogMessage("store.consume.undelivered refused for %N: %s", client, code);
-	if (!StrEqual(code, "CONSUME_NOT_FOUND"))
-	{
-		Titan_PrintPlain(client, "\x07FF4040Your unused item could not be returned automatically (%s). Contact staff with the time and we will return it.", code[0] != '\0' ? code : "no reason given");
-	}
 }

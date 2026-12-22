@@ -1,9 +1,11 @@
 "use client";
 
 // Where the Outpost is, kept in the page link next to the market's own
-// `tab`: which list is open, the item search and its side, or one trade.
+// `tab`: which list is open, which kind of items (#1356: titan trade posts
+// live here too), the item search and its side, or one TF2 trade.
 //
 //   /market?tab=tf2&item=team+captain&side=want
+//   /market?tab=tf2&kind=titan&show=mine
 //   /market?tab=tf2&trade=<id>
 
 import { LISTING_SIDES, type ListingSide } from "@hype/contracts/tf2-trading";
@@ -12,9 +14,34 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export const OUTPOST_SHOWS = ["open", "bookmarks", "mine", "post"] as const;
 export type OutpostShow = (typeof OUTPOST_SHOWS)[number];
 
+/** Which items the lists show: both kinds (the default), titan or TF2. */
+export const OUTPOST_KINDS = ["both", "titan", "tf2"] as const;
+export type OutpostKind = (typeof OUTPOST_KINDS)[number];
+
+/**
+ * The titan board's own filters (posts-board), kept in the link while titan
+ * items are shown and dropped when the kind changes. Its `item` (one item on
+ * either side, from an item page) shares the search's key, which a kind
+ * change clears.
+ */
+const BOARD_KEYS = [
+	"q",
+	"quality",
+	"sort",
+	"fulfil",
+	"itemName",
+	"has",
+	"hasName",
+	"wants",
+	"wantsName",
+	"user",
+	"userName",
+] as const;
+
 export interface OutpostAddress {
 	/** Words of an item name the lists are searched for. */
 	item: string;
+	kind: OutpostKind;
 	show: OutpostShow;
 	/** The side of a trade the search looks at; any by default. */
 	side: ListingSide;
@@ -22,13 +49,14 @@ export interface OutpostAddress {
 	trade: string;
 }
 
-const KEYS = ["show", "item", "side", "trade"] as const;
+const KEYS = ["show", "kind", "item", "side", "trade"] as const;
 const TRADE_ID = /^[a-f\d]{24}$/i;
 /** The longest item search the board takes. */
 export const MAX_ITEM_SEARCH = 60;
 
 export const OUTPOST_HOME: OutpostAddress = {
 	item: "",
+	kind: "both",
 	show: "open",
 	side: "any",
 	trade: "",
@@ -37,10 +65,12 @@ export const OUTPOST_HOME: OutpostAddress = {
 export function readOutpost(search: string): OutpostAddress {
 	const query = new URLSearchParams(search);
 	const show = query.get("show") ?? "";
+	const kind = query.get("kind") ?? "";
 	const side = query.get("side") ?? "";
 	const trade = query.get("trade") ?? "";
 	return {
 		item: (query.get("item") ?? "").slice(0, MAX_ITEM_SEARCH),
+		kind: OUTPOST_KINDS.find((known) => known === kind) ?? "both",
 		show: OUTPOST_SHOWS.find((known) => known === show) ?? "open",
 		side: LISTING_SIDES.find((known) => known === side) ?? "any",
 		trade: TRADE_ID.test(trade) ? trade : "",
@@ -53,9 +83,17 @@ export function writeOutpost(address: OutpostAddress, search = ""): string {
 	for (const key of KEYS) {
 		query.delete(key);
 	}
+	if (address.kind !== "titan" || address.trade) {
+		for (const key of BOARD_KEYS) {
+			query.delete(key);
+		}
+	}
 	if (address.trade) {
 		query.set("trade", address.trade);
 		return query.toString();
+	}
+	if (address.kind !== "both") {
+		query.set("kind", address.kind);
 	}
 	if (address.show !== "open") {
 		query.set("show", address.show);

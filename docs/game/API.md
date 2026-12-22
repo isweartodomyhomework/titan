@@ -23,6 +23,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `casino.duel.create` | [casino](./api/casino.md) | `casino` | yes |
 | `casino.jackpot.deposit` | [casino](./api/casino.md) | `casino` | yes |
 | `casino.jackpot.draw` | [casino](./api/casino.md) | `casino` | yes |
+| `casino.jackpot.refund` | [casino](./api/casino.md) | `casino` | no |
 | `casino.mapEnd` | [casino](./api/casino.md) | `casino` | no |
 | `casino.towers.cashout` | [casino](./api/casino.md) | `casino` | yes |
 | `casino.towers.start` | [casino](./api/casino.md) | `casino` | yes |
@@ -53,6 +54,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `items.tradeLink` | [items](./api/items.md) | `sso` | yes |
 | `items.unequip` | [items](./api/items.md) | `settings` | no |
 | `items.unequipAll` | [items](./api/items.md) | `settings` | no |
+| `items.weapon.keep` | [items](./api/items.md) | `value` | no |
 | `legend.killed` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `legend.loot` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `value` | no |
 | `legend.wave.lost` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
@@ -699,6 +701,21 @@ Payload:
             }
           ]
         },
+        "mvmAutoUpgrade": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "pyroVision": {
           "anyOf": [
             {
@@ -1200,6 +1217,28 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
             ]
           }
         },
+        "plus": {
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "color": {
+                "type": "string",
+                "pattern": "^[0-9A-F]{6}$"
+              },
+              "glyph": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2
+              }
+            },
+            "required": [
+              "color",
+              "glyph"
+            ]
+          }
+        },
         "staff": {
           "maxItems": 3,
           "type": "array",
@@ -1225,8 +1264,12 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
       },
       "required": [
         "contributor",
+        "plus",
         "staff"
       ]
+    },
+    "contributor": {
+      "type": "boolean"
     },
     "country": {
       "type": "string"
@@ -1340,6 +1383,9 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
         "color": {
           "type": "string"
         },
+        "gradient": {
+          "type": "string"
+        },
         "name": {
           "type": "string"
         },
@@ -1392,6 +1438,7 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
     "adminBadge",
     "birthday",
     "chatIcons",
+    "contributor",
     "country",
     "description",
     "joinedAt",
@@ -1542,6 +1589,9 @@ Hot paths: none
     "mute": {
       "type": "boolean"
     },
+    "mvmAutoUpgrade": {
+      "type": "boolean"
+    },
     "pyroVision": {
       "type": "boolean"
     },
@@ -1653,6 +1703,7 @@ Hot paths: none
     "missionStats",
     "missions",
     "mute",
+    "mvmAutoUpgrade",
     "pyroVision",
     "questNotifications",
     "radioVolume",

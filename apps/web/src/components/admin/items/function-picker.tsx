@@ -22,6 +22,7 @@ import { SimpleSelect } from "@/components/admin/simple-select";
 
 import { fieldId, NumberBox } from "./editor-inputs";
 import { hexColor } from "./items-format";
+import { TitleColourInput } from "./title-colour-input";
 import type { ItemForm } from "./use-item-form";
 
 const NONE = "none";
@@ -161,8 +162,8 @@ function KindInputs({
 	const nameValid = (format: RegExp | null) =>
 		!name || Boolean(format?.test(name));
 	switch (def.input) {
-		case "color":
-			return (
+		case "color": {
+			const colour = (
 				<ColorInput
 					id="item-fn-color"
 					label={COLOR_LABELS[kind] ?? "Chat colour"}
@@ -170,6 +171,16 @@ function KindInputs({
 					value={parts.color}
 				/>
 			);
+			return kind === "title" ? (
+				<TitleColourInput
+					onChange={(color) => onParts({ color })}
+					solid={colour}
+					value={parts.color}
+				/>
+			) : (
+				colour
+			);
+		}
 		case "twoColors":
 			return (
 				<>

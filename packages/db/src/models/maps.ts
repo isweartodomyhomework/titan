@@ -9,7 +9,13 @@ import { defineModel } from "../lib/model";
 
 const { ObjectId } = Schema.Types;
 
-export const MAP_SHOT_KINDS = ["spectator", "overview", "upload"] as const;
+/** `scraped`: a Workshop or TF2 Wiki picture (map stills backfill, #969). */
+export const MAP_SHOT_KINDS = [
+	"spectator",
+	"overview",
+	"upload",
+	"scraped",
+] as const;
 export const MAP_SHOT_STATES = ["pending", "approved", "hidden"] as const;
 export const MAP_CAPTURE_STATES = [
 	"never",
@@ -134,7 +140,7 @@ export const MapEntryModel = defineModel("MapEntry", mapEntrySchema);
 export type MapEntry = InferSchemaType<typeof mapEntrySchema>;
 
 /* -------------------------------------------------------------------------- */
-/* MapShot: one picture of a map (capture rig, overview or staff upload).     */
+/* MapShot: one picture of a map (capture rig, overview, upload or scraped).  */
 /* -------------------------------------------------------------------------- */
 const mapShotSchema = new Schema(
 	{
@@ -147,6 +153,13 @@ const mapShotSchema = new Schema(
 		mapName: { required: true, type: String },
 		/** Object key in the media bucket (`maps/<map>/<crc>/<file>.webp`). */
 		objectKey: { required: true, type: String },
+		/** `scraped` only: the page the picture came from (credit link). */
+		sourceUrl: { default: null, type: String },
+		/**
+		 * `scraped` only: the source version it was made from (Workshop item and
+		 * update time, or Wiki file and hash); a new version is fetched again.
+		 */
+		sourceVersion: { default: null, type: String },
 		status: { default: "pending", enum: MAP_SHOT_STATES, type: String },
 		takenAt: { required: true, type: Date },
 		/** Average colour `#rrggbb`. */

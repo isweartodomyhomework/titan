@@ -384,10 +384,7 @@ static void Today_Render(int client, JSONObject feed)
 	}
 	StrCat(text, sizeof(text), " \n");
 	menu.AddItem("shop", text);
-	if (TitanArcade_Shown(client))
-	{
-		menu.AddItem("casino", "Casino\n  Participate in fun minigames.\n \n");
-	}
+	menu.AddItem("casino", "Casino\n  Participate in fun minigames.\n \n");
 	bool plusActive = g_Player[client].plus || CheckCommandAccess(client, "custom6_admin", ADMFLAG_CUSTOM6, false);
 	menu.AddItem("plus", plusActive ? "Titan Plus\n  Thank you for subscribing.\n \n" : "Titan Plus\n  Unlock access to exclusive perks.\n \n");
 	menu.AddItem("settings", "Settings");

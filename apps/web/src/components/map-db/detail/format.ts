@@ -91,15 +91,19 @@ export function cameraCaption(name: string | null | undefined): string | null {
 	return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
+/** Shots whose `camera` is a credit line, not a camera targetname. */
+const CREDIT_KINDS = new Set(["upload", "scraped"]);
+
 /**
- * The caption staff typed on an uploaded picture, as written: usually its
- * credit ("Screenshot: Fillmore via GameBanana"). Null for the rig's shots,
- * whose `camera` is a targetname (see cameraCaption).
+ * The credit of an uploaded or imported picture, as written: the caption
+ * staff typed ("Screenshot: Fillmore via GameBanana") or the map stills line
+ * ("Steam Workshop: <item>", "In-game capture by titan.tf"). Null for the
+ * rig's shots, whose `camera` is a targetname (see cameraCaption).
  */
 export function uploadCredit(
 	shot: { camera: string | null; kind: string } | null | undefined
 ): string | null {
-	if (shot?.kind !== "upload") {
+	if (!(shot && CREDIT_KINDS.has(shot.kind))) {
 		return null;
 	}
 	return shot.camera?.trim() || null;

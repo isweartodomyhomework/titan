@@ -216,6 +216,14 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 		text: (e) => say("Traded from ", who(e.from), " to ", who(e.to)),
 		tone: "trade",
 	},
+	// #1351: a trade offer sent as a gift.
+	"traded:trade-gift": {
+		icon: GiftIcon,
+		label: "Gifted",
+		text: (e) =>
+			say("Gifted by ", who(e.from), " to ", who(e.to), " in a trade"),
+		tone: "trade",
+	},
 	unbanked: quiet(LandmarkIcon, "Taken out", () => ["Taken out of the bank"]),
 	// The server moved every banked copy back when the bank was retired.
 	"unbanked:bank-retired": quiet(LandmarkIcon, "Moved back", () => [
@@ -225,6 +233,16 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 	unlocked: quiet(LockOpenIcon, "Released", (e) =>
 		say("Released by ", holder(e), " to its owner")
 	),
+	// #1351: a Gift Wrap made the copy a present; its owner opened it.
+	unwrapped: {
+		icon: GiftIcon,
+		label: "Unwrapped",
+		text: (e) =>
+			e.from
+				? say("Unwrapped by ", who(e.to), ", a present from ", who(e.from))
+				: say("Unwrapped", by(e.to)),
+		tone: "trade",
+	},
 	used: ended(WandIcon, "Used", "Used"),
 	"used:applied": ended(WandIcon, "Used", "Used"),
 	"used:collection": ended(
@@ -243,6 +261,9 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 			say("Won by ", who(e.to), " from ", who(e.from), " in ", holder(e)),
 		tone: "win",
 	},
+	wrapped: quiet(GiftIcon, "Wrapped", (e) =>
+		say("Wrapped as a present", by(e.actor))
+	),
 };
 
 const FALLBACK: EventKind = quiet(CircleHelpIcon, "Recorded", (e) => [

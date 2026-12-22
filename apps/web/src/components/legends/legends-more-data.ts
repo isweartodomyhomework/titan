@@ -85,7 +85,7 @@ export const MORE: readonly MoreTile[] = [
 	},
 	{
 		group: "play",
-		href: "/sfm",
+		href: "/studio/film",
 		line: "Pick a set, a class, a taunt and a look, then render a poster, GIF or clip",
 		name: "Easy SFM",
 	},
@@ -98,14 +98,8 @@ export const MORE: readonly MoreTile[] = [
 	{
 		group: "earn",
 		href: "/contracts",
-		line: "Daily contracts, campaigns and bounties, claimed in one place",
+		line: "Daily and campaign contracts and the Contract market, in one place",
 		name: "Contracts",
-	},
-	{
-		group: "earn",
-		href: "/contracts/daily?view=pool",
-		line: "Every daily contract that can drop while you play",
-		name: "Daily pool",
 	},
 	{
 		group: "earn",
@@ -157,9 +151,9 @@ export const MORE: readonly MoreTile[] = [
 	},
 	{
 		group: "trade",
-		href: "/market/posts",
-		line: "Post what you have and what you want. Players send you offers",
-		name: "Trade posts",
+		href: "/market?tab=tf2",
+		line: "Trade titan and TF2 items: say what you have and what you want",
+		name: "The Outpost",
 	},
 	{
 		group: "trade",

@@ -55,7 +55,7 @@ public Action Command_Report(int client, int args)
 		return Plugin_Handled;
 	}
 	Menu menu = new Menu(Menu_Report);
-	menu.SetTitle("Report\n \n");
+	Titan_MenuTitle(menu, "Report\n \n");
 	for (int i = 0; i < sizeof(g_sReportReasons); i++)
 	{
 		menu.AddItem(g_sReportReasons[i], g_sReportReasons[i]);

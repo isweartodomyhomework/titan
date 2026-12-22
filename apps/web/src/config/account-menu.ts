@@ -38,6 +38,8 @@ export const ACCOUNT_MENU_HREFS: {
 			"/commands",
 			DOCS_URL,
 			"/support",
+			// Creator sponsorship is support for creators (#1334).
+			"/sponsorship",
 			"/tickets",
 			"/support/report",
 		],
@@ -45,8 +47,9 @@ export const ACCOUNT_MENU_HREFS: {
 		title: "Help and support",
 	},
 	{
-		// We are Titan, Sponsored servers and Creator sponsorship are pages
-		// of the Community tab, the HUD builder a tab of Studio (#742, 18 Dec).
+		// We are Titan and Sponsored servers are pages of the Community tab
+		// (Creator sponsorship is in Help and support, #1334), the HUD
+		// builder a tab of Studio (#742, 18 Dec).
 		// Universe is the old guide on universe.titan.tf (#479). Discord and
 		// the Steam group came from the menu's foot (#1054).
 		hrefs: [
@@ -70,9 +73,10 @@ export const ACCOUNT_MENU_HREFS: {
 
 /**
  * Studio has a row of its own in the account menu ("Explore" signed out),
- * out of the rail since #742 (studio-row.tsx).
+ * out of the rail since #742 (studio-row.tsx). It opens the film tab, the
+ * first of Studio's tabs (#1293).
  */
-export const STUDIO_HREF = "/sfm";
+export const STUDIO_HREF = "/studio/film";
 
 /**
  * Rows that live in the account menu instead of the rail: the account menu's

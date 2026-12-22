@@ -20,6 +20,11 @@ import {
 	setFavourite,
 	setFavouriteForItem,
 } from "../../inventory";
+import {
+	ITEM_WRAPPED,
+	isWrapped,
+	wrappedMessage,
+} from "../../inventory/wrapped";
 import { registerEvent } from "../core/registry";
 import { EMPTY_ITEM_FIELDS, itemFields, ownerOf } from "./common";
 import { fillRandomSlots } from "./rolls";
@@ -88,6 +93,9 @@ export function registerInventoryEvents(): void {
 				"FAVOURITE",
 				"Favourited items cannot be sold. Unfavourite it first."
 			);
+		}
+		if (isWrapped(row)) {
+			return ctx.reject(ITEM_WRAPPED, wrappedMessage("sold"));
 		}
 		if (!isSellable(item)) {
 			return ctx.reject(

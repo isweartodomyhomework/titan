@@ -1,0 +1,148 @@
+// Accepting a Workshop item puts it where its creator (or a moderator)
+// said, at once (#1352), in the accept's transaction:
+//   Shop          the store item at the placement's price (credits);
+//   chest pool    the same, with the chest's rarity, so the chest drops it;
+//   Supply Store  a store item not sold in the Shop, and its own offer at
+//                 the placement's price in credits or gems;
+//   battle pass   a store item not sold, rewarded on the season's next level.
+// The pick itself: ../../workshop/destinations.
+import type { StaffItemValues } from "@hype/contracts/staff-item-registry";
+import type { WorkshopPlacement } from "@hype/contracts/workshop-destinations";
+import {
+	BattlepassRewardModel,
+	type mongoose,
+	StoreItemChangeModel,
+	SupplyOfferModel,
+	WorkshopPlacementModel,
+} from "@hype/db";
+
+import {
+	placementOf,
+	type ResolvedDestination,
+	resolveDestination,
+} from "../../workshop/destinations";
+import { StaffItemError } from "./rules";
+
+type ObjectId = mongoose.Types.ObjectId;
+type Session = mongoose.ClientSession;
+
+/** Price of a Shop listing whose creator set none: 420.00 credits (#1330). */
+export const WORKSHOP_DEFAULT_PRICE = 42_000;
+
+/** Supply Store offers deliver a day after the order (the contract's minimum). */
+const SUPPLY_DELIVERY_HOURS = 24;
+
+export interface WorkshopPlan {
+	placement: WorkshopPlacement;
+	resolved: ResolvedDestination;
+	/** The store item's values for this destination. */
+	values: StaffItemValues;
+}
+
+/**
+ * Where a submission goes and the store item it becomes there. A
+ * destination that is gone (a retired chest, an ended season) refuses the
+ * accept (409): a moderator picks another first.
+ */
+export async function planPlacement(
+	doc: { _id: ObjectId; itemPrice?: number | null },
+	values: StaffItemValues
+): Promise<WorkshopPlan> {
+	const { placement } = await placementOf(doc._id, doc.itemPrice);
+	const resolved = await resolveDestination(placement.destination);
+	if (!resolved) {
+		throw new StaffItemError(
+			409,
+			"DESTINATION_GONE",
+			"Where this item was meant to go is not available any more. Change its destination, then accept."
+		);
+	}
+	const { kind } = resolved.destination;
+	const sold = kind === "shop" || kind === "chest";
+	const price = placement.price > 0 ? placement.price : WORKSHOP_DEFAULT_PRICE;
+	return {
+		placement,
+		resolved,
+		values: {
+			...values,
+			price: sold ? price : 0,
+			quality:
+				kind === "chest" && resolved.chestQuality
+					? resolved.chestQuality
+					: values.quality,
+		},
+	};
+}
+
+/** The store item made from the submission, in this transaction. */
+async function itemOf(
+	submissionId: string,
+	session: Session
+): Promise<ObjectId | null> {
+	const row = await StoreItemChangeModel.findOne(
+		{ submissionId },
+		{ itemId: 1 }
+	)
+		.session(session)
+		.lean<{ itemId?: ObjectId | null }>();
+	return row?.itemId ?? null;
+}
+
+/**
+ * Inside the accept's transaction, after the store item is written: the
+ * Supply Store offer or battle pass reward, and the placement marked done.
+ */
+export async function placeItem(
+	session: Session,
+	plan: WorkshopPlan,
+	submissionId: string,
+	actorId: string
+): Promise<void> {
+	const itemId = await itemOf(submissionId, session);
+	if (!itemId) {
+		throw new Error("workshop placement: the store item was not found");
+	}
+	const { destination } = plan.resolved;
+	if (destination.kind === "supply") {
+		await SupplyOfferModel.create(
+			[
+				{
+					createdById: actorId,
+					currency: plan.placement.currency ?? "credits",
+					deliveryHours: SUPPLY_DELIVERY_HOURS,
+					items: [{ itemId, quantity: 1 }],
+					pitch: "From the Workshop.",
+					price: Math.max(1, plan.placement.price),
+					title: plan.values.name,
+				},
+			],
+			{ session }
+		);
+	}
+	if (destination.kind === "battlepass") {
+		const [, campaignId] = destination.id.split(":");
+		const last = await BattlepassRewardModel.findOne(
+			{ campaignId },
+			{ level: 1 }
+		)
+			.sort({ level: -1 })
+			.session(session)
+			.lean<{ level?: number }>();
+		await BattlepassRewardModel.create(
+			[{ campaignId, itemId, level: (last?.level ?? 0) + 1 }],
+			{ session }
+		);
+	}
+	await WorkshopPlacementModel.updateOne(
+		{ submissionId },
+		{
+			$set: {
+				...plan.placement,
+				itemId,
+				placedAt: new Date(),
+				updatedById: actorId,
+			},
+		},
+		{ session, upsert: true }
+	);
+}

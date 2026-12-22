@@ -8,6 +8,7 @@
 //   earned (level-up reward, supply chest or drop, #141).
 // - TitanItems_OnItemUse: the inventory's "Use" button for item types owned by
 //   other plugins (consumables, miscellaneous items such as chests and gifts).
+// - TitanItems_GetUsedItem: name and quality of the item whose "Use" was pressed.
 // - TitanItems_RarityColor: legacy GetRarityColor (titan/item/function/rarity.sp).
 // - TitanItems_TypeName: the name players see for a stored item type (#846).
 //
@@ -53,11 +54,19 @@ native void TitanItems_OfferChest(int client, const char[] name);
  */
 forward Action TitanItems_OnItemUse(int client, const char[] inventoryId, const char[] itemRef, const char[] type, const char[] itemFunction);
 
+/**
+ * Name and quality of the item open in the player's inspect panel: inside
+ * TitanItems_OnItemUse, the item whose "Use" was pressed (#1316).
+ *
+ * @return false when no item is open.
+ */
+native bool TitanItems_GetUsedItem(int client, char[] name, int nameLen, char[] quality, int qualityLen);
+
 /** Hex color (no '#') of a rarity; grey for unknown ones. */
 stock void TitanItems_RarityColor(const char[] rarity, char[] out, int maxlen)
 {
 	static const char names[][] = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Holy", "Divine", "Grand", "Sacred", "Exotic", "Corrupted", "Lost", "Titanium" };
-	static const char colors[][] = { "7E7E7E", "00AA4C", "008EC1", "ac00e6", "DB9E1C", "FFD700", "1AA691", "6C70E8", "E66E32", "c887ec", "921B54", "7A1515", "332075", "EB4B4B" };
+	static const char colors[][] = { "7E7E7E", "00AA4C", "008EC1", "ac00e6", "DB9E1C", "FFD700", "1AA691", "6C70E8", "E66E32", "c887ec", "921B54", "7A1515", "0BB2D4", "EB4B4B" };
 	for (int i = 0; i < sizeof(names); i++)
 	{
 		if (StrEqual(rarity, names[i]))
@@ -105,5 +114,6 @@ public void __pl_titan_items_SetNTVOptional()
 {
 	MarkNativeAsOptional("TitanItems_AnnounceItem");
 	MarkNativeAsOptional("TitanItems_OfferChest");
+	MarkNativeAsOptional("TitanItems_GetUsedItem");
 }
 #endif

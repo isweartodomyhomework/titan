@@ -1,7 +1,6 @@
 // Presentational pieces of workshop collections (server-safe, no hooks).
 import type { CollectionCard as CollectionCardData } from "@hype/contracts/workshop-social";
 import { Badge } from "@hype/ui/components/badge";
-import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { LayersIcon, LibraryIcon, StarIcon } from "lucide-react";
 import type { Route } from "next";
@@ -180,42 +179,5 @@ export function CollectionGrid({ children }: { children: ReactNode }) {
 		<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
 			{children}
 		</div>
-	);
-}
-
-/** Previous / page x of y / Next for the numbered lists of the workshop. */
-export function Pager({
-	page,
-	pages,
-	hrefFor,
-}: {
-	page: number;
-	pages: number;
-	hrefFor: (page: number) => Route;
-}) {
-	if (pages <= 1) {
-		return null;
-	}
-	const link = (label: string, target: number, off: boolean) => (
-		<Link
-			aria-disabled={off}
-			className={cn(
-				buttonVariants({ size: "sm", variant: "outline" }),
-				off && "pointer-events-none opacity-50"
-			)}
-			href={hrefFor(target)}
-			tabIndex={off ? -1 : undefined}
-		>
-			{label}
-		</Link>
-	);
-	return (
-		<nav aria-label="Pages" className="flex items-center gap-2">
-			{link("Previous", Math.max(1, page - 1), page <= 1)}
-			<span className="text-muted-foreground text-xs tabular-nums">
-				Page {page} of {pages}
-			</span>
-			{link("Next", Math.min(pages, page + 1), page >= pages)}
-		</nav>
 	);
 }

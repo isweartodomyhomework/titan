@@ -5,11 +5,12 @@
 // its mark and name instead.
 
 import { plainText } from "@hype/contracts/colour-codes";
-import { qualityColor } from "@hype/contracts/items";
 import type { StageKit } from "@hype/tf-stage";
 import type * as Three from "three";
 
 import { itemImageUrl } from "@/lib/items";
+
+import { rewardColour } from "./reward-colour";
 
 const PX = 256;
 const CARD = { d: 0.05, size: 0.72 } as const;
@@ -114,7 +115,7 @@ export async function buildCard(
 ): Promise<Three.Group> {
 	const { THREE } = kit;
 	const art = spec.image ? await loadArt(itemImageUrl(spec.image)) : null;
-	const colour = qualityColor(spec.quality);
+	const colour = rewardColour(spec.quality);
 	const canvas = document.createElement("canvas");
 	canvas.width = PX;
 	canvas.height = PX;

@@ -69,8 +69,21 @@ pub struct LiveGoal {
     pub expires_at: Option<String>,
     /// What everyone who helps gets once the goal is met.
     pub reward: Option<String>,
+    /// That reward as the catalog item, for the item tile (#1113).
+    pub reward_item: Option<LiveRewardItem>,
     /// The top contributors' Steam pictures (https only), at most three.
     pub avatars: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveRewardItem {
+    pub name: String,
+    /// Its picture as an https URL (a site path is read on the site).
+    pub image: Option<String>,
+    /// Its quality ("Legendary"), for the tile's colour.
+    pub quality: Option<String>,
+    pub description: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -140,8 +153,18 @@ struct GoalWire {
     participants: Option<u64>,
     expires_at: Option<String>,
     reward: Option<String>,
+    reward_item: Option<Value>,
     status: Option<String>,
     top_contributors: Vec<ContributorWire>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct RewardItemWire {
+    name: Option<String>,
+    image: Option<String>,
+    quality: Option<String>,
+    description: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -162,6 +185,25 @@ fn filled(text: Option<String>) -> Option<String> {
 
 fn https(url: Option<String>) -> Option<String> {
     filled(url).filter(|u| u.starts_with("https://"))
+}
+
+/// An https URL as it is, a site path (`/art/…`) on the site's origin.
+fn site_url(url: Option<String>, origin: &str) -> Option<String> {
+    let url = filled(url)?;
+    if url.starts_with('/') && !url.starts_with("//") {
+        return https(Some(format!("{}{url}", origin.trim_end_matches('/'))));
+    }
+    https(Some(url))
+}
+
+/// The goal's reward item; nameless or unreadable is none.
+fn reward_item_of(item: RewardItemWire, origin: &str) -> Option<LiveRewardItem> {
+    Some(LiveRewardItem {
+        name: filled(item.name)?,
+        image: site_url(item.image, origin),
+        quality: filled(item.quality),
+        description: filled(item.description),
+    })
 }
 
 /// One part of the feed in its wire shape; null or unreadable is none.
@@ -214,7 +256,7 @@ fn raid_of(raid: RaidWire) -> Option<LiveRaid> {
 }
 
 /// The community goal while it runs; a finished or expired one is left out.
-fn goal_of(goal: GoalWire) -> Option<LiveGoal> {
+fn goal_of(goal: GoalWire, origin: &str) -> Option<LiveGoal> {
     if goal.status.as_deref() != Some("active") {
         return None;
     }
@@ -233,16 +275,19 @@ fn goal_of(goal: GoalWire) -> Option<LiveGoal> {
         participants: goal.participants.unwrap_or(0),
         expires_at: filled(goal.expires_at),
         reward: filled(goal.reward),
+        reward_item: part("reward item", goal.reward_item)
+            .and_then(|item| reward_item_of(item, origin)),
         avatars,
     })
 }
 
-fn events_of(feed: FeedWire) -> LiveEvents {
+/// The feed's parts; `origin` is the site's, for the reward item's picture.
+fn events_of(feed: FeedWire, origin: &str) -> LiveEvents {
     LiveEvents {
         legend: part("legend", feed.legend).and_then(legend_of),
         next: part("next legend", feed.next).and_then(next_of),
         raid: part("raid", feed.raid).and_then(raid_of),
-        goal: part("community goal", feed.goal).and_then(goal_of),
+        goal: part("community goal", feed.goal).and_then(|goal| goal_of(goal, origin)),
     }
 }
 
@@ -251,7 +296,8 @@ fn events_of(feed: FeedWire) -> LiveEvents {
 #[tauri::command]
 pub async fn live_events(state: State<'_, AppState>) -> AppResult<LiveEvents> {
     let feed = api::get_json_limited::<FeedWire>(&state, FEED, MAX_BYTES).await?;
-    Ok(events_of(feed))
+    let origin = state.settings.read().await.site_origin();
+    Ok(events_of(feed, &origin))
 }
 
 #[cfg(test)]
@@ -259,7 +305,7 @@ mod tests {
     use super::*;
 
     fn events(json: &str) -> LiveEvents {
-        events_of(serde_json::from_str(json).expect("valid feed"))
+        events_of(serde_json::from_str(json).expect("valid feed"), "https://titan.tf")
     }
 
     /// GET /api/play/live on 19 Dec 2026, trimmed.
@@ -327,6 +373,7 @@ mod tests {
                 participants: 57,
                 expires_at: Some("2026-12-23T00:00:00.000Z".into()),
                 reward: Some("Legendary chest".into()),
+                reward_item: None,
                 avatars: vec![
                     "https://avatars.steamstatic.com/a.jpg".into(),
                     "https://avatars.steamstatic.com/d.jpg".into(),
@@ -382,6 +429,33 @@ mod tests {
         assert_eq!(legend.class_name.as_deref(), Some("medic"));
         assert_eq!(live.next, None);
         assert_eq!(live.goal.and_then(|g| g.reward), None);
+    }
+
+    #[test]
+    fn reads_the_reward_item() {
+        let with_item = |item: &str| {
+            let json = format!(
+                r#"{{"goal":{{"challengeName":"X","status":"active","rewardItem":{item}}}}}"#
+            );
+            events(&json).goal.and_then(|g| g.reward_item)
+        };
+        assert_eq!(
+            with_item(
+                r#"{"name":"Legendary chest","image":"/art/items/chest.webp",
+                    "quality":"Legendary","description":" ","itemId":"i","type":"Crate"}"#
+            ),
+            Some(LiveRewardItem {
+                name: "Legendary chest".into(),
+                image: Some("https://titan.tf/art/items/chest.webp".into()),
+                quality: Some("Legendary".into()),
+                description: None,
+            })
+        );
+        let odd = with_item(r#"{"name":"Chest","image":"//evil.example/x.png"}"#);
+        assert_eq!(odd.and_then(|i| i.image), None);
+        assert_eq!(with_item(r#"{"image":"/x.png"}"#), None);
+        assert_eq!(with_item(r#""chest""#), None);
+        assert_eq!(with_item("null"), None);
     }
 
     #[test]

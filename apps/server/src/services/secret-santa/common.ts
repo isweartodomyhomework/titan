@@ -86,6 +86,8 @@ export interface ParcelItemDoc {
 	quantity?: number | null;
 	serial?: number | null;
 	valueCents?: number | null;
+	/** A Gift Wrap present (#1351), carried through the parcel. */
+	wrap?: { at: Date; by: ObjectId } | null;
 }
 
 export interface ParcelDoc {
@@ -96,6 +98,8 @@ export interface ParcelDoc {
 	eventId: ObjectId;
 	items: ParcelItemDoc[];
 	live?: boolean;
+	/** The giver kept the gift off the drops feed (#1061). */
+	offFeed?: boolean | null;
 	openedAt?: Date | null;
 	paper: string;
 	recipientId?: ObjectId | null;

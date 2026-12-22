@@ -1,7 +1,11 @@
 "use client";
 
 import { DIVIDER_SYMBOLS } from "@hype/contracts/item-effects";
-import { normalizeItemText, textLength } from "@hype/contracts/item-text-rules";
+import {
+	ITEM_TEXT_PALETTE,
+	normalizeItemText,
+	textLength,
+} from "@hype/contracts/item-text-rules";
 import type { DesignerKind } from "@hype/contracts/workshop-designer";
 import { textProblem, textProblemText } from "@hype/contracts/workshop-text";
 import { Button } from "@hype/ui/components/button";
@@ -10,9 +14,8 @@ import { Label } from "@hype/ui/components/label";
 import { cn } from "@hype/ui/lib/utils";
 import { useId } from "react";
 
-import { ColorField } from "./color-field";
+import { ColorField, type Swatch } from "./color-field";
 import { type DesignState, lineOf } from "./designer-state";
-import { PaletteField } from "./palette-field";
 
 type Update = (patch: Partial<DesignState>) => void;
 
@@ -21,6 +24,12 @@ interface EditorProps {
 	state: DesignState;
 	update: Update;
 }
+
+/** The game's 16 text colours as quick picks under the colour picker. */
+const TEXT_SWATCHES: readonly Swatch[] = ITEM_TEXT_PALETTE.map((color) => ({
+	hex: color.hex.slice(1).toLowerCase(),
+	name: color.name,
+}));
 
 /** What to type, per text kind. */
 const LINE_LABEL: Partial<Record<DesignerKind["id"], string>> = {
@@ -97,7 +106,8 @@ function SymbolPicker({
 
 /**
  * One line of plain text and its colour (the eight text kinds), checked
- * with the game's own rules as the player types.
+ * with the game's own rules as the player types. The colour uses the same
+ * full picker as Name Tag, Name Paint and Chat Paint.
  */
 export function TextKindEditor({ kind, state, update }: EditorProps) {
 	const id = useId();
@@ -159,9 +169,10 @@ export function TextKindEditor({ kind, state, update }: EditorProps) {
 						: `${length} of ${max} ${unit}. ${helpFor(kind)}`}
 				</p>
 			</div>
-			<PaletteField
+			<ColorField
 				label="Colour"
 				onChange={(textColor) => update({ textColor })}
+				swatches={TEXT_SWATCHES}
 				value={state.textColor}
 			/>
 		</div>

@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -9,6 +8,11 @@ import {
 } from "@hype/ui/components/empty";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { QueryView } from "@/components/site/query-state";
 import { SAMPLE_THREADS } from "@/components/social/social-samples";
 import { ThreadCard } from "@/components/social/thread-card";
@@ -24,8 +28,7 @@ interface ThreadPage {
 /** profiles.php Forum tab (load_user_threads.php), 15 per page. */
 export function ProfileThreads({ steamId }: { steamId: string }) {
 	const threads = useInfiniteQuery({
-		getNextPageParam: (last: ThreadPage) =>
-			last.page < last.pages ? last.page + 1 : undefined,
+		getNextPageParam: nextPageParam,
 		initialPageParam: 1,
 		queryFn: ({ pageParam }) =>
 			api.get<ThreadPage>(`/api/social/profiles/${steamId}/threads`, {
@@ -34,7 +37,7 @@ export function ProfileThreads({ steamId }: { steamId: string }) {
 			}),
 		queryKey: ["social", "profile-threads", steamId],
 	});
-	const items = threads.data?.pages.flatMap((p) => p.items) ?? [];
+	const items = uniqueItems(threads.data?.pages, (t) => t.id);
 	return (
 		<QueryView
 			data={threads.data ? items : undefined}
@@ -61,20 +64,7 @@ export function ProfileThreads({ steamId }: { steamId: string }) {
 					{rows.map((t) => (
 						<ThreadCard key={t.id} thread={t} />
 					))}
-					{threads.hasNextPage ? (
-						<Button
-							className="w-full"
-							disabled={threads.isFetchingNextPage}
-							onClick={() => threads.fetchNextPage()}
-							variant="outline"
-						>
-							Load more
-						</Button>
-					) : (
-						<p className="text-center text-muted-foreground text-xs">
-							No more threads found.
-						</p>
-					)}
+					<InfiniteEnd count={rows.length} noun="threads" query={threads} />
 				</div>
 			)}
 		</QueryView>

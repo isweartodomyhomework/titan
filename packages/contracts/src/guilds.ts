@@ -21,6 +21,7 @@ import {
 	GUILD_NAME_MIN,
 	GUILD_NAME_RE,
 	GUILD_PENDING_KINDS,
+	GUILD_RANK_LABELS,
 	GUILD_RANKS,
 	GUILD_TAG_RE,
 	normalizeGuildName,
@@ -122,7 +123,11 @@ export const staffGuildDisbandSchema = staffReasonSchema;
 
 /* ----------------------------- response schemas --------------------------- */
 
-const rankEnum = z.enum(GUILD_RANKS);
+/** The stored rank; players see it as GUILD_RANK_LABELS (#1298). */
+const rankShownAs = GUILD_RANKS.map((r) => `${GUILD_RANK_LABELS[r]} (${r})`);
+const rankEnum = z
+	.enum(GUILD_RANKS)
+	.describe(`Stored rank. Shown as ${rankShownAs.join(", ")}.`);
 
 /** The chip shown next to a member's name. */
 export const guildTagRefSchema = z.object({

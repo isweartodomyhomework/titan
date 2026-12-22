@@ -18,6 +18,15 @@ static void Actions_Unavailable(int client, TitanEventStatus status)
 
 /* ---------------------------------- accept --------------------------------- */
 
+/** Run id of the last contract this player took in this server's menu (#1097). */
+static char s_sTakenHere[MAXPLAYERS + 1][32];
+
+/** Whether `runId` came from this server's menu (an accept waiting or applied here). */
+bool Actions_TakenHere(int client, const char[] runId)
+{
+	return Contracts_ActionBusy(client) || StrEqual(s_sTakenHere[client], runId);
+}
+
 void Actions_Accept(int client, const char[] contractId, const char[] offerId)
 {
 	if (g_Contract[client].active)
@@ -45,6 +54,51 @@ void Actions_Accept(int client, const char[] contractId, const char[] offerId)
 		Titan_PrintToChat(client, "Service temporarily unavailable. Please try again later.");
 	}
 	delete payload;
+}
+
+/** Why `contracts.accept` refused (codes: packages/game-contract contractsAccept, player-contracts gates). */
+static void Actions_AcceptRefused(int client, const char[] code)
+{
+	if (StrEqual(code, "OFFER_GONE"))
+	{
+		Titan_PrintToChat(client, "Every copy of this contract has been taken. The board restocks at 00:00 UTC.");
+	}
+	else if (StrEqual(code, "CONTRACT_DISABLED"))
+	{
+		Titan_PrintToChat(client, "This contract is no longer on the board.");
+	}
+	else if (StrEqual(code, "LEVEL_REQUIRED"))
+	{
+		Titan_PrintToChat(client, "Your level is too low for this contract.");
+	}
+	else if (StrEqual(code, "SIDE_LIMIT"))
+	{
+		Titan_PrintToChat(client, "You have used all of today's side contracts. The count starts again at 00:00 UTC.");
+	}
+	else if (StrEqual(code, "OWN_CONTRACT"))
+	{
+		Titan_PrintToChat(client, "You cannot take your own workshop contract.");
+	}
+	else if (StrEqual(code, "NOT_ELIGIBLE"))
+	{
+		Titan_PrintToChat(client, "Workshop contracts need level 5 and a Titan account at least 7 days old.");
+	}
+	else if (StrEqual(code, "ALREADY_TAKEN"))
+	{
+		Titan_PrintToChat(client, "You already took this workshop contract. Each player gets one run.");
+	}
+	else if (StrEqual(code, "AUTHOR_PAYOUT_LIMIT"))
+	{
+		Titan_PrintToChat(client, "You were paid for 3 contracts by this author in the last 7 days.");
+	}
+	else if (code[0] != '\0')
+	{
+		Titan_PrintToChat(client, "This contract cannot be taken right now (%s).", code);
+	}
+	else
+	{
+		Titan_PrintToChat(client, "This contract cannot be taken right now.");
+	}
 }
 
 void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, const char[] code, JSONObject result)
@@ -79,16 +133,22 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 		}
 		else if (status == TitanEvent_Rejected)
 		{
-			Titan_PrintToChat(client, "Failed to fetch this contract.");
+			// Every refusal says why (#1174): it used to be "Failed to fetch this contract." for all.
+			Actions_AcceptRefused(client, code);
 		}
 		Actions_Unavailable(client, status);
 		return;
 	}
-	char name[96], author[64], stars[32], who[TITAN_CHAT_NAME_BYTES];
+	char name[96], author[64], stars[32], who[TITAN_CHAT_NAME_BYTES], sound[CONTRACT_SOUND_MAX];
 	if (result != null)
 	{
+		if (!result.HasKey("acceptSound") || !result.GetString("acceptSound", sound, sizeof(sound)))
+		{
+			sound[0] = '\0';
+		}
 		result.GetString("name", name, sizeof(name));
 		result.GetString("author", author, sizeof(author));
+		result.GetString("runId", s_sTakenHere[client], sizeof(s_sTakenHere[]));
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
 		TitanAPI_SanitizeRemoteText(author, sizeof(author));
 		Objective_Stars(result.GetInt("level"), stars, sizeof(stars));
@@ -97,10 +157,7 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 	Law_Progress(client, 0, LAW_TAKE_JOB);
 	Objective_ChatName(client, who, sizeof(who));
 	Titan_PrintNamed(0, "%s has claimed the '%s %s' contract from %s", who, name, stars, author);
-	for (int i = 0; i < 3; i++)
-	{
-		EmitSoundToClient(client, SND_CYOA_ACTIVATE);
-	}
+	Contracts_PlayAcceptSound(client, sound);
 	Actions_Refresh(client);
 	CreateTimer(3.5, ConTracker_Timer_Open, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 }
@@ -114,7 +171,7 @@ void Actions_CancelMenu(int client)
 		return;
 	}
 	Menu menu = new Menu(Actions_CancelHandler);
-	menu.SetTitle("Are you sure you want to cancel this contract?");
+	Titan_MenuTitle(menu, "Are you sure you want to cancel this contract?");
 	EmitSoundToClient(client, SND_CYOA_OPEN);
 	int fee = Contracts_AbandonFee(client);
 	char charge[24], line[256];

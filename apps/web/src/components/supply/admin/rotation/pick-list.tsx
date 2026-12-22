@@ -2,6 +2,7 @@
 
 import type { SupplyDropPick } from "@hype/contracts/supply-drop";
 import { Button } from "@hype/ui/components/button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { formatNumber } from "@/lib/format";
 
 import { hoursLabel, priceLabel } from "../../format";
@@ -19,7 +20,11 @@ export function PickPrice({ pick }: { pick: SupplyDropPick }) {
 				</s>
 			)}
 			<span className="font-medium">
-				{priceLabel(pick.currency, pick.price)}
+				{pick.currency === "gems" ? (
+					<CurrencyAmount amount={pick.price} currency="gems" />
+				) : (
+					priceLabel(pick.currency, pick.price)
+				)}
 			</span>
 			{pick.discount ? (
 				<span className="rounded-full bg-success/15 px-1.5 font-medium text-success text-xs">

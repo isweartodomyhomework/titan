@@ -43,6 +43,8 @@ export interface OverallRow {
 	assists: number;
 	battlepassKillingCamp: number;
 	battlepassTourOfDestruction: number;
+	/** Contracts completed: finished contract runs plus the legacy quests (#1331). */
+	contractsCompleted: number;
 	country: { code: string | null; name: string };
 	credits: number;
 	deaths: number;
@@ -57,6 +59,7 @@ export interface OverallRow {
 	kills: number;
 	level: number;
 	player: PlayerRef;
+	/** Deprecated (#1331): the legacy quests alone; show contractsCompleted. */
 	questsCompleted: number;
 	rank: number;
 	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
@@ -149,6 +152,8 @@ export interface CountryRow {
 	averageScore: number;
 	battlepassKillingCamp: number;
 	code: string | null;
+	/** Contracts completed: finished contract runs plus the legacy quests (#1331). */
+	contractsCompleted: number;
 	credits: number;
 	deaths: number;
 	gems: number;
@@ -157,6 +162,7 @@ export interface CountryRow {
 	level: number;
 	name: string;
 	players: number;
+	/** Deprecated (#1331): the legacy quests alone; show contractsCompleted. */
 	questsCompleted: number;
 	rank: number;
 	/** Region of the country (player-regions); `null` without a known code. */

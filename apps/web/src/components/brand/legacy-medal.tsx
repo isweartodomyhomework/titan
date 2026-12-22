@@ -14,7 +14,8 @@ import { MARK_VIEW_BOX } from "@/lib/brand-mark";
  *    stripes (one per generation), the year they enlisted on the clasp.
  *  - Titan 1 (1st Gen): weathered bronze with verdigris enamel, a crimson
  *    ribbon with one stripe; Titan 2 kept no date for them, so the clasp
- *    reads "Titan 1".
+ *    reads "Titan 1". They came over to Titan 2 too, so they also wear its
+ *    medal, whose clasp then reads "Titan 2" (#1331).
  *
  * A laurel closes round the sword's blade. A shine runs across the face now
  * and then (level-badges.css, off with reduced motion). The art is the same
@@ -179,7 +180,9 @@ export function LegacyMedal({
 	const look = LOOK[generation];
 	const { metal, ribbon } = look;
 	const year = at ? new Date(at).getUTCFullYear() : null;
-	const clasp = generation === 2 && year ? String(year) : "TITAN 1";
+	// A Titan 1 player's Titan 2 medal has no join year (#1331): its clasp
+	// names the generation, as the Titan 1 medal's does.
+	const clasp = generation === 2 && year ? String(year) : `TITAN ${generation}`;
 	const label = legacyLabel(generation, at);
 	// The sword is about a quarter of the medal's height: the heaviest cut
 	// below 64px, the small cut up to about 200px.

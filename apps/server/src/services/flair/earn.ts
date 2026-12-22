@@ -26,6 +26,7 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { levelProgress } from "../core/level";
+import { contractsCompleted } from "../stats/contracts-done";
 
 const SECONDS_PER_HOUR = 3600;
 
@@ -131,7 +132,8 @@ export async function flairProgress(
 			deaths: whole(s.deaths),
 			kills: whole(s.kills),
 			level: levelProgress(whole(profile.score)).level,
-			questsCompleted: whole(s.questsCompleted),
+			// Quests are retired (#1331): contracts completed, legacy quests included.
+			questsCompleted: contractsCompleted(contracts, s.questsCompleted),
 			roundsWon: whole(s.roundsWon),
 		},
 	};

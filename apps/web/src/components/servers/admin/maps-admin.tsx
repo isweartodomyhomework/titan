@@ -19,7 +19,6 @@ type MapsTab = "library" | "requests";
 
 /** Address bar state of the page (values equal to these are left out of it). */
 const DEFAULTS = {
-	page: "1",
 	q: "",
 	sort: "newest",
 	status: "open",

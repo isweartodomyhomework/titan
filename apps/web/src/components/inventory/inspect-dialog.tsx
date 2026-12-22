@@ -57,6 +57,7 @@ import {
 	TypeExplanation,
 } from "@/components/items/item-type-info";
 import { MvmOnlyBadge } from "@/components/items/mvm-only";
+import { asPresent } from "@/components/items/present";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
 import {
 	CopyCommandButton,
@@ -72,6 +73,7 @@ import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { previewCommand, qualityColor } from "./constants";
 import { EquipPanel } from "./equip-panel";
+import { GiftWrapPanel } from "./gift-wrap";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
 import { ItemImage } from "./item-tile";
@@ -171,7 +173,7 @@ export function InspectDialog({
 					{data ? (
 						<InspectBody
 							actions={data.actions}
-							item={data.item}
+							item={asPresent(data.item)}
 							onChestOpened={
 								onChestOpened ??
 								((chest) => itemReveal.reveal(unboxedReveal(chest)))
@@ -282,6 +284,7 @@ function InspectBody({
 			<TypeExplanation text={item.typeExplanation} />
 			{actions ? <ChemistryInventoryLink item={item} /> : null}
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />
+			{actions ? <GiftWrapPanel item={item} onDone={onDone} /> : null}
 			{actions && equipping ? (
 				<EquipPanel
 					itemId={item.id}
@@ -289,7 +292,7 @@ function InspectBody({
 					slots={actions.equipSlots}
 				/>
 			) : null}
-			{actions ? (
+			{actions && !item.wrap ? (
 				<ActionBar
 					actions={actions}
 					equipping={equipping}

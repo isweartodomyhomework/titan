@@ -60,7 +60,7 @@ int Casino_MapTimeLeft()
 /** Emit an immediate casino event for a client; false (and a message) when refused or not queued. */
 bool Casino_Emit(int client, const char[] type, JSONObject payload, TitanEmitFlags flags, char[] eventId, int eventIdLen)
 {
-	// The 18+ / `arcade` flag gate (include/titan/arcade.inc); it printed its own line.
+	// The 18+ casino gate (include/titan/arcade.inc); it printed its own line.
 	if (!StrEqual(type, TITAN_EV_CASINO_TOWERS_CASHOUT) && !TitanArcade_CanPlay(client))
 	{
 		return false;

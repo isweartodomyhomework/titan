@@ -95,6 +95,11 @@ const env: Record<string, string> = {
 	HYPE_TEST_SESSIONS: "true",
 	JOBS_ENABLED: "false",
 	NEXT_PUBLIC_APP_URL: webOrigin,
+	// Not the caller's NODE_ENV (CI exports test): under test the server's
+	// services.ts empties its database on import, so the seed would refuse
+	// hype_e2e (not a hype_test_* name) and the heartbeats would wipe the
+	// seeded data (#1314). The API and `next start` still pin production.
+	NODE_ENV: "development",
 	POLAR_SUCCESS_URL: `${webOrigin}/success?checkout_id={CHECKOUT_ID}`,
 	PUSH_ENABLED: "false",
 	SERVER_URL: serverUrl,
@@ -293,7 +298,7 @@ try {
 	if (!skipBuild) {
 		await run("build server", ["bun", "run", "build"], SERVER);
 		// `next build` must see production even when the caller exports
-		// another NODE_ENV (CI sets test for the seed and the sessions).
+		// another NODE_ENV (the seed and the sessions run as development).
 		await run("build web", ["bun", "run", "build"], WEB, {
 			NODE_ENV: "production",
 		});

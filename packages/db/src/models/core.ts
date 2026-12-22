@@ -4,6 +4,7 @@ import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
+import { indexBanSchema } from "./ban-indexes";
 import { flairLoadoutSchema } from "./flair";
 import { gameSettingsSchema } from "./game-settings";
 import { indexLedgerEntrySchema } from "./ledger-indexes";
@@ -343,6 +344,10 @@ const banSchema = new Schema(
 		...legacyField, // id
 		bannedById: { ref: "User", type: ObjectId }, // (new) moderator who issued the ban
 		createdAt: { default: Date.now, type: Date }, // date
+		origin: { enum: ["discord"], type: String }, // (new) "discord": made from a community Discord ban (#1361, apps/server services/discord-bans); unset: site or game server
+		discordUserId: { type: String }, // (new) Discord account the ban came from or was put on
+		discordBannedAt: { type: Date }, // (new) when the community Discord got the ban
+		discordLiftedAt: { type: Date }, // (new) when the Discord side was lifted (either way)
 		expiresAt: { type: Date }, // date + length (unset when permanent)
 		lengthSeconds: { default: 0, min: 0, type: Number }, // length (0 = permanent)
 		permanent: { default: false, type: Boolean }, // length = 0
@@ -357,14 +362,7 @@ const banSchema = new Schema(
 	{ collection: "bans", versionKey: false }
 );
 banSchema.plugin(legacyPlugin);
-banSchema.index({ steamId: 1, createdAt: -1 });
-banSchema.index({ userId: 1, createdAt: -1 });
-// One document per imported SourceBans++ ban. These carry no `legacyId`:
-// in this collection every `legacyId` is a row of the legacy `ban` table.
-banSchema.index(
-	{ sbppId: 1 },
-	{ partialFilterExpression: { sbppId: { $exists: true } }, unique: true }
-);
+indexBanSchema(banSchema);
 
 export const BanModel = defineModel("Ban", banSchema);
 export type Ban = InferSchemaType<typeof banSchema>;

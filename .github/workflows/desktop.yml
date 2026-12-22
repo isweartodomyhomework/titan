@@ -242,9 +242,14 @@ jobs:
           version=$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)
           bash scripts/release/update-test-mac.sh bundles "$version"
 
+  # A failed update test stops the release. One that GitHub never starts ends
+  # cancelled, not failed: macOS arm64 runners are often short ("not acquired
+  # by Runner of type hosted ... capacity constraints"), which held 0.2.23 for
+  # hours, so a cancelled update leg doesn't block signing (always() is needed
+  # for that, as the default success() check skips on a cancelled need).
   sign:
     needs: [build, update]
-    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/desktop-v') && needs.build.result == 'success' && (needs.update.result == 'success' || needs.update.result == 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: release
@@ -356,6 +361,9 @@ jobs:
 
   publish:
     needs: sign
+    # always(): the default check also looks at sign's own needs, so a
+    # cancelled Mac update leg would skip publish even after sign passed.
+    if: ${{ always() && needs.sign.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: release

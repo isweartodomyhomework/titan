@@ -16,7 +16,10 @@ import { PlayerCell, SteamName } from "./player-cell";
 
 /* ------------------------------ time played ------------------------------- */
 
-/** A Time played row: the player card, or the bare SteamID without a site profile. */
+/**
+ * A Time played row: the player card, or the bare SteamID without a site
+ * profile. On a phone the name wins over the marks beside it (#766).
+ */
 function PlaytimePlayer({ me, row }: { me: string | null; row: PlaytimeRow }) {
 	if (!row.player) {
 		return (
@@ -27,13 +30,13 @@ function PlaytimePlayer({ me, row }: { me: string | null; row: PlaytimeRow }) {
 	}
 	return me === row.steamId ? (
 		<span className="flex min-w-0 items-center gap-2">
-			<PlayerCell player={row.player} />
+			<PlayerCell nameFirst player={row.player} />
 			<span className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 font-bold text-[10px] text-brand-foreground uppercase leading-none">
 				You
 			</span>
 		</span>
 	) : (
-		<PlayerCell player={row.player} />
+		<PlayerCell nameFirst player={row.player} />
 	);
 }
 
@@ -57,7 +60,11 @@ export function PlaytimeTable({
 		rank(),
 		{
 			cell: (r) => <PlaytimePlayer me={me} row={r} />,
-			className: "max-w-56",
+			// On a phone the name column takes the room the others leave and
+			// clips what is left over sideways (hats still show above), so nothing
+			// runs into the hours (#766).
+			className:
+				"max-w-56 max-sm:w-full max-sm:min-w-0 max-sm:max-w-0 max-sm:overflow-x-clip",
 			header: "Name",
 			id: "name",
 			sort: (r) => (r.player?.name ?? r.steamId).toLowerCase(),
@@ -69,6 +76,8 @@ export function PlaytimeTable({
 					{formatHours(r.seconds)}
 				</span>
 			),
+			// Its own column on a phone, as wide as the hours, with a gap.
+			className: "max-sm:w-px max-sm:pl-4",
 			header: "Hours",
 			id: "hours",
 			sort: (r) => r.seconds,

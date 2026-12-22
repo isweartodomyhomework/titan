@@ -2,12 +2,15 @@
 // per feed and key), then sent. When Discord says "later" (rate limit,
 // outage) it is queued and the retry job sends it. When the connection drops
 // after the request left, nobody knows if it was posted, so it is never sent
-// again: a missed post is better than a double one.
+// again: a missed post is better than a double one. A feed posts as the
+// titan.tf bot when it has a channel, else through its webhook (webhooks.ts);
+// both go through the same steps.
 import { type DiscordFeed, DiscordFeedPostModel, mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { incCounter } from "../../lib/metrics";
 import { logEvent } from "../../lib/request-log";
-import { feedWebhook } from "./webhooks";
+import { botRequest, crosspost, type FetchLike } from "./bot";
+import { type FeedTarget, feedTarget } from "./webhooks";
 
 const MINUTE_MS = 60_000;
 const TIMEOUT_MS = 10_000;
@@ -19,13 +22,24 @@ const CUT_OFF_AFTER_MS = 5 * MINUTE_MS;
 /** Posts one retry run sends (Discord takes about 30 a minute per webhook). */
 const RETRY_BATCH = 25;
 
-type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
-
 export interface PostDeps {
 	fetchImpl?: FetchLike;
 	now?: Date;
-	/** The feed's webhook; default: the server's setting. */
+	/** Where the feed posts; default: the server's settings. */
+	target?: FeedTarget | null;
+	/** Shorthand for a webhook target (null: the feed is off). */
 	webhook?: string | null;
+}
+
+/** The feed's target: the one given, else the server's settings. */
+export function targetOf(feed: DiscordFeed, deps: PostDeps): FeedTarget | null {
+	if (deps.target !== undefined) {
+		return deps.target;
+	}
+	if (deps.webhook !== undefined) {
+		return deps.webhook ? { kind: "webhook", url: deps.webhook } : null;
+	}
+	return feedTarget(feed);
 }
 
 export interface PostOptions {
@@ -34,9 +48,9 @@ export interface PostOptions {
 }
 
 /**
- * off: the feed has no webhook. duplicate: this was posted before. sent: it is
- * in the channel. queued: the retry job will send it. failed / unknown: see
- * DISCORD_FEED_POST_STATES.
+ * off: the feed has no channel and no webhook. duplicate: this was posted
+ * before. sent: it is in the channel. queued: the retry job will send it.
+ * failed / unknown: see DISCORD_FEED_POST_STATES.
  */
 export type PostResult =
 	| "duplicate"
@@ -71,21 +85,36 @@ async function waitOf(res: Response): Promise<number | undefined> {
 		: undefined;
 }
 
+/** The request that posts `body` to `target`. */
+function requestOf(
+	target: FeedTarget,
+	body: unknown
+): { init: RequestInit; url: string } {
+	if (target.kind === "bot") {
+		return botRequest(target.channelId, target.token, body);
+	}
+	return {
+		init: {
+			body: JSON.stringify(body),
+			headers: { "content-type": "application/json" },
+			method: "POST",
+			signal: AbortSignal.timeout(TIMEOUT_MS),
+		},
+		// `wait` makes Discord answer with the message it made.
+		url: `${target.url}?wait=true`,
+	};
+}
+
 /** One request to Discord. Never throws. */
 async function send(
-	webhook: string,
+	target: FeedTarget,
 	body: unknown,
 	fetchImpl: FetchLike
 ): Promise<Outcome> {
 	let res: Response;
 	try {
-		// `wait` makes Discord answer with the message it made.
-		res = await fetchImpl(`${webhook}?wait=true`, {
-			body: JSON.stringify(body),
-			headers: { "content-type": "application/json" },
-			method: "POST",
-			signal: AbortSignal.timeout(TIMEOUT_MS),
-		});
+		const { init, url } = requestOf(target, body);
+		res = await fetchImpl(url, init);
 	} catch (error) {
 		const { code } = error as { code?: string };
 		return { kind: code && NEVER_SENT.has(code) ? "queued" : "unknown" };
@@ -118,10 +147,10 @@ interface PostRow {
 /** Sends a claimed row and writes down what became of it. */
 async function deliver(
 	row: PostRow,
-	webhook: string,
+	target: FeedTarget,
 	{ fetchImpl = fetch, now }: PostDeps
 ): Promise<PostResult> {
-	const outcome = await send(webhook, row.body, fetchImpl);
+	const outcome = await send(target, row.body, fetchImpl);
 	const at = now ?? new Date();
 	if (outcome.kind === "sent") {
 		await DiscordFeedPostModel.updateOne(
@@ -136,6 +165,15 @@ async function deliver(
 				$unset: { body: 1, nextAttemptAt: 1 },
 			}
 		);
+		// Written down as sent first: a failed publish never posts it again.
+		if (target.kind === "bot" && outcome.messageId) {
+			await crosspost(
+				target.channelId,
+				target.token,
+				outcome.messageId,
+				fetchImpl
+			);
+		}
 		return "sent";
 	}
 	const backoffMs = Math.min(2 ** (row.attempts - 1) * MINUTE_MS, MAX_WAIT_MS);
@@ -162,7 +200,12 @@ async function deliver(
 	});
 	logEvent("warn", {
 		action: "discord-feed.not-sent",
-		feed: { name: row.feed, state, status: outcome.status ?? null },
+		feed: {
+			name: row.feed,
+			state,
+			status: outcome.status ?? null,
+			via: target.kind,
+		},
 	});
 	return state;
 }
@@ -178,8 +221,8 @@ export async function postToFeed(
 	options: PostOptions = {},
 	deps: PostDeps = {}
 ): Promise<PostResult> {
-	const webhook = deps.webhook === undefined ? feedWebhook(feed) : deps.webhook;
-	if (!webhook) {
+	const target = targetOf(feed, deps);
+	if (!target) {
 		return "off";
 	}
 	const now = deps.now ?? new Date();
@@ -204,7 +247,7 @@ export async function postToFeed(
 		}
 		throw error;
 	}
-	return await deliver(row, webhook, deps);
+	return await deliver(row, target, deps);
 }
 
 /** `postToFeed` for a request that must not wait for, or fail with, Discord. */
@@ -258,9 +301,8 @@ export async function retryPosts(
 		if (!row) {
 			break;
 		}
-		const webhook =
-			deps.webhook === undefined ? feedWebhook(row.feed) : deps.webhook;
-		if (!webhook || row.staleAt <= now) {
+		const target = targetOf(row.feed, deps);
+		if (!target || row.staleAt <= now) {
 			await DiscordFeedPostModel.updateOne(
 				{ _id: row._id },
 				{ $set: { state: "failed" }, $unset: { body: 1, nextAttemptAt: 1 } }
@@ -268,7 +310,7 @@ export async function retryPosts(
 			summary.failed += 1;
 			continue;
 		}
-		const result = await deliver(row, webhook, deps);
+		const result = await deliver(row, target, deps);
 		if (result === "sent" || result === "queued") {
 			summary[result] += 1;
 		} else {

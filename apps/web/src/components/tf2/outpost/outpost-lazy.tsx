@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import dynamic from "next/dynamic";
 
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
@@ -33,38 +32,16 @@ const Outpost = dynamic(() => import("./outpost").then((m) => m.Outpost), {
 	ssr: false,
 });
 
-/** What an old Outpost link shows while the server holds the board off. */
-function OutpostClosed({ onLeave }: { onLeave: () => void }) {
-	return (
-		<div className="flex flex-col items-center gap-3 rounded-xl bg-card p-8 text-center">
-			<p className="font-display font-extrabold text-xl uppercase leading-none">
-				The Outpost is closed
-			</p>
-			<p className="max-w-md text-muted-foreground text-sm">
-				TF2 trading is switched off on titan.tf right now.
-			</p>
-			<Button onClick={onLeave} variant="outline">
-				Browse listings
-			</Button>
-		</div>
-	);
-}
-
-function OpenOutpost({ onLeave }: { onLeave: () => void }) {
+/**
+ * The Outpost holds titan trade posts too (#1356), so it stays open while
+ * the server holds TF2 trading off: then it shows titan items alone.
+ */
+function OpenOutpost() {
 	const on = useOutpostOn();
-	if (on === false) {
-		return <OutpostClosed onLeave={onLeave} />;
-	}
-	return on ? <Outpost /> : <OpeningOutpost />;
+	return on === undefined ? <OpeningOutpost /> : <Outpost tf2={on} />;
 }
 
-/** The Marketplace's TF2 tab; nothing is drawn or loaded while it is shut. */
-export function OutpostTab({
-	open,
-	onLeave,
-}: {
-	open: boolean;
-	onLeave: () => void;
-}) {
-	return open ? <OpenOutpost onLeave={onLeave} /> : null;
+/** The Marketplace's trading tab; nothing loads while another tab is open. */
+export function OutpostTab({ open }: { open: boolean }) {
+	return open ? <OpenOutpost /> : null;
 }

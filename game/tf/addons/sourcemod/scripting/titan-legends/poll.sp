@@ -5,7 +5,8 @@
 // is despawned here and no longer spawned. The answer's `news` (a phase
 // reached, an order filled or missed, the vote's result, a final blow, #775)
 // is printed in chat once per line; lines already there when the plugin loads
-// are not.
+// are not. Each legend's `escort` (#1002) goes to escort.sp, the scheduled
+// `raids` (#383) to raids.sp.
 
 void Poll_Start()
 {
@@ -36,6 +37,7 @@ public void Poll_OnLegends(int httpStatus, JSON body, const char[] error, any da
 		g_iLegendCount = 0;
 		g_fPolledAt = GetEngineTime();
 		Poll_CheckBoss();
+		Raids_Clear();
 		return;
 	}
 	if (httpStatus != 200 || body == null)
@@ -63,6 +65,7 @@ public void Poll_OnLegends(int httpStatus, JSON body, const char[] error, any da
 		}
 		if (Poll_ReadLegend(row, g_Legends[count]))
 		{
+			Escort_Read(count, row); // its healer escort, for escort.sp (#1002)
 			count++;
 		}
 		delete row;
@@ -74,6 +77,7 @@ public void Poll_OnLegends(int httpStatus, JSON body, const char[] error, any da
 	Poll_ReadNews(root);
 	Heal_Read(root);
 	Target_Read(root);
+	Raids_Read(root);
 }
 
 static bool Poll_NewsSeen(const char[] id)

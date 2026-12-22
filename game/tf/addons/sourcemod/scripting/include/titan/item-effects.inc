@@ -6,7 +6,8 @@
 // The server decides what may be shown: it refuses bad item texts and bad
 // player texts and sends `loadout.slots.<key>.function` as "#RRGGBB|text"
 // (or "" when nothing may show). The checks here are the cheap second line:
-// palette colour, length, no control bytes (chat colour codes), blocklist.
+// a colour that reads on the chat box, length, no control bytes (chat colour
+// codes), blocklist.
 // Data (limits, palette, symbols, blocklist) is generated from @hype/contracts
 // into item-effects-data.inc.
 #if defined _titan_item_effects_included
@@ -35,16 +36,50 @@ stock int TitanFx_CharCount(const char[] text)
 	return count;
 }
 
-stock bool TitanFx_IsPaletteColor(const char[] hex)
+/** One sRGB channel (0 to 255) as linear light. */
+stock float TitanFx_Linear(int value)
 {
-	for (int i = 0; i < sizeof(g_sTitanFxPalette); i++)
+	float c = float(value) / 255.0;
+	if (value <= 10)
 	{
-		if (StrEqual(g_sTitanFxPalette[i], hex, false))
+		return c / 12.92;
+	}
+	return Pow((c + 0.055) / 1.055, 2.4);
+}
+
+/** Relative luminance of a colour packed as 0xRRGGBB. */
+stock float TitanFx_Luminance(int rgb)
+{
+	float r = 0.2126 * TitanFx_Linear((rgb >> 16) & 0xFF);
+	float g = 0.7152 * TitanFx_Linear((rgb >> 8) & 0xFF);
+	float b = 0.0722 * TitanFx_Linear(rgb & 0xFF);
+	return r + g + b;
+}
+
+/**
+ * Whether `hex` is 6 hex digits that read on the chat box (#1A1612): a
+ * contrast of at least 3, the same rule as itemTextColor in contracts.
+ */
+stock bool TitanFx_IsReadableColor(const char[] hex)
+{
+	if (strlen(hex) != 6)
+	{
+		return false;
+	}
+	for (int i = 0; i < 6; i++)
+	{
+		int c = hex[i];
+		bool digit = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+		if (!digit)
 		{
-			return true;
+			return false;
 		}
 	}
-	return false;
+	float text = TitanFx_Luminance(StringToInt(hex, 16));
+	float box = TitanFx_Luminance(0x1A1612);
+	float high = text > box ? text : box;
+	float low = text > box ? box : text;
+	return (high + 0.05) / (low + 0.05) >= 3.0;
 }
 
 /** Whether `text` is 1 to TITAN_FX_DIVIDER_MAX of the allowed divider symbols. */
@@ -156,7 +191,7 @@ stock bool TitanFx_Parse(const char[] fn, int maxChars, bool divider, char[] col
 	}
 	char hex[TITAN_FX_COLOR_LEN];
 	strcopy(hex, 7, fn[1]);
-	if (!TitanFx_IsPaletteColor(hex))
+	if (!TitanFx_IsReadableColor(hex))
 	{
 		return false;
 	}

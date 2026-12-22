@@ -140,7 +140,9 @@ describe("the table", () => {
 		expect(fieldsOf(ServerLiveModel)).toEqual(["revision"]);
 		const profile = fieldsOf(ProfileModel);
 		expect(profile).toContain("credits");
-		for (const noisy of ["lastSeenWebAt", "status", "campaignProgress"]) {
+		// `status` counts: it is the server the player is on (Me.playing, #758).
+		expect(profile).toContain("status");
+		for (const noisy of ["lastSeenWebAt", "campaignProgress"]) {
 			expect(profile).not.toContain(noisy);
 		}
 		expect(fieldsOf(GamePresenceModel)).toEqual(["endedAt"]);

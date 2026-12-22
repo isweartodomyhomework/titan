@@ -18,7 +18,6 @@ import type { SelectOption } from "@/components/admin/simple-select";
 
 export const ITEM_FILTER_DEFAULTS = {
 	kind: "",
-	page: "1",
 	q: "",
 	quality: "",
 	sort: "name",

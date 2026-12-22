@@ -262,7 +262,7 @@ static int UpgradeMenu_Cash(int client)
 static void UpgradeMenu_ShowSlots(int client)
 {
 	Menu menu = new Menu(UpgradeMenu_OnSlot);
-	menu.SetTitle("Upgrades ($%d)\nStand in a station to buy", UpgradeMenu_Cash(client));
+	Titan_MenuTitle(menu, "Upgrades ($%d)\nStand in a station to buy", UpgradeMenu_Cash(client));
 	int slots[8];
 	int count = UpgradeMenu_Slots(client, slots);
 	char info[8], name[64];
@@ -303,7 +303,7 @@ static void UpgradeMenu_ShowUpgrades(int client, int first)
 	char name[64], info[UPGRADE_MENU_ATTR_LEN + 24], text[128], step[24];
 	UpgradeMenu_SlotName(client, slot, name, sizeof(name));
 	Menu menu = new Menu(UpgradeMenu_OnUpgrade);
-	menu.SetTitle("%s ($%d)", name, UpgradeMenu_Cash(client));
+	Titan_MenuTitle(menu, "%s ($%d)", name, UpgradeMenu_Cash(client));
 	menu.ExitBackButton = true;
 	UpgradeEntry entry;
 	for (int i = 0; i < s_hUpgrades.Length; i++)

@@ -5,7 +5,8 @@
 // On normal maps Attack on Teufort has its own !mission with the same menu, and
 // !missions opens that one. An admin (change-map flag, override
 // "titan_mvm_mission") switches at once; anyone else's pick starts a vote
-// (vote.sp). The server console gets the mission list as text.
+// (vote.sp). The server console gets the mission list as text. Auto-upgrade
+// is in !settings > General now, not here (autoupgrade.sp, #1327).
 
 void Menu_Init()
 {
@@ -75,15 +76,16 @@ static void Menu_PrintList()
 		PrintToServer("[titan-mvm] This map has no mission list.");
 		return;
 	}
-	char running[PLATFORM_MAX_PATH], tier[16];
+	char running[PLATFORM_MAX_PATH], tier[16], length[32];
 	Mvm_Popfile(running, sizeof(running));
 	MissionEntry entry;
 	for (int i = 0; i < list.Length; i++)
 	{
 		list.GetArray(i, entry);
 		Catalog_TierName(entry.tier, tier, sizeof(tier));
-		PrintToServer("[titan-mvm] %s: %s [%s, %d wave%s]%s", entry.name, entry.label, tier, entry.waves,
-			entry.waves == 1 ? "" : "s", StrEqual(entry.name, running, false) ? ", running" : "");
+		Catalog_Length(entry, length, sizeof(length));
+		PrintToServer("[titan-mvm] %s: %s [%s, %s]%s", entry.name, entry.label, tier, length[0] != '\0' ? length : "waves not known",
+			StrEqual(entry.name, running, false) ? ", running" : "");
 	}
 	PrintToServer("[titan-mvm] %d missions", list.Length);
 }
@@ -108,7 +110,7 @@ void Menu_ShowTiers(int client)
 	Catalog_Label(popfile, running, sizeof(running));
 
 	Menu menu = new Menu(Menu_OnTier);
-	menu.SetTitle("Missions on %s\nRunning: %s", map, running);
+	Titan_MenuTitle(menu, "Missions on %s\nRunning: %s", map, running);
 	char info[8], tier[16], text[64];
 	for (int i = 0; i < TIER_COUNT; i++)
 	{
@@ -172,7 +174,7 @@ static void Menu_ShowMissions(int client, int tier)
 	Catalog_TierName(tier, name, sizeof(name));
 
 	Menu menu = new Menu(Menu_OnMissionPick);
-	menu.SetTitle("%s missions on %s", name, map);
+	Titan_MenuTitle(menu, "%s missions on %s", name, map);
 	menu.ExitBackButton = true;
 	MissionEntry entry;
 	char text[96];
@@ -185,9 +187,11 @@ static void Menu_ShowMissions(int client, int tier)
 		}
 		bool current = StrEqual(entry.name, running, false);
 		strcopy(text, sizeof(text), entry.label);
-		if (entry.waves > 0)
+		char length[32];
+		Catalog_Length(entry, length, sizeof(length));
+		if (length[0] != '\0')
 		{
-			Format(text, sizeof(text), "%s (%d wave%s)", text, entry.waves, entry.waves == 1 ? "" : "s");
+			Format(text, sizeof(text), "%s (%s)", text, length);
 		}
 		if (current)
 		{
@@ -221,7 +225,7 @@ public int Menu_OnMissionPick(Menu menu, MenuAction action, int client, int item
 static void Menu_ShowMaps(int client)
 {
 	Menu menu = new Menu(Menu_OnMap);
-	menu.SetTitle("Vote for another map");
+	Titan_MenuTitle(menu, "Vote for another map");
 	menu.ExitBackButton = true;
 	if (CommandExists("sm_nominate"))
 	{

@@ -1,12 +1,10 @@
 import type { SiteAlerts } from "@hype/contracts/admin";
 import { INGAME_HEADER } from "@hype/contracts/ingame";
-// The provider module itself: a server component importing the sidebar
-// barrel (a "use client" module) would ship every sidebar part with the shell.
-import { SidebarProvider } from "@hype/ui/components/sidebar/provider";
 import { cn } from "@hype/ui/lib/utils";
 import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 import { SiteAlertFloat } from "@/components/admin/site-alert";
+import { CornerMiniChat } from "@/components/chat/corner-mini-chat";
 import { PresenceHeartbeat } from "@/components/core/presence-heartbeat";
 import { NotifyLayer } from "@/components/notify/notify-layer";
 import { SeasonalMusic } from "@/components/seasonal/music/music-lazy";
@@ -15,6 +13,7 @@ import { AppSidebar } from "@/components/site/app-sidebar";
 import { BottomTabs } from "@/components/site/bottom-tabs";
 import { LookSync } from "@/components/site/look-sync";
 import { NavLayoutProvider } from "@/components/site/nav-layout-provider";
+import { RailSidebarProvider } from "@/components/site/rail-sidebar-provider";
 import { SeenBadges } from "@/components/site/seen-badges";
 import { MAIN_CONTENT_ID, SkipLink } from "@/components/site/skip-link";
 import { SkulletShell } from "@/components/site/skullet-shell";
@@ -61,6 +60,8 @@ async function loadAlerts(): Promise<SiteAlerts | null> {
  * shows the build and the owner line (menu-fine-print.tsx, #1054).
  * Inside Titan Desktop (lib/launcher-shell.ts) the page comes without rail
  * and phone bar: the launcher around it has the navigation.
+ * Whether the rail is kept open is one saved setting with the staff console
+ * (RailSidebarProvider): the account menu's switch and Ctrl/Cmd+B flip it.
  */
 export default async function SiteLayout({
 	children,
@@ -85,13 +86,14 @@ export default async function SiteLayout({
 	return (
 		<SkulletShell>
 			<NavLayoutProvider saved={savedNav}>
-				<SidebarProvider
+				<RailSidebarProvider
 					className={cn(
 						"[--page-max:72rem] [--page-top:1.5rem] [--rail-pad:1rem] md:[--shell-chrome:0rem] min-[1700px]:[--rail-pad:2.5rem]",
 						launcher
 							? "[--composer-bottom:1rem] [--shell-chrome:0rem]"
 							: "[--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] md:[--page-top:2.5rem]"
 					)}
+					keptOpen={railKeptOpen}
 				>
 					<SkipLink />
 					<PageBackgroundLayer />
@@ -123,6 +125,8 @@ export default async function SiteLayout({
 						<SeasonalLayer />
 						{/* The launcher keeps its own sound settings; the game panel has none. */}
 						{launcher || ingame ? null : <SeasonalMusic />}
+						{/* The popped-out mini chat follows the player to every page. */}
+						{launcher || ingame ? null : <CornerMiniChat />}
 					</div>
 					{launcher ? null : (
 						<>
@@ -134,7 +138,7 @@ export default async function SiteLayout({
 							<BottomTabs />
 						</>
 					)}
-				</SidebarProvider>
+				</RailSidebarProvider>
 			</NavLayoutProvider>
 		</SkulletShell>
 	);

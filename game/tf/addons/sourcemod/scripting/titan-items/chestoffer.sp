@@ -35,11 +35,6 @@ void ChestOffer_Show(int client, const char[] name)
 	{
 		return;
 	}
-	// Chests open only where the arcade is on (titan-store Use_Chest, !chests).
-	if (!ChestOffer_IsFragment(name) && !TitanArcade_Shown(client))
-	{
-		return;
-	}
 	if (g_flChestOfferClosedAt[client] > 0.0 && GetEngineTime() - g_flChestOfferClosedAt[client] < CHEST_OFFER_QUIET
 		&& StrEqual(g_sChestOfferName[client], name))
 	{
@@ -48,7 +43,7 @@ void ChestOffer_Show(int client, const char[] name)
 	g_flChestOfferClosedAt[client] = 0.0;
 	strcopy(g_sChestOfferName[client], sizeof(g_sChestOfferName[]), name);
 	Menu menu = new Menu(ChestOffer_Handler);
-	menu.SetTitle("Open your %s now?\n \n", name);
+	Titan_MenuTitle(menu, "Open your %s now?\n \n", name);
 	menu.AddItem("yes", "Yes, open it");
 	menu.AddItem("no", "No");
 	menu.ExitButton = false;

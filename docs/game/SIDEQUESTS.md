@@ -1,4 +1,4 @@
-# Side quests (#865, #670, #941, #1084, #1085, #1086, #1087, #1088, #1089, #1090, #1091, #1092, #1094, #1180, #1181, #1182, #1183, #1184, #1185, #1186, #1187)
+# Side quests (#865, #670, #941, #1084, #1085, #1086, #1087, #1088, #1089, #1090, #1091, #1092, #1094, #1180, #1181, #1182, #1183, #1184, #1185, #1186, #1187, #1290)
 
 Short team quests ported from Renown's side quests (`sidequest_*.inc`), run as team contracts by
 the `titan-missions` plugin (`titan-missions/sidequest-*.sp`). One quest runs at a time on a
@@ -14,7 +14,7 @@ events of #670 are the same code (`titan_sidequests_random 1`).
 | `protect` | Keep 2 friendly Engineers (3 from 12 players) alive | the clock runs out with all standing | one dies |
 | `defend` | Keep the enemy off the marked spot | the clock runs out with the spot above 0% | it drains to 0% (fast with enemies on it and nobody guarding, slowly while empty) |
 | `destroy` | Kill N of the enemy team's most played class (4, scaled by players, 1 to 20) | N kills | the clock runs out |
-| `capture` | Hold the marked zone alone for 25 seconds | 25 s held (paused while contested, slips back slowly while empty) | the clock runs out |
+| `capture` | Capture the marked control point (#1277) | 100% captured, as on a TF2 control point: one player takes 25 s, more capture faster (1.5x with two, 1.83x with three, ... up to eight; a Scout counts twice), paused while contested, reverted by the enemy standing on it alone, slowly reverting (100% in 90 s) while empty | the clock runs out |
 | `extract` | Get every living teammate into the extraction point at once (90 s clock) | all living humans of the team stand in it together | the clock runs out |
 | `line` | Let no enemy over the marked line (60 s clock) | the clock runs out with fewer crossings than allowed | the allowed crossings are used up (3, 1 on MvM) |
 | `crits` | Kill N enemies inside a 30 s crit window (3, one more for every enemy past the first, 1 to 20) | N kills inside the window | the window closes first |
@@ -29,7 +29,7 @@ events of #670 are the same code (`titan_sidequests_random 1`).
 | `wanted` | Race: the top fragger of both teams is WANTED; kill them if they are the enemy's, keep them alive if they are yours (120 s clock) | an enemy kills the WANTED player (the killer's team wins), or they live to the end (their team wins) | the WANTED player leaves and nobody is left to carry the bounty |
 | `king` | Race: one random player of each team is King and glows; kill the other King first (180 s clock) | an enemy kills the other team's King | the clock runs out with both Kings standing, or a team has nobody left to crown |
 | `wager` | Race: Merasmus calls melee kills, headshots or airshots; more such kills of the enemy (120 s clock) | the clock runs out and one team has more | the clock runs out on a tie or with no score |
-| `pumpkin` | Race: stock pumpkin bombs appear on both sides; more enemies killed by pumpkin blasts (120 s clock) | the clock runs out and one team has more | the clock runs out on a tie or with no score |
+| `pumpkin` | Race: stock pumpkin bombs appear on both sides; destroy them: 1 point a pumpkin, 1 more for each enemy its blast kills (120 s clock) | the clock runs out and one team has more points | the clock runs out on a tie or with no score |
 | `goldrush` | Race: grab more Australium bars than the other team (60 s clock) | the clock runs out and one team has more bars | the clock runs out on a tie or with no bar |
 | `ducks` | Race: catch more bonus ducks than the other team (90 s clock) | the last duck is caught, a team leads by more than the ducks left, or the clock runs out, with one team ahead | it ends on a tie or with no duck |
 | `heist` | Race: bring the neutral briefcase from the middle to your spawn exit (120 s clock) | a carrier reaches the own drop-off or own spawn room; at the clock, the team that carried it longer | the clock runs out on a tie or with no carry |
@@ -39,6 +39,7 @@ events of #670 are the same code (`titan_sidequests_random 1`).
 | `sniper` | MvM only: kill the elite robot Sniper held in a nest over the hatch (#1183) | a defender kills it | the clock runs out (60 s), it dies another way, or it leaves the game |
 | `supply` | Carry the briefcase to the drop zone (#1185; never on CTF maps; MvM: only during a wave) | a quest team player carries it into the drop zone | it lies on the ground 20 s after a drop, or the clock runs out (90 s) |
 | `laststand` | Keep the marked teammate alive (#1187) | the clock runs out (60 s), or on MvM the wave is won, with them alive | they die, or no teammate is left to mark |
+| `fort` | Defend the Fort (#1290): keep your fort, a power core, standing. Starts at the start of setup (a round's, or between MvM waves); no damage and no clock until setup ends | the clock runs out (300 s after setup) or the round is won, or on MvM the wave is won, with it standing | it falls, or on MvM the wave is lost |
 
 - Extract (#1084): the point is a free nav spot about 1100 units from the team (of 10 candidates,
   the one whose nearest teammate is closest to that trip), like Renown's extraction. Only living
@@ -88,7 +89,7 @@ events of #670 are the same code (`titan_sidequests_random 1`).
   teleporter and the sentry.
 
 - The quest is given to one team (RED or BLU in turn; the defenders on MvM and other one-team
-  modes). Progress is shared by that team. Races are the exception (below).
+  modes). Progress is shared by that team. On PvP every kind is a race instead (below, #1274).
 - Spots come from the map's nav mesh through `include/titan/spots.inc`: never in a spawn room,
   never on the map's own objectives. A kind the map cannot host (no free spot, no route, no
   enemy players, no free slots for the NPCs) is skipped.
@@ -139,7 +140,8 @@ events of #670 are the same code (`titan_sidequests_random 1`).
 `cart` (#941, #1186) go to RED and BLU at once, and each team keeps its own score. They run
 only with two teams and humans on both: never on MvM or other one-team modes, and never where
 `titan_sidequests_blocked` lists the map or mode (that also stops `sm_sidequest` from starting
-one). Every other kind stays a one-team quest.
+one). On PvP every other kind is raced too (next section); on one-team modes it stays a
+one-team quest.
 
 - Hot zone (item 6, king of the hill): a temporary hill at a free nav spot fair to both teams
   (`spots.inc`), a ring on the ground and a marker. The team standing in it alone scores its
@@ -165,9 +167,13 @@ one). Every other kind stays a one-team quest.
   enemy). Each such kill scores 1 for the killer's team; more when the clock runs out wins.
 - Pumpkin harvest (item 9): 6 stock pumpkin bombs (`tf_pumpkin_bomb`, one more for every 3
   players, at most 12) appear at free nav spots, half on each side, and are topped up every
-  10 s. Each enemy killed by a pumpkin blast scores 1 for the team of the player who set it
-  off; more when the clock runs out wins. Pumpkins left are removed at the end, on round
-  end, on map change and when the plugin unloads.
+  10 s. Destroying (harvesting) a pumpkin scores 1 for the team of the player who set it off
+  (the last player to hit it; bots count for their team, only humans are paid), and each
+  enemy its blast kills is 1 more (#1306). The HUD shows both teams' points and pumpkins
+  destroyed, redrawn at once on every harvest; the server log has a "Side quest pumpkin:"
+  line for each. More points when the clock runs out wins; a tie fails. Pumpkins left are
+  removed (not set off, so not scored) at the end, on round end, on map change and when the
+  plugin unloads.
 - Kill races ignore Dead Ringer feign deaths and our own NPCs. Outlines are taken off at every
   end.
 - Gold rush (item 4): Australium bars (TF2's gold ingot `models/props_mining/ingot001.mdl`:
@@ -206,6 +212,35 @@ one). Every other kind stays a one-team quest.
 - The ring is red or blue for the team holding it alone, white while contested, gold while
   empty.
 
+## PvP: every quest is a race (#1274)
+
+On PvP with humans on both teams the one-team kinds run as a RED vs BLU race too
+(`sidequest-duel.sp`, `sidequest-duel-tick.sp`, pure rules in `sidequest-rules-duel.sp`). The
+first team to finish wins the reward and the other team fails; a team that loses its own
+objective (Civilian, Engineers, Medic, marked player) loses the race. Boss quests (`tank`) stay
+co-op and pay every helper of both teams; the MvM-only kinds and MvM itself are unchanged.
+
+- capture / extract: one zone for both; each team has its own control point percent (the
+  other team alone on it reverts yours), and extract is won by the team with all its living
+  players in it and no enemy there. Defend shows one control point, on RED's spot.
+- defend: each team has its own spot to keep enemies out of; the first spot to fall loses.
+- destroy / crits: kills of the other team's marked class (destroy) or any kill during the crit
+  window (crits, both teams boosted); the first team to the goal wins.
+- line: one line, crossed the other way by each team; each player scores once per life.
+- protect / escort: a `RED` and a `BLU` Engineer (or Civilian, walking the same path in opposite
+  directions); the team whose NPC survives, or arrives first, wins.
+- medic: a downed Medic on each side; revive yours first. defuse: the first team to defuse the
+  bomb wins, an enemy in your zone pauses yours. supply: one case either team can grab.
+- laststand: one marked player per team; the team whose player dies first loses.
+- fort: each team defends its own fort on its side of the map and attacks the other one; the
+  first fort to fall loses, else the one with more health left when the clock runs out wins.
+- The HUD and chat say `SIDE QUEST RACE`, markers carry the team name, and the boss bar shows
+  the leading team's progress.
+- `sm_forcecontract <kind>` with no team starts the race; naming `red` or `blue` on PvP keeps
+  the old one-team quest for that team.
+- Protect, escort and medic races need two free player slots and NPC slots (one NPC a team);
+  with only one free the quest runs for one team instead.
+
 ## Contributors and reward
 
 A player of the quest team contributes by being near the quest (escorting, guarding the
@@ -230,7 +265,7 @@ team's contributors are paid.
 | `titan_sidequests_blocked` | fun modes | Mode names (a part of the name) and map prefixes (ending in `_`) where side quests never run. |
 | `titan_sidequests_seconds` | `240` | The quest clock (30 to 1800). |
 | `titan_sidequests_xp` | `500` | Base XP a contributor gets for a win (0 to 2000). |
-| `titan_sidequests_<kind>_seconds` | `0` (`extract` 90, `line` 60, `crits` 30, `noupgrades` 1800, `giant` 120, `money` 90, `buster` 45, `medic` 90, `nest` 90, `hotzone` 90, `crate` 120, `wanted` 120, `king` 180, `wager` 120, `pumpkin` 120, `goldrush` 60, `ducks` 90, `heist` 120, `cart` 150, `defuse` 60, `tank` 90, `sniper` 60, `supply` 90, `laststand` 60) | A kind's own clock; 0 uses `titan_sidequests_seconds`. One for each kind. |
+| `titan_sidequests_<kind>_seconds` | `0` (`extract` 90, `line` 60, `crits` 30, `noupgrades` 1800, `giant` 120, `money` 90, `buster` 45, `medic` 90, `nest` 90, `hotzone` 90, `crate` 120, `wanted` 120, `king` 180, `wager` 120, `pumpkin` 120, `goldrush` 60, `ducks` 90, `heist` 120, `cart` 150, `defuse` 60, `tank` 90, `sniper` 60, `supply` 90, `laststand` 60, `fort` 300) | A kind's own clock; 0 uses `titan_sidequests_seconds`. One for each kind. |
 | `titan_sidequests_<kind>_xp` | `0` (`noupgrades` 1000) | A kind's own base XP; 0 uses `titan_sidequests_xp`. One for each kind. |
 | `titan_sidequests_line_crossings` | `0` | Enemy crossings that fail hold the line; 0 means 3, and 1 on MvM. |
 | `titan_sidequests_crits_cond` | `0` | The crit window's boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits on PvP. |
@@ -238,6 +273,9 @@ team's contributors are paid.
 | `titan_sidequests_npc_hit_cap` | `10` | Most damage one hit does to the Civilian or an Engineer, in percent of its max health (at least 20 HP); 0 turns the cap off (#1091). |
 | `titan_sidequests_markers` | `1` | Annotations and the zone ring (0 hides them). |
 | `titan_sidequests_last_robots` | `3` | MvM: mark the last N robots of a wave (0 off, up to 8, #1094). |
+| `titan_sidequests_fort_damage` | `0` | The fort's damage factor (#1290): its health is multiplied by it. 0: 11 on x1000 servers (`tf2x1000_enabled`), times the robots' damage multiplier on MvM, else 1. |
+| `titan_sidequests_fort_hit_cap` | `2` | Most damage one hit does to a fort, in percent of its max health; 0 turns the cap off (#1091). |
+| `titan_sidequests_fort_damage_cap` | `5` | Most damage a fort takes in one second, in percent of its max health; 0 turns the cap off. |
 | `titan_sidequests_civilian_model` | `models/player/civilian/civilian.mdl` | The escorted Civilian's model; checked at each map start. |
 
 A random draw also waits for: no team mission running, the round running (no waiting for
@@ -246,13 +284,13 @@ start the no upgrades round.
 
 ## Command
 
-`sm_forcecontract <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|random|stop> [red|blue]` (staff, `b`; #1251).
+`sm_forcecontract <escort|protect|defend|destroy|capture|extract|line|crits|noupgrades|giant|money|buster|medic|nest|hotzone|crate|wanted|king|wager|pumpkin|goldrush|ducks|heist|cart|defuse|tank|sniper|supply|laststand|fort|random|stop> [red|blue]` (staff, `b`; #1251).
 `sm_sidequest` is its old name and takes the same arguments. Players see every side quest as a
 team contract. A forced start and a stop are written to the SourceMod admin log (`LogAction`); a win
 logs `Team contract <id> won, paying <xp> XP each ...` and each reward the API grants logs
 `Team contract reward paid: <player> got <xp> XP`.
-Starts that kind now for the named team (ignored on one-team modes and for races, which go to
-both teams), or a random kind the map can host, or stops the running quest (no reward).
+Starts that kind now for the named team (ignored on one-team modes and for races; on PvP no
+team starts a race for both, #1274), or a random kind the map can host, or stops the running quest (no reward).
 Without arguments it prints the usage and the running quest. It answers why a kind cannot
 start ("no free spot on this map", "MvM only: ...", ...), and the server log records it.
 
@@ -268,11 +306,12 @@ reach a zone fast.
   sound, to every player who has mission notices on.
 - Center HUD line under the top bar: `RED SIDE QUEST: DEFEND THE SPOT  3:12` and the status
   (`Spot 84%, under attack`, `Civilian 820/1100 HP, 40% of the way`, `Engineers 2/2, lowest
-  310/500 HP`, `Held 12/25 s`, `2/4 Heavies destroyed`, `3/5 at the extraction point`, `Line held, 0/3
+  310/500 HP`, `Capturing 45 percent, 2 on the point`, `2/4 Heavies destroyed`, `3/5 at the extraction point`, `Line held, 0/3
   crossed`, `Crit window: 4/8 kills`, `No upgrades bought, wave 3 running`), for every player of
   both teams who shows mission progress.
 - Boss bar (#1092): while the quest has something with health (the Civilian, the lowest
-  Engineer, the defended spot, the marked giant or Sentry Buster), every player of both teams sees it on TF2's own boss health bar
+  Engineer, the defended spot, the marked giant or Sentry Buster) or a control point being
+  captured (it fills up, with no low warning; #1277), every player of both teams sees it on TF2's own boss health bar
   at the top of the screen (the map's `monster_resource`, or one made when the map has none,
   server side only). TF2 has one bar: while a Tank, MONOCULUS, Horsemann or Merasmus is alive,
   or a titan legend (#1082) shows its health there, the quest leaves the bar alone and keeps its
@@ -284,14 +323,23 @@ reach a zone fast.
   `SIDE QUEST RACE: HOLD THE HOT ZONE  1:12` and the status shows both scores and who holds the
   zone (`RED 12 s / BLU 7 s, RED holds it`, `..., contested`); pickup races count items
   (`RED 5 / BLU 3, 4 bars out`) and the cart race percent of the way to a goal
-  (`RED 40% / BLU 0%`). The side panel block is
+  (`RED 40 percent / BLU 0 percent`: never a `%` sign, which TF2 reads as a key bind, #1283).
+  The side panel block is
   `Side Quest (RED vs BLU)` and the zone's marker shows both scores. At the end:
   `RED wins the SIDE QUEST RACE (RED 12 s / BLU 7 s)! <styled name> earns the reward.` or
   `SIDE QUEST RACE failed: it ended in a tie, RED 9 s / BLU 9 s. No reward this time.`
 - Markers: TF2 annotations over the Civilian, each Engineer, the zone, the extraction point,
   the line, the targets and (no upgrades round) the upgrade stations, with their health or
   progress; a beam ring on the zone and the
-  extraction point (red or blue, white while contested); the line as beams.
+  extraction point (red or blue, white while contested); the line as beams. Percent in a
+  marker or the side panel is spelt `percent` (TF2 reads `%` there as a key bind, #1283).
+- Zone looks (#1277, stock TF2 models and particles only, precached at map start, shown even
+  with markers off): `capture` is a TF2 control point (`cap_point_base` and its hologram,
+  neutral) with the quest team's teleporter swirl while it is being captured; `defend` the same
+  point in the quest team's colour; `hotzone` the point in the holding team's colour (neutral
+  while contested or empty); `extract` a portal (the MvM robot teleporter glow and MONOCULUS'
+  vortex); `defuse` a bomb site (a smoke column and a pulsing ring around the bomb). The
+  seasonal zombie horde opens the same way: a purple summoning circle under MONOCULUS' vortex.
   Annotations go only to players with mission progress on (the default), and none show while
   `titan_sidequests_markers` is 0.
 - The Civilian and the Engineers spawn with 8 seconds of Uber (the server log says
@@ -386,6 +434,18 @@ and PvP kinds of #941 and #1186; their ids stay empty until those land). Each li
 `_BarHealth`, `_End`), which `SideQuestKinds_Init`, `_OnMapStart` and `_End` in
 `sidequest-kinds.sp` fan out to.
 
+Defend the Fort (`fort`, #1290, `sidequest-fort.sp`, rules in `sidequest-fort-rules.sp`) replaces the
+MvM Defend the Fort run of #1142, which titan-mvm no longer has. It is not drawn on the interval:
+2 s after a round starts (setup) or an MvM wave is won, `titan_sidequests_chance` decides whether a
+fort starts (same checks as a draw, `fort` must be in `titan_sidequests_kinds`). On PvP each team
+gets a fort on its own side (#1274); on MvM and one-team modes RED gets one by the bomb hatch, on
+the robots' side. Only the other team's players, buildings and projectiles hurt a fort: friendly
+damage, the world and the quest NPCs never do, and nothing does during setup. Its health is
+`min(2500 + 500 x defenders, 8000) x factor` (`titan_sidequests_fort_damage`, 11 on x1000), so 12
+defenders on x1000 get 88000 HP; one hit takes at most 2 percent (1760) and one second at most 5
+percent. It grows when defenders join. On MvM the robots near it wear it down and a Sentry Buster
+blowing up next to it takes a fifth. Markers go to the fort's team only (#1275) and say "percent".
+
 1. `sidequest-rules.sp`: a new `SQ_KIND_*` (before `SQ_KIND_COUNT`), its id and title.
 2. `sidequest-kinds.sp`: a `case` in `Feasible` and `Setup`; `sidequest-kinds-tick.sp`: one in
    `Tick`, `Markers` (and `OnDeath` if kills count); and literal
@@ -403,7 +463,7 @@ and PvP kinds of #941 and #1186; their ids stay empty until those land). Each li
 - `giant`, `money` and `buster` are untested on a live server: the order of the Sentry
   Buster's detonate and kill events, whether a pack goes away in the same tick as its pickup,
   whether TF2 collects packs at a wave's end, and `teamplay_round_win` on a lost wave.
-- `defuse`, `tank`, `sniper`, `supply` and `laststand` (#1180 to #1187) are untested on a live
+- `defuse`, `tank`, `sniper`, `supply`, `laststand` (#1180 to #1187) and `fort` (#1290) are untested on a live
   server: the Tank prop's damage (flames, crits) and tracks, holding the nest Sniper and its
   health bonus, the carried briefcase's attachment and the robots' `DelayedThreatNotice`.
 - `medic` is untested on a live server: TF2 not respawning the downed Medic while its desired

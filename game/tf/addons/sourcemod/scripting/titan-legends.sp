@@ -9,7 +9,8 @@
 // #1155) brings its own story boss: no wave, cadence or egg legend there, only
 // sm_spawnlegend. The fight:
 // - counter `legend:<legendId>`: damage a player dealt to the legend robot,
-//   each hit capped at 150 (law `boss_damage` like titan-seasonal/boss.sp);
+//   each hit capped at 150 (law `boss_damage` like titan-seasonal/boss.sp; on
+//   a robot server the hit still deals all its damage, mvm-boss.sp #1294);
 // - `legend.killed` {killer, legendId, remaining}: the robot died; `remaining`
 //   is the robot health no scored hit took (0 for a player kill);
 // - `legend.wave.lost` {legendId}: the robots won a wave with the legend
@@ -24,7 +25,11 @@
 // A killed legend robot drops its signature weapon for a player of its class
 // to fight with (weapon-drop.sp, weapon-hold.sp, #863). Every server prints
 // the community target of the rotation and when the next takes over
-// (target.sp, #871).
+// (target.sp, #871). On a robot server a legend only spawns or teleports
+// where robots walk on from, a stuck one is moved back to the robots' path,
+// and none is left in play with the spawn room shield (unstick.sp, #1272).
+// There a legend never takes the bomb or a gate, is no wave member and hunts
+// the defenders (mvm-boss.sp, #1294).
 // The legend fights on the robots' side (BLU, or RED when the humans play
 // BLU). Its robot health grows with the humans and by mode (scale.sp, #1052).
 // On a normal server (no robots) a neutral legend comes every
@@ -32,9 +37,13 @@
 // #862). Admins spawn, remove and list legends (admin.sp, #898), a spawn with
 // its own health and size (spawn-options.sp, #1081). A legend shows TF2's boss
 // health bar at the top of the screen (bossbar.sp, #1082).
+// A scheduled raid (#383) of this server keeps a legend coming from start to
+// end; `!raids` lists every server's raids with a connect box (raids.sp).
 // The Legend Eggs of titan-consumables hatch a legend by slot through the
 // natives of <titan/legends> on the same spawn path; an egg legend drops robot
 // loot but never touches the pool (egg.sp, #1075).
+// A legend's healer escort (#1002) is a Medic robot that follows and heals
+// it on robot servers, and chat lines on normal ones (escort.sp).
 // Several legends may be out at once (#1080), up to titan_legends_max_active:
 // each has its own slot (globals.sp g_iBoss[] ...), fight, power, boss bar
 // share and side; a wave still brings one pool legend at a time, and the
@@ -49,7 +58,7 @@
 // spawn-items, fight, fight-log, fight-rules, larper, powers, signature, signature-skills, weapon-pure,
 // weapon-hold, weapon-drop, robot-loot, target-pure, target, scale,
 // neutral-place, neutral-bots, neutral, neutral-fight, neutral-log, admin, egg-pure, egg,
-// stats, spawn-options, bossbar, killfeed.
+// stats, spawn-options, bossbar, killfeed, unstick, mvm-boss, escort, raids.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -86,6 +95,7 @@
 #include "titan-legends/globals.sp"
 #include "titan-legends/poll.sp"
 #include "titan-legends/heal.sp"
+#include "titan-legends/escort.sp"
 #include "titan-legends/spawn.sp"
 #include "titan-legends/spawn-items.sp"
 #include "titan-legends/fight.sp"
@@ -114,6 +124,9 @@
 #include "titan-legends/spawn-options.sp"
 #include "titan-legends/bossbar.sp"
 #include "titan-legends/killfeed.sp"
+#include "titan-legends/unstick.sp"
+#include "titan-legends/mvm-boss.sp"
+#include "titan-legends/raids.sp"
 
 public Plugin myinfo =
 {
@@ -169,6 +182,8 @@ public void OnPluginStart()
 	NeutralLog_Init();
 	Admin_Register();
 	Egg_Init();
+	Escort_Init(); // the healer escort: a Medic robot by the legend on robot servers (#1002)
+	Raids_Init(); // !raids: the scheduled raids of every server (#383)
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -225,6 +240,8 @@ public void OnMapStart()
 	WeaponDrop_Precache();
 	Target_OnMapStart();
 	Neutral_OnMapStart();
+	Unstick_OnMapStart(); // the spot finder's spawn room self check (#1265)
+	Raids_OnMapStart();
 	g_iLastSlot = -1;
 	g_bWindowOpen = false;
 	Poll_Start();

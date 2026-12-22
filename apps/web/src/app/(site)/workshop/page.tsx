@@ -1,5 +1,3 @@
-import { itemTypeName } from "@hype/contracts/item-type-names";
-import { Badge } from "@hype/ui/components/badge";
 import { buttonVariants } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -9,17 +7,10 @@ import {
 } from "@hype/ui/components/empty";
 import { cn } from "@hype/ui/lib/utils";
 import { BriefcaseIcon, HammerIcon, PlusIcon } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Num } from "@/components/core/num";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { DefaultThumbnail } from "@/components/workshop/default-thumbnail";
-import {
-	ON_MEDIA_BADGE,
-	Stars,
-	StatusBadge,
-} from "@/components/workshop/shared";
 import type {
 	WorkshopFilters,
 	WorkshopList,
@@ -28,7 +19,9 @@ import {
 	WorkshopSidebar,
 	WorkshopToolbar,
 } from "@/components/workshop/workshop-filters";
+import { WorkshopGrid } from "@/components/workshop/workshop-grid";
 import { apiGet, apiGetPublic } from "@/lib/api";
+import { countLabel } from "@/lib/format";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -48,20 +41,7 @@ const QUERY_KEYS = [
 	"items",
 	"maps",
 	"sort",
-	"page",
 ] as const;
-
-function pageHref(params: SearchParams, page: number): Route {
-	const qs = new URLSearchParams();
-	for (const key of QUERY_KEYS) {
-		const value = params[key];
-		if (typeof value === "string" && value && key !== "page") {
-			qs.set(key, value);
-		}
-	}
-	qs.set("page", String(page));
-	return `/workshop?${qs.toString()}` as Route;
-}
 
 export default async function WorkshopPage({
 	searchParams,
@@ -69,14 +49,17 @@ export default async function WorkshopPage({
 	searchParams: Promise<SearchParams>;
 }) {
 	const params = await searchParams;
-	const query = Object.fromEntries(
-		QUERY_KEYS.map((k) => [
-			k,
-			typeof params[k] === "string" ? (params[k] as string) : undefined,
-		])
-	);
+	const query: Record<string, string> = {};
+	for (const key of QUERY_KEYS) {
+		const value = params[key];
+		if (typeof value === "string" && value) {
+			query[key] = value;
+		}
+	}
+	// The list is endless: an old `?page=N` link starts there, nothing writes it.
+	const page = typeof params.page === "string" ? params.page : undefined;
 	const [list, filters] = await Promise.all([
-		apiGet<WorkshopList>("/api/workshop/submissions", query),
+		apiGet<WorkshopList>("/api/workshop/submissions", { ...query, page }),
 		apiGetPublic<WorkshopFilters>(
 			"/api/workshop/filters",
 			{},
@@ -85,13 +68,7 @@ export default async function WorkshopPage({
 	]);
 	// The filter widgets read the URL from this prop, not useSearchParams():
 	// no Suspense boundary that React would reveal late above the grid (CLS).
-	const queryString = new URLSearchParams(
-		Object.entries(query).filter(
-			(entry): entry is [string, string] => typeof entry[1] === "string"
-		)
-	).toString();
-	const from = list.total === 0 ? 0 : (list.page - 1) * list.limit + 1;
-	const to = Math.min(list.page * list.limit, list.total);
+	const queryString = new URLSearchParams(query).toString();
 
 	return (
 		<PageContainer className="max-w-7xl">
@@ -106,7 +83,7 @@ export default async function WorkshopPage({
 							href="/workshop/contracts"
 						>
 							<BriefcaseIcon />
-							Player bounties
+							Workshop contracts
 						</Link>
 						<Link className={cn(buttonVariants())} href="/workshop/new">
 							<PlusIcon />
@@ -135,95 +112,11 @@ export default async function WorkshopPage({
 							</EmptyHeader>
 						</Empty>
 					) : (
-						<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-							{list.items.map((item) => (
-								<Link
-									className="group overflow-hidden rounded-xl border bg-card transition-colors hover:bg-tint-strong"
-									href={`/workshop/${item.id}`}
-									key={item.id}
-								>
-									<div className="relative aspect-square bg-muted">
-										{item.thumbnail ? (
-											// biome-ignore lint/performance/noImgElement: arbitrary user-provided image hosts
-											<img
-												alt=""
-												className="size-full object-cover"
-												height={200}
-												loading="lazy"
-												src={item.thumbnail}
-												width={200}
-											/>
-										) : (
-											<DefaultThumbnail
-												label={
-													item.subtitle
-														? `${item.type}, ${itemTypeName(item.subtitle)}`
-														: item.type
-												}
-												title={item.title}
-											/>
-										)}
-										<div className="absolute top-2 left-2 flex gap-1">
-											{item.result === "pending" ? null : (
-												<StatusBadge onMedia result={item.result} />
-											)}
-											{item.deleted ? (
-												<Badge className={ON_MEDIA_BADGE} variant="destructive">
-													Deleted
-												</Badge>
-											) : null}
-										</div>
-									</div>
-									<div className="space-y-1 p-3">
-										<h2 className="truncate font-medium text-sm">
-											{item.title}
-										</h2>
-										<Stars stars={item.rating.stars} />
-										<p className="truncate text-muted-foreground text-xs">
-											{item.type}
-											{item.subtitle ? `, ${itemTypeName(item.subtitle)}` : ""}
-										</p>
-										<p className="truncate text-muted-foreground text-xs">
-											by {item.author.name}
-										</p>
-									</div>
-								</Link>
-							))}
-						</div>
+						<WorkshopGrid first={list} query={query} />
 					)}
-					<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
-						<span>
-							Showing <Num value={from} />–<Num value={to} /> of{" "}
-							<Num value={list.total} /> submissions
-						</span>
-						{list.pages > 1 ? (
-							<div className="flex gap-2">
-								<Link
-									aria-disabled={list.page <= 1}
-									className={cn(
-										buttonVariants({ size: "sm", variant: "outline" }),
-										list.page <= 1 && "pointer-events-none opacity-50"
-									)}
-									href={pageHref(params, Math.max(1, list.page - 1))}
-								>
-									Previous
-								</Link>
-								<span className="self-center font-mono">
-									{list.page} / {list.pages}
-								</span>
-								<Link
-									aria-disabled={list.page >= list.pages}
-									className={cn(
-										buttonVariants({ size: "sm", variant: "outline" }),
-										list.page >= list.pages && "pointer-events-none opacity-50"
-									)}
-									href={pageHref(params, Math.min(list.pages, list.page + 1))}
-								>
-									Next
-								</Link>
-							</div>
-						) : null}
-					</div>
+					<p className="text-muted-foreground text-xs tabular-nums">
+						{countLabel(list.total, "submission")}
+					</p>
 				</div>
 				<aside className="hidden lg:block">
 					<WorkshopSidebar filters={filters} query={queryString} />

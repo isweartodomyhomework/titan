@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -9,13 +8,13 @@ import {
 } from "@hype/ui/components/empty";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { MoreSkeleton } from "@/components/site/load-more";
-
-import { QueryError } from "@/components/site/query-state";
+import { SnowCap } from "@/components/seasonal/snow-cap";
+import { InfiniteEnd } from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
 import { forumNewThreadsKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
+import type { SearchQuery } from "./search-options";
 import { ThreadCard } from "./thread-card";
 import type {
 	ThreadFeed as Feed,
@@ -37,16 +36,21 @@ const newestId = (items: ThreadListItem[]) =>
 export function ThreadRows({
 	threads,
 	fresh,
+	search = false,
 }: {
 	threads: ThreadListItem[];
 	fresh?: Set<string>;
+	/** Search results: matched replies and the "Archived" mark show. */
+	search?: boolean;
 }) {
 	return (
-		<div className="overflow-hidden rounded-xl border bg-card">
+		<div className="relative overflow-hidden rounded-xl border bg-card">
+			<SnowCap />
 			{threads.map((thread) => (
 				<ThreadCard
 					fresh={fresh?.has(thread.id) ?? false}
 					key={thread.id}
+					search={search}
 					thread={thread}
 				/>
 			))}
@@ -91,17 +95,20 @@ function LiveUpdates({
 	return null;
 }
 
-/** Thread list with cursor Load More (15 per page) and optional live polling. */
+/** Endless thread list (15 per page) and optional live polling. */
 export function ThreadFeed({
 	feed,
 	category,
 	q,
+	search,
 	initial,
 	live,
 }: {
 	feed: Feed;
 	category: string | null;
 	q?: string;
+	/** Search feed: date bounds and order (#1234). */
+	search?: SearchQuery;
 	initial: FeedPage;
 	live: boolean;
 }) {
@@ -116,8 +123,18 @@ export function ThreadFeed({
 				cursor: pageParam ?? undefined,
 				feed,
 				q,
+				...search,
 			}),
-		queryKey: ["forum", "threads", feed, category, q ?? ""],
+		queryKey: [
+			"forum",
+			"threads",
+			feed,
+			category,
+			q ?? "",
+			search?.sort ?? "",
+			search?.from ?? "",
+			search?.to ?? "",
+		],
 		staleTime: 30_000,
 	});
 	const loaded = query.data.pages.flatMap((p) => p.items);
@@ -147,7 +164,7 @@ export function ThreadFeed({
 						<EmptyTitle>No threads found</EmptyTitle>
 						<EmptyDescription>
 							{feed === "search"
-								? "No results. Try different keywords."
+								? "No threads or replies match. Try other words or filters."
 								: "Be the first to start a discussion."}
 						</EmptyDescription>
 					</EmptyHeader>
@@ -166,31 +183,8 @@ export function ThreadFeed({
 					onNew={addFresh}
 				/>
 			) : null}
-			<ThreadRows fresh={seen} threads={items} />
-			{query.isFetchNextPageError ? (
-				<QueryError
-					error={query.error}
-					onRetry={() => query.fetchNextPage()}
-					title="Could not load more threads"
-				/>
-			) : null}
-			{query.isFetchingNextPage ? (
-				<MoreSkeleton label="Loading more threads" />
-			) : null}
-			{query.hasNextPage && !query.isFetchingNextPage ? (
-				<Button
-					className="w-full"
-					onClick={() => query.fetchNextPage()}
-					variant="outline"
-				>
-					Load more
-				</Button>
-			) : null}
-			{query.hasNextPage ? null : (
-				<p className="py-2 text-center text-muted-foreground text-xs">
-					No more threads found.
-				</p>
-			)}
+			<ThreadRows fresh={seen} search={feed === "search"} threads={items} />
+			<InfiniteEnd count={items.length} noun="threads" query={query} />
 		</div>
 	);
 }

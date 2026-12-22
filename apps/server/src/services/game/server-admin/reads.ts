@@ -3,6 +3,7 @@
 // titan/precache.sp `SELECT path, type, download, precache FROM file`), plus
 // the server sections built from the same data. Every page stays well below
 // the plugin's 16 KB read cache so it is served while the API is degraded.
+import { filterByWords, searchWords } from "@hype/contracts/search-words";
 import {
 	GAME_WELCOME_DEFAULT,
 	GameContentFileModel,
@@ -27,7 +28,6 @@ const CI = { locale: "en", strength: 2 } as const;
 /** Menu info strings are short; descriptions longer than this are cut. */
 const COMMAND_DESCRIPTION_MAX = 240;
 const LT_RE = /&lt;/g;
-const COMMA_RE = /,/;
 
 const pages = (total: number, size: number) =>
 	Math.max(1, Math.ceil(total / size));
@@ -62,7 +62,7 @@ export async function welcomeSectionBody() {
 
 async function commandsState() {
 	const [categories, newest, count] = await Promise.all([
-		ServerCommandModel.distinct("category", { category: { $not: COMMA_RE } }),
+		ServerCommandModel.distinct("category"),
 		ServerCommandModel.findOne()
 			.sort({ updatedAt: -1 })
 			.select({ updatedAt: 1 })
@@ -85,11 +85,54 @@ export async function commandsSectionBody() {
 const clean = (s: string | null | undefined) =>
 	(s ?? "").trim().replace(LT_RE, "<");
 
-/** Category list, or one category's commands (legacy `type LIKE '%<category>%'`). */
+/**
+ * `!commands <words>` (#1338): every command whose command, alias or
+ * description holds all the words, in the order and with the matching of the
+ * site's /commands table (GET /api/servers/commands + filterByWords), so the
+ * two lists agree.
+ */
+async function searchServerCommands(q: string, page: number) {
+	const [state, rows] = await Promise.all([
+		commandsState(),
+		ServerCommandModel.find({})
+			.sort({ category: 1, command: 1 })
+			.select({ alias: 1, command: 1, description: 1 })
+			.lean(),
+	]);
+	const hits = filterByWords(
+		rows,
+		q,
+		(r) => `${r.command} ${r.alias ?? ""} ${r.description ?? ""}`
+	);
+	const start = (page - 1) * SERVER_COMMANDS_PAGE_SIZE;
+	const shown = hits.slice(start, start + SERVER_COMMANDS_PAGE_SIZE);
+	return {
+		categories: state.categories,
+		category: null,
+		items: shown.map((r) => ({
+			alias: clean(r.alias),
+			command: clean(r.command),
+			description: clean(r.description).slice(0, COMMAND_DESCRIPTION_MAX),
+		})),
+		page,
+		pages: pages(hits.length, SERVER_COMMANDS_PAGE_SIZE),
+		rev: state.rev,
+	};
+}
+
+/**
+ * Category list, one category's commands, or a search. Categories match whole
+ * names, commas included, so the menu lists what the site lists (#1338):
+ * "Contracts" no longer pulls in "Your contracts (pool)".
+ */
 export async function serverCommands(input: {
 	category?: string;
 	page: number;
+	q?: string;
 }) {
+	if (searchWords(input.q).length > 0) {
+		return searchServerCommands(input.q ?? "", input.page);
+	}
 	const state = await commandsState();
 	if (!input.category) {
 		return {
@@ -102,7 +145,7 @@ export async function serverCommands(input: {
 		};
 	}
 	const filter = {
-		category: { $options: "i", $regex: escapeRegex(input.category) },
+		category: { $options: "i", $regex: `^${escapeRegex(input.category)}$` },
 	};
 	const total = await ServerCommandModel.countDocuments(filter);
 	const rows = await ServerCommandModel.find(filter)

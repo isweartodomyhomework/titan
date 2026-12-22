@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ENV } from "@/env";
+import { sectionImage, sectionOf } from "@/lib/og/sections";
 
 /**
  * One place for search and share metadata. Every public page builds its
@@ -78,6 +79,15 @@ export interface PageSeo {
 	type?: "website" | "profile" | "article";
 }
 
+/**
+ * The share image of a page that passes none: its section's card
+ * (lib/og/sections.ts, #435), else the default card.
+ */
+export function defaultImage(path: string): NonNullable<PageSeo["image"]> {
+	const section = sectionOf(path);
+	return section ? sectionImage(section) : DEFAULT_OG_IMAGE;
+}
+
 /** The complete metadata of a page: title, description, canonical, OG, Twitter, robots. */
 export function pageMetadata(seo: PageSeo): Metadata {
 	const url = absoluteUrl(seo.path);
@@ -86,7 +96,7 @@ export function pageMetadata(seo: PageSeo): Metadata {
 			? `${seo.title} · ${TITLE_SUFFIX}`
 			: seo.title.absolute;
 	const images =
-		seo.image === null ? undefined : [seo.image ?? DEFAULT_OG_IMAGE];
+		seo.image === null ? undefined : [seo.image ?? defaultImage(seo.path)];
 	const openGraph = {
 		description: seo.description,
 		...(images ? { images } : {}),

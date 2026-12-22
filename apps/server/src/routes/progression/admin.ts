@@ -15,6 +15,7 @@ import { isoDateTimeSchema } from "@hype/contracts/dates";
 import { SEASON_IDS } from "@hype/contracts/flair-catalog";
 import { BattlepassRewardModel, CampaignModel, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
+import { ContractAcceptSoundSchema } from "@hype/game-contract";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
@@ -130,6 +131,11 @@ const campaignInput = z.object({
 });
 
 const contractInput = z.object({
+	/**
+	 * Voice line played in game to the player who accepts it (#328): a path
+	 * under sound/, or null for the generic accept sound.
+	 */
+	acceptSound: ContractAcceptSoundSchema.nullable().optional(),
 	chance: z.number().int().min(0).max(100),
 	description: z.string().trim().max(1000),
 	enabled: z.boolean(),

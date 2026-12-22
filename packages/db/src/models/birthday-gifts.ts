@@ -31,6 +31,8 @@ const birthdayGiftSchema = new Schema(
 		/** The copies inside, as the item gateway took them. */
 		items: { default: () => [], type: [parcelItemSchema] },
 		note: { default: "", type: String },
+		/** The sender kept this gift off the drops feed (#1061). */
+		offFeed: { type: Boolean },
 		openedAt: { type: Date },
 		receiverId: { ref: "User", required: true, type: ObjectId },
 		receiverSteamId: { required: true, type: String },

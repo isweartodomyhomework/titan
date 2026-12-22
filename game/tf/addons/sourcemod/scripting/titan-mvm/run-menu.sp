@@ -1,10 +1,9 @@
-// titan-mvm: the Escort, Raid, Demolition, Civilian and Defend the Fort entries of !mission
-// (#1095, #1096, #1142). A run is offered only where it can start: its convar is on, the map has a
-// route to the robots' side and, for Escort, the server has the Civilian model (#865: never an
-// Engineer stand-in). Otherwise the entry is not in the menu at all. Civilian needs no route but
-// room for its 3 Engineers, Defend the Fort its model and a spot by the bomb hatch; a map without
-// it shows the entry greyed out with the reason. While a run is set up or going on, the entries
-// stay and say why they wait.
+// titan-mvm: the Escort, Raid, Demolition and Civilian entries of !mission (#1095, #1096). A run is
+// offered only where it can start: its convar is on, the map has a route to the robots' side and,
+// for Escort, the server has the Civilian model (#865: never an Engineer stand-in). Otherwise the
+// entry is not in the menu at all. Civilian needs no route but room for its 3 Engineers; a map
+// without it shows the entry greyed out with the reason. While a run is set up or going on, the
+// entries stay and say why they wait.
 
 /** menu.sp: a run's menu id as a mission entry. False for a normal mission. */
 bool Run_Entry(const char[] id, MissionEntry entry)
@@ -18,6 +17,7 @@ bool Run_Entry(const char[] id, MissionEntry entry)
 	FormatEx(entry.label, sizeof(entry.label), "the %s run", g_sRunNames[kind]);
 	entry.tier = 0;
 	entry.waves = 0;
+	entry.kind = MISSION_WAVES;
 	return true;
 }
 
@@ -37,10 +37,6 @@ static bool Run_Offered(int kind, char[] why, int maxlen)
 	if (kind == RUN_CIVILIAN)
 	{
 		return Engineers_Room(why, maxlen);
-	}
-	if (kind == RUN_FORT)
-	{
-		return Fort_Room(why, maxlen);
 	}
 	if (Route_Plan() < RUN_ROUTE_MIN)
 	{
@@ -91,10 +87,10 @@ void Run_MenuItems(Menu menu)
 	}
 }
 
-/** A switched-on Civilian or Defend the Fort run on a map without room for it: greyed out, with the reason. */
+/** A switched-on Civilian run on a map without room for its Engineers: greyed out, with the reason. */
 static void Run_MenuWhyNot(Menu menu, int kind, const char[] why)
 {
-	if ((kind != RUN_CIVILIAN && kind != RUN_FORT) || g_cvRunOn[kind] == null || !g_cvRunOn[kind].BoolValue)
+	if (kind != RUN_CIVILIAN || g_cvRunOn[kind] == null || !g_cvRunOn[kind].BoolValue)
 	{
 		return;
 	}
@@ -110,7 +106,6 @@ static void Run_Goal(int kind, char[] goal, int maxlen)
 		case RUN_ESCORT: strcopy(goal, maxlen, "walk the Civilian to the robots' side");
 		case RUN_RAID: strcopy(goal, maxlen, "capture the points on the robots' side");
 		case RUN_CIVILIAN: strcopy(goal, maxlen, "keep 3 friendly Engineers alive");
-		case RUN_FORT: strcopy(goal, maxlen, "keep the fort by the bomb hatch standing");
 		default: strcopy(goal, maxlen, "destroy the robot sentries");
 	}
 }

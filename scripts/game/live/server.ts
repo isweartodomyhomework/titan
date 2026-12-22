@@ -74,6 +74,8 @@ export function startServer(cfg: ServerTarget): ServerProcess {
 		"1",
 		"+rcon_password",
 		cfg.rconPassword,
+		"+net_usesocketsforloopback",
+		"1",
 		"+map",
 		cfg.map,
 	];

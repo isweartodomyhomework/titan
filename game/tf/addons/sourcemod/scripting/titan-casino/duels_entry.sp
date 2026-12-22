@@ -41,13 +41,13 @@ void Duels_ShowGameMenu(int client, DuelGame game)
 	Menu menu = new Menu(Duels_GameMenuHandler);
 	if (game == Duel_Coinflip)
 	{
-		menu.SetTitle("Coinflip\n \n");
+		Titan_MenuTitle(menu, "Coinflip\n \n");
 		menu.AddItem("cf:practice", "Flip for Fun");
 		menu.AddItem("cf:compete", "Start a Duel");
 	}
 	else
 	{
-		menu.SetTitle("Betrayal Rock, Paper, Scissors!\n \n");
+		Titan_MenuTitle(menu, "Betrayal Rock, Paper, Scissors!\n \n");
 		menu.AddItem("rps:practice", "Practice with AI");
 		menu.AddItem("rps:compete", "Start a Wits Battle");
 	}
@@ -104,7 +104,7 @@ static void Duels_FlipForFun(int client)
 static void Duels_ShowPractice(int client)
 {
 	Menu menu = new Menu(Duels_PracticeHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
-	menu.SetTitle("Betrayal RPS Battle\nPractice with AI\n \n");
+	Titan_MenuTitle(menu, "Betrayal RPS Battle\nPractice with AI\n \n");
 	Duels_AddChoiceItems(menu, Duel_Rps);
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);

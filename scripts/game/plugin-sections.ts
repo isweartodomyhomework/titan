@@ -29,6 +29,7 @@ export const PLUGIN_SECTIONS: Record<string, string> = {
 	"titan-modes": "Game modes",
 	"titan-mvm": "Mann vs. Machine",
 	"titan-mvm-challenges": "Mann vs. Machine",
+	"titan-partner": "Partner servers",
 	"titan-players": "Profile, settings and stats",
 	"titan-plus": "Titan+",
 	"titan-quests": "Your contracts (pool)",

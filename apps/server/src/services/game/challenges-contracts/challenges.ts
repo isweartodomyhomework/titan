@@ -23,12 +23,7 @@ import {
 } from "@hype/game-contract";
 import type { z } from "zod";
 
-import {
-	gamePriority,
-	isLive,
-	plusMonthsLabel,
-	unlockTime,
-} from "../../challenges/rules";
+import { isLive, plusMonthsLabel, unlockTime } from "../../challenges/rules";
 import { extendPlus, notifyPlusGift } from "../../commerce/plus";
 import type {
 	CounterEntryInput,
@@ -36,7 +31,8 @@ import type {
 	EventCtx,
 	SectionLoadCtx,
 } from "../core/registry";
-import { clampDelta, isObjectId, moduleCodes, unix } from "./caps";
+import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
+import { keepForServer } from "./game-fit";
 import { filterOf } from "./law";
 import { grantResolved, resolveRewards } from "./rewards";
 
@@ -69,12 +65,23 @@ interface ActiveRow {
 	};
 }
 
-/** The user's progressable challenges in snapshot order (name, then id). */
+interface ActiveRows {
+	/** LAW module codes by module id. */
+	modules: Map<string, string>;
+	rows: ActiveRow[];
+}
+
+/**
+ * The user's progressable challenges on a server of these tags, in snapshot
+ * order (name, then id). The snapshot and the counters both read it, so a
+ * counter's index is the one the server was sent.
+ */
 async function activeRows(
 	userId: Id,
 	now: Date,
+	serverTags: readonly string[],
 	session?: mongoose.ClientSession
-): Promise<ActiveRow[]> {
+): Promise<ActiveRows> {
 	const opts = session ? { session } : {};
 	const rows = await UserChallengeModel.find(
 		{ status: "active", userId },
@@ -82,7 +89,7 @@ async function activeRows(
 		opts
 	).lean();
 	if (rows.length === 0) {
-		return [];
+		return { modules: new Map(), rows: [] };
 	}
 	const [challenges, sets] = await Promise.all([
 		ChallengeModel.find(
@@ -135,26 +142,19 @@ async function activeRows(
 			});
 		}
 	}
+	const modules = await moduleCodes(
+		out.map((r) => r.challenge.lawModuleId),
+		session
+	);
 	const byName = (a: ActiveRow, b: ActiveRow) =>
 		a.challenge.name.localeCompare(b.challenge.name) ||
 		String(a.row._id).localeCompare(String(b.row._id));
-	// Live sets start on their own (#644), so a player can hold more than the
-	// game takes: keep pinned, event and soonest-ending ones, then list by name.
 	const kept =
 		out.length > MAX_GAME_CHALLENGES
-			? out
-					.sort((a, b) => gamePriority(slotOf(a), slotOf(b)) || byName(a, b))
-					.slice(0, MAX_GAME_CHALLENGES)
+			? keepForServer(out, modules, serverTags, byName, MAX_GAME_CHALLENGES)
 			: out;
-	return kept.sort(byName);
+	return { modules, rows: kept.sort(byName) };
 }
-
-const slotOf = ({ row, set }: ActiveRow) => ({
-	code: set.code,
-	expiresAt: set.expiresAt,
-	pinned: row.pinned,
-	unlockAt: set.unlockAt,
-});
 
 export async function loadChallengesSection(
 	ctx: SectionLoadCtx
@@ -162,8 +162,11 @@ export async function loadChallengesSection(
 	if (!ctx.userId) {
 		return { items: [] };
 	}
-	const rows = await activeRows(ctx.userId, new Date());
-	const modules = await moduleCodes(rows.map((r) => r.challenge.lawModuleId));
+	const { modules, rows } = await activeRows(
+		ctx.userId,
+		new Date(),
+		ctx.server.tags
+	);
 	return {
 		items: rows.map(({ challenge, row, set }) => ({
 			categoryId: String(set.categoryId),
@@ -344,12 +347,13 @@ export async function applyChallengeCounters(
 	const userId = ctx.userId as Id;
 	const steamId = ctx.steamId as string;
 	const ignored: string[] = [];
-	const rows = await activeRows(userId, ctx.occurredAt, ctx.session);
-	const byId = new Map(rows.map((r, i) => [String(r.row._id), { i, r }]));
-	const modules = await moduleCodes(
-		rows.map((r) => r.challenge.lawModuleId),
+	const { modules, rows } = await activeRows(
+		userId,
+		ctx.occurredAt,
+		ctx.server.tags,
 		ctx.session
 	);
+	const byId = new Map(rows.map((r, i) => [String(r.row._id), { i, r }]));
 	let touched = false;
 	const hot: [string, number][] = [];
 	// Progress writes go out in one bulkWrite (was one updateOne per entry).
@@ -386,8 +390,15 @@ export async function applyChallengeCounters(
 		}
 		const { i, r } = found;
 		const module = modules.get(String(r.challenge.lawModuleId)) ?? "";
-		const delta = clampDelta(ctx, entry.key, entry.delta, module, window);
 		const goal = Math.max(0, Math.floor(r.challenge.points));
+		const delta = clampDelta(
+			ctx,
+			entry.key,
+			entry.delta,
+			module,
+			window,
+			goalCap(ctx.server, module, goal)
+		);
 		const next = Math.min(goal, Math.floor(r.row.progress) + delta);
 		if (next >= goal) {
 			// biome-ignore lint/performance/noAwaitInLoops: completions are ordered in one transaction

@@ -33,8 +33,9 @@ const STATS: TabPage = {
  * phone drawer (titan#742, revised 18 Dec): Community, Chat and Market. Each
  * opens its first page and lists its pages under it while one of them is
  * open. Chat is a main row of its own again (18 Dec); Stats, Maps and
- * Events are pages of Community, and so are We are Titan, Sponsored servers
- * and Creator sponsorship (out of the account menu's "More from Titan" since 18 Dec). The
+ * Events are pages of Community, and so are We are Titan and Sponsored
+ * servers (out of the account menu's "More from Titan" since 18 Dec);
+ * Creator sponsorship is in the account menu's Help and support (#1334). The
  * tabs are not part of the player's own order (Customise): they always keep
  * their place.
  */
@@ -56,8 +57,6 @@ const MAIN_TAB_PAGES: {
 			// Titan history stays in the account menu: not "catalog" here.
 			"/weare",
 			{ href: "/servers/sponsored", pages: "catalog" },
-			"/sponsorship",
-			"/forum/tags",
 			"/activity",
 			"/updates",
 			// The major updates, newest first (#505).
@@ -80,7 +79,8 @@ const MAIN_TAB_PAGES: {
 		href: "/market",
 		icon: StoreIcon,
 		keywords: ["market", "trade posts"],
-		pages: ["/market/posts", "/market/orders", "/drops"],
+		// The Item Catalog (#1078): every item, owned or not.
+		pages: ["/market/orders", "/drops", "/items"],
 		title: "Market",
 	},
 ];

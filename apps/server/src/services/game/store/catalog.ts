@@ -6,8 +6,11 @@ import {
 	itemLevelRange,
 	itemTypeExplanation,
 } from "@hype/contracts/item-schema";
+import { itemTypeName } from "@hype/contracts/item-type-names";
+import { SHOP_ITEM_CATEGORIES } from "@hype/contracts/shop-categories";
 import { StoreItemModel } from "@hype/db";
 import type {
+	CatalogCategory,
 	CatalogItem,
 	CatalogPage,
 	CatalogSection,
@@ -54,6 +57,12 @@ const PROJECTION = {
 } as const;
 
 const unix = (d: Date | undefined) => (d ? Math.floor(d.getTime() / 1000) : 0);
+
+/** The website shop's categories; `n` only for a renamed type (#846). */
+const SHOP_CATEGORY_LIST: CatalogCategory[] = SHOP_ITEM_CATEGORIES.map((t) => {
+	const n = itemTypeName(t);
+	return n === t ? { t } : { n, t };
+});
 
 /** Base item `_id` → its itemRef, for the rarity variants among `docs`. */
 async function parentRefsOf(docs: CatalogDoc[]): Promise<Map<string, string>> {
@@ -149,13 +158,18 @@ export async function catalogPage(query: {
 		catalogSection(),
 	]);
 	const parents = await parentRefsOf(docs);
-	return {
+	const page: CatalogPage = {
 		items: docs.map((d) => toCatalogItem(d, parents)),
 		page: query.page,
 		pages: Math.ceil(total / query.limit),
 		rev: section.rev,
 		total,
 	};
+	if (query.page === 0) {
+		// Browse Shop lists the website shop's categories (#1322).
+		page.categories = SHOP_CATEGORY_LIST;
+	}
+	return page;
 }
 
 /** One item with its description (inspect panel). Null when unknown. */

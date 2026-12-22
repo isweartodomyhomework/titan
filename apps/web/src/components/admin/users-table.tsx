@@ -5,11 +5,16 @@ import {
 	ADMIN_USER_SORTS,
 	type AdminUserSort,
 } from "@hype/contracts/staff-people";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { UsersIcon } from "lucide-react";
 import type { Route } from "next";
 import { useEffect, useState } from "react";
 
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 
@@ -17,12 +22,11 @@ import {
 	FilterBar,
 	FilterChips,
 	type FilterOption,
-	Pager,
 	SearchField,
 	SortSelect,
 } from "./kit/controls";
 import { EmptyState, Panel } from "./kit/surface";
-import { pageOf, useUrlFilters } from "./kit/use-url-filters";
+import { useUrlFilters } from "./kit/use-url-filters";
 import { LoadError, RowsSkeleton } from "./people/list-states";
 import { PlayersTable } from "./people/players-table";
 import { SimpleSelect } from "./simple-select";
@@ -40,7 +44,6 @@ const PAGE_SIZE = 25;
  */
 const DEFAULTS = {
 	banned: "",
-	page: "1",
 	plus: "",
 	q: "",
 	role: "",
@@ -149,7 +152,6 @@ export function UsersTable() {
 
 	const chip = chipOf(filters);
 	const sort = sortOf(filters.sort);
-	const page = pageOf(filters.page);
 	const role = ROLES.includes(filters.role) ? filters.role : undefined;
 	const banned =
 		filters.banned === "1" || filters.banned === "0"
@@ -158,14 +160,16 @@ export function UsersTable() {
 	const plus = filters.plus === "1" ? 1 : undefined;
 	const staff = filters.staff === "1" ? 1 : undefined;
 
-	const { data, isPending, error, refetch, isFetching } = useQuery({
+	const query = useInfiniteQuery({
+		getNextPageParam: (last: AdminUserPage) => nextPageParam(last),
+		initialPageParam: 1,
 		placeholderData: keepPreviousData,
-		queryFn: () =>
+		queryFn: ({ pageParam }) =>
 			api.get<AdminUserPage>("/api/admin/users", {
 				banned,
 				counts: 1,
 				limit: PAGE_SIZE,
-				page,
+				page: pageParam,
 				plus,
 				q: filters.q || undefined,
 				role,
@@ -175,10 +179,12 @@ export function UsersTable() {
 		queryKey: [
 			"admin",
 			"users",
-			{ banned, page, plus, q: filters.q, role, sort, staff },
+			{ banned, plus, q: filters.q, role, sort, staff },
 		],
 	});
-	const counts = data?.counts;
+	const { data, isPending, error, refetch, isFetching } = query;
+	const items = uniqueItems(data?.pages, (u) => u.id);
+	const counts = data?.pages[0]?.counts;
 	const chips: FilterOption<Chip>[] = [
 		{ count: counts?.all, label: "All", value: "all" },
 		{ count: counts?.banned, label: "Banned", value: "banned" },
@@ -239,31 +245,24 @@ export function UsersTable() {
 					title="Could not load the players"
 				/>
 			) : null}
-			{data && data.items.length === 0 ? (
+			{data && items.length === 0 ? (
 				<EmptyState
 					hint={EMPTY[chip].hint}
 					icon={UsersIcon}
 					title={EMPTY[chip].title}
 				/>
 			) : null}
-			{data && data.items.length > 0 ? (
+			{data && items.length > 0 ? (
 				<Panel
 					className="transition-opacity data-[stale=true]:opacity-60"
 					data-stale={isFetching}
 					flush
 				>
-					<PlayersTable items={data.items} />
+					<PlayersTable items={items} />
 				</Panel>
 			) : null}
-			{data ? (
-				<Pager
-					limit={data.limit}
-					noun="player"
-					onPage={(next) => setFilters({ page: String(next) })}
-					page={data.page}
-					pages={data.pages}
-					total={data.total}
-				/>
+			{data && items.length > 0 ? (
+				<InfiniteEnd count={items.length} noun="players" query={query} />
 			) : null}
 		</>
 	);

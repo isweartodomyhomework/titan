@@ -20,6 +20,7 @@ import { replyPrompt } from "@/components/composer/composer-state";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { Num } from "@/components/core/num";
+import { SnowCap } from "@/components/seasonal/snow-cap";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SIDE_TITLE } from "@/components/site/section-title";
@@ -43,6 +44,7 @@ import { AuthorChip } from "./author-chip";
 import { ClosedNote } from "./closed-note";
 import { ForumMarkdown } from "./forum-markdown";
 import { MarkdownEditor } from "./markdown-editor";
+import { AuthorBadge, AuthorLikedMark, RepliesSection } from "./reply-marks";
 import {
 	COMMENTS_PAGE_SIZE,
 	type CommentItem,
@@ -149,11 +151,13 @@ function CommentCard({
 		>
 			<header className="flex items-center gap-2 text-xs">
 				<AuthorChip author={comment.author} />
+				<AuthorBadge comment={comment} />
 				<span className="text-muted-foreground">
 					<RelativeTime date={comment.createdAt} withTitle />
 				</span>
 				{/* Finger-sized (40px) on phones. */}
 				<div className="ml-auto flex items-center gap-0.5 text-muted-foreground max-md:[&_button]:min-h-10 max-md:[&_button]:min-w-10">
+					<AuthorLikedMark comment={comment} liked={liked} />
 					<Button
 						aria-label={liked ? "Unlike" : "Like"}
 						aria-pressed={liked}
@@ -366,6 +370,7 @@ export function ThreadComments({
 	archived = false,
 	locked,
 	onChanged,
+	marks,
 }: {
 	threadId: string;
 	initial: CommentsData;
@@ -375,6 +380,7 @@ export function ThreadComments({
 	archived?: boolean;
 	locked: boolean;
 	onChanged: () => void;
+	marks: { author: CommentItem["author"]; viewerIsAuthor: boolean };
 }) {
 	const queryClient = useQueryClient();
 	// The thread page's floating composer holds the reply box (and the
@@ -431,14 +437,15 @@ export function ThreadComments({
 		moveFocus(`#${REPLY_INPUT_ID}`);
 	};
 	return (
-		<section className="space-y-4">
+		<RepliesSection marks={marks}>
 			<h2 className={SIDE_TITLE}>
 				<Num value={total} /> {total === 1 ? "reply" : "replies"}
 			</h2>
 			{items.length > 0 ? (
 				<div className="space-y-2">
 					{items.map((c) => (
-						<div className="rounded-2xl bg-card px-4" key={c.id}>
+						<div className="relative rounded-2xl bg-card px-4" key={c.id}>
+							<SnowCap />
 							<CommentCard
 								comment={c}
 								onChanged={refresh}
@@ -485,6 +492,6 @@ export function ThreadComments({
 							variant="bar"
 						/>
 					)}
-		</section>
+		</RepliesSection>
 	);
 }

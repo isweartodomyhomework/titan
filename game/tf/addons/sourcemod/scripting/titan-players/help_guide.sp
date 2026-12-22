@@ -20,7 +20,7 @@
 static const char g_sHelpPages[HELP_PAGES][] = { "What this is", "Key commands", "Game modes", "Titan+", "Links" };
 
 static int s_HelpPage[MAXPLAYERS + 1];
-/** What keys 1-7 of the page on screen do: "cmd:<command>", "site:<path>", "url:<url>" or "credit". */
+/** What keys 1-7 of the page on screen do: "cmd:<command>", "run:<command>" (runs it, keeps the page), "site:<path>", "url:<url>" or "credit". */
 static char s_HelpAction[MAXPLAYERS + 1][TITAN_MENU_PAGE_ITEMS][HELP_ACTION_LEN];
 static int s_HelpActions[MAXPLAYERS + 1];
 
@@ -262,7 +262,11 @@ static void HelpGuide_Run(int client, const char[] action, int page)
 		FakeClientCommand(client, action[4]);
 		return;
 	}
-	if (strncmp(action, "site:", 5) == 0)
+	if (strncmp(action, "run:", 4) == 0)
+	{
+		FakeClientCommand(client, action[4]); // answers in chat; the page stays on screen
+	}
+	else if (strncmp(action, "site:", 5) == 0)
 	{
 		Motd_OpenSite(client, action[5]);
 	}

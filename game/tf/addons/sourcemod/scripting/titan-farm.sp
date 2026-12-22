@@ -115,5 +115,5 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 	TitanAPI_SanitizeRemoteText(name, sizeof(name));
 	Farm_SeedFound(client, cropId);
 	Titan_PrintPlain(client, "You found a %s%s%s seed while playing! Plant it with %s!farm%s.",
-		TITAN_COLOR_GOOD, name, TITAN_COLOR_DEFAULT, TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
+		FARM_COLOR_SEED, name, TITAN_COLOR_DEFAULT, TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
 }

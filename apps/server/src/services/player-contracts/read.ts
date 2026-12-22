@@ -24,7 +24,7 @@ import {
 } from "@hype/db";
 import { getBalances } from "@hype/db/lib/wallet";
 
-import { knownGamemodes, knownMaps } from "./catalog";
+import { knownGamemodes, knownMaps, knownServers } from "./catalog";
 import { fundedToday } from "./create";
 import { type PlayerContractDoc, toLedger, toSummaries } from "./dto";
 import { contractNotFound } from "./errors";
@@ -239,10 +239,11 @@ export async function playerContractOptions(
 	userId: string | null,
 	now = new Date()
 ): Promise<PlayerContractOptions> {
-	const [modules, maps, gamemodes] = await Promise.all([
+	const [modules, maps, gamemodes, servers] = await Promise.all([
 		lawOptions(),
 		knownMaps(),
 		knownGamemodes(),
+		knownServers(),
 	]);
 	let personal: Pick<
 		PlayerContractOptions,
@@ -289,6 +290,7 @@ export async function playerContractOptions(
 				gamemodes: gamemodes.filter((g) => gamemodeTracks(g, m.code)),
 				label: m.label,
 			})),
+		servers: servers.map((s) => ({ id: s.id, name: s.name })),
 		teams: [...PLAYER_CONTRACT_TEAMS],
 	};
 }

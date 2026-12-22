@@ -146,6 +146,8 @@ export interface BirthdayGiftInput {
 	/** Inventory copy ids, 1 to BIRTHDAY_GIFT_MAX_ITEMS. */
 	items: string[];
 	note?: string;
+	/** Keep this gift off the drops feed (#1061). Off by default. */
+	offFeed?: boolean;
 	/** The receiver's SteamID64. */
 	to: string;
 	wrap: BirthdayWrap;

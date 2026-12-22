@@ -22,6 +22,12 @@ import {
 	moveToMarket,
 	pruneLoadout,
 } from "../inventory";
+import {
+	ITEM_WRAPPED,
+	isWrapped,
+	NOT_WRAPPED,
+	wrappedMessage,
+} from "../inventory/wrapped";
 
 import {
 	type Actor,
@@ -117,6 +123,20 @@ function listingTerms(
  */
 const LISTING_TX = { maxRetries: 30 };
 
+/** Why a copy cannot be listed: a favourite, or a wrapped present (#1351). */
+function listRefusal(inv: { favourite?: boolean | null; wrap?: unknown }) {
+	if (inv.favourite) {
+		return {
+			code: "FAVOURITE",
+			message: "Favourited items cannot be listed. Unfavourite it first.",
+		};
+	}
+	if (isWrapped(inv)) {
+		return { code: ITEM_WRAPPED, message: wrappedMessage("listed") };
+	}
+	return null;
+}
+
 /**
  * list_item.php: move an inventory item onto the Marketplace, for a credit
  * price or (with `wants`) for items, with `priceCents` as credits on top.
@@ -145,12 +165,9 @@ export const createListingEffect = Effect.fn("market.createListing")(function* (
 					);
 				}
 				yield* transferAllowedEffect({ actor, kind: "market", session });
-				if (inv.favourite) {
-					return yield* marketFail(
-						409,
-						"FAVOURITE",
-						"Favourited items cannot be listed. Unfavourite it first."
-					);
+				const refused = listRefusal(inv);
+				if (refused) {
+					return yield* marketFail(409, refused.code, refused.message);
 				}
 				const def = yield* fromPromise(() =>
 					StoreItemModel.findById(inv.itemId, null, { session }).lean()
@@ -169,7 +186,12 @@ export const createListingEffect = Effect.fn("market.createListing")(function* (
 				const listingId = new mongoose.Types.ObjectId();
 				const moved = yield* fromPromise(() =>
 					moveToMarket(
-						{ _id: inv._id, favourite: { $ne: true }, userId: actor.userId },
+						{
+							_id: inv._id,
+							favourite: { $ne: true },
+							userId: actor.userId,
+							...NOT_WRAPPED,
+						},
 						{ id: listingId, price: priceCents },
 						session
 					)
@@ -253,7 +275,13 @@ export const ownRecentPurchaseEffect = Effect.fnUntraced(function* (
 	}
 	const items = yield* loadItemViewsEffect([listing.itemId], session);
 	const item = items.get(String(listing.itemId));
-	return { item: item ?? null, label: itemLabel(item), price: listing.price };
+	return {
+		item: item ?? null,
+		label: itemLabel(item),
+		// The same answer as the first response, level included (#852).
+		level: keptLevel(listing.snapshot?.level) ?? null,
+		price: listing.price,
+	};
 });
 
 export const ownRecentPurchase = (

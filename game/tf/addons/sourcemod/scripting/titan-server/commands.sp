@@ -3,19 +3,30 @@
 // `GET /server/commands` (website `ServerCommand`, cached 1 h so the menu
 // works while degraded); a category's pages are fetched in sequence and shown
 // as one menu. Selecting a command prints its description.
+//
+// `!commands <words>` (#1338) searches the same `ServerCommand` rows through
+// `GET /server/commands?q=`: every word (case-insensitive, in any order) must
+// appear in the command, its aliases or its description, the matching and
+// order of the site's titan.tf/commands search, and the hits show in the same
+// list menu (Back opens the full grouped menu). No hit: one chat line.
 
 #include <titan/menu>
 
 #define COMMANDS_CACHE_SECONDS 3600
 /** Served locally while this young (titan-api freshSeconds): no round trip. */
 #define COMMANDS_FRESH_SECONDS 600
+/** Longest search kept (the API's `q` limit). */
+#define COMMANDS_QUERY_LEN 65
 
 enum struct CommandsView
 {
 	int userId;
 	int serial;
 	int page;
+	bool search;             // a `!commands <words>` result, not a category
+	bool failed;             // a page did not load
 	char category[64];
+	char query[COMMANDS_QUERY_LEN];
 	ArrayList labels;        // "<command>\nAlias: <alias>\n \n"
 	ArrayList descriptions;  // description per label
 }
@@ -29,7 +40,7 @@ void Commands_Init()
 	RegConsoleCmd("sm_cmd", Command_CommandsMenu, "Open the command reference.");
 	RegConsoleCmd("sm_cmds", Command_CommandsMenu, "Open the command reference.");
 	RegConsoleCmd("sm_command", Command_CommandsMenu, "Open the command reference.");
-	RegConsoleCmd("sm_commands", Command_CommandsMenu, "Open the command reference.");
+	RegConsoleCmd("sm_commands", Command_CommandsMenu, "Open the command reference, or search it: !commands <words>.");
 }
 
 static void Commands_ResetView(int client)
@@ -40,15 +51,71 @@ static void Commands_ResetView(int client)
 	g_CommandsView[client] = fresh;
 }
 
+/** The search words of a command line, trimmed and lower-case ("" for none). */
+static void Commands_ReadQuery(int args, char[] query, int maxlen)
+{
+	query[0] = '\0';
+	if (args < 1)
+	{
+		return;
+	}
+	GetCmdArgString(query, maxlen);
+	StripQuotes(query);
+	TrimString(query);
+	for (int i = 0; query[i] != '\0'; i++)
+	{
+		query[i] = CharToLower(query[i]);
+	}
+}
+
+/** "/commands?q=<words>" for the web fallback (letters and digits kept, the rest percent-encoded). */
+static void Commands_WebPath(const char[] query, char[] path, int maxlen)
+{
+	strcopy(path, maxlen, "/commands");
+	if (query[0] == '\0')
+	{
+		return;
+	}
+	StrCat(path, maxlen, "?q=");
+	char piece[4];
+	for (int i = 0; query[i] != '\0'; i++)
+	{
+		int c = query[i] & 0xFF;
+		if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.')
+		{
+			FormatEx(piece, sizeof(piece), "%c", c);
+		}
+		else if (c == ' ')
+		{
+			strcopy(piece, sizeof(piece), "+");
+		}
+		else
+		{
+			FormatEx(piece, sizeof(piece), "%%%02X", c);
+		}
+		StrCat(path, maxlen, piece);
+	}
+}
+
 public Action Command_CommandsMenu(int client, int args)
 {
 	if (!Server_IsHuman(client))
 	{
 		return Plugin_Handled;
 	}
+	char query[COMMANDS_QUERY_LEN];
+	Commands_ReadQuery(args, query, sizeof(query));
 	if (!g_bApi)
 	{
-		Server_OpenWeb(client, "/commands");
+		char path[256];
+		Commands_WebPath(query, path, sizeof(path));
+		Server_OpenWeb(client, path);
+		return Plugin_Handled;
+	}
+	if (query[0] != '\0')
+	{
+		g_iCommandsPosition[client] = 0;
+		Commands_Search(client, query);
 		return Plugin_Handled;
 	}
 	Titan_ShowLoading(client);
@@ -118,17 +185,30 @@ public int Commands_CategoriesHandler(Menu menu, MenuAction action, int client, 
 	return 0;
 }
 
-static void Commands_Load(int client, const char[] category)
+static void Commands_Begin(int client)
 {
-	Commands_ResetView(client);
 	g_CommandsView[client].userId = GetClientUserId(client);
 	g_CommandsView[client].serial = ++g_iCommandsSerial;
 	g_CommandsView[client].page = 1;
-	strcopy(g_CommandsView[client].category, sizeof(CommandsView::category), category);
 	g_CommandsView[client].labels = new ArrayList(ByteCountToCells(448));
 	g_CommandsView[client].descriptions = new ArrayList(ByteCountToCells(256));
 	Titan_ShowLoading(client);
 	Commands_FetchPage(client);
+}
+
+static void Commands_Load(int client, const char[] category)
+{
+	Commands_ResetView(client);
+	strcopy(g_CommandsView[client].category, sizeof(CommandsView::category), category);
+	Commands_Begin(client);
+}
+
+static void Commands_Search(int client, const char[] query)
+{
+	Commands_ResetView(client);
+	g_CommandsView[client].search = true;
+	strcopy(g_CommandsView[client].query, sizeof(CommandsView::query), query);
+	Commands_Begin(client);
 }
 
 static void Commands_FetchPage(int client)
@@ -136,12 +216,21 @@ static void Commands_FetchPage(int client)
 	char page[8];
 	IntToString(g_CommandsView[client].page, page, sizeof(page));
 	StringMap query = new StringMap();
-	query.SetString("category", g_CommandsView[client].category);
+	if (g_CommandsView[client].search)
+	{
+		query.SetString("q", g_CommandsView[client].query);
+	}
+	else
+	{
+		query.SetString("category", g_CommandsView[client].category);
+	}
 	query.SetString("page", page);
 	DataPack pack = new DataPack();
 	pack.WriteCell(g_CommandsView[client].userId);
 	pack.WriteCell(g_CommandsView[client].serial);
-	TitanAPI_Get("/server/commands", query, Commands_OnPage, pack, COMMANDS_CACHE_SECONDS, 0, COMMANDS_FRESH_SECONDS);
+	// A search is cached for its fresh window only: player words, not a fixed list.
+	int cacheSeconds = g_CommandsView[client].search ? COMMANDS_FRESH_SECONDS : COMMANDS_CACHE_SECONDS;
+	TitanAPI_Get("/server/commands", query, Commands_OnPage, pack, cacheSeconds, 0, COMMANDS_FRESH_SECONDS);
 	delete query;
 }
 
@@ -188,6 +277,10 @@ public void Commands_OnPage(int httpStatus, JSON body, const char[] error, any d
 			delete items;
 		}
 	}
+	else
+	{
+		g_CommandsView[client].failed = true;
+	}
 	if (g_CommandsView[client].page < pages && g_CommandsView[client].page < 50)
 	{
 		g_CommandsView[client].page++;
@@ -202,12 +295,31 @@ public void Commands_OnPage(int httpStatus, JSON body, const char[] error, any d
 
 static void Commands_Show(int client)
 {
+	int count = g_CommandsView[client].labels.Length;
+	bool search = g_CommandsView[client].search;
+	if (search && count == 0)
+	{
+		if (g_CommandsView[client].failed)
+		{
+			PrintToChat(client, "%sThe command search is not available right now. titan.tf/commands has the full list.", TITAN_CHAT_TAG);
+		}
+		else
+		{
+			PrintToChat(client, "%sNo commands match %s. Type !commands for the full list.", TITAN_CHAT_TAG, g_CommandsView[client].query);
+		}
+		return;
+	}
 	Menu menu = new Menu(Commands_ListHandler, MENU_ACTIONS_DEFAULT);
-	char path[96];
-	Format(path, sizeof(path), "Commands -> %s", g_CommandsView[client].category);
-	TitanMenu_SetTitle(menu, path);
+	if (search)
+	{
+		Titan_MenuTitle(menu, "Commands -> Search\n\"%s\": %d %s", g_CommandsView[client].query, count, count == 1 ? "match" : "matches");
+	}
+	else
+	{
+		Titan_MenuTitle(menu, "Commands -> %s", g_CommandsView[client].category);
+	}
 	char label[448], index[8];
-	for (int i = 0; i < g_CommandsView[client].labels.Length; i++)
+	for (int i = 0; i < count; i++)
 	{
 		g_CommandsView[client].labels.GetString(i, label, sizeof(label));
 		IntToString(i, index, sizeof(index));

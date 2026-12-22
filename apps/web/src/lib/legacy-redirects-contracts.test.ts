@@ -3,12 +3,17 @@
 import { describe, expect, test } from "bun:test";
 
 import { legacyContractsHref } from "@/components/contracts-hub/hub-tabs";
+import {
+	MVM_CHALLENGE_PAGES,
+	mvmChallengePath,
+} from "@/components/mvm-challenges/packs";
 
 import { LEGACY_REDIRECTS } from "./legacy-redirects";
 import {
 	CONTRACTS_PATH_REDIRECTS,
 	CONTRACTS_QUERY_REDIRECTS,
 	CONTRACTS_TAB_PATHS,
+	MVM_CHALLENGE_SLUGS,
 } from "./legacy-redirects-contracts";
 import { servedRoutes, sourcePattern } from "./testing/app-routes";
 
@@ -69,6 +74,19 @@ describe("old contract addresses (#62)", () => {
 		}
 	});
 
+	test("the MvM challenge pages (#435) are served, not sent to Campaign", () => {
+		const slugs = Object.keys(MVM_CHALLENGE_PAGES);
+		expect(new Set(MVM_CHALLENGE_SLUGS)).toEqual(new Set(slugs));
+		for (const slug of slugs) {
+			const path = mvmChallengePath(slug);
+			expect(served(path), path).toBe(true);
+			expect(pathTarget(path), path).toBeUndefined();
+			// Anything below or beside them is still an old hub address.
+			expect(pathTarget(`${path}/x`), path).toBe("/contracts/campaign");
+			expect(pathTarget(`${path}x`), path).toBe("/contracts/campaign");
+		}
+	});
+
 	test("LAW modules keep their own page under Campaign", () => {
 		expect(pathTarget("/challenges/law-modules")).toBe(
 			"/contracts/campaign/law-modules"
@@ -97,8 +115,10 @@ describe("old contract addresses (#62)", () => {
 
 	test("the page sends what next.config did not catch to a tab", () => {
 		expect(legacyContractsHref({})).toBeNull();
-		expect(legacyContractsHref({ view: "pool" })).toBe(
-			"/contracts/daily?view=pool"
+		// The public daily pool is gone (#1268): its links open Daily.
+		expect(legacyContractsHref({ view: "pool" })).toBe("/contracts/daily");
+		expect(legacyContractsHref({ q: "airblast", view: "pool" })).toBe(
+			"/contracts/daily"
 		);
 		expect(legacyContractsHref({ sort: "ending" })).toBe(
 			"/contracts/daily?sort=ending"

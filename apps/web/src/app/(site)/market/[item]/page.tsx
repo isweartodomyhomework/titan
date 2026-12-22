@@ -16,6 +16,7 @@ import type {
 } from "@/components/market/types";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGet, apiGetPublic, apiGetPublicForPage } from "@/lib/api";
+import { itemDescriptionLine } from "@/lib/item-description";
 import { describe, pageMetadata } from "@/lib/seo";
 import { productNode } from "@/lib/seo-schema";
 import { plural } from "@/lib/seo-schema-social";
@@ -87,7 +88,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 			[
 				`${name}, ${article(item.type || "item")} traded for credits on titan.tf.`,
 				marketFacts(summary),
-				plainText(item.description),
+				itemDescriptionLine(item.description),
 			]
 				.filter(Boolean)
 				.join(" ")
@@ -118,7 +119,7 @@ export default async function MarketItemPage({ params }: Props) {
 					// Prices are in site credits, not a currency: no Offer.
 					productNode({
 						category: item.type,
-						description: describe(plainText(item.description), 500),
+						description: describe(itemDescriptionLine(item.description), 500),
 						image: item.image,
 						name,
 						path,

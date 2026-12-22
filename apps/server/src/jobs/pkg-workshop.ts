@@ -1,4 +1,6 @@
 // Work package: workshop — extra scheduled jobs owned by this package (append here).
+import { listAcceptedWorkshopItems } from "../services/inventory/staff-items/workshop-backfill";
+import { regenerateWorkshopItemImages } from "../services/inventory/staff-items/workshop-item-images";
 import { recountWorkshopSocial } from "../services/workshop/social-recount";
 import { sweepUploads } from "../services/workshop/uploads";
 import type { Job } from "./types";
@@ -33,4 +35,67 @@ const workshopUploadSweep = defineJob({
 	schedule: "17 * * * *", // hourly at :17 UTC
 });
 
-export const workshopJobs: Job[] = [workshopRecount, workshopUploadSweep];
+/**
+ * Accepted workshop items always reach the shop (#1330): every accepted item
+ * submission with no store item yet that can be sold as it is gets listed
+ * (services/inventory/staff-items/workshop-backfill), with the same history
+ * row an accept writes. On each deploy and hourly; a listed submission is
+ * skipped, so a run with nothing to list is two small reads.
+ */
+const workshopShopListing = defineJob({
+	name: "workshop-shop-listing",
+	async run(ctx) {
+		const counts = await listAcceptedWorkshopItems();
+		if (counts?.listed) {
+			ctx.log("listed accepted workshop items in the shop", { ...counts });
+		}
+		if (counts?.failed.length) {
+			await ctx.alert(
+				"listing-failed",
+				"Accepted workshop items could not be listed in the shop: make them in the Item Editor.",
+				{ submissionIds: counts.failed }
+			);
+		}
+		return counts ?? { skipped: "no root or admin account" };
+	},
+	runOnStart: true,
+	schedule: "23 * * * *", // hourly at :23 UTC
+});
+
+/**
+ * Accepted workshop items show their generated item picture, never the
+ * Workshop thumbnail (#1364): every store item made from an accepted item
+ * submission whose picture is that thumbnail, or none, gets the picture an
+ * accept gives now (services/inventory/staff-items/workshop-item-images).
+ * One that cannot be made is alerted to staff, who add it in the Item
+ * Editor. On each deploy and hourly; a fixed item is skipped.
+ */
+const workshopItemImages = defineJob({
+	name: "workshop-item-images",
+	async run(ctx) {
+		const counts = await regenerateWorkshopItemImages();
+		if (counts.updated) {
+			ctx.log("gave accepted workshop items their item picture", {
+				checked: counts.checked,
+				updated: counts.updated,
+			});
+		}
+		if (counts.failed.length) {
+			await ctx.alert(
+				"image-failed",
+				"Accepted workshop items show their Workshop thumbnail and no item picture can be made for them: add one in the Item Editor.",
+				{ failed: counts.failed }
+			);
+		}
+		return { ...counts };
+	},
+	runOnStart: true,
+	schedule: "41 * * * *", // hourly at :41 UTC
+});
+
+export const workshopJobs: Job[] = [
+	workshopRecount,
+	workshopUploadSweep,
+	workshopShopListing,
+	workshopItemImages,
+];

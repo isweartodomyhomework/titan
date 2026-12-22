@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 
+import { BOARD_HREF } from "@/components/market/posts/board-query";
 import { PostDetail } from "@/components/market/posts/post-detail";
 import type {
 	TradePostDetail,
@@ -63,7 +64,7 @@ export default async function TradePostDetailPage({ params }: Props) {
 			<JsonLd
 				data={breadcrumbList([
 					{ name: "Market", path: "/market" },
-					{ name: "Trade posts", path: "/market/posts" },
+					{ name: "The Outpost", path: BOARD_HREF },
 					{ name: tradePostTitle(post), path: `/market/posts/${post.code}` },
 				])}
 			/>

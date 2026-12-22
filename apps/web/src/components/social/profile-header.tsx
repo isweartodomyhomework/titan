@@ -33,6 +33,10 @@ import {
 	ContributorLevelChip,
 	contributorLevelOf,
 } from "@/components/social/contributor-level-chip";
+import {
+	DonorLevelChip,
+	donorLevelOf,
+} from "@/components/social/donor-level-chip";
 import { FollowsYouBadge } from "@/components/social/follow-button";
 import { MemberCardBadge } from "@/components/social/member-card/member-card-chip";
 import type {
@@ -148,6 +152,7 @@ export function ProfileHeader({
 	const view = "stats" in data ? data : null;
 	const adminBadge = adminBadgeOf(data);
 	const contributorLevel = contributorLevelOf(view);
+	const donorLevel = donorLevelOf(view);
 	const presence = view?.presence;
 	const face = (
 		<AuthorAvatar
@@ -278,15 +283,16 @@ export function ProfileHeader({
 					</div>
 					{/* Career, season and collector levels, then a staff member's
 					    admin rank and level from admin XP (#1164, #1203) and the
-					    contributor level from GitHub work (#676). A private
-					    profile shows only the career level. */}
+					    contributor level from GitHub work and the donor level
+					    (#676). A private profile shows only the career level. */}
 					<PlayerLevels
 						career={user.level}
 						extra={
-							adminBadge || contributorLevel ? (
+							adminBadge || contributorLevel || donorLevel ? (
 								<span className="flex max-w-full flex-wrap gap-1.5">
 									<ProfileAdminXpChip badge={adminBadge} />
 									<ContributorLevelChip level={contributorLevel} />
+									<DonorLevelChip level={donorLevel} />
 								</span>
 							) : null
 						}

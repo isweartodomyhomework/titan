@@ -54,7 +54,5 @@ mvm_on_titan_30wave // wave 6 stuck (290 robots never came); the other 29 waves 
 mvm_overflow_b6_advanced // wave 6 stuck (a tank and 80 or more robots never came)
 mvm_silentsky_rc4_exp_the_beasts_return // the boss never leaves its spawn; each wave ends within 26 seconds
 
-// Players' games crashed (titantf/titan#936, 18 and 19 Dec 2026 logs): about 14 seconds after each Metalgen spawned,
-// in all four phases, every player timed out while the server ran on. Also out of the rotation
-// (game/server/rotations/mvm.txt), so titan-episodes plays the episode after it; its files stay for a fixed map.
-mvm_ma_ep12_3_v6 // players' games crash about 14 seconds after each Metalgen spawns
+// Maps with nothing to play on (titantf/titan#1304): out of the rotation (game/server/rotations/mvm.txt) and the votes.
+mvm_flatground_night_adv_advanced // empty flat land at night, no layout to defend

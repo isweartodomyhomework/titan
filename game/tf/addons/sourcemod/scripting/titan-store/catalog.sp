@@ -203,6 +203,13 @@ public void Catalog_OnPage(int httpStatus, JSON body, const char[] error, any da
 		delete g_CatalogBuild;
 		return;
 	}
+	if (page == 0 && root.HasKey("categories"))
+	{
+		// The website shop's categories for Browse Shop (#1322).
+		JSONArray categories = view_as<JSONArray>(root.Get("categories"));
+		Categories_Read(categories);
+		delete categories;
+	}
 	int pages = root.GetInt("pages");
 	int rev = root.GetInt("rev");
 	if (s_bSeeding && !delta)

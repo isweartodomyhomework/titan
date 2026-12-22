@@ -1,11 +1,15 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
 import { returnBankedItems } from "../services/inventory";
 import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
+import { ensureBuildingTitleItems } from "../services/inventory/building-title-items";
 import { ensureCardSeries } from "../services/inventory/card-series";
 import { fixAreaConsumableDurations } from "../services/inventory/consumable-durations";
 import { backfillGiftDrops } from "../services/inventory/gift-drops-backfill";
 import { renameOldTypePrefixes } from "../services/inventory/item-name-prefixes";
 import { backfillItemOrigins } from "../services/inventory/item-origin-backfill";
+import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
+import { ensureMusicItems } from "../services/inventory/music-items";
+import { ensureRedPacketItem } from "../services/inventory/red-packet";
 import { ensureReleasedItems } from "../services/inventory/released-items";
 import { defineJob, type Job } from "./types";
 
@@ -55,12 +59,20 @@ export const ensureCardSeriesJob = defineJob({
  * that can deliver it. Nothing to do (no read at all) while no item is ready.
  * It also sets the area consumables' descriptions to 60 seconds (#896) and
  * swaps old type names at the start of item names for the new ones
- * ("Battle Call: X" -> "Battle Cry: X", #846).
+ * ("Battle Call: X" -> "Battle Cry: X", #846). The meme sound items (#1267)
+ * and the music items (#305) are added once their files are on FastDL. The
+ * Lunar New Year red packet (#187) is added at once: it is never sold, only
+ * given during the festival. The building titles (#1346) are added at once.
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
 	async run(ctx) {
-		const added = await ensureReleasedItems();
+		const added =
+			(await ensureReleasedItems()) +
+			(await ensureMemeSoundItems()) +
+			(await ensureMusicItems()) +
+			(await ensureRedPacketItem()) +
+			(await ensureBuildingTitleItems());
 		if (added > 0) {
 			ctx.log("added released items to the catalog", { added });
 		}

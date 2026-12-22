@@ -103,6 +103,8 @@ const santaParcelSchema = new Schema(
 		 * removed when it is returned. The unique index below is on this flag.
 		 */
 		live: { type: Boolean },
+		/** The giver kept this gift off the drops feed (#1061). */
+		offFeed: { type: Boolean },
 		openedAt: { type: Date },
 		paper: { default: "kraft", type: String },
 		/** Set when the giver is matched; until then the parcel waits for one. */

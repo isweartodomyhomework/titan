@@ -1,5 +1,6 @@
 // Work package: challenges. Extra scheduled jobs owned by this package (append here).
 
+import { ARCADE_PACK } from "../services/challenges/arcade-pack";
 import { startLiveSets } from "../services/challenges/auto-start";
 import {
 	completeCommunityChallenge,
@@ -11,6 +12,7 @@ import {
 	ensureSeasonPack,
 	SEASON_PACKS,
 } from "../services/challenges/season-pack";
+import { unlockPastPacksOnce } from "../services/challenges/unlock-past";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -49,18 +51,19 @@ const communityChallengeComplete = defineJob({
 
 /**
  * Puts the code-defined challenge packs in place (Smissmas: all five pay a
- * year of Titan Plus; Slender Fortress, #361) once each one is on. A no-op
- * for a pack that exists.
+ * year of Titan Plus; Slender Fortress, #361; the Arcade Campaign, #989) once
+ * each one is on. A no-op for a pack that exists.
  */
 const ensureSeasonPackJob = defineJob({
 	name: "challenges-ensure-season-pack",
 	async run(ctx) {
 		const results: Awaited<ReturnType<typeof ensureSeasonPack>>[] = [];
-		for (const pack of SEASON_PACKS) {
+		for (const pack of [...SEASON_PACKS, ARCADE_PACK]) {
 			// biome-ignore lint/performance/noAwaitInLoops: packs are put in place one at a time
 			const result = await ensureSeasonPack(pack);
 			if (
 				result.created ||
+				result.reason === "switched-on" ||
 				result.reason === "missing-modules" ||
 				result.reason === "missing-items"
 			) {
@@ -130,11 +133,30 @@ const autoStartJob = defineJob({
 	schedule: "* * * * *",
 });
 
+/**
+ * Every past challenge pack can be played again (#751): a one-time step at
+ * the first deploy (services/challenges/unlock-past.ts), a single marker read
+ * after that. Battle pass packs and disabled packs stay as they are.
+ */
+const unlockPastPacksJob = defineJob({
+	name: "challenges-unlock-past-packs",
+	async run(ctx) {
+		const result = await unlockPastPacksOnce(new Date());
+		if (result) {
+			ctx.log("past packs unlocked", { ...result });
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "17 * * * *",
+});
+
 export const challengesJobs: Job[] = [
 	communityChallengeRefresh,
 	communityChallengeComplete,
 	ensureSeasonPackJob,
 	ensureSeasonContractsJob,
 	ensureModeModulesJob,
+	unlockPastPacksJob,
 	autoStartJob,
 ];

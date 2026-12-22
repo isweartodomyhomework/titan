@@ -10,6 +10,7 @@
 
 import {
 	FEATURED_STAT_KEYS,
+	FEATURED_STAT_UNITS,
 	FEATURED_STATS_MAX,
 	type FeaturedStatsSettings,
 } from "@hype/contracts/featured-stats";
@@ -40,16 +41,7 @@ const keySchema = z.enum(FEATURED_STAT_KEYS as [string, ...string[]]);
 export const featuredStatTileSchema = z.object({
 	key: keySchema,
 	label: z.string(),
-	unit: z.enum([
-		"count",
-		"days",
-		"hours",
-		"level",
-		"rank",
-		"ratio",
-		"rating",
-		"speed",
-	]),
+	unit: z.enum(FEATURED_STAT_UNITS),
 	value: z.number(),
 });
 

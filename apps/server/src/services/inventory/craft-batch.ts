@@ -23,6 +23,7 @@ import { cardSeries, consumeSet, openSupplyCrate, seriesCards } from "./chests";
 import { InventoryError } from "./errors";
 import type { ClientSession, Owner, StoreItemDoc } from "./items";
 import { pruneLoadout } from "./loadout";
+import { NOT_WRAPPED } from "./wrapped";
 
 /**
  * Whole sets `counts` (copies owned per card) make: the fewest copies of any
@@ -49,7 +50,14 @@ async function cardCounts(
 			? new mongoose.Types.ObjectId(owner.userId)
 			: owner.userId;
 	const rows = await InventoryItemModel.aggregate<{ _id: unknown; n: number }>([
-		{ $match: { itemId: { $in: cards.map((c) => c._id) }, userId } },
+		// Wrapped presents (#1351) are not counted toward a set.
+		{
+			$match: {
+				itemId: { $in: cards.map((c) => c._id) },
+				userId,
+				...NOT_WRAPPED,
+			},
+		},
 		{ $group: { _id: "$itemId", n: { $sum: 1 } } },
 	]).session(session);
 	return new Map(rows.map((r) => [String(r._id), r.n]));

@@ -29,6 +29,7 @@ export * from "./farm";
 export * from "./flair";
 export * from "./fortune";
 export * from "./forum";
+export * from "./forum-insights";
 // Picture walls (titan.tf/weare, /history).
 export * from "./gallery";
 export * from "./gallery-submissions";
@@ -75,6 +76,8 @@ export * from "./media-uploads";
 export * from "./member-numbers";
 export * from "./nav-layout";
 export * from "./news";
+// Partner servers that pay titan XP (#1146).
+export * from "./partner-servers";
 export * from "./platform";
 export * from "./player-contracts";
 export * from "./progression";
@@ -127,5 +130,6 @@ export * from "./unreleased";
 export * from "./updates";
 export * from "./wardrobe";
 export * from "./workshop";
+export * from "./workshop-placements";
 export * from "./workshop-social";
 export * from "./workshop-uploads";

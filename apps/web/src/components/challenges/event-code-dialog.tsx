@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, buttonVariants } from "@hype/ui/components/button";
+import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
 	DialogContent,
@@ -43,7 +43,7 @@ export function EventCodeDialog({
 					<Input
 						aria-label="Event code"
 						autoComplete="off"
-						className="text-center font-mono uppercase tracking-widest"
+						className="text-center uppercase tracking-widest"
 						maxLength={64}
 						onChange={(e) => setCode(e.target.value)}
 						placeholder="CODE"
@@ -53,37 +53,18 @@ export function EventCodeDialog({
 						<TicketIcon /> Redeem
 					</Button>
 				</form>
-			</DialogContent>
-		</Dialog>
-	);
-}
-
-export function NoEventCodeDialog({
-	open,
-	onOpenChange,
-}: {
-	onOpenChange: (open: boolean) => void;
-	open: boolean;
-}) {
-	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="sm:max-w-md">
-				<DialogHeader>
-					<DialogTitle>No event code?</DialogTitle>
-					<DialogDescription>
-						Event codes will only appear for a limited period of time when
-						moderators host events. Join our Steam group to get notified through
-						Steam when an event is live.
-					</DialogDescription>
-				</DialogHeader>
-				<a
-					className={buttonVariants({ variant: "outline" })}
-					href={EXTERNAL_LINKS.steamGroup}
-					rel="noopener noreferrer"
-					target="_blank"
-				>
-					Join the Steam group
-				</a>
+				<p className="text-muted-foreground text-xs">
+					No code? Moderators hand them out at their events, for a limited time.{" "}
+					<a
+						className="underline underline-offset-4 hover:text-foreground"
+						href={EXTERNAL_LINKS.steamGroup}
+						rel="noopener noreferrer"
+						target="_blank"
+					>
+						Join the Steam group
+					</a>{" "}
+					to hear when one is on.
+				</p>
 			</DialogContent>
 		</Dialog>
 	);

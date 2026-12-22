@@ -8,6 +8,7 @@ import { Button } from "@hype/ui/components/button";
 import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
 
+import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
 import { draftProblems, type GiftDraft } from "../gift-rules";
@@ -97,6 +98,10 @@ export function GiftForm({
 							/>
 							{form.error("gift-note")}
 						</div>
+						<OffFeedSwitch
+							checked={Boolean(draft.offFeed)}
+							onCheckedChange={(offFeed) => set({ offFeed })}
+						/>
 					</div>
 					<div className="flex items-center justify-center rounded-2xl bg-tint px-3 py-6">
 						<GiftWrapArt size={128} wrap={draft.wrap} />

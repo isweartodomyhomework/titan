@@ -22,7 +22,6 @@ import {
 	CHANNEL_INITIAL_LIMIT,
 	CHANNEL_PAGE_LIMIT,
 	cleanServerName,
-	globalServerLabel,
 	isValidChannel,
 } from "./format";
 import { ensureChatFeed } from "./live/feed";
@@ -34,6 +33,7 @@ import {
 } from "./map-changes";
 import { channelMembers, sharedChannelMembers } from "./members";
 import { lastMessages } from "./previews";
+import { chatServerNames, globalLineServer, serverLabel } from "./server-names";
 import {
 	type ChatPresenceEvent,
 	type ChatServer,
@@ -210,9 +210,11 @@ export async function toDtos(
 	emotes: Record<string, string>;
 	items: ChatMessageDto[];
 }> {
-	const [authors, emotes] = await Promise.all([
+	const [authors, emotes, names] = await Promise.all([
 		loadAuthors(rows.map((r) => r.steamId)),
 		resolveEmotes(rows.map((r) => r.message ?? "")),
+		// Global names each line's server (#1353); a server channel is one server.
+		isGlobal(channel) ? chatServerNames() : null,
 	]);
 	const items = rows.map((r) => ({
 		author: authors.get(r.steamId) as ChatAuthor,
@@ -222,9 +224,7 @@ export async function toDtos(
 		map: r.map ?? "",
 		message: r.message ?? "",
 		mine: viewer?.steamId === r.steamId,
-		serverName: isGlobal(channel)
-			? globalServerLabel(r.serverName ?? "")
-			: (r.serverName ?? ""),
+		serverName: names ? globalLineServer(names, r) : (r.serverName ?? ""),
 		web: !!r.web,
 	}));
 	return { emotes, items };
@@ -249,13 +249,16 @@ export async function presenceToDtos(
 	if (events.length === 0) {
 		return [];
 	}
-	const authors = await loadAuthors(events.map((e) => e.steamId));
+	const [authors, names] = await Promise.all([
+		loadAuthors(events.map((e) => e.steamId)),
+		isGlobal(channel) ? chatServerNames() : null,
+	]);
 	return events.map((e) => ({
 		at: e.at,
 		author: authors.get(e.steamId) as ChatAuthor,
 		id: e.id,
 		kind: e.kind,
-		serverName: isGlobal(channel) ? globalServerLabel(e.serverName) : null,
+		serverName: names ? serverLabel(names.get(e.serverIp), e.serverName) : null,
 	}));
 }
 

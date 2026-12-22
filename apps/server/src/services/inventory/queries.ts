@@ -1,6 +1,7 @@
 // Read side of the inventory package (inventory grid, inspect, chests, cards).
 // The collection book lives in ./collection-book.ts, the loadout view in
 // ./loadout.ts.
+import type { ItemWrapView } from "@hype/contracts/gift-wrap";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
 import {
 	itemTypeSearchTexts,
@@ -28,8 +29,8 @@ import {
 	toItemDefView,
 } from "./catalog";
 import { type CatalogItem, storeCatalog } from "./catalog-cache";
+import { copyMarks, isGiftWrap, type MarkRead } from "./copy-marks";
 import type { HistoryViewer } from "./history-players";
-import { giftViews, type OriginRead } from "./item-gifts";
 import { keptLevel } from "./levels";
 import type { SortDir } from "./sort";
 
@@ -51,6 +52,7 @@ export interface InventoryRow extends ItemDefView {
 	id: string;
 	/** This copy's level (absent when grouped or the item has no level). */
 	level?: number | null;
+	wrap?: ItemWrapView | null; // A Gift Wrap present (#1351); single copies.
 }
 
 export interface ListInventoryInput {
@@ -171,12 +173,11 @@ async function ownedDefs(
 	return { defs, orphans };
 }
 
-interface CopyRow {
+interface CopyRow extends MarkRead {
 	_id: ObjectId;
 	favourite?: boolean;
 	itemId: ObjectId;
 	level?: number | null;
-	origin?: OriginRead | null;
 }
 
 /** `limit` copies of a tie class, skipping `skip`, newest (or oldest) first. */
@@ -200,6 +201,7 @@ function classCopies(
 		itemId: 1,
 		level: 1,
 		origin: 1,
+		wrap: 1,
 	})
 		.sort({ _id: dir })
 		.limit(limit);
@@ -209,15 +211,13 @@ function classCopies(
 	return query.lean<CopyRow[]>();
 }
 
-interface PageRow {
+/** Level, gift origin and Gift Wrap: copies view only. */
+interface PageRow extends MarkRead {
 	count: number;
 	favourite: boolean;
 	id: string;
 	item: CatalogItem;
-	/** The copy's level (copies view only). */
 	level?: number | null;
-	/** The copy's gift origin (copies view only). */
-	origin?: OriginRead | null;
 }
 
 interface PageQuery {
@@ -325,6 +325,7 @@ async function copiesPage(
 				item,
 				level: keptLevel(copy.level),
 				origin: copy.origin ?? null,
+				wrap: copy.wrap ?? null,
 			});
 		}
 	}
@@ -371,19 +372,17 @@ export async function listInventory(
 					...q,
 					filtered: orphans || defs.length < owned.length,
 				});
-	const gifts = await giftViews(
-		rows.map((row) => row.origin),
-		viewer
-	);
+	const marks = await copyMarks(rows, viewer);
 	const items: InventoryRow[] = rows.map((row, index) => {
-		const gift = gifts[index];
+		const mark = marks[index];
 		return {
 			...toItemDefView(row.item),
 			count: row.count,
 			favourite: row.favourite,
 			id: row.id,
 			...(row.level === undefined ? {} : { level: row.level }),
-			...(gift ? { gift } : {}),
+			...(mark?.gift ? { gift: mark.gift } : {}),
+			...(mark?.wrap ? { wrap: mark.wrap } : {}),
 		};
 	});
 	return {
@@ -420,12 +419,12 @@ export async function inspectItem(
 		return null;
 	}
 	const view = toItemDefView(item as StoreItemLike);
-	const [gift] = await giftViews([row.origin], viewer);
+	const [marks] = await copyMarks([row], viewer);
 	return {
 		actions: {
 			equipSlots: slotsForType(view.type),
 			preview: isPreviewableType(view.type),
-			primary: primaryAction(view),
+			primary: isGiftWrap(view) ? null : primaryAction(view),
 			sellable: isSellable(item),
 			sellPrice: sellPrice(item, row.paidPrice),
 		},
@@ -433,9 +432,10 @@ export async function inspectItem(
 			...view,
 			count: 1,
 			favourite: row.favourite,
-			gift: gift ?? null,
+			gift: marks?.gift ?? null,
 			id: String(row._id),
 			level: keptLevel(row.level) ?? null,
+			wrap: marks?.wrap ?? null,
 		} satisfies InventoryRow,
 		ownerId: String(row.userId),
 	};

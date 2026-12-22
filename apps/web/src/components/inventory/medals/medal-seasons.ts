@@ -98,7 +98,7 @@ export function seasonsText(numbers: readonly number[]): string {
 const xmasSuffix = (season: SeasonLook | undefined): string =>
 	season && season.number > 0 && isChristmasSeason(season) ? ":xmas" : "";
 /** The best season level ever reached, and the season it was reached in. */
-function bestSeason(
+export function bestSeason(
 	sources: MedalSources,
 	byNumber: ReadonlyMap<number, SeasonLook>
 ): { level: number; season: SeasonLook | undefined } {

@@ -40,6 +40,10 @@
 #define SND_COMPLETE_ADVANCED "ui/quest_status_tick_advanced_complete.wav"
 #define SND_COMPLETE_EXPERT "ui/quest_status_tick_expert_complete.wav"
 #define SND_COMPLETE_HALLOWEEN "ui/quest_status_tick_complete_halloween.wav"
+/** Longest contract accept sound path (game-contract ContractAcceptSoundSchema: 120). */
+#define CONTRACT_SOUND_MAX 128
+/** Titan content folder (titan-server content.sp): loose files the clients download. */
+#define CONTRACT_CONTENT_DIR "custom/titan-defaults/"
 
 /** The active contract of a player (snapshot `contracts.active`). */
 enum struct ContractState
@@ -102,6 +106,11 @@ int g_iWaiting[MAXPLAYERS + 1];
 float g_fWaitingAt[MAXPLAYERS + 1];
 float g_fActionAt[MAXPLAYERS + 1];
 
+// #328: accept voice lines of the contracts seen (offers, accept results), kept
+// across maps. Value: true = playable this map (precached; a Titan content file
+// is in the download table, which only the map start can promise).
+StringMap g_hAcceptSounds;
+
 void Globals_Init()
 {
 	Objective_ServerType(g_sGamemode, sizeof(g_sGamemode));
@@ -119,7 +128,92 @@ void Globals_OnMapStart()
 	{
 		PrecacheSound(sounds[i]);
 	}
+	Contracts_PrepareAcceptSounds();
 	g_fRoundStart = GetGameTime();
+}
+
+/** A contract accept sound from the API (#328), checked again: a path under sound/. */
+static bool Contracts_SoundPathOk(const char[] path)
+{
+	int len = strlen(path);
+	return len > 4 && len < CONTRACT_SOUND_MAX && path[0] != '/' && path[0] != '\\'
+		&& StrContains(path, "..") == -1
+		&& (StrEqual(path[len - 4], ".wav", false) || StrEqual(path[len - 4], ".mp3", false));
+}
+
+/**
+ * Precache one accept sound. A stock sound (in the game's VPKs) plays at once;
+ * a Titan content file goes in the download table, so it is playable only when
+ * this runs at map start (players joined earlier would not have it).
+ */
+static bool Contracts_PrepareSound(const char[] path, bool mapStart)
+{
+	char file[PLATFORM_MAX_PATH], onDisk[PLATFORM_MAX_PATH];
+	FormatEx(file, sizeof(file), "sound/%s", path);
+	FormatEx(onDisk, sizeof(onDisk), "%s%s", CONTRACT_CONTENT_DIR, file);
+	bool custom = FileExists(file) || FileExists(onDisk);
+	if (custom ? !mapStart : !FileExists(file, true))
+	{
+		return false;
+	}
+	if (custom)
+	{
+		AddFileToDownloadsTable(file);
+	}
+	PrecacheSound(path, true);
+	return true;
+}
+
+/** Map start: every accept sound seen so far is precached and, if custom, downloaded. */
+static void Contracts_PrepareAcceptSounds()
+{
+	if (g_hAcceptSounds == null)
+	{
+		return;
+	}
+	StringMapSnapshot snap = g_hAcceptSounds.Snapshot();
+	char path[CONTRACT_SOUND_MAX];
+	for (int i = 0; i < snap.Length; i++)
+	{
+		snap.GetKey(i, path, sizeof(path));
+		g_hAcceptSounds.SetValue(path, Contracts_PrepareSound(path, true));
+	}
+	delete snap;
+}
+
+/** The contract's own voice line (#328) when it can play, else the generic accept sound. */
+void Contracts_PlayAcceptSound(int client, const char[] sound)
+{
+	if (sound[0] != '\0' && Contracts_LearnAcceptSound(sound))
+	{
+		EmitSoundToClient(client, sound);
+		return;
+	}
+	for (int i = 0; i < 3; i++)
+	{
+		EmitSoundToClient(client, SND_CYOA_ACTIVATE);
+	}
+}
+
+/** Remember a contract's accept sound (#328); true when it can play now. */
+bool Contracts_LearnAcceptSound(const char[] path)
+{
+	if (!Contracts_SoundPathOk(path))
+	{
+		return false;
+	}
+	if (g_hAcceptSounds == null)
+	{
+		g_hAcceptSounds = new StringMap();
+	}
+	bool ready;
+	if (g_hAcceptSounds.GetValue(path, ready))
+	{
+		return ready;
+	}
+	ready = Contracts_PrepareSound(path, false);
+	g_hAcceptSounds.SetValue(path, ready);
+	return ready;
 }
 
 /**

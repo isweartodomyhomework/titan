@@ -44,6 +44,25 @@ static int Offers_HashRows(JSONArray offers, int total)
 	return hash;
 }
 
+/** Precache the accept voice lines of the offered contracts before anyone accepts (#328). */
+static void Offers_LearnSounds(JSONArray offers)
+{
+	char sound[CONTRACT_SOUND_MAX];
+	for (int i = 0; offers != null && i < offers.Length; i++)
+	{
+		JSONObject row = view_as<JSONObject>(offers.Get(i));
+		if (row == null)
+		{
+			continue;
+		}
+		if (row.HasKey("acceptSound") && row.GetString("acceptSound", sound, sizeof(sound)))
+		{
+			Contracts_LearnAcceptSound(sound);
+		}
+		delete row;
+	}
+}
+
 /**
  * Ask /contracts/offers in the background when memory is missing or older than
  * CONTRACT_OFFERS_FRESH. live: skip every cache (an accept just changed it).
@@ -83,6 +102,7 @@ public void Offers_OnFetched(int httpStatus, JSON body, const char[] error, any 
 		JSONArray offers = root.HasKey("offers") ? view_as<JSONArray>(root.Get("offers")) : null;
 		int total = root.HasKey("total") ? root.GetInt("total") : 0;
 		int hash = Offers_HashRows(offers, total);
+		Offers_LearnSounds(offers);
 		changed = !s_bHaveOffers || hash != s_iOffersHash;
 		delete s_Authors;
 		delete s_Offers;
@@ -195,7 +215,7 @@ void Offers_Authors(int client)
 static void Offers_DrawAuthors(int client, bool quiet)
 {
 	Menu menu = new Menu(Offers_AuthorsHandler);
-	menu.SetTitle("ConTracker -> Limited Timed Contracts\n \n");
+	Titan_MenuTitle(menu, "ConTracker -> Limited Timed Contracts\n \n");
 	if (!quiet)
 	{
 		EmitSoundToClient(client, SND_CYOA_OPEN);
@@ -276,7 +296,7 @@ void Offers_List(int client)
 static void Offers_DrawList(int client, bool quiet)
 {
 	Menu menu = new Menu(Offers_ListHandler);
-	menu.SetTitle("ConTracker -> Limited Timed Contracts -> %s\n \n", g_sAuthor[client]);
+	Titan_MenuTitle(menu, "ConTracker -> Limited Timed Contracts -> %s\n \n", g_sAuthor[client]);
 	if (!quiet)
 	{
 		EmitSoundToClient(client, SND_CYOA_OPEN);
@@ -358,7 +378,7 @@ void Offers_Tutorial(int client)
 {
 	EmitSoundToClient(client, SND_CYOA_OPEN);
 	Panel panel = new Panel();
-	panel.SetTitle("ConTracker -> Tutorial: Limited Timed Contracts\n \n");
+	Titan_PanelTitle(panel, "ConTracker -> Tutorial: Limited Timed Contracts\n \n");
 	panel.DrawItem("Supply and Demand\nThese contracts are offered to everyone in the world.\nFirst come, first served. When someone claims a contract,\nthe contract is removed from the global market.\n \nSome contracts are super rare and only appear once\nin very long periods of interval.\n \n");
 	panel.DrawItem("Be on Time\nYou must complete these contracts on time. Late\ncompletions result in reduction of rewards. Cancelling\ncontracts will incur a penalty charge.\n \n");
 	panel.DrawItem("Go Back");

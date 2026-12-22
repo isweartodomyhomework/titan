@@ -10,6 +10,10 @@
 // level, so a shown level after a rebirth announces none. The
 // `economy.rebirth` notice is announced here as well (LevelUp_OnRebirth), and
 // the season level-ups seen in the `season` section (LevelUp_OnSeasonLevel).
+// Rebirth perks (#756): `economy.levelReward` also carries `perkCents` (the
+// extra credits of the rebirth credit bonus, already in `cents`) and
+// `perkChest` (the chest came out higher from the rebirth chest floor or
+// luck); both are shown and logged as `[rebirth-perks]`.
 
 Handle g_hLevelHud;
 
@@ -306,6 +310,15 @@ void LevelUp_OnReward(int client, JSONObject data)
 	char chest[32], credits[32], prefix[512], text[512];
 	data.GetString("chest", chest, sizeof(chest));
 	Titan_FormatCredits(cents, credits, sizeof(credits));
+	int perkCents = data.HasKey("perkCents") ? data.GetInt("perkCents") : 0;
+	bool perkChest = data.HasKey("perkChest") && data.GetBool("perkChest");
+	char perk[64];
+	LevelUp_PerkText(perkCents, perkChest, perk, sizeof(perk));
+	if (perk[0] != '\0')
+	{
+		LogMessage("[rebirth-perks] %L level %d: +%d cents, %s chest%s", client, level, perkCents, chest,
+			perkChest ? " (raised)" : "");
+	}
 
 	Display_Notification(client, "earned", prefix, sizeof(prefix));
 	Format(text, sizeof(text), "%s\x07%s%s", prefix, ECON_RARITY_MYTHIC, credits);
@@ -319,7 +332,7 @@ void LevelUp_OnReward(int client, JSONObject data)
 	}
 	bool tiers = g_iRebirths[client] == 0;
 	Panel panel = new Panel();
-	panel.SetTitle(tiers && LevelUp_IsPromotion(level) ? "PROMOTION\n \n" : "Level Up\n \n");
+	Titan_PanelTitle(panel, tiers && LevelUp_IsPromotion(level) ? "PROMOTION\n \n" : "Level Up\n \n");
 	char line[192], formatted[TITAN_LEVEL_TEXT];
 	TitanLevel_Format(level, g_iRebirths[client], formatted, sizeof(formatted));
 	Format(line, sizeof(line), "You have reached\nLevel %s!\n \nYou have earned:", formatted);
@@ -333,8 +346,14 @@ void LevelUp_OnReward(int client, JSONObject data)
 	}
 	Format(line, sizeof(line), " ⤷ %s Chest", chest);
 	panel.DrawText(line);
-	Format(line, sizeof(line), " ⤷ %s\n \n", credits);
+	Format(line, sizeof(line), " ⤷ %s", credits);
 	panel.DrawText(line);
+	if (perk[0] != '\0')
+	{
+		Format(line, sizeof(line), " ⤷ Rebirth perk: %s", perk);
+		panel.DrawText(line);
+	}
+	panel.DrawText(" ");
 	panel.DrawItem("Continue", ITEMDRAW_CONTROL);
 	if (chest[0] != '\0' && GetFeatureStatus(FeatureType_Native, "TitanItems_OfferChest") == FeatureStatus_Available)
 	{
@@ -348,6 +367,25 @@ void LevelUp_OnReward(int client, JSONObject data)
 	}
 	delete panel;
 	LevelUp_Sound(client, LEVELUP_SOUND_PANEL);
+}
+
+/**
+ * What the rebirth perks added to a level-up reward ("+$0.25, better chest"),
+ * empty when they added nothing.
+ */
+static void LevelUp_PerkText(int perkCents, bool perkChest, char[] out, int maxlen)
+{
+	out[0] = '\0';
+	if (perkCents > 0)
+	{
+		char extra[32];
+		Titan_FormatCredits(perkCents, extra, sizeof(extra));
+		Format(out, maxlen, "+%s", extra);
+	}
+	if (perkChest)
+	{
+		Format(out, maxlen, "%s%sbetter chest", out, out[0] != '\0' ? ", " : "");
+	}
 }
 
 /** Continue: titan-items asks "Open your <rarity> Chest now?" (#141). */

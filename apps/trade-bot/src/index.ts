@@ -1,11 +1,19 @@
 // Titan trade bot: takes keys and Refined Metal for the orders of the Gems
 // exchange, accepts donations, and (switched off by default) sends approved gem
 // withdrawals. See README.md for setup, secrets and the operational runbook.
+import type { Logger } from "pino";
+
 import { createAlerter } from "./alert";
 import { BackendClient, BackendError } from "./backend";
 import { backoffDelay, sleep } from "./backoff";
-import { backendSettings, ConfigError, loadConfig } from "./config";
+import {
+	type BotConfig,
+	backendSettings,
+	ConfigError,
+	loadConfig,
+} from "./config";
 import { evaluateHealth, startHealthServer } from "./health";
+import { IdleSeat } from "./idle-seat";
 import { acquireInstanceLock, InstanceLockError } from "./instance-lock";
 import { createLifecycle, ExitCode } from "./lifecycle";
 import { createLogger } from "./logger";
@@ -20,6 +28,27 @@ const HEARTBEAT_INTERVAL_MS = 30_000;
 const PAYOUT_INTERVAL_MS = 60_000;
 /** A crashed predecessor's lease expires after LEASE_TTL (90 s): wait that long before giving up. */
 const LEASE_WAIT_MS = 2 * 60_000;
+
+/** #1332: idle on the HK x1000 server between jobs (IDLE_SERVER, set on the host only). */
+function idleSeat(
+	config: BotConfig,
+	orders: OfferProcessor,
+	steam: SteamBot,
+	logger: Logger
+): IdleSeat | null {
+	if (!config.IDLE_SERVER || config.PLAYING_APP_ID === 0) {
+		return null;
+	}
+	const seat = new IdleSeat({
+		busy: () => orders.busy > 0,
+		log: logger,
+		playing: steam.playing,
+		resumeMs: config.IDLE_RESUME_MS,
+		server: config.IDLE_SERVER_NAME,
+	});
+	steam.onFriendMessage(() => seat.work("chat"));
+	return seat;
+}
 
 async function main() {
 	let loaded: ReturnType<typeof loadConfig>;
@@ -73,6 +102,7 @@ async function main() {
 
 	let processor: OfferProcessor | null = null;
 	let payouts: PayoutSender | null = null;
+	let seat: IdleSeat | null = null;
 	const timers: ReturnType<typeof setInterval>[] = [];
 
 	const reconcile = () => {
@@ -88,6 +118,7 @@ async function main() {
 				life.fatal(reason, ExitCode.Fatal, fields);
 			},
 			onNewOffer: (offer) => {
+				seat?.work("offer");
 				processor?.handle(offer);
 			},
 			onPollOffers: (offers) => {
@@ -141,6 +172,7 @@ async function main() {
 		}
 		steam.status.shuttingDown = true;
 	});
+	life.onStop("seat", () => seat?.stop());
 	life.onStop("processor", () => processor?.stop(20_000));
 	life.onStop("payouts", () => payouts?.stop(20_000));
 	life.onStop("steam", () => steam.shutdown());
@@ -159,9 +191,11 @@ async function main() {
 		backend,
 		enabled: config.PAYOUTS_ENABLED,
 		logger,
+		onWork: () => seat?.work("withdrawal"),
 		steam: steam.payouts,
 	});
 	payouts = sender;
+	seat = idleSeat(config, orders, steam, logger);
 
 	const monitor = new BotMonitor({
 		alert: (event, fields) => alert(event, fields),
@@ -211,6 +245,7 @@ async function main() {
 	}
 
 	steam.start();
+	seat?.start();
 	timers.push(
 		setInterval(() => {
 			reconcile();
@@ -233,6 +268,7 @@ async function main() {
 		{
 			escrowPolicy: config.ESCROW_POLICY,
 			healthPort: health.port,
+			idling: seat !== null,
 			instanceId: monitor.instanceId,
 			payouts: config.PAYOUTS_ENABLED,
 			playingAppId: config.PLAYING_APP_ID,

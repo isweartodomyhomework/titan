@@ -2,8 +2,9 @@
 // modules that exist in law_modules, the maps and gamemodes the server
 // list knows, classes and teams) and the server-side build of every task:
 // module from the allowlist, goal inside the class range, and a structured
-// LawFilter limited to class, team, map and gamemode (no legacy parameter
-// strings, conditions, streaks or timers).
+// LawFilter limited to class, team, map and gamemode plus the wildcard
+// targets of ./targets (weapons, weapon groups, map types, kill types; no
+// legacy parameter strings, conditions, streaks or timers).
 import {
 	GAME_MODE_OBJECTIVES,
 	GAME_MODES,
@@ -20,8 +21,9 @@ import {
 import { LawModuleModel, type mongoose } from "@hype/db";
 import { type LawFilter, LawFilterSchema } from "@hype/game-contract";
 
-import { knownGamemodes, knownMaps } from "./catalog";
+import { knownGamemodes, knownMaps, knownServers } from "./catalog";
 import { contractInvalid } from "./errors";
+import { checkTargets, type TaskTargets, targetFilter } from "./targets";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -80,29 +82,33 @@ export function isTracked(code: string, gamemodes: readonly string[]): boolean {
 	return name !== undefined && gamemodes.includes(name);
 }
 
-/** The structured filter of a task (only class, team, map and gamemode). */
+/**
+ * The structured filter of a task: class, team, maps (exact names and map
+ * type prefixes), gamemode, weapons and kill types. A target left empty is
+ * "any" and adds nothing.
+ */
 export function taskFilter(t: PlayerContractTaskInput): LawFilter {
-	const self: Record<string, unknown> = {};
+	const targets = targetFilter(t);
+	const self: Record<string, unknown> = { ...targets.self };
 	if (t.classes.length > 0) {
 		self.classes = [...new Set(t.classes)];
 	}
 	if (t.teams.length === 1) {
 		self.teams = t.teams;
 	}
+	const maps = [
+		...t.maps.map((pattern) => ({
+			caseSensitive: false,
+			match: "exact",
+			pattern,
+		})),
+		...targets.mapRules,
+	];
 	return LawFilterSchema.parse({
 		v: 1,
 		...(Object.keys(self).length > 0 ? { self } : {}),
-		...(t.maps.length > 0
-			? {
-					maps: {
-						any: t.maps.map((pattern) => ({
-							caseSensitive: false,
-							match: "exact",
-							pattern,
-						})),
-					},
-				}
-			: {}),
+		...(targets.killTypes ? { killTypes: targets.killTypes } : {}),
+		...(maps.length > 0 ? { maps: { any: maps } } : {}),
 		...(t.gamemodes.length > 0
 			? { gamemodes: { any: t.gamemodes.map((g) => g.toLowerCase()) } }
 			: {}),
@@ -110,7 +116,7 @@ export function taskFilter(t: PlayerContractTaskInput): LawFilter {
 }
 
 export interface BuiltTask {
-	data: {
+	data: TaskTargets & {
 		classes: string[];
 		code: string;
 		gamemodes: string[];
@@ -128,10 +134,11 @@ export async function buildTasks(
 	tasks: PlayerContractTaskInput[],
 	runLimitHours: number
 ): Promise<BuiltTask[]> {
-	const [options, maps, gamemodes] = await Promise.all([
+	const [options, maps, gamemodes, servers] = await Promise.all([
 		lawOptions(),
 		knownMaps(),
 		knownGamemodes(),
+		knownServers(),
 	]);
 	const byCode = new Map(options.map((o) => [o.code, o]));
 	const mapSet = new Map(maps.map((m) => [m.toLowerCase(), m]));
@@ -168,6 +175,8 @@ export async function buildTasks(
 			}),
 			teams: [...new Set(input.teams)],
 		};
+		const targets = checkTargets(n, t, servers);
+		const named = { ...t, ...targets };
 		const deaf = t.gamemodes.find((g) => !gamemodeTracks(g, t.code));
 		if (deaf) {
 			throw contractInvalid(
@@ -177,13 +186,14 @@ export async function buildTasks(
 		}
 		return {
 			data: {
+				...targets,
 				classes: t.classes,
 				code: t.code,
 				gamemodes: t.gamemodes,
 				maps: t.maps,
 				teams: t.teams,
 			},
-			description: playerContractTaskName(i, t),
+			description: playerContractTaskName(i, named),
 			filter: taskFilter(t),
 			goal: t.goal,
 			lawModuleId: option.moduleId,

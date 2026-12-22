@@ -1,5 +1,7 @@
 // Staff alerts for new tickets / replies (legacy: hardcoded Discord webhook URLs).
-// Configure with SUPPORT_DISCORD_WEBHOOK_URL (unset → alerts are skipped).
+// Posted as the titan.tf bot in the tickets channel of DISCORD_FEED_CHANNELS
+// when the bot token is set (discord-feeds/bot.ts), else to
+// SUPPORT_DISCORD_WEBHOOK_URL; neither set → alerts are skipped.
 import { randomUUID } from "node:crypto";
 
 import { ENV } from "../../env.server";

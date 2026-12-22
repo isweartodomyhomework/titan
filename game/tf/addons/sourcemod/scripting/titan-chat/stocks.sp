@@ -90,6 +90,48 @@ stock void Chat_StripColorBytes(char[] text)
 	text[w] = '\0';
 }
 
+/** `count` hex digits at `text[at]`. */
+static bool Chat_IsHexRun(const char[] text, int at, int count)
+{
+	for (int i = 0; i < count; i++)
+	{
+		int c = CharToLower(text[at + i]);
+		if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * A styled line from another server (cross-server chat, titantf/titan#813):
+ * keeps the colour codes the chat formatter writes (\x01 reset, \x07RRGGBB,
+ * \x08RRGGBBAA) and removes every other control byte and any colour byte
+ * without its full hex digits, so a relayed line can only colour text.
+ */
+stock void Chat_CleanStyled(char[] text)
+{
+	int w = 0;
+	for (int r = 0; text[r] != '\0'; r++)
+	{
+		int c = text[r] & 0xFF;
+		if (c == 7 || c == 8)
+		{
+			if (!Chat_IsHexRun(text, r + 1, c == 7 ? 6 : 8))
+			{
+				continue;
+			}
+		}
+		else if ((c < 0x20 && c != 1) || c == 0x7F)
+		{
+			continue;
+		}
+		text[w++] = text[r];
+	}
+	text[w] = '\0';
+}
+
 /**
  * Legacy colour escapes typed in chat: "\#RRGGBB" → \x07RRGGBB and
  * "\##RRGGBBAA" → \x08RRGGBBAA, only when followed by valid hex digits.

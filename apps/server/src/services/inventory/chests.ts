@@ -17,6 +17,7 @@ import {
 	SUPPLY_EXCLUSIVE_RANGE,
 	toItemDefView,
 } from "./catalog";
+import { assertNotCollectable } from "./collectables";
 import { InventoryError } from "./errors";
 import { itemRefs, recordUnboxed } from "./found";
 import { takeGoldenKey } from "./golden-key";
@@ -36,6 +37,7 @@ import { pruneLoadout } from "./loadout";
 import { sortSpec } from "./sort";
 import type { UseOrigin } from "./use";
 import { droppableFilter } from "./variants";
+import { assertNotWrapped, NOT_WRAPPED } from "./wrapped";
 
 /* --------------------------------- chests --------------------------------- */
 
@@ -115,7 +117,9 @@ export function openChest(
 	origin: UseOrigin = {}
 ): Promise<ChestResult> {
 	return withTransaction(async (session) => {
-		const { item: chest } = await loadOwned(owner, inventoryId, session);
+		const { item: chest, row } = await loadOwned(owner, inventoryId, session);
+		assertNotCollectable(chest, "chest");
+		assertNotWrapped(row, "opened");
 		let { reward, upgraded } = await rollChest(chest, session);
 		let goldenKey: ChestResult["goldenKey"] = null;
 		if (await takeGoldenKey(owner, session)) {
@@ -213,7 +217,8 @@ export async function consumeSet(
 	for (const card of cards) {
 		// biome-ignore lint/performance/noAwaitInLoops: sequential writes on one transaction session
 		const removed = await endCopy(
-			{ itemId: card._id, userId: owner.userId },
+			// Never a wrapped present (#1351).
+			{ itemId: card._id, userId: owner.userId, ...NOT_WRAPPED },
 			{ event: "used", via: "craft" },
 			session,
 			sortSpec(["favourite", 1], ["_id", 1])

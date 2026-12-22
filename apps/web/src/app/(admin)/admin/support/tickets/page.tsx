@@ -25,7 +25,7 @@ import { ListSearch } from "@/components/site/list-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { openIn, queueParam } from "@/components/support/admin-queues";
 import { AdminTicketList } from "@/components/support/admin-ticket-list";
-import { PageLinks, pageParam } from "@/components/support/page-links";
+import { pageParam } from "@/components/support/page-links";
 import { load } from "@/components/support/server-api";
 import { StaffDenied } from "@/components/support/staff-denied";
 
@@ -192,22 +192,22 @@ export default async function AdminTicketsPage({
 						</p>
 					) : (
 						<AdminTicketList
+							first={{
+								items: res.data.items,
+								limit: res.data.limit,
+								page: res.data.page,
+								pages: res.data.pages,
+								total: res.data.total,
+							}}
 							group={group}
-							items={res.data.items}
-							page={res.data.page}
-							pageSize={PAGE_SIZE}
+							hrefQuery={view}
+							limit={PAGE_SIZE}
 							q={q}
 							queue={queue}
+							sort={sort}
 							status={status}
-							total={res.data.total}
 						/>
 					)}
-					<PageLinks
-						page={res.data.page}
-						pages={res.data.pages}
-						pathname={PATH}
-						query={view}
-					/>
 				</div>
 			) : (
 				<StaffDenied status={res.status} />

@@ -25,7 +25,7 @@ void Menu_ShowBattlePass(int client)
 	Menu menu = new Menu(Menu_BattlePassHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
 	if (!g_bLoaded[client] || !g_bHasCampaign[client])
 	{
-		menu.SetTitle("Battle Pass\n \n");
+		Titan_MenuTitle(menu, "Battle Pass\n \n");
 		menu.AddItem("web", "[Web UI: Battle Passes]");
 		menu.AddItem("", g_bLoaded[client] ? "No campaign is running." : "Loading…", ITEMDRAW_DISABLED);
 	}
@@ -38,7 +38,7 @@ void Menu_ShowBattlePass(int client)
 		QL_Number(g_iXp[client], xp, sizeof(xp));
 		QL_Number(g_iXpPerLevel[client], perLevel, sizeof(perLevel));
 		bool maxed = g_iMaxLevel[client] > 0 && g_iLevel[client] >= g_iMaxLevel[client];
-		menu.SetTitle("Battle Pass: %s\nEnds in %s\n \nLevel %d / %d%s\n%s / %s XP\n \nEarn Battle Pass XP by completing contracts\nand challenges.\n \n",
+		Titan_MenuTitle(menu, "Battle Pass: %s\nEnds in %s\n \nLevel %d / %d%s\n%s / %s XP\n \nEarn Battle Pass XP by completing contracts\nand challenges.\n \n",
 			g_sCampaign[client], endsIn, g_iLevel[client], g_iMaxLevel[client], maxed ? " (MAX)" : "", xp, perLevel);
 		menu.AddItem("web", "[Web UI: Battle Pass]");
 		menu.AddItem("track", "Reward Track");
@@ -96,7 +96,7 @@ public void Menu_OnTrack(int status, JSON body, const char[] error, any userId)
 		return;
 	}
 	Menu menu = new Menu(Menu_TrackHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
-	menu.SetTitle("Battle Pass: %s\nReward Track (your level: %d)\n \n", g_sCampaign[client], g_iLevel[client]);
+	Titan_MenuTitle(menu, "Battle Pass: %s\nReward Track (your level: %d)\n \n", g_sCampaign[client], g_iLevel[client]);
 	char name[96];
 	char quality[32];
 	char text[192];

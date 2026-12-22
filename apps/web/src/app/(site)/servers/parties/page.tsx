@@ -18,7 +18,7 @@ import { PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { LfgTable } from "@/components/chat/lfg-table";
+import { LfgList } from "@/components/chat/lfg-list";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import {
@@ -34,7 +34,6 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { apiGetForPage } from "@/lib/api";
 import {
-	listHref,
 	type PageSearchParams,
 	paramOf,
 	searchQueryOf,
@@ -54,7 +53,10 @@ const NEW_PARTY_HREF = "/servers/parties/new";
 
 const PAGE_SIZE = 50;
 
-/** The list the address asks for: search, sort, filters and position. */
+/**
+ * The list the address asks for: search, sort and filters. The list scrolls
+ * on by itself, so an old link's `cursor` is ignored: it starts at the top.
+ */
 function lfgQuery(params: PageSearchParams) {
 	const q = searchQueryOf(params);
 	const words = searchWords(q);
@@ -62,8 +64,7 @@ function lfgQuery(params: PageSearchParams) {
 	const sort = pickOption(paramOf(params, "sort"), LFG_SORT_OPTIONS, "newest");
 	const mode = pickFilter(paramOf(params, "mode"), LFG_MODE_OPTIONS);
 	const voice = pickFilter(paramOf(params, "voice"), LFG_VOICE_OPTIONS);
-	const cursor = paramOf(params, "cursor").slice(0, 512) || undefined;
-	// The list as shown, without a position (sort, filters and search kept).
+	// The list as shown (sort, filters and search kept).
 	const view = {
 		mode,
 		q: searching ? q : undefined,
@@ -71,7 +72,6 @@ function lfgQuery(params: PageSearchParams) {
 		voice,
 	};
 	return {
-		cursor,
 		filtered: Boolean(mode || voice),
 		q,
 		searching,
@@ -153,67 +153,23 @@ function NoParties({ signedIn }: { signedIn: boolean }) {
 	);
 }
 
-/** Back to the first page, and on to the next one. */
-function LfgPager({
-	view,
-	cursor,
-	nextCursor,
-}: {
-	view: LfgView;
-	cursor: string | undefined;
-	nextCursor: string | null | undefined;
-}) {
-	if (!(cursor || nextCursor)) {
-		return null;
-	}
-	return (
-		<div className="mt-3 flex items-center justify-end gap-2">
-			{cursor ? (
-				<Button
-					nativeButton={false}
-					render={<Link href={listHref(PARTIES_HREF, view)} />}
-					size="sm"
-					variant="outline"
-				>
-					First page
-				</Button>
-			) : null}
-			{nextCursor ? (
-				<Button
-					nativeButton={false}
-					render={
-						<Link
-							href={listHref(PARTIES_HREF, { ...view, cursor: nextCursor })}
-						/>
-					}
-					size="sm"
-					variant="outline"
-				>
-					More parties
-				</Button>
-			) : null}
-		</div>
-	);
-}
-
 export default async function PartiesPage({
 	searchParams,
 }: {
 	searchParams: Promise<PageSearchParams>;
 }) {
-	const { cursor, filtered, q, searching, view, words } = lfgQuery(
-		await searchParams
-	);
-	const [{ items, nextCursor, total }, me] = await Promise.all([
+	const { filtered, q, searching, view, words } = lfgQuery(await searchParams);
+	const [first, me] = await Promise.all([
 		apiGetForPage<LfgPartiesResponse>(
 			"/api/chat/lfg",
-			{ ...view, cursor, limit: PAGE_SIZE },
+			{ ...view, limit: PAGE_SIZE },
 			{ callbackURL: PARTIES_HREF }
 		),
 		getMe(),
 	]);
+	const { items, total } = first;
 	// One "new party" button per view: the empty state's when there are none.
-	const none = items.length === 0 && !(searching || filtered || cursor);
+	const none = items.length === 0 && !(searching || filtered);
 	const newParty =
 		me && !none ? (
 			<Button
@@ -224,7 +180,9 @@ export default async function PartiesPage({
 				<PlusIcon /> New party
 			</Button>
 		) : null;
-	let list = <LfgTable parties={items} words={words} />;
+	let list = (
+		<LfgList first={first} limit={PAGE_SIZE} view={view} words={words} />
+	);
 	if (items.length === 0) {
 		list = none ? (
 			<NoParties signedIn={Boolean(me)} />
@@ -262,7 +220,6 @@ export default async function PartiesPage({
 				)}
 			</div>
 			{list}
-			<LfgPager cursor={cursor} nextCursor={nextCursor} view={view} />
 		</PageContainer>
 	);
 }

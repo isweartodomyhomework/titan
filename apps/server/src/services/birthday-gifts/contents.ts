@@ -67,6 +67,7 @@ export async function takeItems(
  * Hand a gift's items to `to`: the receiver when it is opened, the sender
  * when it is returned. The caller has already moved the gift out of
  * `wrapped` with a conditional update (its guard), so this runs once per gift.
+ * A private gift (`offFeed`) stays off the drops feed (#1061).
  */
 export async function giveContents(
 	gift: GiftDoc,
@@ -81,6 +82,7 @@ export async function giveContents(
 		gift.senderId,
 		to,
 		giftRef(gift._id),
-		session
+		session,
+		{ offFeed: Boolean(gift.offFeed) }
 	);
 }

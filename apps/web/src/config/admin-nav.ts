@@ -50,7 +50,6 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 
-import { ADMIN_XP_NAV_ITEM } from "@/components/admin-xp/admin-xp-nav";
 import { SETUP_NAV } from "@/components/servers/admin/configs/configs-nav";
 import { TEMPLATES_NAV_ITEM } from "@/components/servers/admin/templates/templates-nav";
 
@@ -140,13 +139,12 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "Subscribers",
 			},
 			{
-				description: "Staff members, their roles and when they end",
+				description: "Staff members, their roles and Team levels",
 				href: "/admin/staff",
 				icon: ShieldIcon,
-				minRole: "root",
+				minRole: "mod",
 				title: "Team",
 			},
-			ADMIN_XP_NAV_ITEM,
 			{
 				description: "Your @titan.tf address, forwarded to your own inbox",
 				href: "/admin/email",
@@ -198,7 +196,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 			},
 			{
 				description: "Forum tags: names, colours and order",
-				href: "/forum/tags",
+				href: "/admin/forum/tags",
 				icon: TagsIcon,
 				// Same role as the page and the tag endpoints.
 				minRole: "admin",
@@ -417,11 +415,18 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "Supply Store",
 			},
 			{
-				description: "Daily contracts, bounties and battle passes",
+				description: "Daily contracts, the Contract market and battle passes",
 				href: "/admin/progression",
 				icon: SparklesIcon,
 				minRole: "admin",
 				title: "Progression",
+			},
+			{
+				description: "Daily contracts that can drop, reported and disabled",
+				href: "/admin/progression/daily-pool",
+				icon: ListOrderedIcon,
+				minRole: "mod",
+				title: "Daily contract pool",
 			},
 			{
 				description: "Review paid contracts players designed",

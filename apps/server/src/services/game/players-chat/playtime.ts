@@ -10,14 +10,11 @@
 //   (legacy `mostactive`);
 // - recomputes the weekly hours (hot path `social.weeklyHours`) and claims the
 //   weekly 10/25/50 h rewards once per week (`Profile.weekly.h5|h15|h30`,
-//   reset by the `reset-weekly-rewards` job) through the reward kernel;
+//   reset by the `reset-weekly-rewards` job) through the reward kernel, on the
+//   claim path titan.tf shares (weekly-claim.ts);
 // - hands the clamped seconds to registered listeners (economy derives the
 //   time-based rewards from the non-AFK seconds, §6.1).
-import {
-	GamePlaytimeDayModel,
-	ProfileModel,
-	ServerPlaytimeModel,
-} from "@hype/db";
+import { GamePlaytimeDayModel, ServerPlaytimeModel } from "@hype/db";
 import {
 	PLAYTIME_KEYS,
 	type PlaytimeKey,
@@ -31,6 +28,7 @@ import {
 	registerCounterPrefix,
 } from "../core/registry";
 import { DAY_MS, dayStart, daysBefore, hoursOf, utcDay } from "./util";
+import { claimEarnedTiers } from "./weekly-claim";
 
 /** Seconds per day that may count (24 h across every server). */
 export const MAX_SECONDS_PER_DAY = 86_400;
@@ -129,47 +127,6 @@ function clampTo(
 	return { clamped, kept: { afk, team, total } };
 }
 
-async function claimWeeklyRewards(
-	ctx: EventCtx,
-	steamId: string,
-	weeklySeconds: number
-): Promise<boolean> {
-	let claimedAny = false;
-	for (const tier of WEEKLY_REWARD_TIERS) {
-		if (weeklySeconds < tier.hours * 3600) {
-			continue;
-		}
-		// Atomic claim: only the transaction that flips the flag grants.
-		// biome-ignore lint/performance/noAwaitInLoops: tiers are claimed in order in one transaction
-		const flipped = await ProfileModel.updateOne(
-			{ [`weekly.${tier.flag}`]: { $nin: [1, true] }, userId: ctx.userId },
-			{ $set: { [`weekly.${tier.flag}`]: 1 } },
-			{ session: ctx.session }
-		);
-		if (flipped.modifiedCount !== 1) {
-			continue;
-		}
-		claimedAny = true;
-		await ctx.rewards.grant(
-			ctx.userId as NonNullable<EventCtx["userId"]>,
-			tier.items.map((i) => ({ itemRef: i.itemRef, kind: "item", qty: i.qty })),
-			{ reason: `weekly-${tier.hours}h` }
-		);
-		// The plugin shows `label` in its panel and announces each of `items`.
-		ctx.notice(steamId, "players.weeklyReward", {
-			hours: tier.hours,
-			items: tier.items.map(({ name, quality, qty }) => ({
-				name,
-				quality,
-				qty,
-			})),
-			label: tier.label,
-			tier: tier.key,
-		});
-	}
-	return claimedAny;
-}
-
 async function handlePlaytime(
 	ctx: EventCtx,
 	entries: { delta: number; key: string; parts: string[] }[],
@@ -233,7 +190,7 @@ async function handlePlaytime(
 	}
 	const weekly = await secondsSinceTx(ctx, steamId, 7);
 	ctx.hot(steamId, "social.weeklyHours", hoursOf(weekly));
-	if (await claimWeeklyRewards(ctx, steamId, weekly)) {
+	if ((await claimEarnedTiers(ctx, steamId, weekly)).length > 0) {
 		ctx.touch(steamId, "social");
 	}
 	for (const listener of listeners) {

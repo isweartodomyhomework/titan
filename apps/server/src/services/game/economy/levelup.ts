@@ -5,6 +5,17 @@
 // RNG), a chest whose rarity depends on the level, and a Mystery Box during the
 // birthday month. The plugin shows the panel/sounds from the
 // `economy.levelReward` notice.
+//
+// Rebirth perks (#756, @hype/contracts/rebirth-perks): a higher credit floor
+// and chest floor at the milestones, a chance for a chest one rarity up from
+// R5, and the credit bonus the kernel adds to the "levelUp" grant. The notice
+// carries `perkCents` and `perkChest` so the game can say what the perks gave.
+import {
+	LEVEL_UP_CENTS,
+	perkChestRarity,
+	type RebirthPerks,
+	rebirthPerks,
+} from "@hype/contracts/rebirth-perks";
 import { StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 
@@ -51,8 +62,21 @@ export function chestRarity(level: number): ChestRarity {
 	return l % 2 === 0 ? "Uncommon" : "Common";
 }
 
-/** Credits of a level-up: uniform 1.00–50.00 dollars (legacy `GetRandomFloat(1.0, 50.0)`). */
-export const levelUpCents = () => randomInt(100, 5001);
+/**
+ * Credits of a level-up: uniform 1.00–50.00 dollars (legacy
+ * `GetRandomFloat(1.0, 50.0)`), from a higher floor at the rebirth milestones.
+ */
+export const levelUpCents = (minCents: number = LEVEL_UP_CENTS.min) =>
+	randomInt(Math.min(minCents, LEVEL_UP_CENTS.max), LEVEL_UP_CENTS.max + 1);
+
+/** The chest of a level-up after the rebirth perks (no roll without luck). */
+export function levelUpChest(
+	level: number,
+	perks: Pick<RebirthPerks, "chestFloor" | "chestLuckPct">
+): ChestRarity {
+	const roll = perks.chestLuckPct > 0 ? randomInt(0, 100) : 100;
+	return perkChestRarity(chestRarity(level), perks, roll);
+}
 
 async function existingItem(ctx: EventCtx, legacyId: number) {
 	return await StoreItemModel.findOne(
@@ -64,14 +88,21 @@ async function existingItem(ctx: EventCtx, legacyId: number) {
 
 export async function grantLevelUpRewards(
 	ctx: EventCtx,
-	input: { from: number; steamId: string; to: number; userId: ObjectId }
+	input: {
+		from: number;
+		rebirths?: number;
+		steamId: string;
+		to: number;
+		userId: ObjectId;
+	}
 ): Promise<void> {
 	// Legacy: nothing at level 1, and one reward per crossing (the new level).
 	if (input.to <= 1) {
 		return;
 	}
-	const rarity = chestRarity(input.to);
-	const cents = levelUpCents();
+	const perks = rebirthPerks(input.rebirths);
+	const rarity = levelUpChest(input.to, perks);
+	const cents = levelUpCents(perks.levelUpMinCents);
 	const rewards: Reward[] = [{ cents, kind: "credits" }];
 	const items: { name: string; quality: string }[] = [];
 	const chest = await existingItem(ctx, CHEST_ITEM_IDS[rarity]);
@@ -97,12 +128,24 @@ export async function grantLevelUpRewards(
 			items.push({ name: box.name, quality: box.quality ?? "Epic" });
 		}
 	}
-	await ctx.rewards.grant(input.userId, rewards, { reason: "levelUp" });
+	const summary = await ctx.rewards.grant(input.userId, rewards, {
+		reason: "levelUp",
+	});
+	const paid = summary.wallet.credits ?? cents;
+	const perkCents = Math.max(0, paid - cents);
+	const perkChest = rarity !== chestRarity(input.to);
+	if (perkCents > 0 || perkChest) {
+		ctx.audit({
+			rebirthPerks: { cents, chest: rarity, paid, rebirths: input.rebirths },
+		});
+	}
 	ctx.notice(input.steamId, "economy.levelReward", {
-		cents,
+		cents: paid,
 		chest: rarity,
 		from: input.from,
 		items,
 		level: input.to,
+		perkCents,
+		perkChest,
 	});
 }

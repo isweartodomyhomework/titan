@@ -1,8 +1,8 @@
 // Challenge packs the server keeps in place: the Smissmas pack goes live with
 // the Christmas season and pays a year of Titan Plus once every challenge in
 // it is done (the set bonus: game/challenges-contracts); the Slender Fortress
-// (#361) and Ghost Town MvM (#363) packs stay for good. The
-// `challenges-ensure-season-pack` job creates
+// (#361), Ghost Town MvM (#363) and Halloween spell (#364, spell-packs.ts)
+// packs stay for good. The `challenges-ensure-season-pack` job creates
 // each one once; after that staff own it (edits in the Challenge Factory stay).
 import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
 import {
@@ -16,6 +16,12 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 import type { LawFilter } from "@hype/game-contract";
+
+import { ROAD_TO_A_ROBOTIC_WIZARD, ROAD_TO_A_WIZARD } from "./spell-packs";
+
+// The season challenge check (scripts/game/season-challenges.test.ts) reads
+// every pack this module exports.
+export { ROAD_TO_A_ROBOTIC_WIZARD, ROAD_TO_A_WIZARD } from "./spell-packs";
 
 export interface SeasonChallenge {
 	description: string;
@@ -35,6 +41,12 @@ export interface SeasonReward {
 }
 
 export interface SeasonPack {
+	/**
+	 * The category's banner art (a site path or https URL): set when the
+	 * category is made, and on an existing one while its banner is empty,
+	 * so a campaign never shows without art (#1329). Staff edits stay.
+	 */
+	banner?: string;
 	/** Category by name; made (enabled) when missing. */
 	category: string;
 	challenges: SeasonChallenge[];
@@ -48,6 +60,11 @@ export interface SeasonPack {
 	plusMonths: number;
 	/** Set bonus items, on top of `plusMonths`. */
 	rewards?: SeasonReward[];
+	/**
+	 * Turns a set that was made off on, once: only while nobody has edited it
+	 * since this time (its `updatedAt`), so a staff switch-off later stays.
+	 */
+	switchOnIfUntouchedSince?: Date;
 	unlockAt: Date;
 }
 
@@ -113,8 +130,8 @@ const SLENDER_MODE: LawFilter = {
 /**
  * Slender Fortress (#361): pages and escapes count through titan-law's SF2
  * hooks (`sf_finditem`, `sf_escape`), which only fire in that mode; play time
- * counts on Slender Fortress only. It never ends. Made disabled: staff turn
- * it on once Slender Fortress is in the live mode vote (#43).
+ * counts on Slender Fortress only. It never ends. On for players: the live
+ * set, made off on 21 Dec, is switched on once by the pack job.
  */
 export const SLENDER_FORTRESS: SeasonPack = {
 	category: "Slender Fortress",
@@ -148,7 +165,6 @@ export const SLENDER_FORTRESS: SeasonPack = {
 	],
 	description:
 		"Survive the Slender Fortress mode: find pages, escape and keep playing. Finish all four for 20,000 XP, 1,000 Gems and a Chest.",
-	enabled: false,
 	expiresAt: null,
 	key: "slender-fortress",
 	name: "Lights Out",
@@ -158,6 +174,7 @@ export const SLENDER_FORTRESS: SeasonPack = {
 		{ itemLegacyId: GEMS_ITEM, quantity: 1000 },
 		{ itemLegacyId: CHEST_ITEM, quantity: 1 },
 	],
+	switchOnIfUntouchedSince: new Date("2026-12-21T16:30:00Z"),
 	unlockAt: new Date("2026-12-21T00:00:00Z"),
 };
 
@@ -177,10 +194,13 @@ const GHOST_TOWN_MAP: LawFilter = {
 /**
  * Ghost Town MvM (#363): souls (`collect_soul`, TF2's Halloween soul packs),
  * robots killed, bombs reset and waves won, all on the Ghost Town map only.
- * It never ends. Made disabled: staff turn it on once soul pickups are seen
- * counting on a live Ghost Town round.
+ * It never ends. On for players: the live set, made off on 21 Dec, is
+ * switched on once by the pack job. titan-seasonal keeps Ghost Town's soul
+ * packs outside Halloween too, so the souls count all year.
  */
 export const GHOST_TOWN: SeasonPack = {
+	// Ghost Town's own TF2 map picture, as the servers page shows it (#1329).
+	banner: "/servers/stock/mvm_ghost_town.webp",
 	category: "Mann vs. Machine",
 	challenges: [
 		{
@@ -217,7 +237,6 @@ export const GHOST_TOWN: SeasonPack = {
 	],
 	description:
 		"Hold the haunted town against the robot horde: collect souls, eliminate robots, reset the bomb and win waves in Ghost Town. Finish all four for 20,000 XP, 1,000 Gems and a Chest.",
-	enabled: false,
 	expiresAt: null,
 	key: "mvm-ghost-town",
 	name: "Ghost Town",
@@ -227,6 +246,7 @@ export const GHOST_TOWN: SeasonPack = {
 		{ itemLegacyId: GEMS_ITEM, quantity: 1000 },
 		{ itemLegacyId: CHEST_ITEM, quantity: 1 },
 	],
+	switchOnIfUntouchedSince: new Date("2026-12-22T00:00:00Z"),
 	unlockAt: new Date("2026-12-21T00:00:00Z"),
 };
 
@@ -235,6 +255,8 @@ export const SEASON_PACKS: readonly SeasonPack[] = [
 	SMISSMAS_2026,
 	SLENDER_FORTRESS,
 	GHOST_TOWN,
+	ROAD_TO_A_WIZARD,
+	ROAD_TO_A_ROBOTIC_WIZARD,
 ];
 
 export type EnsurePackResult =
@@ -242,11 +264,27 @@ export type EnsurePackResult =
 	| {
 			created: false;
 			key: string;
-			reason: "exists" | "ended" | "missing-modules" | "missing-items";
+			reason:
+				| "exists"
+				| "switched-on"
+				| "ended"
+				| "missing-modules"
+				| "missing-items";
 			missing?: string[];
 	  };
 
-async function categoryId(name: string) {
+/** Gives the pack's category its banner while the category has none. */
+async function fillCategoryBanner(pack: SeasonPack) {
+	if (!pack.banner) {
+		return;
+	}
+	await ChallengeCategoryModel.updateOne(
+		{ banner: { $in: ["", null] }, name: pack.category },
+		{ $set: { banner: pack.banner } }
+	);
+}
+
+async function categoryId(name: string, banner = "") {
 	const found = await ChallengeCategoryModel.findOne(
 		{ name },
 		{ _id: 1 }
@@ -254,7 +292,9 @@ async function categoryId(name: string) {
 	if (found) {
 		return found._id;
 	}
-	const [made] = await ChallengeCategoryModel.create([{ enabled: true, name }]);
+	const [made] = await ChallengeCategoryModel.create([
+		{ banner, enabled: true, name },
+	]);
 	if (!made) {
 		throw new Error(`could not make the challenge category ${name}`);
 	}
@@ -294,7 +334,21 @@ export async function ensureSeasonPack(
 	pack: SeasonPack = SMISSMAS_2026,
 	now = new Date()
 ): Promise<EnsurePackResult> {
+	await fillCategoryBanner(pack);
 	if (await ChallengeSetModel.exists({ seasonKey: pack.key })) {
+		if (pack.switchOnIfUntouchedSince) {
+			const on = await ChallengeSetModel.updateOne(
+				{
+					enabled: false,
+					seasonKey: pack.key,
+					updatedAt: { $lte: pack.switchOnIfUntouchedSince },
+				},
+				{ $set: { enabled: true } }
+			);
+			if (on.modifiedCount > 0) {
+				return { created: false, key: pack.key, reason: "switched-on" };
+			}
+		}
 		return { created: false, key: pack.key, reason: "exists" };
 	}
 	if (pack.expiresAt && now.getTime() >= pack.expiresAt.getTime()) {
@@ -324,7 +378,7 @@ export async function ensureSeasonPack(
 			reason: "missing-items",
 		};
 	}
-	const category = await categoryId(pack.category);
+	const category = await categoryId(pack.category, pack.banner);
 	const unlockAt =
 		pack.unlockAt.getTime() > now.getTime() ? pack.unlockAt : now;
 	try {

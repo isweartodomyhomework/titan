@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
+import { KindMark } from "@/components/tf2/outpost/trade-kind";
 
 import { ItemImage, ItemTooltip } from "../item-tile";
 import type { MarketItem } from "../types";
@@ -83,7 +84,9 @@ export function PostItemTile({
 				<span className="absolute inset-x-0 bottom-0 rounded-b-md bg-background/85 py-0.5 text-center font-medium text-[10px] text-muted-foreground uppercase">
 					Gone
 				</span>
-			) : null}
+			) : (
+				<KindMark kind="titan" />
+			)}
 		</ItemTooltip>
 	);
 }

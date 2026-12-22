@@ -5,9 +5,13 @@ import { Checkbox } from "@hype/ui/components/checkbox";
 import { Label } from "@hype/ui/components/label";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { TableCell, TableRow } from "@hype/ui/components/table";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
 
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 
@@ -33,29 +37,25 @@ const COLUMNS: AdminColumn[] = [
 /** Ledger of received keys: search, filters, order and the refund / dispute flag. */
 export function PaymentsTab() {
 	const { set, view } = usePaymentsView();
-	const [page, setPage] = useState(1);
 	const { note, refund, refundFor, revoke, setNote, setRefundFor, setRevoke } =
 		useRefundAction();
-	const query = paymentsQuery(view, page);
+	const query = paymentsQuery(view, 1);
 
-	const payments = useQuery({
-		queryFn: () =>
+	const payments = useInfiniteQuery({
+		getNextPageParam: nextPageParam,
+		initialPageParam: 1,
+		queryFn: ({ pageParam }) =>
 			api.get<
 				Paged<AdminKeyPayment> & { totals: { keys: number; payments: number } }
-			>("/api/tradebot/admin/payments", query),
+			>("/api/tradebot/admin/payments", { ...query, page: pageParam }),
 		queryKey: [...ADMIN_KEY, "payments", query],
 	});
 	const filtered = Boolean(query.q || query.refund || query.source);
-	const { data } = payments;
+	const data = payments.data?.pages[0];
+	const items = uniqueItems(payments.data?.pages, (p) => p.id);
 	return (
 		<div className="space-y-3">
-			<PaymentFilters
-				onChange={(patch) => {
-					set(patch);
-					setPage(1);
-				}}
-				view={view}
-			/>
+			<PaymentFilters onChange={set} view={view} />
 			{data ? (
 				<p className="text-muted-foreground text-sm">
 					{data.totals.payments} payments ·{" "}
@@ -73,10 +73,15 @@ export function PaymentsTab() {
 							? "No payment matches. Try another player, source or flag."
 							: "No key payments yet."
 					}
-					onPage={setPage}
-					page={data?.page ?? 1}
-					pages={data?.pages ?? 1}
-					rows={(data?.items ?? []).map((p) => (
+					end={
+						<InfiniteEnd
+							count={items.length}
+							noun="payments"
+							query={payments}
+							skeletonClassName="h-12 rounded-md"
+						/>
+					}
+					rows={items.map((p) => (
 						<TableRow key={p.id}>
 							<TableCell className="text-muted-foreground">
 								<RelativeTime date={p.receivedAt} />

@@ -3,6 +3,7 @@
 // records the submission on the item's history and, when asked, accepts the
 // submission in the SAME transaction (both happen or neither). Accepting an
 // item submission in the workshop lists it in the shop the same way (#646).
+import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { normalizeQuality } from "@hype/contracts/items";
 import {
 	ITEM_FUNCTION_FORMATS,
@@ -21,6 +22,8 @@ import type {
 	StaffItemSaveResult,
 	StaffSubmissionPick,
 } from "@hype/contracts/staff-items";
+import { isWorkshopItemCategory } from "@hype/contracts/workshop-destinations";
+import { workshopItemImage } from "@hype/contracts/workshop-item-image";
 import {
 	type mongoose,
 	ProfileModel,
@@ -35,6 +38,13 @@ import { slotsForType } from "../catalog";
 import type { ItemActor } from "./audit";
 import { createStaffItem } from "./mutations";
 import { functionProblem, STAFF_ITEM_TYPES, StaffItemError } from "./rules";
+import {
+	placeItem,
+	planPlacement,
+	WORKSHOP_DEFAULT_PRICE,
+} from "./workshop-place";
+
+export { WORKSHOP_DEFAULT_PRICE } from "./workshop-place";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -200,6 +210,11 @@ export function draftValues(doc: SubmissionDoc): {
 	if (!quality) {
 		notes.push("The submission has no valid rarity. Pick the quality.");
 	}
+	// The item's own picture, never the Workshop thumbnail (#1364).
+	const picture = workshopItemImage(type, doc.itemImage);
+	if (picture.problem) {
+		notes.push(`${picture.problem} Add the item's picture.`);
+	}
 	const suggested = Math.trunc(doc.itemPrice ?? 0);
 	const price = Math.min(Math.max(suggested, 0), STAFF_ITEM_PRICE_MAX);
 	if (price > 0) {
@@ -209,15 +224,12 @@ export function draftValues(doc: SubmissionDoc): {
 		notes,
 		values: {
 			...STAFF_ITEM_DEFAULTS,
-			description: (doc.itemDescription ?? "").slice(
-				0,
-				STAFF_ITEM_FIELD_BY_KEY.description.max
-			),
+			// Older submissions hold raw CRLF (#1257): LF once, then the limit.
+			description: normalizeItemDescription(doc.itemDescription)
+				.slice(0, STAFF_ITEM_FIELD_BY_KEY.description.max)
+				.trim(),
 			function: functionFromSubmission(type, doc.itemFunction ?? "", notes),
-			image: (doc.itemImage || doc.thumbnail || "").slice(
-				0,
-				STAFF_ITEM_FIELD_BY_KEY.image.max
-			),
+			image: (picture.image ?? "").slice(0, STAFF_ITEM_FIELD_BY_KEY.image.max),
 			loadoutSlot: slotsForType(type)[0]?.slot ?? 0,
 			name: (doc.itemName || doc.title).slice(
 				0,
@@ -266,6 +278,16 @@ export async function createItemFromSubmission(
 	submissionId: string
 ): Promise<StaffItemSaveResult> {
 	let accepted = false;
+	// Accepting here also puts it where it was meant to go (#1352): the
+	// item is the editor's, the Supply Store offer or battle pass reward
+	// follows the submission's destination.
+	const before = input.acceptSubmission
+		? await WorkshopSubmissionModel.findById(submissionId).lean<SubmissionDoc>()
+		: null;
+	const plan =
+		before && before.result !== "accepted"
+			? await planPlacement(before, STAFF_ITEM_DEFAULTS)
+			: null;
 	const link = async (session: Session) => {
 		const doc = assertUsable(
 			await WorkshopSubmissionModel.findById(submissionId)
@@ -280,6 +302,9 @@ export async function createItemFromSubmission(
 				session
 			);
 			accepted = true;
+			if (plan) {
+				await placeItem(session, plan, submissionId, actor.id);
+			}
 		}
 	};
 	const saved = await createStaffItem(actor, input, {
@@ -317,29 +342,61 @@ export function listingFunction(type: string, itemFunction: string): string {
 	return functionProblem(type, fn) === null ? fn : "";
 }
 
+type WorkshopListing =
+	| { problem: null; values: StaffItemValues }
+	| { problem: string; values: null };
+
+const notListable = (problem: string): WorkshopListing => ({
+	problem,
+	values: null,
+});
+
 /**
- * The store item an accepted item submission is listed as: its own name,
- * text, picture, rarity, type, function and price (pure). Null when it
- * cannot be sold as it is: not an item, a type the store does not have, no
- * price, or a kind whose function is missing or unreadable. Staff then make
- * the item in the Item Editor (from a submission), as before.
+ * The store item an item submission is listed as: its own name, text,
+ * picture, rarity, type, function and price, 420.00 credits when it has none
+ * (pure). A type must be one of the shop's categories, or the item would be
+ * in no category on the site or in game. Otherwise `problem` says why it
+ * cannot be sold as it is: not an item, not a shop category, or a kind whose
+ * function is missing or unreadable.
  */
-export function listingOf(doc: SubmissionDoc): StaffItemValues | null {
+export function workshopListing(doc: SubmissionDoc): WorkshopListing {
 	const wantedType = (doc.itemType ?? "").trim();
-	if (doc.type !== "Item" || !STAFF_ITEM_TYPES.includes(wantedType)) {
-		return null;
+	if (doc.type !== "Item") {
+		return notListable("It is not an item.");
+	}
+	// The shop's categories, the ones the Workshop offers (#1344).
+	if (!isWorkshopItemCategory(wantedType)) {
+		return notListable(
+			`Its type "${wantedType || "none"}" is not a shop category.`
+		);
 	}
 	const { values } = draftValues(doc);
+	// Its picture is generated on accept; one that cannot be is refused, so
+	// staff are told instead of the thumbnail standing in (#1364).
+	const picture = workshopItemImage(values.type, doc.itemImage);
+	if (picture.problem) {
+		return notListable(picture.problem);
+	}
 	const fn = listingFunction(values.type, doc.itemFunction ?? "");
 	const { input } = ITEM_KIND_BY_ID[itemKindOf(values.type, fn)];
-	if (values.price <= 0 || (fn === "" && NEEDS_FUNCTION.has(input))) {
-		return null;
+	if (fn === "" && NEEDS_FUNCTION.has(input)) {
+		return notListable(
+			"The colour, sound or picture the game uses is missing or cannot be read."
+		);
 	}
-	return { ...values, function: fn };
+	const price = values.price > 0 ? values.price : WORKSHOP_DEFAULT_PRICE;
+	return { problem: null, values: { ...values, function: fn, price } };
+}
+
+/** The listing's values, or null when it cannot be sold as it is. */
+export function listingOf(doc: SubmissionDoc): StaffItemValues | null {
+	return workshopListing(doc).values;
 }
 
 export interface WorkshopAcceptResult {
-	/** The store item the accept listed in the shop, or null. */
+	/** Where the accept put it ("Shop", "Supply Store", ...), when it made an item. */
+	destination?: string;
+	/** The store item the accept made, or null. */
 	itemId: string | null;
 	result: "accepted";
 	tickets: number;
@@ -350,8 +407,10 @@ export interface WorkshopAcceptResult {
  * item was made from yet is listed in the shop with its own values, in the
  * accept's transaction: both or neither (#646). The values are the
  * submission's, not an edit by the reviewer, so the owner-only fields of the
- * Item Editor do not apply; the accept itself needs a moderator. What
- * `listingOf` cannot list is only accepted, as before.
+ * Item Editor do not apply; the accept itself needs a moderator. An item
+ * that cannot be sold as it is is not accepted (409): an accepted item is
+ * always in the shop (#1330). Staff make it in the Item Editor ("Save and
+ * accept") or close it. Other submissions are only accepted.
  */
 export async function acceptWorkshopSubmission(
 	actor: ItemActor,
@@ -367,23 +426,42 @@ export async function acceptWorkshopSubmission(
 	};
 	const doc =
 		await WorkshopSubmissionModel.findById(submissionId).lean<SubmissionDoc>();
-	const listing = doc && !doc.deleted ? listingOf(doc) : null;
-	if (!(doc && listing) || (await usedBy([doc._id])).size > 0) {
+	if (
+		!doc ||
+		doc.deleted ||
+		doc.type !== "Item" ||
+		(await usedBy([doc._id])).size > 0
+	) {
 		return {
 			...(await acceptSubmission(reviewer, submissionId)),
 			itemId: null,
 		};
 	}
+	const listing = workshopListing(doc);
+	if (listing.values === null) {
+		throw new StaffItemError(
+			409,
+			"SUBMISSION_NOT_LISTABLE",
+			`This item cannot go in the shop as it is. ${listing.problem} Make it in the Item Editor from this submission ("Save and accept"), or close it.`
+		);
+	}
+	// Where its creator (or a moderator) said it goes, at that price (#1352).
+	const plan = await planPlacement(doc, listing.values);
 	let accepted = { result: "accepted" as const, tickets: 0 };
 	const saved = await createStaffItem(
 		{ ...actor, isRoot: true },
-		{ ...listing, reason: WORKSHOP_LISTING_REASON },
+		{ ...plan.values, reason: WORKSHOP_LISTING_REASON },
 		{
 			inTransaction: async (session) => {
 				accepted = await acceptSubmission(reviewer, submissionId, session);
+				await placeItem(session, plan, submissionId, actor.id);
 			},
 			submissionId,
 		}
 	);
-	return { ...accepted, itemId: saved.item.id };
+	return {
+		...accepted,
+		destination: plan.resolved.destination.label,
+		itemId: saved.item.id,
+	};
 }

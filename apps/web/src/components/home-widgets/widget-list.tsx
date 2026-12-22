@@ -8,6 +8,7 @@ import { useHomeWidgets } from "./home-widgets-provider";
 import { EditWidgetsButton, WidgetEditor } from "./widget-editor";
 import { IfWidgetShown } from "./widget-gate";
 import { HOME_WIDGET_VIEWS } from "./widget-registry";
+import { WidgetRoomyProvider } from "./widget-roomy";
 import { type WidgetSeed, WidgetSeedProvider } from "./widget-seed";
 
 /**
@@ -30,13 +31,15 @@ export function WidgetList({
 	}
 	return (
 		<WidgetSeedProvider seed={seed}>
-			<div className="space-y-4" data-home-widgets="">
-				<EditWidgetsButton />
-				{shown.map((id) => {
-					const View = HOME_WIDGET_VIEWS[id];
-					return <View key={id} />;
-				})}
-			</div>
+			<WidgetRoomyProvider value={roomy}>
+				<div className="space-y-4" data-home-widgets="">
+					<EditWidgetsButton />
+					{shown.map((id) => {
+						const View = HOME_WIDGET_VIEWS[id];
+						return <View key={id} />;
+					})}
+				</div>
+			</WidgetRoomyProvider>
 		</WidgetSeedProvider>
 	);
 }

@@ -40,6 +40,7 @@ export const gameSettingsSchema = new Schema(
 		missionStats: { default: true, type: Boolean }, // missionstats
 		missions: { default: true, type: Boolean }, // missions
 		mute: { default: false, type: Boolean }, // mute
+		mvmAutoUpgrade: { default: false, type: Boolean }, // (new) MvM auto-upgrade, off unless turned on (#1327)
 		pyroVision: { default: false, type: Boolean }, // pyrovision
 		questNotifications: { default: true, type: Boolean }, // questnotifications
 		radioVolume: { default: 100, max: 100, min: 10, type: Number }, // (new) `!radio` music volume in percent

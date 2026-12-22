@@ -34,6 +34,22 @@ export const MAX_GAME_CHALLENGES = 60;
 export const MAX_CONTRACT_TASKS = 10;
 
 /**
+ * A contract's accept voice line (#328, `Contract.acceptSound`): a stock TF2
+ * or Titan content sound, as a path under `sound/` ("vo/announcer_success.mp3").
+ * titan-contracts precaches it (custom files also go in the download table)
+ * and plays it instead of the generic accept sound.
+ */
+export const ContractAcceptSoundSchema = z
+	.string()
+	.trim()
+	.toLowerCase()
+	.max(120)
+	.regex(
+		/^(?!.*\.\.)[a-z0-9_][a-z0-9_./-]*\.(wav|mp3)$/,
+		"Use a sound path under sound/, like vo/announcer_success.mp3"
+	);
+
+/**
  * Contract fees and penalties (legacy `titan/contract/variable.sp`), in dollars
  * scaled by `1 + 0.1 × level`:
  * - abandon: 0.001 $ per second left before the deadline; 150 $ once overdue;
@@ -180,6 +196,8 @@ export const challengesQuickWin = defineEvent({
 });
 
 export const ContractAcceptResult = z.object({
+	/** The contract's accept voice line (#328); absent = the generic accept sound. */
+	acceptSound: z.string().optional(),
 	author: z.string(),
 	contractId: ObjectIdString,
 	deadline: UnixSeconds,
@@ -406,6 +424,8 @@ export const ChallengeCatalogSchema = z.object({
 export type ChallengeCatalog = z.infer<typeof ChallengeCatalogSchema>;
 
 export const ContractOfferSummarySchema = z.object({
+	/** Accept voice line (#328): the plugin precaches it before anyone accepts. */
+	acceptSound: z.string().optional(),
 	author: z.string(),
 	/** Live offers of this contract. */
 	available: z.number().int().min(1),

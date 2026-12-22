@@ -7,11 +7,16 @@
 // shown with the other alerts on the staff game API page; a new alert is
 // posted to the staff Discord channel. An alert quiet for 24 h is closed by
 // the next skip, which opens a fresh one. docs/game/STAFF-SYNC.md
+// `mvmStalled` (#411) rides the same path: titan-mvm reports an MvM or Machine
+// Attacks wave whose robots stopped spawning, or a wave stuck at 0 with players
+// on, once per incident; an alert quiet for 30 min is closed by the next
+// report, so a new incident pages staff again.
 // A recognised kick, mute, gag, silence or warning (`action`) pays the actor
 // admin XP, and its undo can take it back (admin-xp/hooks-comms.ts).
 import type { mongoose } from "@hype/db";
 import { GameAlertModel, ServerLogModel } from "@hype/db";
 import { adminLog } from "@hype/game-contract";
+import { log as logger } from "evlog";
 
 import { gameCommXp } from "../../admin-xp/hooks-comms";
 import { registerEvent, storePayloadAs } from "../core/registry";
@@ -19,12 +24,19 @@ import type { GameServerCtx } from "../core/types";
 import { hideIps, hidePayloadIps } from "./ip-bans";
 import { postAdminDiscord } from "./notify";
 
-type SkipKind = "banCheckSkipped" | "rolesCheckSkipped";
+type SkipKind = "banCheckSkipped" | "rolesCheckSkipped" | "mvmStalled";
 const SKIP_QUIET_MS = 24 * 60 * 60 * 1000;
 
 const SKIPS: Record<
 	SkipKind,
-	{ alert: string; discord: string; log: string; title: string }
+	{
+		alert: string;
+		discord: string;
+		log: string;
+		/** An open alert this quiet is closed by the next report (default 24 h). */
+		quietMs?: number;
+		title: string;
+	}
 > = {
 	banCheckSkipped: {
 		alert:
@@ -33,6 +45,15 @@ const SKIPS: Record<
 			"players are joining without a ban check (%s). Bans are not enforced until the API answers.",
 		log: "joined without a ban check (game API degraded)",
 		title: "Ban checks skipped",
+	},
+	mvmStalled: {
+		alert:
+			"MvM stalled: robots stopped spawning in an active wave, or the wave stayed at 0 with players on. Change the map or restart the server.",
+		discord:
+			"MvM stalled (%s). Players are waiting on robots that do not come: change the map or restart the server.",
+		log: "was on the server when MvM stalled",
+		quietMs: 30 * 60 * 1000,
+		title: "MvM robots not spawning",
 	},
 	rolesCheckSkipped: {
 		alert:
@@ -43,6 +64,14 @@ const SKIPS: Record<
 		title: "Roles checks skipped",
 	},
 };
+
+/** The staff Discord line of a newly opened alert: server name first. */
+export const skipDiscordLine = (
+	kind: SkipKind,
+	serverName: string,
+	reason: string
+): string =>
+	`${serverName}: ${SKIPS[kind].discord.replace("%s", reason || "unknown")}`;
 
 const isSkipKind = (kind: string): kind is SkipKind => kind in SKIPS;
 
@@ -55,7 +84,9 @@ export async function flagCheckSkipped(
 	session?: mongoose.ClientSession
 ): Promise<boolean> {
 	const open = { kind, resolvedAt: null, serverId: server._id };
-	const quietSince = new Date(at.getTime() - SKIP_QUIET_MS);
+	const quietSince = new Date(
+		at.getTime() - (SKIPS[kind].quietMs ?? SKIP_QUIET_MS)
+	);
 	await GameAlertModel.updateMany(
 		{ ...open, "data.lastAt": { $lt: quietSince } },
 		{ $set: { resolvedAt: at } },
@@ -114,10 +145,16 @@ export function registerAdminLog(): void {
 			!!skip &&
 			(await flagCheckSkipped(skip, ctx.server, text, ctx.occurredAt, session));
 		if (skip && opened) {
+			logger.warn({
+				action: "game.alert.opened",
+				kind: skip,
+				reason: text || "unknown",
+				server: ctx.server.name,
+			});
 			// Best effort, outside the transaction's fate: never throws.
 			postAdminDiscord(
 				SKIPS[skip].title,
-				`${ctx.server.name}: ${SKIPS[skip].discord.replace("%s", text || "unknown")}`
+				skipDiscordLine(skip, ctx.server.name, text)
 			).catch(() => undefined);
 		}
 		gameCommXp(ctx, p);

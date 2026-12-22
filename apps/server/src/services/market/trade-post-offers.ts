@@ -40,6 +40,7 @@ import {
 	unknownUser,
 } from "./common";
 import { requireOfferPartner } from "./gift-partner";
+import { hidesFrom, PRESENT_ITEM } from "./present-items";
 import type { PostLean } from "./trade-post-views";
 import { type OfferLean, tradeRef } from "./trade-views";
 
@@ -206,7 +207,7 @@ export async function postOfferContext(
 				_id: { $in: post.has.map((h) => h.inventoryItemId) },
 				userId: post.userId,
 			},
-			{ favourite: 1, itemId: 1 }
+			{ favourite: 1, itemId: 1, wrap: 1 }
 		).lean(),
 	]);
 	const open = state === "ok";
@@ -219,7 +220,10 @@ export async function postOfferContext(
 		items: open
 			? post.has.flatMap((h) => {
 					const row = owned.get(String(h.inventoryItemId));
-					const item = row ? items.get(String(row.itemId)) : undefined;
+					const found = row ? items.get(String(row.itemId)) : undefined;
+					// Gift Wrap (#1351): a present unless the viewer wrapped it.
+					const item =
+						found && hidesFrom(row?.wrap, viewerId) ? PRESENT_ITEM : found;
 					return row && item
 						? [
 								{

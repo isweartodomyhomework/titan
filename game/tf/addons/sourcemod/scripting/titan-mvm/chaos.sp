@@ -1,4 +1,5 @@
-// titan-mvm: Chaos mode (#693), on Machine Attacks maps (mvm_ma_) and Nightmare missions.
+// titan-mvm: Chaos mode (#693), on Machine Attacks maps (mvm_ma_) and Nightmare missions, and on
+// every mvm_ mission while titan_mvm_ma_vanilla is on (ma-vanilla.sp, #307).
 //
 // !chaos (sm_chaos) starts a 30 s Yes/No vote to turn it on, or off while it is on. Every
 // defender who could vote counts: one who does not vote is a no, and it takes more than
@@ -9,14 +10,15 @@
 // applies at once and lasts the mission; each is picked once. A team whose pool is empty gets a
 // repeatable boost instead: Power Surge (defenders) or Overclock (robots), +10% damage a stack.
 // The effects themselves are in chaos-effects.sp. A new mission starts the pools over; a mission
-// that is no Nightmare one, or the map's end, turns Chaos off.
+// where Chaos can't run (no Nightmare one, with titan_mvm_ma_vanilla off), or the map's end,
+// turns Chaos off.
 //
 // Players learn about !chaos the first time they spawn on a map where it can run.
 
 #define CHAOS_VOTE_TIME 30
 #define CHAOS_SOUND "misc/halloween/spell_lightning_ball_cast.wav"
 
-static ConVar g_cvChaos;
+ConVar g_cvChaos;                        // chaos-mission.sp reads it too
 static ConVar g_cvChaosPercent;
 static ConVar g_cvChaosCooldown;
 static ConVar g_cvChaosCycle;
@@ -40,12 +42,12 @@ static bool g_bChaosTold[MAXPLAYERS + 1];
 
 void Chaos_Init()
 {
-	g_cvChaos = CreateConVar("titan_mvm_chaos", "1", "Players may vote Chaos mode on (sm_chaos) on Machine Attacks maps and Nightmare missions (0 off)", _, true, 0.0, true, 1.0);
+	g_cvChaos = CreateConVar("titan_mvm_chaos", "1", "Players may vote Chaos mode on (sm_chaos) on Machine Attacks maps and Nightmare missions, and every mvm_ mission with titan_mvm_ma_vanilla 1 (0 off)", _, true, 0.0, true, 1.0);
 	g_cvChaosPercent = CreateConVar("titan_mvm_chaos_vote_percent", "0.6", "Chaos mode turns on or off with more than this share of yes votes, of every defender who could vote", _, true, 0.0, true, 1.0);
 	g_cvChaosCooldown = CreateConVar("titan_mvm_chaos_vote_cooldown", "60", "Seconds without a new Chaos vote after one that failed", _, true, 0.0, true, 600.0);
 	g_cvChaosCycle = CreateConVar("titan_mvm_chaos_cycle", "60", "Seconds of wave time between two rounds of Chaos effects", _, true, 30.0, true, 600.0);
 	g_cvChaosPickTime = CreateConVar("titan_mvm_chaos_pick_seconds", "15", "Seconds the defenders have to vote on the 3 Chaos effects (shorter than a round)", _, true, 5.0, true, 25.0);
-	RegConsoleCmd("sm_chaos", Command_Chaos, "Vote to turn Chaos mode on or off (MvM Machine Attacks maps and Nightmare missions)");
+	RegConsoleCmd("sm_chaos", Command_Chaos, "Vote to turn Chaos mode on or off (MvM: Machine Attacks maps, Nightmare missions, other maps with titan_mvm_ma_vanilla)");
 	HookEvent("player_spawn", Event_ChaosSpawn);
 	CreateTimer(1.0, Timer_Chaos, _, TIMER_REPEAT);
 }
@@ -53,6 +55,7 @@ void Chaos_Init()
 void Chaos_OnMapStart()
 {
 	Chaos_Reset();
+	ChaosMission_OnMapStart();
 	PrecacheSound(CHAOS_SOUND, true);
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -69,19 +72,6 @@ void Chaos_OnDisconnect(int client)
 {
 	g_bChaosTold[client] = false;
 	ChaosFx_OnDisconnect(client);
-}
-
-/** Chaos may run here: the convar, and a Machine Attacks map or a Nightmare mission. */
-bool Chaos_Here()
-{
-	if (!g_cvChaos.BoolValue || !Mvm_Playing())
-	{
-		return false;
-	}
-	char map[PLATFORM_MAX_PATH], popfile[PLATFORM_MAX_PATH];
-	GetCurrentMap(map, sizeof(map));
-	Mvm_Popfile(popfile, sizeof(popfile));
-	return Chaos_AllowedOn(map, popfile);
 }
 
 bool Chaos_RedHas(int effect)
@@ -126,6 +116,9 @@ public Action Command_Chaos(int client, int args)
 	}
 	if (!g_bChaosOn && !Chaos_Here())
 	{
+		char when[96];
+		Format(when, sizeof(when), "!chaos by %N", client);
+		Chaos_LogCheck(when);
 		Titan_PrintToChat(client, "Chaos mode runs only on Machine Attacks maps and Nightmare missions.");
 		return Plugin_Handled;
 	}
@@ -204,7 +197,7 @@ static bool Chaos_ShowNative(int client, const char[] question, int[] voters, in
 static bool Chaos_ShowMenu(const char[] question, int[] voters, int count)
 {
 	Menu vote = new Menu(Chaos_OnMenu, MenuAction_VoteCancel | MenuAction_VoteEnd | MenuAction_End);
-	vote.SetTitle("%s", question);
+	Titan_MenuTitle(vote, "%s", question);
 	vote.AddItem("yes", "Yes");
 	vote.AddItem("no", "No");
 	vote.ExitButton = false;
@@ -294,6 +287,7 @@ static void Chaos_VoteResult(int yes)
 
 static void Chaos_TurnOn()
 {
+	Chaos_LogCheck("the vote to turn it on passed");
 	if (!Chaos_Here())
 	{
 		Titan_PrintToChatAll("The Chaos vote passed, but this mission is no Nightmare one: Chaos stays off.");
@@ -344,13 +338,18 @@ public void Event_ChaosSpawn(Event event, const char[] name, bool dontBroadcast)
 
 public Action Timer_Chaos(Handle timer)
 {
+	// Every new mission (map start, menu, vote or Warden switch) logs whether Chaos may run on it.
+	if (Chaos_NewMission())
+	{
+		Chaos_LogCheck("new mission");
+	}
 	if (!g_bChaosOn)
 	{
 		return Plugin_Continue;
 	}
 	if (!Chaos_Here())
 	{
-		Chaos_TurnOff("this mission is no Machine Attacks or Nightmare one");
+		Chaos_TurnOff("it can't run on this mission");
 		return Plugin_Continue;
 	}
 	char popfile[PLATFORM_MAX_PATH];
@@ -424,7 +423,7 @@ static bool Chaos_ShowPick()
 		return false;
 	}
 	Menu vote = new Menu(Chaos_OnPick, MenuAction_VoteCancel | MenuAction_VoteEnd | MenuAction_End);
-	vote.SetTitle("Chaos: pick an effect for the defenders");
+	Titan_MenuTitle(vote, "Chaos: pick an effect for the defenders");
 	for (int i = 0; i < g_iChaosOffered; i++)
 	{
 		char info[4], text[96];

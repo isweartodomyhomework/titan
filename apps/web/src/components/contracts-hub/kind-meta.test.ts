@@ -12,10 +12,12 @@ describe("kind names on the contracts page", () => {
 		for (const tier of Object.values(TIERS)) {
 			expect(tier.name).not.toMatch(OLD_WORDS_RE);
 		}
-		expect(kindLabel({ kind: "job", tier: null })).toBe("Bounty");
+		expect(kindLabel({ kind: "job", tier: null })).toBe("Market");
 		expect(kindLabel({ kind: "quest", tier: null })).toBe("Daily");
 		expect(kindLabel({ kind: "challenge", tier: null })).toBe("Campaign");
 		expect(kindLabel({ kind: "class", tier: "grand" })).toBe("Grand Contract");
 		expect(TIERS.grand.stamp).toBe("GC");
+		// A team contract (#1251) reads "Team" whatever its kind.
+		expect(kindLabel({ kind: "job", team: true, tier: null })).toBe("Team");
 	});
 });

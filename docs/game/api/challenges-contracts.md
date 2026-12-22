@@ -198,6 +198,9 @@ Result:
 {
   "type": "object",
   "properties": {
+    "acceptSound": {
+      "type": "string"
+    },
     "author": {
       "type": "string"
     },

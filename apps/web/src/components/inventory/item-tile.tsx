@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import type { ItemWrapView } from "@hype/contracts/gift-wrap";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
 import { cn } from "@hype/ui/lib/utils";
 import { HeartIcon } from "lucide-react";
@@ -9,6 +10,7 @@ import { PopIcon } from "@/components/core/micro/pop-icon";
 import { GiftBadge } from "@/components/items/gift-badge";
 import { giftLabel } from "@/components/items/gift-line";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { asPresent } from "@/components/items/present";
 import type { PreviewItem } from "@/components/items/preview/preview-data";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 
@@ -28,6 +30,8 @@ export interface TileItem {
 	quality: string;
 	type?: string | null;
 	typeExplanation?: string | null;
+	/** A Gift Wrap present (#1351): shown as the present unless you wrapped it. */
+	wrap?: ItemWrapView | null;
 }
 
 /** Item image with a placeholder when it is missing or fails to load. */
@@ -88,7 +92,7 @@ export const tilePreview = (item: TileItem, count?: number): PreviewItem => ({
  * without an action, so the card opens on focus.
  */
 export function ItemTile({
-	item,
+	item: copy,
 	favourite,
 	count,
 	missing,
@@ -120,6 +124,9 @@ export function ItemTile({
 	// missing card) is a picture, not a button: no no-op Tab stop, no
 	// interactive content nested in an <a>.
 	const interactive = Boolean(onClick) || tooltip;
+	const item = asPresent(copy);
+	// A present someone else wrapped hides what is inside, its card too.
+	const hidden = item !== copy;
 	const Tag = interactive ? "button" : "span";
 	const label = `${item.quality} ${plainText(item.name)}`;
 	return (
@@ -143,7 +150,7 @@ export function ItemTile({
 			<ItemImage
 				alt={plainText(item.name)}
 				item={item}
-				preview={preview ? tilePreview(item, count) : false}
+				preview={preview && !hidden ? tilePreview(item, count) : false}
 				priority={priority}
 				src={item.image}
 			/>
@@ -160,6 +167,11 @@ export function ItemTile({
 				{favourite ? <HeartIcon className="size-full fill-current" /> : null}
 			</PopIcon>
 			{item.gift ? <GiftBadge gift={item.gift} /> : null}
+			{copy.wrap?.self ? (
+				<span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 rounded bg-background/90 px-1 font-mono text-[9px] uppercase">
+					Wrapped
+				</span>
+			) : null}
 			{count && count > 1 ? (
 				<span className="absolute top-0.5 right-0.5 rounded bg-background/90 px-1 font-mono text-[10px] tabular-nums">
 					x{count}

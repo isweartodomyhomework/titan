@@ -295,7 +295,7 @@ public Action Command_Exchange(int client, int args)
 	char gems[16];
 	Titan_FormatNumber(g_Player[client].gems, gems, sizeof(gems));
 	Menu menu = new Menu(Menu_Exchange, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Exchange\n \nYou earn a gem every 3 minutes.\n \nYou have %s gems which equals to %.2f ref.\nYou can buy gems by selling TF2 items.\n \nJoin daily raid servers for boosts.\n \n",
+	Titan_MenuTitle(menu, "Exchange\n \nYou earn a gem every 3 minutes.\n \nYou have %s gems which equals to %.2f ref.\nYou can buy gems by selling TF2 items.\n \nJoin daily raid servers for boosts.\n \n",
 		gems, float(g_Player[client].gems) / 100.0 / 10.0);
 	menu.AddItem("Boosts", "Gem Boosts");
 	menu.AddItem("Toggle", Setting_Get(client, "autoConvert", 0) != 0 ? "Earning Credits (select to switch)" : "Earning Gems (select to switch)");
@@ -349,7 +349,7 @@ public int Menu_Exchange(Menu menu, MenuAction action, int client, int item)
 static void Help_ShowGemBoosts(int client)
 {
 	Menu menu = new Menu(Menu_HelpBackToExchange, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Gems Boosts\n \n");
+	Titan_MenuTitle(menu, "Gems Boosts\n \n");
 	menu.AddItem("", "Events: 2X Gems\nSpecial moderator held events.\n \n");
 	menu.AddItem("", "Daily Raids: 2X Gems\nEach day a gamemode is chosen as daily raid.\n \n");
 	menu.AddItem("", "Twilight Hours: 4X Gems\nActive from 12 am to 9 am everyday.\n(dependent on server timezone)\n \n");
@@ -366,14 +366,14 @@ static void Help_ShowStaticMenu(int client, int which)
 	Menu menu = new Menu(which == 0 ? Menu_HelpBuyItems : Menu_HelpSellItems, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	if (which == 0)
 	{
-		menu.SetTitle("Buy TF2 Items\nYou have %.2f ref worth of gems.\n \n", float(g_Player[client].gems) / 100.0 / 9.0);
+		Titan_MenuTitle(menu, "Buy TF2 Items\nYou have %.2f ref worth of gems.\n \n", float(g_Player[client].gems) / 100.0 / 9.0);
 		menu.AddItem("", "Sell: 100 Gems\nYou Get: 1 Scrap\n \n");
 		menu.AddItem("", "Sell: 900 Gems\nYou Get: 1 Refined\n \n");
 		menu.AddItem("", "Sell: 1,000 Gems\nYou Get: 1.11 Refined\n \n");
 	}
 	else
 	{
-		menu.SetTitle("Buy Gems or Credits\n \nBuying credits directly will get you more\nthan buying gems.\n \n");
+		Titan_MenuTitle(menu, "Buy Gems or Credits\n \nBuying credits directly will get you more\nthan buying gems.\n \n");
 		menu.AddItem("", "Buy: 900 Gems\nYou Pay: 1 Refined\n \n");
 		menu.AddItem("", "Buy: 4,500 Gems\nYou Pay: 5 Refined\n \n");
 		menu.AddItem("", "Buy: 9,000 Gems\nYou Pay: 10 Refined\n \n");
@@ -423,7 +423,7 @@ public int Menu_HelpBackToExchange(Menu menu, MenuAction action, int client, int
 static void Help_ShowToggleEarnings(int client)
 {
 	Menu menu = new Menu(Menu_HelpToggleEarnings, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Toggle Gems or Credits\n \n");
+	Titan_MenuTitle(menu, "Toggle Gems or Credits\n \n");
 	menu.AddItem("", "You can choose to either earn only gems or\n   automatically convert all gems to credits.\n \n", ITEMDRAW_DISABLED);
 	menu.AddItem("", "Credits can be spent at the store for items.\n    You can get also buy gems by selling TF2 items.\n \n", ITEMDRAW_DISABLED);
 	menu.AddItem("", "You can also manually convert gems to credits\nat the exchange.\n \n", ITEMDRAW_DISABLED);
@@ -457,7 +457,7 @@ static void Help_ShowMaps(int client, int position)
 	ReadMapList(g_hMapList, g_iMapSerial, "default", MAPLIST_FLAG_CLEARARRAY | MAPLIST_FLAG_MAPSFOLDER);
 	Menu menu = new Menu(Menu_HelpMaps, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	int count = g_hMapList.Length;
-	menu.SetTitle("Map Rotation (%d Map%s)\n ", count, count == 1 ? "" : "s");
+	Titan_MenuTitle(menu, "Map Rotation (%d Map%s)\n ", count, count == 1 ? "" : "s");
 	char map[PLATFORM_MAX_PATH];
 	for (int i = 0; i < count; i++)
 	{

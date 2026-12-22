@@ -37,7 +37,7 @@ public Action Command_Settings(int client, int args)
 		return Plugin_Handled;
 	}
 	Menu menu = new Menu(Menu_Settings, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Settings\n \n");
+	Titan_MenuTitle(menu, "Settings\n \n");
 	char info[8];
 	for (int page = 0; page < sizeof(g_TitanSettingSections); page++)
 	{
@@ -174,7 +174,7 @@ static void Settings_ItemText(int client, int def, char[] out, int maxlen)
 void Settings_ShowPage(int client, int page, int firstItem)
 {
 	Menu menu = new Menu(Menu_SettingsPage, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Settings -> %s\n \n", g_TitanSettingSections[page].title);
+	Titan_MenuTitle(menu, "Settings -> %s\n \n", g_TitanSettingSections[page].title);
 	char text[112];
 	if (Settings_IsPlusPage(page) && !g_Player[client].plus)
 	{

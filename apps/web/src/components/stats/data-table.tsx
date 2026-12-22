@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import {
 	Table,
@@ -13,7 +12,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowDownIcon, ArrowUpIcon, SearchIcon } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
-import { Num } from "@/components/core/num";
+import { RevealEnd, useReveal } from "@/components/site/reveal-end";
 import { formatNumber } from "@/lib/format";
 
 export interface Column<T> {
@@ -50,7 +49,7 @@ export function statusText(rows: number, page: number, pages: number): string {
 
 /**
  * Dense client-side table replacing the legacy jQuery DataTables: column
- * sorting, optional text filter and pagination.
+ * sorting, optional text filter and an endless reveal of the rows.
  */
 export function DataTable<T>({
 	rows,
@@ -63,11 +62,13 @@ export function DataTable<T>({
 	empty = "No data.",
 	rowClassName,
 	caption,
+	noun = "rows",
 }: {
 	rows: T[];
 	columns: Column<T>[];
 	rowKey: (row: T, index: number) => string;
 	defaultSort?: { id: string; desc?: boolean };
+	/** Rows revealed at first and with each step. */
 	pageSize?: number;
 	search?: (row: T) => string;
 	searchPlaceholder?: string;
@@ -75,10 +76,11 @@ export function DataTable<T>({
 	rowClassName?: (row: T) => string | undefined;
 	/** What the table lists (a visually hidden <caption>: its accessible name). */
 	caption: string;
+	/** What a row is, for "Show more {noun}" and "That's all N {noun}." */
+	noun?: string;
 }) {
 	const [sort, setSort] = useState(defaultSort ?? null);
 	const [query, setQuery] = useState("");
-	const [page, setPage] = useState(0);
 
 	const filtered = useMemo(() => {
 		const q = query.trim().toLowerCase();
@@ -108,12 +110,15 @@ export function DataTable<T>({
 		});
 	}, [rows, columns, sort, query, search]);
 
-	const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
-	const current = Math.min(page, pages - 1);
-	const visible = filtered.slice(current * pageSize, (current + 1) * pageSize);
+	// A new filter or sort starts again from the first chunk.
+	const reveal = useReveal(
+		filtered.length,
+		pageSize,
+		`${query}|${sort?.id}|${sort?.desc}`
+	);
+	const visible = filtered.slice(0, reveal.shown);
 
 	const toggle = (id: string) => {
-		setPage(0);
 		setSort((s) => (s?.id === id ? { desc: !s.desc, id } : { desc: true, id }));
 	};
 
@@ -125,10 +130,7 @@ export function DataTable<T>({
 					<Input
 						aria-label={searchPlaceholder}
 						className="h-8 pl-8"
-						onChange={(e) => {
-							setQuery(e.target.value);
-							setPage(0);
-						}}
+						onChange={(e) => setQuery(e.target.value)}
 						placeholder={searchPlaceholder}
 						value={query}
 					/>
@@ -195,10 +197,7 @@ export function DataTable<T>({
 							</TableRow>
 						) : (
 							visible.map((row, i) => (
-								<TableRow
-									className={rowClassName?.(row)}
-									key={rowKey(row, current * pageSize + i)}
-								>
+								<TableRow className={rowClassName?.(row)} key={rowKey(row, i)}>
 									{columns.map((c) => (
 										<TableCell
 											className={cn(
@@ -209,7 +208,7 @@ export function DataTable<T>({
 											)}
 											key={c.id}
 										>
-											{c.cell(row, current * pageSize + i)}
+											{c.cell(row, i)}
 										</TableCell>
 									))}
 								</TableRow>
@@ -218,36 +217,11 @@ export function DataTable<T>({
 					</TableBody>
 				</Table>
 			</div>
-			{/* Filter / sort / page changes are announced (the visible line
-			    below only exists with several pages). */}
+			{/* Filter / sort changes are announced. */}
 			<p aria-atomic="true" className="sr-only" role="status">
-				{statusText(filtered.length, current, pages)}
+				{statusText(filtered.length, 0, 1)}
 			</p>
-			{pages > 1 ? (
-				<div className="flex items-center justify-between text-muted-foreground text-xs">
-					<span>
-						<Num value={filtered.length} /> rows · page {current + 1} of {pages}
-					</span>
-					<div className="flex gap-1">
-						<Button
-							disabled={current === 0}
-							onClick={() => setPage(current - 1)}
-							size="xs"
-							variant="outline"
-						>
-							Previous
-						</Button>
-						<Button
-							disabled={current >= pages - 1}
-							onClick={() => setPage(current + 1)}
-							size="xs"
-							variant="outline"
-						>
-							Next
-						</Button>
-					</div>
-				</div>
-			) : null}
+			<RevealEnd noun={noun} reveal={reveal} />
 		</div>
 	);
 }

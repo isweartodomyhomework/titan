@@ -17,6 +17,7 @@
 // Per-copy data (the serial, the item level) travels in one place: the
 // field lists ITEM_COPY_FIELDS / BANK_COPY_FIELDS (packages/db items model).
 import { InventoryItemModel, ITEM_COPY_FIELDS, mongoose } from "@hype/db";
+import type { KeptWeapon } from "@hype/game-contract";
 
 import { assertNoMedals } from "../medals/locked";
 import { recordDrops, recordGiftDrops } from "./item-drops";
@@ -55,6 +56,8 @@ export interface InventoryRowLean {
 	serial?: number | null;
 	steamId?: string | null;
 	userId: ObjectId;
+	/** A weapon kept from an MvM robot, giant or Legend (#1348), carried with the copy. */
+	weapon?: KeptWeapon | null;
 }
 
 /** The listed fields of `source` that are set (per-copy data of one hop). */
@@ -80,6 +83,8 @@ export interface CopyGrant {
 	/** Credits (cents) paid per unit in the shop; caps the 60% buy-back. */
 	paidPrice?: number;
 	quantity: number;
+	/** A kept MvM weapon as it dropped (#1348), written on every row of the grant. */
+	weapon?: KeptWeapon;
 }
 
 /**
@@ -119,6 +124,7 @@ export async function createCopies(
 				serial: serials.shift() as number,
 				steamId: g.owner.steamId,
 				userId: g.owner.userId,
+				...(g.weapon ? { weapon: g.weapon } : {}),
 			};
 		})
 	);
@@ -261,6 +267,8 @@ export async function spendFromStack(
 export interface HandOverHow {
 	/** `traded` (trade offer, item-for-item listing) or `sold` (buy order). */
 	event: "traded" | "sold";
+	/** A gift trade (#1351): the copy carries the gift from now on. */
+	origin?: StoredItemOrigin;
 	/** Credits (cents) of a sale. */
 	price?: number;
 	ref: ItemRef;
@@ -297,6 +305,7 @@ export async function handOver(
 			$set: {
 				favourite: false,
 				loadoutSlot: null,
+				...(how.origin ? { origin: how.origin } : {}),
 				steamId: to.steamId ?? undefined,
 				userId: to.userId,
 			},

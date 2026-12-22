@@ -23,6 +23,7 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
+import { ItemName } from "@/components/items/item-name";
 import {
 	itemKindLabel,
 	TypeExplanation,
@@ -36,7 +37,6 @@ import {
 import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
-import { ColouredText } from "@/components/name-tags/coloured-text";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useItemReveal } from "@/components/unbox/item-reveal";
 import { rolledLine } from "@/components/unbox/item-reveal-card";
@@ -186,7 +186,7 @@ function ItemBody({
 		<div className="grid gap-4">
 			<DialogHeader>
 				<DialogTitle className="flex items-center gap-2">
-					<ColouredText text={item.name} />
+					<ItemName name={item.name} />
 					{item.sale > 0 ? (
 						<Badge variant="destructive">
 							{Math.round(item.sale * 100)}% OFF

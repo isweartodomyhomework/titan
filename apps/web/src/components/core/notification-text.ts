@@ -20,6 +20,7 @@ export const ACTION_PHRASES = [
 	"liked your comment",
 	"liked your forum comment",
 	"liked your post",
+	"made you the Guildmaster of",
 	"made you the owner of",
 	"mentioned you",
 	"posted a comment on your profile",

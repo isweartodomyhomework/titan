@@ -117,7 +117,7 @@ text, for example `\#FF0000Hello` for a red "Hello". `\##` followed by 8 hex dig
 
 {/* generated:commands:start — bun run docs:gen (scripts/game/docs-gen.ts); do not edit by hand */}
 
-Every command the titan.tf server plugins register for players: 162 commands, 447 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
+Every command the titan.tf server plugins register for players: 166 commands, 450 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
 
 ### Profile, settings and stats
 
@@ -290,7 +290,8 @@ Every command the titan.tf server plugins register for players: 162 commands, 44
 | `!seed` | `!seeds` | Ask for more players to join this server. |
 | `!news` | `!new`, `!newspaper`, `!change` | Show the latest news. |
 | `!welcome` | `!menu`, `!wel`, `!welc` | Open the welcome panel. |
-| `!cmd` | `!cmds`, `!command`, `!commands` | Open the command reference. |
+| `!cmd` | `!cmds`, `!command` | Open the command reference. |
+| `!commands <words>` |  | Open the command reference, or search it: !commands \<words\>. |
 | `!ds` | `!disc`, `!discord` | Join our Discord. |
 | `!pu` | `!premium`, `!dl`, `!download`, `!downloads` | Open the downloads page. |
 | `!forum` | `!forums` | Open the forums. |
@@ -366,7 +367,9 @@ Every command the titan.tf server plugins register for players: 162 commands, 44
 | `!mission [popfile]` |  | Vote for this MvM map's next mission between waves, from a menu or by file name: [popfile] |
 | `!missions` |  | Open the mission menu of this MvM map |
 | `!upgrades` |  | Buy MvM upgrades from a menu while you stand in an upgrade station (custom upgrade lists, such as Machine Attacks) |
-| `!chaos` |  | Vote to turn Chaos mode on or off (MvM Machine Attacks maps and Nightmare missions) |
+| `!autoupgrade` |  | Turn MvM auto-upgrade on or off: in an upgrade station it spends your cash on your class's upgrade plan |
+| `!chaos` |  | Vote to turn Chaos mode on or off (MvM: Machine Attacks maps, Nightmare missions, other maps with titan_mvm_ma_vanilla) |
+| `!fastmode` |  | Vote MvM Fast mode on or off for this map: 30,000 cash, waves ready up on their own |
 
 ### Mann vs. Machine
 
@@ -400,6 +403,12 @@ Every command the titan.tf server plugins register for players: 162 commands, 44
 | --- | --- | --- |
 | `!rate` |  | Rate the current map (1 to 5 stars) |
 | `!rating` |  | Show the current map's rating |
+
+### Defeat the 7 Legends
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!raids` |  | List the scheduled raids running now or coming in the next 7 days on every Titan server; pick one to connect |
 
 {/* generated:commands:end */}
 

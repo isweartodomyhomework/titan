@@ -29,6 +29,9 @@ export const ITEM_HISTORY_EVENTS = [
 	"used",
 	"destroyed",
 	"revoked",
+	// Gift Wrap (#1351): the copy became a present, and was opened again.
+	"wrapped",
+	"unwrapped",
 ] as const;
 export type ItemHistoryEvent = (typeof ITEM_HISTORY_EVENTS)[number];
 
@@ -68,6 +71,8 @@ const itemHistorySchema = new Schema(
 		itemId: { ref: "StoreItem", required: true, type: ObjectId },
 		/** Where the copy is after the event. */
 		location: { enum: ITEM_HISTORY_LOCATIONS, required: true, type: String },
+		/** True on the entry of a private gift: kept off the drops feed (#1061). */
+		offFeed: { type: Boolean },
 		/** Only on `created`. */
 		origin: { enum: ITEM_HISTORY_ORIGINS, type: String },
 		/** Credits (cents) of a market sale or listing. */
@@ -191,6 +196,11 @@ const itemDropSchema = new Schema(
 		itemId: { ref: "StoreItem", required: true, type: ObjectId },
 		/** Copied from the threshold at write time (contracts `isNotableDrop`). */
 		notable: { default: false, type: Boolean },
+		/**
+		 * Never written by the gateway (a private gift writes no row); the read
+		 * side leaves out any row that has it (#1061).
+		 */
+		offFeed: { type: Boolean },
 		/** Copied from the store item for filtering. */
 		quality: { default: "Common", type: String },
 		/** Rank of `quality` in ITEM_QUALITIES (minimum-quality filter). */

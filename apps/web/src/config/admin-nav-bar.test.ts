@@ -21,7 +21,7 @@ const STAFF: Role[] = ["mod", "admin", "root"];
 const APP = join(import.meta.dir, "..", "app");
 
 const titles = (groups: { title: string }[]) => groups.map((g) => g.title);
-// Staff pages live under (admin); a few staff tools (/forum/tags) are site pages.
+// Staff pages live under (admin); a staff tool may also be a site page.
 const pageFile = (href: string) =>
 	join(
 		APP,
@@ -87,7 +87,7 @@ describe("admin phone bar", () => {
 				g.items.map((i): string => i.href)
 			),
 		];
-		for (const rootOnly of ["/admin/staff", "/admin/servers/config"]) {
+		for (const rootOnly of ["/admin/servers/config"]) {
 			expect(hrefs).not.toContain(rootOnly);
 		}
 		for (const adminOnly of ["/admin/flags", "/admin/servers/rcon"]) {
@@ -133,7 +133,7 @@ describe("active section", () => {
 
 	test("a section the role cannot see is never active", () => {
 		expect(
-			activeAdminSection("/admin/staff", visibleAdminNavGroups("mod"))
+			activeAdminSection("/admin/staff", visibleAdminNavGroups("user"))
 		).toBeNull();
 	});
 });

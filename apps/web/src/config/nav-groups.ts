@@ -10,6 +10,7 @@ import {
 	HouseIcon,
 	ImagesIcon,
 	InfoIcon,
+	LibraryBigIcon,
 	LibraryIcon,
 	MedalIcon,
 	MegaphoneIcon,
@@ -62,14 +63,6 @@ export const navGroups: NavGroup[] = [
 	{
 		items: [
 			{
-				children: [
-					{
-						href: "/forum/tags",
-						keywords: ["categories"],
-						minRole: "admin",
-						title: "Manage tags",
-					},
-				],
 				href: "/forum",
 				icon: MessagesSquareIcon,
 				title: "Forum",
@@ -158,6 +151,7 @@ export const navGroups: NavGroup[] = [
 						keywords: ["christmas", "gift exchange"],
 						title: "Secret Santa",
 					},
+					{ href: "/thanks", keywords: ["thank you"], title: "2026 Gathering" },
 					{ auth: true, href: "/events/my", title: "My events" },
 					{
 						auth: true,
@@ -179,8 +173,8 @@ export const navGroups: NavGroup[] = [
 					},
 					{
 						href: "/workshop/contracts",
-						keywords: ["player contracts", "jobs", "escrow"],
-						title: "Player jobs",
+						keywords: ["player contracts", "player jobs", "escrow"],
+						title: "Workshop contracts",
 					},
 					{
 						href: "/workshop/designer",
@@ -196,10 +190,9 @@ export const navGroups: NavGroup[] = [
 				keywords: ["maps", "submissions"],
 				title: "Workshop",
 			},
-			// Guilds wait on an API switch: while it is off the row is hidden
-			// (isNavVisible) and /guilds redirects to /leaderboards. Guilds is a rail
-			// section (PRIMARY_NAV_HREFS) while it is on. Factions are guilds
-			// now (/factions redirects here).
+			// Guilds wait on an API switch: off, the row is hidden (isNavVisible)
+			// and /guilds redirects to /leaderboards; on, it is a rail section
+			// (PRIMARY_NAV_HREFS). Factions are guilds now (/factions redirects).
 			{
 				href: "/guilds",
 				icon: CastleIcon,
@@ -230,9 +223,8 @@ export const navGroups: NavGroup[] = [
 				title: "We are Titan",
 			},
 			{
-				// The landing page for signed-in players (titan#452), a row of More
-				// from Titan in the account menu. Signed out, `/` already is the
-				// landing, so the row stays out of their menus and the sitemap.
+				// The landing for signed-in players (titan#452), in More from Titan.
+				// Signed out, `/` is the landing, so the row stays out of the menus.
 				auth: true,
 				href: "/about",
 				icon: InfoIcon,
@@ -271,7 +263,8 @@ export const navGroups: NavGroup[] = [
 		items: [
 			{
 				children: [
-					{ auth: true, href: "/cart", title: "Cart" },
+					// The Shop's cart button opens it; out of the rail (#1334).
+					{ auth: true, href: "/cart", paletteOnly: true, title: "Cart" },
 					{
 						href: "/supply",
 						keywords: ["limited", "crates", "delivery"],
@@ -307,9 +300,9 @@ export const navGroups: NavGroup[] = [
 			{
 				children: [
 					{
-						href: "/market/posts",
-						keywords: ["trade posts", "wanted", "have"],
-						title: "Trade posts",
+						href: "/market?tab=tf2",
+						keywords: ["trade posts", "trading", "tf2 items", "wanted", "have"],
+						title: "The Outpost",
 					},
 					{
 						auth: true,
@@ -322,6 +315,12 @@ export const navGroups: NavGroup[] = [
 				icon: StoreIcon,
 				keywords: ["black market", "mystery boxes"],
 				title: "Market",
+			},
+			{
+				href: "/items",
+				icon: LibraryBigIcon,
+				keywords: ["item catalog", "item database", "all items", "wiki"],
+				title: "Item Catalog",
 			},
 			{
 				href: "/drops",
@@ -345,7 +344,16 @@ export const navGroups: NavGroup[] = [
 						auth: true,
 						href: "/trading",
 						keywords: ["trading", "offers"],
-						pages: [{ auth: true, href: "/trading/new", title: "New trade" }],
+						// A new offer starts from a profile or an item; the empty
+						// offer page is out of the rail (#1334).
+						pages: [
+							{
+								auth: true,
+								href: "/trading/new",
+								paletteOnly: true,
+								title: "New trade",
+							},
+						],
 						title: "Trade",
 					},
 					{
@@ -426,33 +434,30 @@ export const navGroups: NavGroup[] = [
 				children: [
 					{
 						href: "/contracts/daily",
-						keywords: ["quests", "dailies"],
-						title: "Daily",
+						keywords: ["quests", "dailies", "drops"],
+						title: "Daily contracts",
 					},
 					{
 						href: "/contracts/campaign",
 						keywords: ["challenges", "campaigns", "community goal"],
-						title: "Campaign",
+						title: "Campaign contracts",
 					},
 					{
 						href: "/contracts/bounties",
-						keywords: ["jobs", "side contracts", "class contracts", "board"],
-						title: "Bounties",
+						keywords: ["jobs", "job market", "bounties", "side contracts"],
+						title: "Contract market",
 					},
 					{
-						href: "/contracts/daily?view=pool",
-						keywords: ["quests", "reported quests", "drop pool"],
-						title: "Daily pool",
-					},
-					{
+						// Campaign contracts' header links it; out of the rail (#1334).
 						href: "/contracts/campaign/law-modules",
 						keywords: ["law"],
+						paletteOnly: true,
 						title: "LAW modules",
 					},
 				],
 				href: "/contracts",
 				icon: ScrollIcon,
-				keywords: ["quests", "jobs", "challenges", "bounties", "campaigns"],
+				keywords: ["quests", "jobs", "challenges", "bounties", "market"],
 				title: "Contracts",
 			},
 			{

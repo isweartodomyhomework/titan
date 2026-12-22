@@ -3,7 +3,7 @@
 import { hasRole } from "@hype/auth/role-rank";
 import type { CursorPage } from "@hype/contracts/pagination";
 import { Badge } from "@hype/ui/components/badge";
-import { Button, buttonVariants } from "@hype/ui/components/button";
+import { buttonVariants } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -15,6 +15,11 @@ import { ClockIcon, EyeIcon, PencilIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { Num } from "@/components/core/num";
 import { BackLink } from "@/components/site/back-link";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { PageHeader } from "@/components/site/page-header";
 import { Prose } from "@/components/site/prose";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
@@ -41,7 +46,7 @@ export function CalendarList({
 	const { data: me } = useMe();
 	const admin = hasRole(me?.user.role, "admin");
 	const query = useInfiniteQuery({
-		getNextPageParam: (last: CalendarPage) => last.nextCursor ?? undefined,
+		getNextPageParam: nextPageParam,
 		initialData: initial
 			? { pageParams: [undefined], pages: [initial] }
 			: undefined,
@@ -54,7 +59,7 @@ export function CalendarList({
 		queryKey: ["events", "calendar", drafts],
 	});
 	// biome-ignore lint/suspicious/noUnnecessaryConditions: data is undefined while the first page loads when there is no server-rendered `initial`
-	const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+	const items = uniqueItems(query.data?.pages, (p) => p.id);
 	return (
 		<div className="space-y-3">
 			{admin ? (
@@ -109,17 +114,13 @@ export function CalendarList({
 					))}
 				</div>
 			</QueryState>
-			{query.hasNextPage ? (
-				<div className="flex justify-center">
-					<Button
-						disabled={query.isFetchingNextPage}
-						onClick={() => query.fetchNextPage()}
-						size="sm"
-						variant="outline"
-					>
-						Load more
-					</Button>
-				</div>
+			{query.data ? (
+				<InfiniteEnd
+					count={items.length}
+					noun="posts"
+					query={query}
+					skeletonClassName="h-32 rounded-2xl"
+				/>
 			) : null}
 		</div>
 	);

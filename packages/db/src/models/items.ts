@@ -6,6 +6,7 @@
 // store_loadout (equipped slots).
 // SteamIDs are SteamID64 strings; owners are referenced by `userId`.
 import { plainText } from "@hype/contracts/colour-codes";
+import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { ITEM_GIFT_KINDS, ITEM_GIFT_VIAS } from "@hype/contracts/item-origin";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 import { type InferSchemaType, Schema } from "mongoose";
@@ -38,7 +39,14 @@ export const itemSearchName = (quality: string, name: string): string =>
 const storeItemSchema = new Schema(
 	{
 		...legacyField, // item_id
-		description: { default: "", type: String }, // item_desc
+		// item_desc. Stored with LF line breaks once (#1257): every write
+		// (create, save, $set) goes through the one normaliser.
+		description: {
+			default: "",
+			set: (value: unknown) =>
+				typeof value === "string" ? normalizeItemDescription(value) : value,
+			type: String,
+		},
 		featured: { default: false, type: Boolean }, // featured
 		function: { default: "", type: String }, // item_function (Chest, Item_Gift<N>, ...)
 		image: { default: "", type: String }, // item_image (relative asset path; 'random' special)
@@ -79,6 +87,13 @@ const storeItemSchema = new Schema(
 		titleKey: { type: String },
 		type: { default: "Miscellaneous", type: String }, // item_type (prefix of {type,name})
 		typeCustom: { default: "", type: String }, // item_type_custom
+		/**
+		 * Weapons kept from MvM robots, giants and Legends (#1348): the key
+		 * `<source>:<defindex>:<title>` of the weapon ("giant:15:Giant Heavy's
+		 * Minigun"), one definition per kept weapon name. Unset on every other
+		 * item. Unique where set.
+		 */
+		weaponKey: { type: String },
 	},
 	{ collection: "store_items", timestamps: true }
 );
@@ -126,6 +141,16 @@ storeItemSchema.index(
 		unique: true,
 	}
 );
+// One definition per kept weapon (apps/server services/game/items/weapons.ts
+// finds or creates it by key).
+storeItemSchema.index(
+	{ weaponKey: 1 },
+	{
+		name: "store_items_weapon_key_unique",
+		partialFilterExpression: { weaponKey: { $type: "string" } },
+		unique: true,
+	}
+);
 // "validate" runs for save(), create() and insertMany() (not for update queries).
 storeItemSchema.pre("validate", function deriveSearchName() {
 	this.searchName = itemSearchName(this.quality ?? "", this.name ?? "");
@@ -147,6 +172,59 @@ export const itemOriginSchema = new Schema(
 		giverId: { ref: "User", type: ObjectId },
 		kind: { enum: ITEM_GIFT_KINDS, required: true, type: String },
 		via: { enum: ITEM_GIFT_VIAS, type: String },
+	},
+	{ _id: false }
+);
+
+/** Where a kept weapon came from (`KEPT_WEAPON_SOURCES`, @hype/game-contract items-weapons). */
+const KEPT_WEAPON_SOURCES = ["robot", "giant", "legend"] as const;
+
+const keptWeaponAttrSchema = new Schema(
+	{
+		/** TF2 attribute definition index. */
+		id: { max: 65_535, min: 1, required: true, type: Number },
+		value: { required: true, type: Number },
+	},
+	{ _id: false }
+);
+
+/**
+ * A weapon kept from an MvM robot, giant robot or Legend (#1348), exactly as
+ * it dropped: the shape of `KeptWeapon` (@hype/game-contract items-weapons).
+ * Per-copy data, carried like the serial (ITEM_COPY_FIELDS, BANK_COPY_FIELDS,
+ * parcels), so two copies of one kept weapon name keep their own stats. The
+ * game server builds the weapon from it. Absent on every other copy.
+ */
+export const keptWeaponSchema = new Schema(
+	{
+		/** Every item attribute of the dropped weapon with its exact value. */
+		attrs: { default: [], type: [keptWeaponAttrSchema] },
+		/** TF2 class (TFClassType 1..9). */
+		classType: { max: 9, min: 1, required: true, type: Number },
+		/** TF2 item definition index. */
+		defindex: { max: 65_535, min: 0, required: true, type: Number },
+		/** Weapon entity class for `classType` ("tf_weapon_minigun"). */
+		entityClass: { required: true, type: String },
+		/** Weapon slot it replaces: 0 primary, 1 secondary, 2 melee. */
+		slot: { max: 2, min: 0, required: true, type: Number },
+		source: { enum: KEPT_WEAPON_SOURCES, required: true, type: String },
+		/** Plain-text name ("Giant Heavy's Minigun"), the definition's name. */
+		title: { required: true, type: String },
+	},
+	{ _id: false }
+);
+
+/**
+ * A copy wrapped with a Gift Wrap (#1351): a present until its owner
+ * unwraps it. Set and cleared only by services/inventory/gift-wrap.ts and
+ * carried like the origin (ITEM_COPY_FIELDS, BANK_COPY_FIELDS), so a traded
+ * present stays a present. Absent on every other copy.
+ */
+export const itemWrapSchema = new Schema(
+	{
+		at: { required: true, type: Date },
+		/** Who wrapped it: the "Gifted by" name once someone else unwraps it. */
+		by: { ref: "User", required: true, type: ObjectId },
 	},
 	{ _id: false }
 );
@@ -177,6 +255,10 @@ const inventoryItemSchema = new Schema(
 		serial: { min: 1, type: Number },
 		steamId: { type: String }, // steamid (denormalized)
 		userId: { ref: "User", required: true, type: ObjectId }, // owner (prefix of {userId,…} indexes)
+		/** A kept MvM weapon (keptWeaponSchema, #1348); absent otherwise. Carried like the serial. */
+		weapon: { default: undefined, type: keptWeaponSchema },
+		/** A Gift Wrap present (itemWrapSchema, #1351); absent otherwise. */
+		wrap: { default: undefined, type: itemWrapSchema },
 	},
 	{ collection: "store_inventory", timestamps: true }
 );
@@ -204,6 +286,10 @@ export const ITEM_COPY_FIELDS = [
 	"paidPrice",
 	"quantity",
 	"serial",
+	// A kept MvM weapon keeps its exact stats (#1348).
+	"weapon",
+	// A Gift Wrap present stays wrapped until its owner unwraps it (#1351).
+	"wrap",
 ] as const;
 /** Carried onto the held row when a game takes a copy, and back onto the inventory row. */
 export const BANK_COPY_FIELDS = [
@@ -211,6 +297,8 @@ export const BANK_COPY_FIELDS = [
 	"origin",
 	"paidPrice",
 	"serial",
+	"weapon",
+	"wrap",
 ] as const;
 export type ItemCopyField = (typeof ITEM_COPY_FIELDS)[number];
 // {userId, itemId} lookups; the trailing _id lets the inventory list count
@@ -260,7 +348,11 @@ const bankItemSchema = new Schema(
 		sourceInventoryLegacyId: { type: Number }, // id_of_item (original store_inventory.id)
 		steamId: { type: String }, // steamid (denormalized)
 		userId: { ref: "User", required: true, type: ObjectId }, // current owner (prefix of {userId,locked,deleted})
+		/** InventoryItem.weapon (a kept MvM weapon), carried while the copy is held. */
+		weapon: { default: undefined, type: keptWeaponSchema },
 		withdrawnAt: { type: Date }, // set when the copy went to an inventory (row closed)
+		/** InventoryItem.wrap, carried while the copy is held (#1351). */
+		wrap: { default: undefined, type: itemWrapSchema },
 	},
 	{ collection: "bank", timestamps: true }
 );

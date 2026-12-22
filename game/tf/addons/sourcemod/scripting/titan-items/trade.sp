@@ -50,7 +50,7 @@ public Action Command_Trade(int client, int args)
 void Trade_Menu(int client)
 {
 	Menu menu = new Menu(Trade_MenuHandler);
-	menu.SetTitle("Trade\n \n");
+	Titan_MenuTitle(menu, "Trade\n \n");
 	menu.AddItem("#offers", "Trade Offers");
 	char id[16];
 	char name[MAX_NAME_LENGTH];
@@ -108,7 +108,7 @@ public int Trade_MenuHandler(Menu menu, MenuAction action, int client, int item)
 static void Trade_Request(int partner, int requester)
 {
 	Menu menu = new Menu(Trade_RequestHandler);
-	menu.SetTitle("%N has requested to trade with you! If you accept,\nyour Steam and Titan trade offer links will be sent to them.", requester);
+	Titan_MenuTitle(menu, "%N has requested to trade with you! If you accept,\nyour Steam and Titan trade offer links will be sent to them.", requester);
 	char info[32];
 	Format(info, sizeof(info), "yes,%d", GetClientUserId(requester));
 	menu.AddItem(info, "Yes");
@@ -163,7 +163,7 @@ public int Trade_RequestHandler(Menu menu, MenuAction action, int partner, int i
 static void Trade_AcceptedMenu(int requester, int partner)
 {
 	Menu menu = new Menu(Trade_AcceptedHandler);
-	menu.SetTitle("%N has accepted your trade request.", partner);
+	Titan_MenuTitle(menu, "%N has accepted your trade request.", partner);
 	int uid = GetClientUserId(partner);
 	char info[32];
 	Format(info, sizeof(info), "live,%d", uid);

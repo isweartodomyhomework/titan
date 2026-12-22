@@ -1,7 +1,8 @@
-// The three tabs of the one Contracts page (titantf/titan#62): Daily (the
-// contracts that drop while you play), Campaign (long-running sets, the
-// community goal) and Bounties (the board: board, side and class contracts).
-// Each tab is its own address under /contracts. The hub API answers with every
+// The three tabs of the one Contracts page (titantf/titan#62): Daily contracts
+// (the ones that drop while you play), Campaign contracts (long-running sets,
+// the community goal) and the Contract market (board, side and class
+// contracts; it keeps its first address, /contracts/bounties). Each tab is
+// its own address under /contracts. The hub API answers with every
 // contract at once; a tab shows only its kinds, so its filters, counts and
 // empty states are about that tab alone. The enum values ("quest",
 // "challenge", "job") are the API's and stay as they are.
@@ -25,20 +26,28 @@ export const TAB_HREF = {
 	daily: "/contracts/daily",
 } as const satisfies Record<ContractsTab, string>;
 
-/** The daily pool: every daily contract that can drop. */
-export const DAILY_POOL_HREF = "/contracts/daily?view=pool";
+/**
+ * The old public daily pool (`?view=pool`). The pool is staff only now
+ * (#1268, /admin/progression/daily-pool); its links open Daily contracts.
+ */
+export function isPoolView(params: QueryInput): boolean {
+	const raw =
+		params instanceof URLSearchParams ? params.get("view") : params.view;
+	return (Array.isArray(raw) ? raw[0] : raw) === "pool";
+}
 
 export const LAW_MODULES_HREF = "/contracts/campaign/law-modules";
 
 export const TAB_TITLE: Record<ContractsTab, string> = {
-	bounties: "Bounties",
-	campaign: "Campaign",
-	daily: "Daily",
+	bounties: "Contract market",
+	campaign: "Campaign contracts",
+	daily: "Daily contracts",
 };
 
 /** The one plain line under the tab bar: what the tab is, for a new player. */
 export const TAB_LINE: Record<ContractsTab, string> = {
-	bounties: "Take a contract from the board, finish it in time, get paid.",
+	bounties:
+		"Take a contract from the Contract market, finish it in time, get paid.",
 	campaign: "Long-running sets that count on their own.",
 	daily: "Drops while you play. Finish them for credits and XP.",
 };
@@ -53,7 +62,7 @@ export const TAB_KINDS = {
 const inTab = (tab: ContractsTab, kind: ContractKind): boolean =>
 	(TAB_KINDS[tab] as readonly ContractKind[]).includes(kind);
 
-/** The tab a filter belongs on: Bounties when it only asks for board kinds. */
+/** The tab a filter belongs on: the market when it only asks for its kinds. */
 export function tabOfView(view: Pick<HubView, "kind"> | null | undefined) {
 	const kinds = view?.kind ?? [];
 	if (kinds.length > 0 && kinds.every((k) => inTab("bounties", k))) {
@@ -110,13 +119,13 @@ export function scopeHub(hub: ContractsHub, tab: ContractsTab): ContractsHub {
 /**
  * Where an old `/contracts?...` link goes when next.config.ts did not send it
  * on (a mix of kinds, only a sort or a search): the tab of its kinds, with
- * the filter kept. Null when the link has no filter (the saved tab opens).
+ * the filter kept. The old public daily pool (`?view=pool`, #1268) is gone:
+ * it opens the Daily contracts tab. Null when the link has no filter (the
+ * saved tab opens).
  */
 export function legacyContractsHref(params: QueryInput): string | null {
-	const pool =
-		params instanceof URLSearchParams ? params.get("view") : params.view;
-	if (pool === "pool") {
-		return DAILY_POOL_HREF;
+	if (isPoolView(params)) {
+		return TAB_HREF.daily;
 	}
 	if (!hasViewParams(params)) {
 		return null;

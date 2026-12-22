@@ -128,7 +128,7 @@ static bool Scale_PlanWave(int defenders)
 	}
 	g_bScaleRunning = true;
 	g_iScaleWave = Mvm_CurrentWave();
-	g_iScaleKeep = Scale_KeepPercent(defenders, g_cvScaleCount.FloatValue);
+	g_iScaleKeep = Scale_CountOn() ? Scale_KeepPercent(defenders, g_cvScaleCount.FloatValue) : 100;
 	char icons[SCALE_SLOTS][SCALE_ICON_LEN];
 	int flags[SCALE_SLOTS];
 	int counts[SCALE_SLOTS];
@@ -232,6 +232,7 @@ static void Scale_WriteBar()
 	{
 		return;
 	}
+	Scale_LeftKinds();
 	for (int kind = 0; kind < g_iScaleKinds; kind++)
 	{
 		int shown = Scale_KindStay(g_iScaleKindTotal[kind], g_iScaleKindSpawned[kind], g_iScaleKindKept[kind], g_iScaleKeep) - g_iScaleKindKeptDead[kind];
@@ -257,6 +258,21 @@ public Action Timer_ScaleBar(Handle timer)
 public void Frame_ScaleBar(any unused)
 {
 	Scale_WriteBar();
+}
+
+/** A kept robot whose icon changed (titan-legends made it a legend, no wave member: #1294) left its kind. */
+static void Scale_LeftKinds()
+{
+	char icon[SCALE_ICON_LEN];
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		int kind = g_iScaleClientKind[client] - 1;
+		if (kind >= 0 && kind < g_iScaleKinds && IsClientInGame(client) && IsPlayerAlive(client)
+			&& GetEntPropString(client, Prop_Send, "m_iszClassIcon", icon, sizeof(icon)) >= 0 && !StrEqual(icon, g_sScaleKind[kind]))
+		{
+			Scale_KeptGone(client);
+		}
+	}
 }
 
 static int Scale_FindKind(const char[] icon)

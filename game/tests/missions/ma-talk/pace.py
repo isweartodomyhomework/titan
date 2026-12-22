@@ -16,7 +16,8 @@ Rules:
   anything unknown, or a relay that leads to any of these, the wait stays: that is gameplay.
 - Before damage or a boss the wait is never cut below 3 s (or its old length), so a warning still warns.
 - A gameplay window (one target switched at two times in the list, such as a hurt trigger on and later off, or a
-  door opened and closed) keeps every wait inside it.
+  door opened and closed) keeps every wait inside it. So does a playlist: music started, faded or stopped at two
+  times in one list (titantf/titan#1345: tracks 4 and 7 minutes apart started within a second).
 - The wait before a scene's first line drops to 0.5 s. Waits only get shorter, every step at least 0.1 s after
   the one before it, so the order inside every list stays the same.
 - Text: fade in and fade out 0.25 s, hold time the reading time (0.5 s + 1 s per 17 letters, at least 1.5 s),
@@ -185,6 +186,12 @@ class Pace:
             if cat[id(o)] not in COSMETIC + ("talk", "missing") and o["input"].lower() not in CALLS:
                 switch[o["target"].lower()].add(o["delay"])
         windows = [(min(t), max(t)) for t in switch.values() if len(t) > 1]
+        # A playlist: music started, faded or stopped at two times in one list keeps its spacing (#1345).
+        # The wave start and end jingles (music/mvm_*) are no tracks.
+        tunes = {o["delay"] for o in outs if cat[id(o)] == "music" and not all(
+            "mvm_" in self.m.ents[t].get("message", "").lower() for t in self.m.resolve(o["target"], i))}
+        if len(tunes) > 1:
+            windows.append((min(tunes), max(tunes)))
         nt = {}
         first = times[0]
         if first > 0 and any(self.is_line(o, i) for o in steps[first]):

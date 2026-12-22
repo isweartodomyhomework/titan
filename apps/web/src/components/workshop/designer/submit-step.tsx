@@ -30,6 +30,13 @@ import { mediaUploadStatusQuery } from "@/lib/media-upload";
 import { toast } from "@/lib/toast";
 import { errorMessage, TagsInput } from "../client";
 import {
+	DEFAULT_PLACEMENT_DRAFT,
+	DestinationPicker,
+	destinationsQuery,
+	type PlacementDraft,
+	placementOfDraft,
+} from "../destination-picker";
+import {
 	type DesignState,
 	designInput,
 	EDITOR_ID,
@@ -111,6 +118,11 @@ export function SubmitStep({
 	const [description, setDescription] = useState("");
 	const [tags, setTags] = useState<string[]>([]);
 	const [thumbnail, setThumbnail] = useState("");
+	// Where it goes when accepted and its price there (#1352).
+	const [placement, setPlacement] = useState<PlacementDraft>(
+		DEFAULT_PLACEMENT_DRAFT
+	);
+	const destinations = useQuery(destinationsQuery).data?.destinations;
 	const drawn = useRef<DrawnPictureHandle | null>(null);
 	// The drawn picture is uploaded like any other, so only where uploads work.
 	const canDraw = useQuery(mediaUploadStatusQuery).data?.enabled === true;
@@ -145,6 +157,9 @@ export function SubmitStep({
 				itemName,
 				itemRarity: state.quality,
 				itemType: kind.itemType,
+				...(destinations
+					? { placement: placementOfDraft(placement, destinations) }
+					: {}),
 				tags,
 				thumbnail: picture,
 				title: title.trim() || itemName,
@@ -262,6 +277,14 @@ export function SubmitStep({
 						value={description}
 					/>
 				</div>
+			</div>
+			<div className="grid gap-2">
+				<span className="font-medium text-sm">Where it goes</span>
+				<DestinationPicker onChange={setPlacement} value={placement} />
+				<p className="text-muted-foreground text-xs">
+					Accepted items go there straight away. Moderators may change the
+					destination or price before accepting.
+				</p>
 			</div>
 
 			<div className="flex flex-col items-end gap-2">

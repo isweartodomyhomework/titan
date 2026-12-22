@@ -44,8 +44,8 @@ export interface DesignState {
 	/** Name Tag: the text without colour codes. */
 	tagText: string;
 	/**
-	 * The colour of the text kinds: one of the game's 16 (6 hex digits). Kept
-	 * apart from `color`, which a tag or a dye may set to any colour.
+	 * The colour of the text kinds (6 hex digits): any colour that reads on
+	 * the game's chat box. Kept apart from `color`, the tag and dye colour.
 	 */
 	textColor: string;
 	/** The line of each text kind, kept per kind. */
@@ -65,7 +65,7 @@ export const INITIAL_DESIGN: DesignState = {
 	quality: "Rare",
 	tagColors: [],
 	tagText: "",
-	// Sky, from the game's palette.
+	// Sky, one of the game's quick picks.
 	textColor: "4bdeff",
 	// A starting line per kind, so the preview shows something at once.
 	texts: {
@@ -139,7 +139,7 @@ export function designProblem(
 			return textProblemText(kind, problem, text);
 		}
 		if (!textKindColor(state.textColor)) {
-			return "Pick one of the game's 16 colours.";
+			return "Pick a brighter colour: this one is too dark to read in game chat.";
 		}
 	}
 	if (kind.needs === "sound" && !hasSound) {

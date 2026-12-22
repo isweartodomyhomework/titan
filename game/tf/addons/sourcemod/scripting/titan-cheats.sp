@@ -25,6 +25,7 @@
 #include <titan/version>
 #include <titan/common/entity>
 #include <titan/common/color>
+#include <titan/common/ragdoll>
 #include <titan/common/time>
 #include <titan/common/chat>
 #include <titan/events/store>

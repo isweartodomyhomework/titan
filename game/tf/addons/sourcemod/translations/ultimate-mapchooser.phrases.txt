@@ -15,12 +15,12 @@
 
 	"Map Vote Menu Title"
 	{
-		"en"			"Vote for the Next Map!\n \n"
+		"en"			"Vote for the Next Map!"
 	}
 
 	"Group Vote Menu Title"
 	{
-		"en"			"Vote for the Next Gamemode!\n \n"
+		"en"			"Vote for the Next Gamemode!"
 	}
 
 	"Extend Map"
@@ -130,10 +130,11 @@
 		"en"			"{1} more required"
 	}
 
+	// {1}: the player's name in their team colour, made by umc-rockthevote and umc-nominate (titantf/titan#1285)
 	"RTV Entered"
 	{
 		"#format"		"{1:s}"
-		"en"			"{titangreen}{1} {titanwhite}wants to rock the vote."
+		"en"			"{1} {titanwhite}wants to rock the vote."
 	}
 
 	"RTV Info Msg"
@@ -175,12 +176,12 @@
 	"Player Nomination"
 	{
 		"#format"		"{1:s},{2:s}"
-		"en"			"{titangreen}{1} {titanwhite}nominated {titanblue}{2}{titanwhite}."
+		"en"			"{1} {titanwhite}nominated {titanblue}{2}{titanwhite}."
 	}
 
 	"Nomination Menu Title"
 	{
-		"en"			"Nominate Map\n \n"
+		"en"			"Nominate Map"
 	}
 
 	"Yes/No Menu Title"

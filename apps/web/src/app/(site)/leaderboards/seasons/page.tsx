@@ -36,13 +36,15 @@ import { seasonTheme } from "@/components/seasons/season-theme";
 import { PageHeader } from "@/components/site/page-header";
 import { apiGetOrNull, apiGetPublic, apiGetPublicOrNull } from "@/lib/api";
 import type { Query } from "@/lib/api-client";
+import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
 		"Monthly seasons: season XP from every XP you earn, season levels, the top 100 by season XP or by any season stat, the rewards each place earns and past seasons' final standings.",
+	path: "/leaderboards/seasons",
 	title: "Seasons",
-};
+});
 
 const ISO2_RE = /^[A-Za-z]{2}$/;
 /** Places that stand on the podium; the table carries on from there. */

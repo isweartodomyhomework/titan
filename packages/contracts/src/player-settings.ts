@@ -127,6 +127,9 @@ const CHAT_PREFIXES: readonly SettingOption<number>[] = [
 	{ access: "mod", label: "Mod", value: 23 },
 	{ access: "admin", label: "Admin", value: 24 },
 	{ access: "root", label: "Developer", value: 25 },
+	// Everyone may pick it; the tag shows for a Contributor, "I ♥ Contributors"
+	// for the rest, like YouTuber (#814, #1342).
+	{ label: "Contributor", value: 26 },
 ];
 
 /** Colour names of the old site; `grey` is its word for "no colour". */
@@ -190,6 +193,10 @@ export const PLAYER_SETTINGS = [
 		flag("respawnEffectUntilDeath", "Respawn Effect Until Death", false, {
 			description:
 				"Keep your respawn effect on until you die. Off, it shows for 7 seconds after you spawn. Pick the effect in game with !re.",
+		}),
+		flag("mvmAutoUpgrade", "MvM Auto-Upgrade", false, {
+			description:
+				"In Mann vs. Machine, upgrade stations spend your cash on your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade.",
 		}),
 	]),
 	...rows("hud", GAME, [
@@ -391,14 +398,20 @@ export const PLAYER_SETTINGS = [
 		flag("privateInventory", "Private Inventory", false),
 	]),
 	// What other players see of a staff or contributor role (#1242): profiles,
-	// hover cards and names on the site, and the icons before the name in game
-	// chat. The player and staff still see it all; staff tools and moderation
-	// logs read the real role. Applied by the API (services/social/
+	// hover cards and names on the site, and the admin rank on the game's target
+	// panel. Game chat never shows a level (#1308); Role Icons takes the role
+	// icons out of game chat (#1342). The player and staff still
+	// see it all; staff tools and moderation logs read the real role. Applied by the API (services/social/
 	// badge-choices.ts, services/game/core/chat-icons.ts), so no plugin reads them.
 	...rows("badges", SITE, [
+		flag("hideRoleIcons", "Role Icons", false, {
+			description:
+				"Show your role icons before your name in game chat: the staff star, the Titan+ heart and the Contributor diamond. Hidden, your name shows without them.",
+			inverted: true,
+		}),
 		flag("hideContributorLevel", "Contributor Level", false, {
 			description:
-				"Show your contributor level on your profile and its icon before your name in game chat. Hidden, others see the Contributor badge without a level.",
+				"Show your contributor level on your profile. Hidden, others see the Contributor badge without a level. Game chat never shows levels.",
 			inverted: true,
 		}),
 	]),
@@ -406,9 +419,9 @@ export const PLAYER_SETTINGS = [
 		"badges",
 		SITE,
 		[
-			flag("hideAdminLevel", "Admin Level", false, {
+			flag("hideAdminLevel", "Team level", false, {
 				description:
-					"Show your admin rank and level on your profile, and your rank's icon before your name in game chat and on the target panel. Hidden, others see the plain staff star.",
+					"Show your Team level and rank on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels.",
 				inverted: true,
 			}),
 			flag("undercover", "Undercover", false, {

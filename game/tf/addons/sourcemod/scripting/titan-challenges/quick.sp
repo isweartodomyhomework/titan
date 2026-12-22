@@ -7,7 +7,7 @@
 // Fixes vs legacy: explosive/melee kill checks used StrContains(...) as a
 // boolean (true for "not found"); they now require a match.
 
-#define QC_KINDS 12
+#define QC_KINDS 13
 
 #define SND_QC_SELECTING "Titan2.1/Games/QC/specialround.mp3"
 #define SND_QC_WHEEL "misc/halloween/hwn_wheel_of_fate.wav"
@@ -56,7 +56,7 @@ void Quick_Init()
 	g_cvQcIntervalMax = CreateConVar("titan_quickchallenge_interval_max", "600", "Maximum seconds between automatic quick challenge attempts.", _, true, 30.0);
 	g_cvQcAuto.AddChangeHook(Quick_OnAutoChanged);
 
-	RegAdminCmd("sm_qc", Command_QuickChallenge, ADMFLAG_ROOT, "sm_qc [kind 1-12] — start a quick challenge now.");
+	RegAdminCmd("sm_qc", Command_QuickChallenge, ADMFLAG_CONFIG, "sm_qc [kind 1-13] — start a quick challenge now.");
 
 	HookEvent("player_death", Quick_OnPlayerDeath);
 	HookEvent("player_changeclass", Quick_OnChangeClass);
@@ -248,7 +248,8 @@ void Qc_GameMessage(const char[] message, const char[] icon, float seconds)
 
 public void OnClientSayCommand_Post(int client, const char[] command, const char[] sArgs)
 {
-	if (g_iQcType != 1 || !Challenges_IsHuman(client))
+	// 1: type the words or a math answer (exact); 13: the words backwards (any case).
+	if ((g_iQcType != 1 && g_iQcType != 13) || !Challenges_IsHuman(client))
 	{
 		return;
 	}
@@ -256,7 +257,7 @@ public void OnClientSayCommand_Post(int client, const char[] command, const char
 	strcopy(message, sizeof(message), sArgs);
 	StripQuotes(message);
 	TrimString(message);
-	if (StrEqual(message, g_sQcAnswer))
+	if (StrEqual(message, g_sQcAnswer, g_iQcType != 13))
 	{
 		Qc_EndRound(client);
 	}
@@ -374,7 +375,7 @@ void Qc_EndRound(int client)
 	char who[TITAN_CHAT_NAME_BYTES];
 	Objective_ChatName(client, who, sizeof(who));
 	Titan_PrintNamed(0, "%s was the first player to complete the quick challenge!", who);
-	if (g_bQcMath)
+	if (g_bQcMath || g_iQcType == 13)
 	{
 		PrintToChatAll("\x07FFFFFFThe correct answer was \x074BDEFF%s\x07FFFFFF!", g_sQcAnswer);
 	}

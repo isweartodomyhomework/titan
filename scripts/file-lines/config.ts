@@ -62,6 +62,14 @@ export const EXEMPT: readonly { glob: string; why: string }[] = [
 		why: "vendored third-party code: 50DKP's TF2x10 1.7.5, ported to run without SteamTools and Updater",
 	},
 	{
+		glob: "game/server/plugins/tf2attributes.sp",
+		why: "vendored third-party code: FlaminSarge's tf2attributes 1.7.5.1 (GPL), an unload fix for SourceMod 1.12 (#885)",
+	},
+	{
+		glob: "game/server/plugins/buildinghats.sp",
+		why: "vendored third-party code: Pelipoika's Building Hats 2.0, ported to the new syntax with removed-building checks (#885)",
+	},
+	{
 		glob: "game/server/plugins/include/nativevotes.inc",
 		why: "vendored third-party code: NativeVotes 1.1's include (Powerlord, GPL-3.0), two returns fixed for SourceMod 1.12",
 	},

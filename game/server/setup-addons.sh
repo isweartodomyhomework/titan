@@ -23,6 +23,7 @@ addons_fetch() {
 	A_STAC=$(pinned https://github.com/sapphonie/StAC-tf2/releases/download/v6.4.0/stac.zip 470752bd23d3df010eabd7bc4783ebc3c2dac02969e748ef5cbe65e1f911c7b5) || exit 1
 	# TITAN_GAMEMODES=mvm: Attack on Teufort, Mann vs. Machine on normal maps (titantf/titan#612).
 	if [[ $TITAN_GAMEMODES == mvm ]]; then
+		# Held at 1.5.6: players crashed on connect on AOT maps with 1.5.7 (AttackonTeufort/AOT#94).
 		A_AOT=$(pinned https://github.com/AttackonTeufort/AOT/releases/download/v1.5.6/aot-1.5.6.zip 5313f37d9ed8cdb774f9fcc633a841ad50808a335c9352cb5b5c99f58a2fbad8) || exit 1
 		# Machine Attacks weapon bans (titantf/Machine-Attacks, titantf/titan#1201). This is the first install;
 		# plugin-pull (`Machine-Attacks stable`) keeps it on the newest release after that.
@@ -75,17 +76,19 @@ addons_fetch() {
 		M_BC=$(pinned https://github.com/voided/sourcemod-botcontroller/releases/download/v0.1.0.29/botcontroller-0.1.0.29-sm1.12-linux.tar.gz 8099d1f1750d785ad94a1cd7ee29c3f7791231f9009a74d7f320251ac4e7cb6e) || exit 1
 		M_LSS=$(pinned https://github.com/haxtonsale/LoadSoundScript/releases/download/1.1.0/LoadSoundScript-linux-14.zip c4e5102527e854a57aa27ff94fb852a36617d7f6205efe7f7943281d52007980) || exit 1
 		M_STT=$(pinned https://github.com/akowald/StopThatTank/releases/download/v1.6.0/StopThatTank-v1.6.0.zip e7be11e2eab43880e167cc62d6d8be38b1159e3359435507f27552fae9e8d864) || exit 1
+		# jse_jumpbot also requires socket.ext; JSE names JoinedSenses' build (v0.2, socket 3.0.2, 32-bit, libstdc++ linked in).
+		M_SOCK=$(pinned https://github.com/JoinedSenses/sm-ext-socket/releases/download/v0.2/socket.ext.so 37c8fe10b8e026efbf33f4868e854ad8ea7e995aa559d76d111240a2f2f6e6a6) || exit 1
 		u=https://raw.githubusercontent.com/Serafeline/tfgungame-redux/5644108dccf1feef7ba551bc57033c65e5419c1a/addons/sourcemod
 		M_GG=$(pinned "$u/plugins/tfgungame.smx" d7123ed0eb116f6077f4ec1fe2861c93858f78752f52110f03e39b7ab8e06d7e) || exit 1
 		M_GG_DATA=$(pinned "$u/data/gungame-data.txt" 9fbebe275a2600292476785a46de4e759ddfcce3c38154d67857a057132e9e79) || exit 1
 		M_GG_GD=$(pinned "$u/gamedata/tf2gungame.txt" 22f9b85622a3c211ba8f1cab6399375381324f7412eea6231a6204b60ec189d1) || exit 1
 		M_GG_TR=$(pinned "$u/translations/tfgungame.phrases.txt" 090f0c19eb19bf1531054409e1ea27cd62fdc858c51c115687e84ce1bac68ffb) || exit 1
 	fi
-	# TITAN_GAMEMODES=1 on x1000: Bowling for bowl_ maps (titantf/Bowling v1.3.3, release of 20 Dec 2026,
+	# TITAN_GAMEMODES=1 on x1000: Bowling for bowl_ maps (titantf/Bowling v1.3.4, release of 21 Dec 2026,
 	# titantf/titan#322): bowling.smx and its lane positions from the release zip, and the two sounds it puts in
 	# the download table, from the same commit. The map comes from FastDL like any other.
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
-		B_ZIP=$(pinned https://github.com/titantf/Bowling/releases/download/v1.3.3/bowling.zip 203f91a5420617af8a5b5052e2d2a975ab77cfebec7b6f73e90d90778d58027a) || exit 1
+		B_ZIP=$(pinned https://github.com/titantf/Bowling/releases/download/v1.3.4/bowling.zip 414bf2fb769095c4855f8bfe7d205def1d8b009b66e4f83e22a2a638b70c9379) || exit 1
 		u=https://raw.githubusercontent.com/titantf/Bowling/e7a5d0a7f88f0bd3ac3cdf375523916de24de318/sound/bowling
 		B_HIT=$(pinned "$u/hit.wav" 5bebcef567a58213f89e4064404afda40016b517fa3d4f370c357c0fdced8bf8) || exit 1
 		B_ROLL=$(pinned "$u/roll.wav" eef5d7396eb367aa3c560a675aa677409cd24fec218690a7fb2ac6bccaec1be9) || exit 1
@@ -236,6 +239,8 @@ addons_install() {
 		chmod -R a+rX "$x"; a=addons/sourcemod
 		tf2_install "$x/ss/$a/extensions/sourcescramble.ext.so" "$x/bc/$a/extensions/botcontroller.ext.2.tf2.so" \
 			"$x/lss/$a/extensions/loadsoundscript.ext.2.tf2.so" "$x/stt/$a/extensions/tank.ext.2.tf2.so" "$SM/extensions/"
+		# Only where none is installed: the 13 Dec archive copy (socket 3.0.1) is on the x1000 server and loads.
+		[[ -f $SM/extensions/socket.ext.so ]] || tf2_install "$M_SOCK" "$SM/extensions/"
 		as_tf2 mkdir -p "$SM/plugins/disabled/mannvsmann" "$SM/plugins/disabled/randomizer" "$SM/plugins/disabled/gungame" \
 			"$SM/configs/randomizer" "$SM/translations/ru" "$SM/translations/pt" "$TF/scripts/items"
 		tf2_install "$x/mvm/$a/plugins/mannvsmann.smx" "$SM/plugins/disabled/mannvsmann/"
@@ -279,7 +284,12 @@ addons_install() {
 		"$G/scripts/compile-sf2.sh" "$BUILD/sm/addons/sourcemod/scripting/spcomp64" "$x/sf2.smx" >>"$LOG" 2>&1 \
 			|| { say "Slender Fortress compile FAILED (see $LOG)"; exit 1; }
 		chmod -R a+rX "$x"
-		tf2_install "$x/npc/$a/extensions/cbasenpc.ext.2.tf2.so" "$x/ch/$a/extensions/collisionhook.ext.2.tf2.so" "$SM/extensions/"
+		# CBaseNPC 1.15.4 crashes TF2 build 11345174 (16 Dec) on the first slender_ map: it reads TheNavMesh and
+		# TheNavAreas as fixed addresses inside CNavMesh::Load, and the 32-bit server_srv.so now reaches them through
+		# the GOT, so it gets 0 and garbage (x1000 SIGSEGV, 21 Dec 15:10 UTC). Held back until a build that finds them
+		# by symbol exists: sf2 then refuses to load and a slender_ map plays as a plain map instead of crashing.
+		as_tf2 rm -f "$SM/extensions/cbasenpc.ext.2.tf2.so"
+		tf2_install "$x/ch/$a/extensions/collisionhook.ext.2.tf2.so" "$SM/extensions/"
 		tf2_install "$x/npc/$a/gamedata/cbasenpc.txt" "$x/ch/$a/gamedata/collisionhook.txt" "$SM/gamedata/"
 		as_tf2 mkdir -p "$SM/plugins/disabled/slender"
 		tf2_install "$x/sf2.smx" "$SM/plugins/disabled/slender/"

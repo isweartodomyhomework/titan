@@ -2,9 +2,12 @@
 // once from the server's own configuration (json-source.ts explains why there
 // are two ways to read them).
 //
-//   TF2_CATALOG_DIR   a local folder with the files (development, tests)
+//   TF2_CATALOG_DIR   a local folder with the files (development, tests, and
+//                     production, where the asset folder is mounted read-only:
+//                     nginx keeps trade-goods.json off the public /assets/tf,
+//                     so the URL below cannot read the whole catalog, #1337)
 //   TF2_CATALOG_URL   the base URL that serves them; unset, the web origin's
-//                     /assets/tf, where nginx serves the folder in production
+//                     /assets/tf
 
 import { ENV } from "../../../env.server";
 import { createTf2JsonSource, type Tf2JsonSource } from "./json-source";

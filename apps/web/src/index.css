@@ -11,6 +11,8 @@
 @import "./flair-legends.css";
 @import "./level-badges.css";
 @import "./birthday.css";
+@import "./titan-birthday.css";
+@import "./lunar-new-year.css";
 @import "./achievements.css";
 @import "./unbox.css";
 @import "./purchase.css";
@@ -22,6 +24,7 @@
 @import "./community.css";
 @import "./holiday.css";
 @import "./xmas-season.css";
+@import "./thanks.css";
 @import "./tf2-lights.css";
 @import "./worn-look.css";
 @import "./backdrops.css";

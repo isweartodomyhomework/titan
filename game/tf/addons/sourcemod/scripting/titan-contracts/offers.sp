@@ -246,7 +246,7 @@ static void Offers_DrawDetail(int client, JSONObject detail, bool quiet)
 	}
 	if (detail == null)
 	{
-		menu.SetTitle("Contract Details\n \n");
+		Titan_MenuTitle(menu, "Contract Details\n \n");
 		menu.AddItem("", "This contract is not available right now.\n    Check back later.");
 		menu.ExitBackButton = true;
 		if (menu.Display(client, MENU_TIME_FOREVER))
@@ -278,7 +278,7 @@ static void Offers_DrawDetail(int client, JSONObject detail, bool quiet)
 		}
 		Format(rankBlock, sizeof(rankBlock), "Rank\n%s%s%s\n \n", rank, requirement[0] == '\0' ? "" : "\n", requirement);
 	}
-	menu.SetTitle("%s\n \n%s\n- %s\n \n%sDifficulty\n%s\n \nExpires In\n%s\n \n", name, description, author, rankBlock, stars, expires);
+	Titan_MenuTitle(menu, "%s\n \n%s\n- %s\n \n%sDifficulty\n%s\n \nExpires In\n%s\n \n", name, description, author, rankBlock, stars, expires);
 
 	char kind[16], block[1024], text[1100];
 	detail.GetString("kind", kind, sizeof(kind));
@@ -347,7 +347,7 @@ public int Offers_DetailHandler(Menu menu, MenuAction action, int client, int pa
 void Offers_Confirm(int client, const char[] info)
 {
 	Menu menu = new Menu(Offers_ConfirmHandler);
-	menu.SetTitle("Are you sure you want to activate this contract?\n \n");
+	Titan_MenuTitle(menu, "Are you sure you want to activate this contract?\n \n");
 	EmitSoundToClient(client, SND_CYOA_OPEN);
 	char line[256], charge[16];
 	Titan_FormatCredits(RoundFloat(CONTRACT_OVERDUE_CHARGE * 100.0), charge, sizeof(charge));

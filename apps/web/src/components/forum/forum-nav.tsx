@@ -8,7 +8,6 @@ import {
 	LayoutGridIcon,
 	PlusIcon,
 	SearchIcon,
-	Settings2Icon,
 	SparklesIcon,
 	TrophyIcon,
 } from "lucide-react";
@@ -56,13 +55,10 @@ const itemClass = (active: boolean) =>
 export function ForumNav({
 	activeFeed,
 	activeCategory,
-	canManageTags = false,
 	categories,
 }: {
 	activeFeed: NavFeed;
 	activeCategory: string | null;
-	/** Admins get a link to the tag manager (/forum/tags) under the tags. */
-	canManageTags?: boolean;
 	categories: Category[];
 }) {
 	return (
@@ -112,12 +108,6 @@ export function ForumNav({
 						<span className="ml-0.5 truncate">{c.name}</span>
 					</Link>
 				))}
-				{canManageTags ? (
-					<Link className={itemClass(false)} href={"/forum/tags" as Route}>
-						<Settings2Icon className="size-4" />
-						Manage tags
-					</Link>
-				) : null}
 			</div>
 		</nav>
 	);

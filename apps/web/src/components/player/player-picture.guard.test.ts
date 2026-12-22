@@ -25,6 +25,7 @@ const LEVEL = /<(?:PlayerLevels?|CareerLevelChip|LevelPill)\b/;
 
 const OWN_PICTURE_ALLOWED: Record<string, string> = {
 	"apps/web/src/components/admin/kit/person.tsx": "staff tool",
+	"apps/web/src/components/admin/search/admin-search-palette.tsx": "staff tool",
 	"apps/web/src/components/admin/shared.tsx": "staff tool",
 	"apps/web/src/components/admin/user-detail.tsx": "staff tool",
 	"apps/web/src/components/coinflip/jackpot-draw.tsx":
@@ -35,12 +36,16 @@ const OWN_PICTURE_ALLOWED: Record<string, string> = {
 	"apps/web/src/components/moderation/moderation-bits.tsx": "staff tool",
 	"apps/web/src/components/security/two-step/sign-in-step.tsx":
 		"the account that is signing in, before it is a signed-in player",
+	"apps/web/src/components/staff-profile/staff-actions.tsx":
+		"staff tool: who each action in a staff member's Staff view was on",
 	"apps/web/src/lib/og/thread-card.tsx":
 		"the thread share card image: satori draws a plain <img>, not components",
 	"packages/site/src/components/player/player-picture.tsx": "the one picture",
 };
 
 const NO_LEVEL_ALLOWED: Record<string, string> = {
+	"apps/web/src/components/events/event-people.tsx":
+		"the event's Going faces: a stack of faces with no names beside them",
 	"apps/web/src/components/flair/avatar-picker.tsx":
 		"your own picture at three sizes while you pick it, with no name beside it",
 	"apps/web/src/components/flair/avatar-slot.tsx":

@@ -1,3 +1,4 @@
+import { hasRole } from "@hype/auth/role-rank";
 import type { BirthdayGiftList } from "@hype/contracts/birthday-gifts";
 import {
 	type FeaturedStatsView,
@@ -33,6 +34,11 @@ import { ProfileStats } from "@/components/social/profile-stats";
 import { parseProfileTab } from "@/components/social/profile-tab";
 import { ProfileTabs } from "@/components/social/profile-tabs";
 import type { FeedPage, ProfileActivity } from "@/components/social/types";
+import { StaffViewLazy } from "@/components/staff-profile/staff-view-lazy";
+import {
+	profileViewOf,
+	StaffViewSwitch,
+} from "@/components/staff-profile/staff-view-switch";
 import { apiGet, apiGetOrNull, apiGetPublicOrNull } from "@/lib/api";
 import { getFeatureSwitches } from "@/lib/feature-switches";
 import { pageMetadata } from "@/lib/seo";
@@ -152,6 +158,22 @@ async function sponsoredOf(steamId: string): Promise<SponsoredServers | null> {
 	return sponsored && sponsored.servers.length > 0 ? sponsored : null;
 }
 
+/**
+ * The Player | Staff switch (#1333): on the profiles of staff (mod and up),
+ * for staff viewers and the person themselves.
+ */
+async function showsStaffView(data: {
+	user: { id: string; role: string };
+}): Promise<boolean> {
+	if (!hasRole(data.user.role, "mod")) {
+		return false;
+	}
+	const me = await getMe();
+	return Boolean(
+		me && (hasRole(me.user.role, "mod") || me.user.id === data.user.id)
+	);
+}
+
 /** Legacy profiles.php: public player profile. */
 export default async function UserProfilePage({
 	params,
@@ -239,6 +261,38 @@ export default async function UserProfilePage({
 	}
 	// Days played in a row, from the year of play the graph below draws.
 	const streak = activity ? buildGraph(activity, "hours").currentStreak : 0;
+	const staffSwitch = await showsStaffView(data);
+	const view = staffSwitch ? profileViewOf(query.view) : "player";
+	// The header's item and card collector stats open every collector badge
+	// for this player (#1212), the open track in the address. Staff profiles
+	// get the Player | Staff switch under it.
+	const header = (
+		<>
+			<CollectorWindowHost name={data.user.name} steamId={data.user.steamId}>
+				<ProfileHeader
+					card={card}
+					data={data}
+					featured={featured}
+					follows={follows}
+					guildLink={switches.guilds}
+					streak={streak}
+				/>
+			</CollectorWindowHost>
+			{staffSwitch ? (
+				<StaffViewSwitch steamId={data.user.steamId} view={view} />
+			) : null}
+		</>
+	);
+	if (view === "staff") {
+		// Only the body changes: the header stays, the player sections give way.
+		return (
+			<PageContainer className="space-y-4">
+				<ProfileJsonLd data={data} follows={follows} />
+				{header}
+				<StaffViewLazy userId={data.user.id} />
+			</PageContainer>
+		);
+	}
 	const birthday = Boolean(data.user.birthday || data.birthdayToday);
 	const present =
 		typeof query.present === "string" && GIFT_ID_RE.test(query.present)
@@ -257,18 +311,7 @@ export default async function UserProfilePage({
 	return (
 		<PageContainer className="space-y-4">
 			<ProfileJsonLd data={data} follows={follows} />
-			{/* The header's item and card collector stats open every collector
-			    badge for this player (#1212), the open track in the address. */}
-			<CollectorWindowHost name={data.user.name} steamId={data.user.steamId}>
-				<ProfileHeader
-					card={card}
-					data={data}
-					featured={featured}
-					follows={follows}
-					guildLink={switches.guilds}
-					streak={streak}
-				/>
-			</CollectorWindowHost>
+			{header}
 			{birthday ? (
 				<BirthdayBanner
 					name={data.user.name}

@@ -5,6 +5,7 @@ import { NotificationModel } from "@hype/db";
 import { CURRENCY_FIELDS } from "@hype/db/lib/wallet";
 import { type Context, Hono } from "hono";
 
+import { banLockoutOf } from "../lib/ban-gate";
 import {
 	type AppEnv,
 	currentUser,
@@ -20,6 +21,7 @@ import { playingOf } from "../services/social/playing";
 import { accountDataRoutes } from "./core/account-data";
 import { ageRoutes, ageStatusOf } from "./core/age";
 import { avatarRoutes } from "./core/avatar";
+import { banBoardRoutes } from "./core/bans";
 import { clientErrorRoutes } from "./core/client-errors";
 import { connectionsRoutes } from "./core/connections";
 import { emailSettingsRoutes, emailUnsubscribeRoutes } from "./core/email";
@@ -48,7 +50,8 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 	const user = currentUser(c);
 	const profile = c.get("profile");
 	const { level, progress } = shownLevel(profile);
-	const [unreadNotifications, unviewedNotifications] = await Promise.all([
+	const [ban, unreadNotifications, unviewedNotifications] = await Promise.all([
+		banLockoutOf(user),
 		NotificationModel.countDocuments({ read: false, recipientId: user.id }),
 		NotificationModel.countDocuments({
 			recipientId: user.id,
@@ -58,6 +61,8 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 	return {
 		age: ageStatusOf(user),
 		balances: balancesOf(profile),
+		// The ban screen in place of every page (#835, lib/ban-gate.ts).
+		ban,
 		level,
 		levelProgress: progress,
 		// The launcher's "Playing on" line (#758): the game session's status.
@@ -121,5 +126,7 @@ export const coreRoutes = new Hono<AppEnv>()
 	.route("/search", searchRoutes)
 	.route("/legacy", legacyLinkRoutes)
 	.route("/flags", flagsRoutes)
+	// The public Ban Board (#433); /bans/status and /bans/appeal are in home.
+	.route("/bans", banBoardRoutes)
 	.route("/", clientErrorRoutes)
 	.route("/", homeRoutes);

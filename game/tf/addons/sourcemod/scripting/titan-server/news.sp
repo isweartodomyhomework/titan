@@ -80,7 +80,7 @@ public void News_OnLoaded(int httpStatus, JSON body, const char[] error, any use
 		return;
 	}
 	Menu menu = new Menu(News_MenuHandler, MENU_ACTIONS_DEFAULT);
-	menu.SetTitle("News\n \n");
+	Titan_MenuTitle(menu, "News\n \n");
 	char title[256], text[256], link[256], when[64], iso[40], label[336], info[264];
 	int now = g_bApi ? TitanAPI_Now() : GetTime();
 	for (int i = 0; i < items.Length; i++)

@@ -16,12 +16,14 @@
 
 /**
  * A point_worldtext showing `message`, `height` units above `parent`'s origin
- * and parented to it, so it moves with it. `color` is r, g, b, a. Returns the
+ * and parented to it, so it moves with it. `color` is r, g, b, a; `spacingX`
+ * is the game's textspacingX, added to every character's advance (font units;
+ * shimmer-letters.inc places one letter of a word with it). Returns the
  * entity, or 0 when the edict room is short (Titan_CanSpawnEntity) or the
  * engine refused it. The caller removes it; it also goes with its parent.
  */
 stock int Titan_CreateWorldText(int parent, const char[] message, float height, float size, const int color[4],
-	int font = TITAN_WORLDTEXT_FONT_BUILD, int orientation = TITAN_WORLDTEXT_FACE_PLAYER)
+	int font = TITAN_WORLDTEXT_FONT_BUILD, int orientation = TITAN_WORLDTEXT_FACE_PLAYER, float spacingX = 0.0)
 {
 	if (!Titan_CanSpawnEntity())
 	{
@@ -41,6 +43,11 @@ stock int Titan_CreateWorldText(int parent, const char[] message, float height, 
 	IntToString(orientation, value, sizeof(value));
 	DispatchKeyValue(text, "orientation", value);
 	DispatchKeyValue(text, "rainbow", "0");
+	if (spacingX != 0.0)
+	{
+		FormatEx(value, sizeof(value), "%.4f", spacingX);
+		DispatchKeyValue(text, "textspacingX", value);
+	}
 	FormatEx(value, sizeof(value), "%d %d %d %d", color[0], color[1], color[2], color[3]);
 	DispatchKeyValue(text, "color", value);
 	DispatchSpawn(text);

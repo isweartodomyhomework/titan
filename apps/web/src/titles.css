@@ -100,27 +100,63 @@
 		border-radius: 0.75rem;
 	}
 
-	/* The worn Titan+ title (name-tags/worn-title.tsx, #1256): the moving
-	   name of flair.css (`.flair-name--spectrum.flair-anim`, its drift and
-	   its reduced-motion still) with the Titan+ colour set, the seven stops
-	   as they are (titan-accent.css; the game draws the same ones), closing
-	   on the first. They are pale, so on the light theme the title sits on
-	   TF2's chat fill, like a tag that fails there. */
-	.flair-name--spectrum.flair-name--titan-plus {
-		background-image: linear-gradient(
-			90deg,
-			var(--titan-accent-1),
-			var(--titan-accent-2),
-			var(--titan-accent-3),
-			var(--titan-accent-4),
-			var(--titan-accent-5),
-			var(--titan-accent-6),
-			var(--titan-accent-7),
-			var(--titan-accent-1)
-		);
+	/* A worn title with a gradient (name-tags/worn-title.tsx, #1343: the
+	   Titan+ title, each title of the day, or a title's own spec), the same
+	   look the game draws (contracts/title-gradient.ts). The strip
+	   (--title-gradient, stops closing on the first so it tiles) is clipped
+	   to the letters by flair.css `.flair-name--spectrum`; one loop takes
+	   --title-gradient-period.
+	   - Sweep (#1321): the strip is twice the word, so the word spans half
+	     the loop and each letter shows its own colour (the game's
+	     per-letter title, half a period across the word); it slides right
+	     by one tile per loop, so it never jumps.
+	   - Pulse: the strip is 50 words wide, so the word shows one colour at
+	     a time, sliding through every stop once per loop.
+	   The stops are light, so on the light theme the title sits on TF2's
+	   chat fill. Reduced motion (flair.css) and the quiet look keep the
+	   gradient, still. Longhands, so a list's paused play state stays. */
+	.flair-name--spectrum.title-gradient {
+		background-image: var(--title-gradient);
+		background-repeat: repeat-x;
+		background-size: 200% 100%;
+	}
+	.flair-name--spectrum.title-gradient--pulse {
+		background-size: 5000% 100%;
+	}
+	.flair-name--spectrum.title-gradient.flair-anim {
+		animation-name: title-gradient-sweep;
+		animation-duration: var(--title-gradient-period, 7s);
+		animation-timing-function: linear;
+		animation-iteration-count: infinite;
+		animation-direction: normal;
+	}
+	.flair-name--spectrum.title-gradient--sweep.flair-anim {
+		background-size: 200% 100%;
+	}
+	.flair-name--spectrum.title-gradient--pulse.flair-anim {
+		background-size: 5000% 100%;
+		animation-name: title-gradient-pulse;
 	}
 	/* Quiet look: the colours stay, still. */
-	[data-quiet] .flair-name--titan-plus {
+	[data-quiet] .flair-name--spectrum.title-gradient.flair-anim {
 		animation: none;
+	}
+	/* A strip k words wide moves by one tile when its position goes from 0
+	   to k / (1 - k): -200% for a sweep (k 2), -102.04% for a pulse (k 50). */
+	@keyframes title-gradient-sweep {
+		from {
+			background-position: 0% 0;
+		}
+		to {
+			background-position: -200% 0;
+		}
+	}
+	@keyframes title-gradient-pulse {
+		from {
+			background-position: 0% 0;
+		}
+		to {
+			background-position: -102.0408% 0;
+		}
 	}
 }

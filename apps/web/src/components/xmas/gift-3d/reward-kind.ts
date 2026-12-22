@@ -62,7 +62,7 @@ export function tf2ModelOf(image: string | null | undefined): string | null {
 	const path = image.split(QUERY)[0] ?? "";
 	const match = BACKPACK_ICON.exec(path.replace(BACKSLASHES, "/"));
 	const model = match?.[1];
-	return model && model.includes("/") ? model : null;
+	return model?.includes("/") ? model : null;
 }
 
 /** An item: its model when it is a TF2 item, else its art on a card. */

@@ -1665,7 +1665,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `contracts` | challenges-contracts | private | `active{runId, name, author, level, kind:"score"\|"tasks", goal, score, tasks[{id, name, goal, progress, filter}], acceptedAt, deadline, status, rewards[]}` |
 | `community` | challenges-contracts | public | `weekId, contribution` |
 | `bounty` | casino | private | `openCents` |
-| `arcade` | casino | private | `adult, enabled`: the in-game casino gate (`arcade` flag, linked account 18+); include/titan/arcade.inc refuses without it |
+| `arcade` | casino | private | `adult, enabled`: the in-game casino gate (linked account 18+); include/titan/arcade.inc refuses without it. `enabled` is always true since #1377 (kept for older plugins, not read) |
 | `roles` | server-admin | private | `flags, immunity, group, expiresAt, siteRole` |
 | `bans` | server-admin | private | `active{reason, expiresAt, permanent}` or `null` |
 | `cheats` | store | private | `items[{key, expiresAt}]` (active personal cheat codes, unix seconds, sorted by key) |

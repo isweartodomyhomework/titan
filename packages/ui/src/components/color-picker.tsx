@@ -3,7 +3,13 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 import { cn } from "cn";
 import { PipetteIcon } from "lucide-react";
-import { type CSSProperties, useEffect, useId, useState } from "react";
+import {
+	type CSSProperties,
+	useEffect,
+	useId,
+	useState,
+	useSyncExternalStore,
+} from "react";
 
 import {
 	type Hsva,
@@ -17,6 +23,7 @@ import {
 } from "../lib/color";
 import { Button } from "./button";
 import { ColorPickerArea } from "./color-picker-area";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./dialog";
 import { Input } from "./input";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
@@ -41,6 +48,24 @@ function swatchStyle(color: Rgba | null): CSSProperties {
 	return color.a < 1
 		? { background: `linear-gradient(${css}, ${css}), ${CHECKERBOARD}` }
 		: { backgroundColor: css };
+}
+
+// Phones get the picker in a bottom drawer, as every dialog does there
+// (drawer-phone.css uses the same width); wider screens keep the popover.
+const PHONE_QUERY = "(max-width: 639.98px)";
+
+function subscribePhone(onChange: () => void) {
+	const query = window.matchMedia(PHONE_QUERY);
+	query.addEventListener("change", onChange);
+	return () => query.removeEventListener("change", onChange);
+}
+
+function useOnPhone() {
+	return useSyncExternalStore(
+		subscribePhone,
+		() => window.matchMedia(PHONE_QUERY).matches,
+		() => false
+	);
 }
 
 interface EyeDropperApi {
@@ -138,6 +163,7 @@ export function ColorPicker({
 	);
 	const [text, setText] = useState("");
 	const [dropper, setDropper] = useState(false);
+	const onPhone = useOnPhone();
 
 	// A new value from outside moves the picker; our own echo does not, so a
 	// grey keeps the hue it was picked on.
@@ -185,117 +211,140 @@ export function ColorPicker({
 		}
 	};
 
-	return (
-		<Popover
-			onOpenChange={(open) => {
-				if (open) {
-					setText(hex);
-				}
-			}}
-		>
-			<PopoverTrigger
-				aria-describedby={describedBy}
-				aria-label={`${label}: pick a colour`}
-				className={cn(
-					"size-8 shrink-0 cursor-pointer rounded-lg outline-none ring-1 ring-border ring-inset focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
-					className
-				)}
-				data-slot="color-picker-trigger"
-				disabled={disabled}
-				id={id}
-				style={{
-					...swatchStyle(current ?? parseColor(fallback)),
-					forcedColorAdjust: "none",
-				}}
-				type="button"
+	const onOpenChange = (open: boolean) => {
+		if (open) {
+			setText(hex);
+		}
+	};
+
+	const triggerStyle: CSSProperties = {
+		...swatchStyle(current ?? parseColor(fallback)),
+		forcedColorAdjust: "none",
+	};
+	const trigger = {
+		"aria-describedby": describedBy,
+		"aria-label": `${label}: pick a colour`,
+		className: cn(
+			"size-8 shrink-0 cursor-pointer rounded-lg outline-none ring-1 ring-border ring-inset focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+			className
+		),
+		"data-slot": "color-picker-trigger",
+		disabled,
+		id,
+		style: triggerStyle,
+		type: "button" as const,
+	};
+
+	const body = (
+		<>
+			<ColorPickerArea
+				label={`${label}: saturation and brightness`}
+				onChange={commit}
+				value={hsv}
 			/>
+			<ChannelSlider
+				label={`${label}: hue`}
+				max={360}
+				onChange={(h) => commit({ ...hsv, h })}
+				trackStyle={{ background: HUE_TRACK }}
+				value={hsv.h}
+			/>
+			{alpha ? (
+				<ChannelSlider
+					label={`${label}: opacity`}
+					max={100}
+					onChange={(a) => commit({ ...hsv, a: a / 100 })}
+					trackStyle={{
+						background: `linear-gradient(to right, transparent, rgb(${rgb.r} ${rgb.g} ${rgb.b})), ${CHECKERBOARD}`,
+					}}
+					value={hsv.a * 100}
+				/>
+			) : null}
+			<div className="flex items-center gap-2">
+				<span
+					aria-hidden
+					className="size-8 shrink-0 rounded-lg ring-1 ring-border ring-inset"
+					style={{ ...swatchStyle(rgb), forcedColorAdjust: "none" }}
+				/>
+				<label className="sr-only" htmlFor={hexId}>
+					{`${label}: hex code`}
+				</label>
+				<Input
+					aria-invalid={text !== "" && !parseHex(text) ? true : undefined}
+					autoComplete="off"
+					className="font-mono uppercase"
+					id={hexId}
+					maxLength={alpha ? 9 : 7}
+					onBlur={commitText}
+					onChange={(event) => setText(event.target.value)}
+					onKeyDown={(event) => {
+						if (event.key === "Enter") {
+							event.preventDefault();
+							commitText();
+						}
+					}}
+					spellCheck={false}
+					value={text}
+				/>
+				{dropper ? (
+					<Button
+						aria-label={`${label}: pick from the screen`}
+						onClick={pickFromScreen}
+						size="icon"
+						type="button"
+						variant="outline"
+					>
+						<PipetteIcon />
+					</Button>
+				) : null}
+			</div>
+			{swatches?.length ? (
+				<div className="flex flex-wrap gap-1.5">
+					{swatches.map((swatch) => {
+						const color = parseHex(swatch.hex);
+						const picked = color ? sameColor(color, rgb) : false;
+						return (
+							<button
+								aria-label={swatch.name}
+								aria-pressed={picked}
+								className="size-6 rounded-full outline-none ring-1 ring-border ring-offset-2 ring-offset-popover focus-visible:ring-3 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-foreground"
+								key={swatch.hex}
+								onClick={() => color && commitRgb({ ...color, a: hsv.a })}
+								style={{ ...swatchStyle(color), forcedColorAdjust: "none" }}
+								title={swatch.name}
+								type="button"
+							/>
+						);
+					})}
+				</div>
+			) : null}
+		</>
+	);
+
+	if (onPhone) {
+		// The drawer brings the handle, the close button and the scrolling
+		// (at most half the screen); its title names the colour being picked.
+		return (
+			<Dialog onOpenChange={onOpenChange}>
+				<DialogTrigger {...trigger} />
+				<DialogContent className="gap-3">
+					<DialogTitle>{label}</DialogTitle>
+					{body}
+				</DialogContent>
+			</Dialog>
+		);
+	}
+
+	return (
+		<Popover onOpenChange={onOpenChange}>
+			<PopoverTrigger {...trigger} />
 			<PopoverContent
 				align="start"
 				aria-label={label}
 				className="w-64 gap-3 p-3"
 				collisionPadding={8}
 			>
-				<ColorPickerArea
-					label={`${label}: saturation and brightness`}
-					onChange={commit}
-					value={hsv}
-				/>
-				<ChannelSlider
-					label={`${label}: hue`}
-					max={360}
-					onChange={(h) => commit({ ...hsv, h })}
-					trackStyle={{ background: HUE_TRACK }}
-					value={hsv.h}
-				/>
-				{alpha ? (
-					<ChannelSlider
-						label={`${label}: opacity`}
-						max={100}
-						onChange={(a) => commit({ ...hsv, a: a / 100 })}
-						trackStyle={{
-							background: `linear-gradient(to right, transparent, rgb(${rgb.r} ${rgb.g} ${rgb.b})), ${CHECKERBOARD}`,
-						}}
-						value={hsv.a * 100}
-					/>
-				) : null}
-				<div className="flex items-center gap-2">
-					<span
-						aria-hidden
-						className="size-8 shrink-0 rounded-lg ring-1 ring-border ring-inset"
-						style={{ ...swatchStyle(rgb), forcedColorAdjust: "none" }}
-					/>
-					<label className="sr-only" htmlFor={hexId}>
-						{`${label}: hex code`}
-					</label>
-					<Input
-						aria-invalid={text !== "" && !parseHex(text) ? true : undefined}
-						autoComplete="off"
-						className="font-mono uppercase"
-						id={hexId}
-						maxLength={alpha ? 9 : 7}
-						onBlur={commitText}
-						onChange={(event) => setText(event.target.value)}
-						onKeyDown={(event) => {
-							if (event.key === "Enter") {
-								event.preventDefault();
-								commitText();
-							}
-						}}
-						spellCheck={false}
-						value={text}
-					/>
-					{dropper ? (
-						<Button
-							aria-label={`${label}: pick from the screen`}
-							onClick={pickFromScreen}
-							size="icon"
-							type="button"
-							variant="outline"
-						>
-							<PipetteIcon />
-						</Button>
-					) : null}
-				</div>
-				{swatches?.length ? (
-					<div className="flex flex-wrap gap-1.5">
-						{swatches.map((swatch) => {
-							const color = parseHex(swatch.hex);
-							const picked = color ? sameColor(color, rgb) : false;
-							return (
-								<button
-									aria-label={swatch.name}
-									aria-pressed={picked}
-									className="size-6 rounded-full outline-none ring-1 ring-border ring-offset-2 ring-offset-popover focus-visible:ring-3 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-foreground"
-									key={swatch.hex}
-									onClick={() => color && commitRgb({ ...color, a: hsv.a })}
-									style={{ ...swatchStyle(color), forcedColorAdjust: "none" }}
-									title={swatch.name}
-									type="button"
-								/>
-							);
-						})}
-					</div>
-				) : null}
+				{body}
 			</PopoverContent>
 		</Popover>
 	);

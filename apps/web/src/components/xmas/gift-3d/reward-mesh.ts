@@ -57,6 +57,7 @@ async function loadModel(kit: StageKit, model: string): Promise<GLTF> {
 	let failure: unknown = null;
 	for (const path of modelCandidates(model)) {
 		try {
+			// biome-ignore lint/performance/noAwaitInLoops: candidates are fallbacks, tried in order until one loads
 			return await loadGlb(kit, itemModelUrl(DEFAULT_ASSET_BASE, path));
 		} catch (error) {
 			failure = error;
@@ -71,10 +72,10 @@ function modelCopy(kit: StageKit, gltf: GLTF): Three.Group {
 	const copy = kit.cloneSkinned(gltf.scene);
 	let skinned = false;
 	copy.traverse((node) => {
-		const mesh = node as Three.Mesh;
-		if (!mesh.isMesh) {
+		if ((node as Partial<Three.Mesh>).isMesh !== true) {
 			return;
 		}
+		const mesh = node as Three.Mesh;
 		skinned ||= (node as Partial<Three.SkinnedMesh>).isSkinnedMesh === true;
 		const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
 		const copies = list.map((material) => {
@@ -230,10 +231,10 @@ export async function buildReward(
 	const materials: { base: boolean; material: Three.Material }[] = [];
 	const geometries: Three.BufferGeometry[] = [];
 	object.traverse((node) => {
-		const mesh = node as Three.Mesh;
-		if (!mesh.isMesh) {
+		if ((node as Partial<Three.Mesh>).isMesh !== true) {
 			return;
 		}
+		const mesh = node as Three.Mesh;
 		geometries.push(mesh.geometry);
 		const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
 		for (const material of list) {

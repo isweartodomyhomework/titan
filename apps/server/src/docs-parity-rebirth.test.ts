@@ -11,6 +11,13 @@ import {
 	REBIRTH_RULES,
 	rebirthMark,
 } from "@hype/contracts/rebirth";
+import {
+	REBIRTH_CHEST_LUCK_PCT,
+	REBIRTH_CREDIT_PCT,
+	REBIRTH_MILESTONES,
+	REBIRTH_PERK_FROM,
+	rebirthMilestoneText,
+} from "@hype/contracts/rebirth-perks";
 
 import { xpForLevel } from "./services/core/level";
 import { planRebirth } from "./services/rebirth/plan";
@@ -42,6 +49,36 @@ describe("the rebirth docs quote the rules", () => {
 		expect(page).toContain(`**${list}** rebirths`);
 		expect(REBIRTH_CHEST_TIER).toBe("legendary");
 		expect(page).toContain("A **Legendary chest**");
+	});
+
+	test("the perks (#756)", () => {
+		const capAt =
+			REBIRTH_PERK_FROM - 1 + REBIRTH_CREDIT_PCT.max / REBIRTH_CREDIT_PCT.step;
+		expect(page).toContain(`From **R${REBIRTH_PERK_FROM}**, every rebirth`);
+		expect(page).toContain(
+			`**+${REBIRTH_CREDIT_PCT.step}% credits** from level-ups and challenges, up to **+${REBIRTH_CREDIT_PCT.max}%** (at R${capAt})`
+		);
+		expect(page).toContain(
+			`**+${REBIRTH_CHEST_LUCK_PCT.step}% chest luck**: the chance a level-up chest comes one rarity higher, up to **${REBIRTH_CHEST_LUCK_PCT.max}%** (at R${capAt})`
+		);
+		for (const m of REBIRTH_MILESTONES) {
+			expect(page).toContain(`| R${m.at} | ${rebirthMilestoneText(m)} |`);
+		}
+	});
+
+	test("the !rebirth panel mirrors the milestones", () => {
+		const plugin = readFileSync(
+			join(
+				import.meta.dir,
+				"../../../game/tf/addons/sourcemod/scripting/titan-economy/rebirth.sp"
+			),
+			"utf8"
+		);
+		const at = REBIRTH_MILESTONES.map((m) => m.at).join(", ");
+		expect(plugin).toContain(`g_iRebirthMilestoneAt[7] = { ${at} };`);
+		for (const m of REBIRTH_MILESTONES) {
+			expect(plugin).toContain(`"${rebirthMilestoneText(m)}"`);
+		}
 	});
 
 	test("the worked examples", () => {

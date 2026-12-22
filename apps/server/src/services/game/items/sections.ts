@@ -12,11 +12,13 @@ import {
 import {
 	type InventorySection,
 	LOADOUT_SLOT_KEYS,
+	LOADOUT_SLOTS,
 	type LoadoutSection,
 	type LoadoutSlotView,
 } from "@hype/game-contract";
 
-import { withEffectFunctions } from "../../inventory";
+import { isCollectableTier, withEffectFunctions } from "../../inventory";
+import { NOT_WRAPPED, wrappedOnlyDefs } from "../../inventory/wrapped";
 import type { SectionLoadCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import {
@@ -62,8 +64,8 @@ export async function loadInventorySection(
 	]);
 	const defs = await StoreItemModel.find(
 		{ _id: { $in: groups.map((g) => g._id) } },
-		{ legacyId: 1, type: 1 }
-	).lean<(ItemDefLike & { _id: ObjectId })[]>();
+		{ legacyId: 1, parentId: 1, quality: 1, type: 1 }
+	).lean<(ItemDefLike & { _id: ObjectId; parentId?: unknown })[]>();
 	const defById = new Map(defs.map((d) => [String(d._id), d]));
 	const byType = new Map<string, number>();
 	const consumables = new Map<string, number>();
@@ -77,7 +79,8 @@ export async function loadInventorySection(
 		}
 		const type = def.type ?? "";
 		byType.set(type, (byType.get(type) ?? 0) + g.n);
-		if (type === "Consumable") {
+		// Collectable tiers are never used (#821): titan-consumables skips them.
+		if (type === "Consumable" && !isCollectableTier(def)) {
 			const ref = itemRefOf(def);
 			consumables.set(ref, (consumables.get(ref) ?? 0) + g.n);
 		}
@@ -95,6 +98,30 @@ export async function loadInventorySection(
 	};
 }
 
+/**
+ * The definition a loadout slot sends. Collectable tiers are never used
+ * (#821), so none is sent from a consumable slot (equipped before #821) or a
+ * random slot (rolled before #821; the roller never picks one now).
+ */
+function shownDef<T extends { parentId?: unknown; quality?: string | null }>(
+	def: T | undefined,
+	usedSlot: boolean
+): T | undefined {
+	return def && usedSlot && isCollectableTier(def) ? undefined : def;
+}
+
+/** Slot rows without an item held only as a wrapped present (#1351). */
+async function withoutPresents<T extends { itemId?: ObjectId | null }>(
+	userId: ObjectId,
+	rows: T[]
+): Promise<T[]> {
+	const presents = await wrappedOnlyDefs(
+		userId,
+		rows.flatMap((r) => (r.itemId ? [r.itemId] : []))
+	);
+	return rows.filter((r) => !(r.itemId && presents.has(String(r.itemId))));
+}
+
 export async function loadLoadoutSection(
 	ctx: SectionLoadCtx
 ): Promise<LoadoutSection> {
@@ -103,18 +130,20 @@ export async function loadLoadoutSection(
 	}
 	const userId = oid(ctx.userId);
 	const preset = activePreset(ctx.profile);
-	const [rows, rolls] = await Promise.all([
+	const [slotRows, rolls] = await Promise.all([
 		LoadoutSlotModel.find({ preset, userId }, { itemId: 1, slot: 1 }).lean(),
 		GameLoadoutRollModel.find(
 			{ slot: { $regex: `^${preset}:` }, userId },
 			{ inventoryId: 1, slot: 1 }
 		).lean(),
 	]);
+	const rows = await withoutPresents(userId, slotRows);
 	const rollRows = await InventoryItemModel.find(
 		{
 			_id: { $in: rolls.map((r) => r.inventoryId).filter(Boolean) },
 			favourite: true,
 			userId,
+			...NOT_WRAPPED,
 		},
 		{ itemId: 1 }
 	).lean();
@@ -129,7 +158,7 @@ export async function loadLoadoutSection(
 		userId,
 		await StoreItemModel.find(
 			{ _id: { $in: itemIds } },
-			{ function: 1, legacyId: 1, name: 1, quality: 1, type: 1 }
+			{ function: 1, legacyId: 1, name: 1, parentId: 1, quality: 1, type: 1 }
 		).lean()
 	);
 	const defById = new Map(defs.map((d) => [String(d._id), d]));
@@ -141,7 +170,10 @@ export async function loadLoadoutSection(
 			continue;
 		}
 		if (row.itemId) {
-			const def = defById.get(String(row.itemId));
+			const def = shownDef(
+				defById.get(String(row.itemId)),
+				LOADOUT_SLOTS[key]?.category === "Consumable"
+			);
 			if (def) {
 				bySlot.set(key, { ...itemFields(def), random: false });
 			}
@@ -151,7 +183,10 @@ export async function loadLoadoutSection(
 		const itemId = roll?.inventoryId
 			? rollItemOf.get(String(roll.inventoryId))
 			: undefined;
-		const def = itemId ? defById.get(String(itemId)) : undefined;
+		const def = shownDef(
+			itemId ? defById.get(String(itemId)) : undefined,
+			true
+		);
 		bySlot.set(key, {
 			...(def ? itemFields(def) : EMPTY_ITEM_FIELDS),
 			random: true,

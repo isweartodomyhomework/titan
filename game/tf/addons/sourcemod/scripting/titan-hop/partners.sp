@@ -55,7 +55,7 @@ void Partners_Confirm(int client, const char[] key)
 	Panel panel = new Panel();
 	char line[256];
 	Format(line, sizeof(line), "Join %s?\n \n%s\n ", partner.name, partner.title);
-	panel.SetTitle(line);
+	Titan_PanelTitle(panel, line);
 	panel.DrawText(partner.text);
 	bool open = partner.address[0] != '\0';
 	if (open)

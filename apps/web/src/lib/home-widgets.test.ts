@@ -33,20 +33,37 @@ describe("arrangeWidgets", () => {
 		expect(isDefaultWidgets(null)).toBe(true);
 	});
 
-	test("every widget shows by default, the event cards first", () => {
+	test("every widget shows by default, the chat then the event cards first", () => {
 		const { hidden, shown } = arrangeWidgets(null);
 		expect(hidden).toEqual([]);
 		expect(shown).toEqual([...HOME_WIDGET_IDS]);
-		expect(shown.slice(0, 4)).toEqual(["hunt", "santa", "season", "advent"]);
-		expect(shown.slice(0, 4)).toEqual([...HOME_EVENT_WIDGETS]);
+		expect(shown[0]).toBe("chat");
+		expect(shown.slice(1, 5)).toEqual(["hunt", "santa", "season", "advent"]);
+		expect(shown.slice(1, 5)).toEqual([...HOME_EVENT_WIDGETS]);
 		expect(shown as string[]).not.toContain("boss");
 	});
 
-	test("a reset goes back to the event cards first", () => {
-		expect(arrangeWidgets(resetWidgets(T1)).all.slice(0, 2)).toEqual([
+	test("a reset goes back to the chat and the event cards first", () => {
+		expect(arrangeWidgets(resetWidgets(T1)).all.slice(0, 3)).toEqual([
+			"chat",
 			"hunt",
 			"santa",
 		]);
+	});
+
+	test("a save from before the chat was a widget gets it first, shown (#1334)", () => {
+		const before = HOME_WIDGET_IDS.filter((id) => id !== "chat").reverse();
+		const { all, hidden, shown } = arrangeWidgets(saved(before, ["farm"]));
+		expect(all).toEqual(["chat", ...before]);
+		expect(shown[0]).toBe("chat");
+		expect(hidden).toEqual(["farm"]);
+	});
+
+	test("a player can hide the chat or move it down", () => {
+		const off = toggleWidget(null, "chat", T0);
+		expect(arrangeWidgets(off).shown).not.toContain("chat");
+		const down = moveWidget(null, "chat", 3, T0);
+		expect(arrangeWidgets(down).all.indexOf("chat")).toBe(3);
 	});
 
 	test("a player who reordered keeps their order", () => {
@@ -76,11 +93,12 @@ describe("arrangeWidgets", () => {
 			"renown",
 		];
 		const { all, hidden } = arrangeWidgets(saved(before, ["farm"]));
-		expect(all as string[]).toEqual(
-			before
+		expect(all as string[]).toEqual([
+			"chat",
+			...before
 				.filter((id) => id !== "countdown" && id !== "hunt")
-				.map((id) => (id === "boss" ? "hunt" : id))
-		);
+				.map((id) => (id === "boss" ? "hunt" : id)),
+		]);
 		expect(all.indexOf("hunt")).toBe(all.indexOf("farm") + 1);
 		expect(hidden).toEqual(["farm"]);
 	});
@@ -202,8 +220,11 @@ describe("the Boss fight folds into the Legend Hunt (#1198)", () => {
 	});
 
 	test("a saved old default is the new default", () => {
+		// Saved before the chat was a widget (#1334): it comes back first.
 		const old = ["boss", "santa", "season", "hunt", "advent"];
-		const rest = HOME_WIDGET_IDS.filter((id) => !old.includes(id));
+		const rest = HOME_WIDGET_IDS.filter(
+			(id) => id !== "chat" && !old.includes(id)
+		);
 		expect(isDefaultWidgets(saved([...old, ...rest]))).toBe(true);
 	});
 });
@@ -218,27 +239,33 @@ describe("edits", () => {
 		expect(on.updatedAt).toBe(T1.toISOString());
 	});
 
-	test("toggling from the default keeps the Legend Hunt first", () => {
+	test("toggling from the default keeps the chat and the Legend Hunt first", () => {
 		const off = toggleWidget(null, "farm", T0);
-		expect(arrangeWidgets(off).all.slice(0, 4)).toEqual([
+		expect(arrangeWidgets(off).all.slice(0, 5)).toEqual([
+			"chat",
 			...HOME_EVENT_WIDGETS,
 		]);
 	});
 
 	test("move puts a widget at an index, up and down", () => {
 		const up = moveWidget(null, "advent", 0, T0);
-		expect(arrangeWidgets(up).all.slice(0, 2)).toEqual(["advent", "hunt"]);
-		const down = moveWidget(null, "santa", 2, T0);
-		expect(arrangeWidgets(down).all.slice(0, 3)).toEqual([
+		expect(arrangeWidgets(up).all.slice(0, 3)).toEqual([
+			"advent",
+			"chat",
+			"hunt",
+		]);
+		const down = moveWidget(null, "santa", 3, T0);
+		expect(arrangeWidgets(down).all.slice(0, 4)).toEqual([
+			"chat",
 			"hunt",
 			"season",
 			"santa",
 		]);
-		expect(arrangeWidgets(down).shown[2]).toBe("santa");
+		expect(arrangeWidgets(down).shown[3]).toBe("santa");
 	});
 
 	test("move out of range or onto itself changes nothing", () => {
-		expect(moveWidget(null, "hunt", 0, T0)).toBeNull();
+		expect(moveWidget(null, "chat", 0, T0)).toBeNull();
 		expect(moveWidget(null, "hunt", 99, T0)).toBeNull();
 	});
 

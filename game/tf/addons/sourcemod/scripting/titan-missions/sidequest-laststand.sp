@@ -85,7 +85,7 @@ static bool SideQuestLastStand_InSpawn(int client)
 }
 
 /** Living, active humans of the quest team outside spawn rooms, without `skip`. */
-static int SideQuestLastStand_Candidates(int[] out, int skip)
+int SideQuestLastStand_Candidates(int[] out, int skip)
 {
 	int count = 0;
 	float now = GetGameTime();

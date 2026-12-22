@@ -3,7 +3,8 @@
 // Registers (called once by ../index.ts):
 // - events `items.delete`, `items.favourite`, `items.sell` (./inventory),
 //   `items.equip`, `items.unequip`, `items.unequipAll`, `items.preset.set`,
-//   `items.loadout.reroll` (./loadout, rolls in ./rolls), `items.tradeLink` (./trade);
+//   `items.loadout.reroll` (./loadout, rolls in ./rolls), `items.tradeLink` (./trade),
+//   `items.found.claim` (./found), `items.weapon.keep` (./weapons, #1348);
 // - snapshot sections `inventory` (private) and `loadout` (public)
 //   (./sections) plus rev watches so website changes reach the game;
 // - plausibility hooks (bounded payload values beyond the zod schemas).
@@ -27,6 +28,7 @@ import { registerInventoryEvents } from "./inventory";
 import { registerLoadoutEvents } from "./loadout";
 import { loadInventorySection, loadLoadoutSection } from "./sections";
 import { registerTradeEvents } from "./trade";
+import { registerWeaponEvents } from "./weapons";
 
 export { rollRandomSlots } from "./rolls";
 
@@ -48,6 +50,7 @@ export function register(): void {
 	registerLoadoutEvents();
 	registerTradeEvents();
 	registerFoundEvents();
+	registerWeaponEvents();
 
 	// A preset only exists for the 8 slots A–H and a sale can never pay more
 	// than the shop's buy-back ceiling; the zod schemas already bound both, the

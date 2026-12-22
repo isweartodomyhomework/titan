@@ -20,11 +20,11 @@ on:
   pull_request:
   workflow_dispatch:
 
-# main: a started run finishes (a ship always has a green commit) and only the
-# newest waiting push runs next; a run per push filled the 20 free runner slots
-# (#991). Pull requests: a new push cancels the old run.
+# main: a started run finishes and only the newest waiting push runs next (a run
+# per push filled the 20 runner slots, #991); a hand-started full run has its own
+# group, so pushes never replace it. Pull requests: a new push cancels the old run.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && format('-dispatch-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
@@ -122,9 +122,9 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ -n "$BASE_SHA" ]; then
-            ./gitleaks git --no-banner --redact -c .gitleaks.toml --log-opts="$BASE_SHA..HEAD" .
+            ./gitleaks git --no-banner --redact --verbose -c .gitleaks.toml --log-opts="$BASE_SHA..HEAD" .
           else
-            ./gitleaks git --no-banner --redact -c .gitleaks.toml .
+            ./gitleaks git --no-banner --redact --verbose -c .gitleaks.toml .
           fi
 
   audit:

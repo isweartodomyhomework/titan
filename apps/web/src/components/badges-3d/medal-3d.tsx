@@ -61,7 +61,9 @@ export function LegacyMedal3D({
 		<Badge3D
 			badgeKey={legacyBadgeKey(generation)}
 			calm={calm}
-			clasp={generation === 2 ? year : null}
+			// A Titan 1 player's Titan 2 medal has no year: its clasp names the
+			// generation, as the 2D one does (#1331).
+			clasp={generation === 2 ? (year ?? "TITAN 2") : null}
 			className={className}
 			fallback={<LegacyMedal at={at} generation={generation} size={size} />}
 			interactive={interactive}

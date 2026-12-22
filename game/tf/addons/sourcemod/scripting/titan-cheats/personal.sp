@@ -227,76 +227,8 @@ public void Event_CheatDeath(Event event, const char[] name, bool dontBroadcast)
 public void Frame_CheatGoldRagdoll(int userid)
 {
 	int victim = GetClientOfUserId(userid);
-	if (victim == 0 || !IsClientInGame(victim))
+	if (victim != 0 && IsClientInGame(victim))
 	{
-		return;
+		Titan_GoldRagdoll(victim);
 	}
-	int old = GetEntPropEnt(victim, Prop_Send, "m_hRagdoll");
-	if (!Titan_IsValidEnt(old))
-	{
-		return;
-	}
-	char classname[32];
-	GetEntityClassname(old, classname, sizeof(classname));
-	if (!StrEqual(classname, "tf_ragdoll") || GetEntProp(old, Prop_Send, "m_bGib") != 0
-		|| GetEntProp(old, Prop_Send, "m_bBecomeAsh") != 0 || GetEntProp(old, Prop_Send, "m_bGoldRagdoll") != 0)
-	{
-		return; // gibbed, turned to ash or already gold: nothing to replace
-	}
-	if (!Titan_CanSpawnEntity())
-	{
-		return;
-	}
-	int ragdoll = CreateEntityByName("tf_ragdoll");
-	if (!Titan_IsValidEnt(ragdoll))
-	{
-		return;
-	}
-	Personal_CopyRagdoll(old, ragdoll);
-	SetEntProp(ragdoll, Prop_Send, "m_bGoldRagdoll", 1);
-	SetEntProp(ragdoll, Prop_Send, "m_bIceRagdoll", 0);
-	DispatchSpawn(ragdoll);
-	ActivateEntity(ragdoll);
-	SetEntPropEnt(victim, Prop_Send, "m_hRagdoll", ragdoll);
-	RemoveEntity(old);
-}
-
-/** Copy what the client needs to draw the same ragdoll (position, force, pose flags, scales). */
-static void Personal_CopyRagdoll(int from, int to)
-{
-	static const char vectors[][] = { "m_vecRagdollOrigin", "m_vecRagdollVelocity", "m_vecForce" };
-	static const char ints[][] = { "m_iPlayerIndex", "m_nForceBone", "m_bBurning", "m_bElectrocuted", "m_bFeignDeath",
-		"m_bWasDisguised", "m_bOnGround", "m_bCloaked", "m_iDamageCustom", "m_iTeam", "m_iClass" };
-	static const char floats[][] = { "m_flHeadScale", "m_flTorsoScale", "m_flHandScale" };
-	float vec[3];
-	for (int i = 0; i < sizeof(vectors); i++)
-	{
-		if (HasEntProp(from, Prop_Send, vectors[i]))
-		{
-			GetEntPropVector(from, Prop_Send, vectors[i], vec);
-			SetEntPropVector(to, Prop_Send, vectors[i], vec);
-		}
-	}
-	for (int i = 0; i < sizeof(ints); i++)
-	{
-		if (HasEntProp(from, Prop_Send, ints[i]))
-		{
-			SetEntProp(to, Prop_Send, ints[i], GetEntProp(from, Prop_Send, ints[i]));
-		}
-	}
-	for (int i = 0; i < sizeof(floats); i++)
-	{
-		if (HasEntProp(from, Prop_Send, floats[i]))
-		{
-			SetEntPropFloat(to, Prop_Send, floats[i], GetEntPropFloat(from, Prop_Send, floats[i]));
-		}
-	}
-	// The dead player, whose model the client draws: a handle in today's TF2 (m_iPlayerIndex
-	// above is the old name and no longer exists, #50).
-	if (HasEntProp(from, Prop_Send, "m_hPlayer"))
-	{
-		SetEntPropEnt(to, Prop_Send, "m_hPlayer", GetEntPropEnt(from, Prop_Send, "m_hPlayer"));
-	}
-	GetEntPropVector(from, Prop_Send, "m_vecOrigin", vec);
-	TeleportEntity(to, vec, NULL_VECTOR, NULL_VECTOR);
 }

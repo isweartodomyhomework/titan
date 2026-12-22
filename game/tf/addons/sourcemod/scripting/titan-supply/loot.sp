@@ -165,7 +165,7 @@ static void Loot_RarityColor(const char[] rarity, char[] out, int maxlen)
 /** Rare or rarer (ITEM_RARITY_ORDER from Rare up); unknown rarities are not. */
 static bool Loot_IsRareOrAbove(const char[] rarity)
 {
-	static const char rare[][] = { "Rare", "Epic", "Legendary", "Mythic", "Sacred", "Exotic", "Corrupted", "Lost", "Titanium" };
+	static const char rare[][] = { "Rare", "Epic", "Legendary", "Mythic", "Holy", "Divine", "Grand", "Sacred", "Exotic", "Corrupted", "Lost", "Titanium" };
 	for (int i = 0; i < sizeof(rare); i++)
 	{
 		if (StrEqual(rarity, rare[i]))

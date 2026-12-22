@@ -201,6 +201,48 @@ describe("a post that goes out", () => {
 	});
 });
 
+describe("a picture that is moved", () => {
+	const names = (store: ReturnType<typeof setup>["store"]) =>
+		store.get().map(({ file }) => file.name);
+
+	test("takes its new place, and the post's pictures follow", async () => {
+		const { store, stored } = setup();
+		await stored("1", "2", "3");
+		const third = store.get()[2]?.id ?? "";
+		store.move(third, 0);
+		expect(names(store)).toEqual(["3", "1", "2"]);
+		const urls = store.get().flatMap(({ upload }) => upload?.url ?? []);
+		expect(withPictures("hi", urls)).toBe(
+			[
+				"hi",
+				"![](https://media.example.com/3)",
+				"![](https://media.example.com/1)",
+				"![](https://media.example.com/2)",
+			].join("\n\n")
+		);
+	});
+
+	test("stays inside the row, and nothing is uploaded again", async () => {
+		const { first, sending, store, stored } = setup();
+		await stored("1", "2");
+		store.move(first(), 9);
+		expect(names(store)).toEqual(["2", "1"]);
+		store.move(first(), -3);
+		expect(names(store)).toEqual(["2", "1"]);
+		store.move("nobody", 0);
+		expect(names(store)).toEqual(["2", "1"]);
+		expect(sending).toHaveLength(2);
+	});
+
+	test("one on its way goes on uploading where it now stands", () => {
+		const { first, sending, states, store } = setup();
+		store.add([photo("1"), photo("2")]);
+		store.move(first(), 1);
+		expect(states()).toEqual(["waiting", "uploading"]);
+		expect(sending.map(({ name }) => name)).toEqual(["1"]);
+	});
+});
+
 describe("a comment, shown before the server has it", () => {
 	test("takes its pictures along at once", async () => {
 		const { removed, store, stored } = setup();

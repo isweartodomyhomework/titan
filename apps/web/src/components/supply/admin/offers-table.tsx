@@ -19,6 +19,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryError } from "@/components/site/query-state";
@@ -145,7 +146,11 @@ function OfferRow({
 				</p>
 			</TableCell>
 			<TableCell className="text-right tabular-nums">
-				{priceLabel(offer.currency, offer.price)}
+				{offer.currency === "gems" ? (
+					<CurrencyAmount amount={offer.price} currency="gems" />
+				) : (
+					priceLabel(offer.currency, offer.price)
+				)}
 			</TableCell>
 			<TableCell className="tabular-nums">
 				{offer.stock

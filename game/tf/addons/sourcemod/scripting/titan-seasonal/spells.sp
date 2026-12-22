@@ -20,7 +20,7 @@ bool g_bRareSpellPosSet[3];
 
 void Spells_Init()
 {
-	RegAdminCmd("sm_spawnspells", Command_SpawnRareSpells, ADMFLAG_ROOT, "Spawn rare spells where you stand");
+	RegAdminCmd("sm_spawnspells", Command_SpawnRareSpells, ADMFLAG_CHEATS, "Spawn rare spells where you stand");
 }
 
 void Spells_OnMapStart()

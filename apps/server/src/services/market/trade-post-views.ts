@@ -22,6 +22,7 @@ import {
 	type ObjectId,
 	toObjectId,
 } from "./common";
+import { hiddenPresents, PRESENT_ITEM } from "./present-items";
 
 export const BUMP_COOLDOWN_MS = TRADE_POST_BUMP_MINUTES * 60_000;
 
@@ -136,11 +137,16 @@ export async function toPostViews(
 		...p.has.map((h) => h.itemId),
 		...p.wants.flatMap((w) => (w.itemId ? [w.itemId] : [])),
 	]);
-	const [items, cards, gone, offers] = await Promise.all([
+	const [items, cards, gone, offers, presents] = await Promise.all([
 		loadItemViews(itemIds),
 		loadUserCards(posts.map((p) => p.userId)),
 		goneItems(posts),
 		pendingOfferCounts(posts, viewerId),
+		// Gift Wrap (#1351): a present shows as one unless the viewer wrapped it.
+		hiddenPresents(
+			posts.flatMap((p) => p.has.map((h) => h.inventoryItemId)),
+			viewerId
+		),
 	]);
 	return posts.map((p) => {
 		const id = String(p._id);
@@ -160,7 +166,9 @@ export async function toPostViews(
 				items: p.has.map((h) => ({
 					gone: gone.has(`${id}:${String(h.inventoryItemId)}`),
 					inventoryItemId: String(h.inventoryItemId),
-					item: items.get(String(h.itemId)) ?? null,
+					item: presents.has(String(h.inventoryItemId))
+						? PRESENT_ITEM
+						: (items.get(String(h.itemId)) ?? null),
 				})),
 			},
 			id,

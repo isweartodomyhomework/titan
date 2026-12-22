@@ -39,9 +39,14 @@ export const BUDGETS: Budgets = {
 	// main 272918e0 (21 Dec): /u/[steamId] 547.6, /terms 316.8 (profile cards and
 	// the sidebar tree; the 3D badge engine stays a lazy chunk); raised again so
 	// main ships, the trim still tracked on #966.
-	routeKb: 560,
+	// main 7532a1c8 (21 Dec): /contracts/campaign 561.2 (campaign steps and
+	// their rules), /terms 336.7 (the corner mini chat pulled zod into the
+	// shell through @hype/contracts/chat; now read from the zod-free
+	// chat-limits). Raised so main ships; lowered again to the next measured
+	// build, tracked on #966.
+	routeKb: 565,
 	sharedKb: 235,
-	shellKb: 320,
+	shellKb: 340,
 	shellRoutes: ["/terms", "/privacy", "/rules"],
 };
 

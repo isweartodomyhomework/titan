@@ -1,10 +1,11 @@
-// Shared wording of the Player bounties pages: task sentences, statuses, run
+// Shared wording of the Workshop contracts pages: task sentences, statuses, run
 // limits and the ConTracker text block as titan-contracts prints it.
 import { compactNumber } from "@hype/contracts/number-format";
 import {
 	type PlayerContractStatus,
 	type PlayerContractTaskShape,
 	playerContractLawLabel,
+	playerContractTargetWords,
 	playerContractTaskName,
 } from "@hype/contracts/player-contract-rules";
 
@@ -23,8 +24,6 @@ export const STATUS_LABEL: Record<PlayerContractStatus, string> = {
 	taken_down: "Taken down",
 };
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
 /** "2 hours", "1 day", "3 days". */
 export function runLimitLabel(hours: number): string {
 	if (hours % 24 === 0) {
@@ -36,22 +35,17 @@ export function runLimitLabel(hours: number): string {
 
 type TaskLike = PlayerContractTaskShape & { goal: number };
 
-/** "Get 50 kills as Soldier on RED in pl_upward". */
+/**
+ * "Get 50 kills as Soldier with Rocket launchers on RED in pl_upward or any
+ * Payload map". Targets left at "any" add nothing, except the map.
+ */
 export function taskSentence(t: TaskLike): string {
-	const parts = [
+	const anyMap = t.maps.length === 0 && (t.mapTypes ?? []).length === 0;
+	return [
 		`Get ${formatNumber(t.goal)} ${playerContractLawLabel(t.code).toLowerCase()}`,
-	];
-	if (t.classes.length > 0) {
-		parts.push(`as ${t.classes.map(cap).join(" or ")}`);
-	}
-	if (t.teams.length === 1) {
-		parts.push(`on ${t.teams[0] === "red" ? "RED" : "BLU"}`);
-	}
-	parts.push(t.maps.length > 0 ? `in ${t.maps.join(" or ")}` : "on any map");
-	if (t.gamemodes.length > 0) {
-		parts.push(`(${t.gamemodes.join(" or ")})`);
-	}
-	return parts.join(" ");
+		...playerContractTargetWords(t),
+		...(anyMap ? ["on any map"] : []),
+	].join(" ");
 }
 
 /** Legacy TimeToString of the time limit: "1d 0h 0m". */
@@ -82,7 +76,7 @@ export function contrackerText(input: {
 	tasks: TaskLike[];
 }): string {
 	return [
-		input.name || "Untitled bounty",
+		input.name || "Untitled contract",
 		...(input.description ? [input.description] : []),
 		`by ${input.author}`,
 		"",

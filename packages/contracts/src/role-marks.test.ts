@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	ROLE_MARKS,
 	type RoleMarkKind,
+	roleMarkChatColor,
 	roleMarkOf,
 	staffBadgeLabel,
 } from "./role-marks";
@@ -47,5 +48,18 @@ describe("role marks", () => {
 			expect(contrast(color, "#ffffff")).toBeGreaterThanOrEqual(3);
 			expect(contrast(color, "#0a0a0a")).toBeGreaterThanOrEqual(3);
 		}
+	});
+
+	test("game chat draws each mark as one symbol in a six-digit colour (#1342)", () => {
+		for (const kind of Object.keys(ROLE_MARKS) as RoleMarkKind[]) {
+			expect([...ROLE_MARKS[kind].glyph]).toHaveLength(1);
+			expect(roleMarkChatColor(kind)).toMatch(/^[0-9A-F]{6}$/);
+		}
+		expect(roleMarkChatColor("plus")).toBe("EF4293");
+	});
+
+	test("the Contributor mark is no star, so it never reads as staff (#1342)", () => {
+		expect(ROLE_MARKS.contributor.shape).not.toContain("star");
+		expect(ROLE_MARKS.contributor.glyph).not.toBe(ROLE_MARKS.admin.glyph);
 	});
 });

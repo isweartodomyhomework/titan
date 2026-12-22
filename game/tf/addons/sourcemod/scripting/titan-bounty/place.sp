@@ -16,7 +16,7 @@ void Place_Init()
 void Place_ShowTargets(int client)
 {
 	Menu menu = new Menu(Place_TargetHandler);
-	menu.SetTitle("Place Bounty\n \n");
+	Titan_MenuTitle(menu, "Place Bounty\n \n");
 	char id[16], name[MAX_NAME_LENGTH];
 	for (int i = 1; i <= MaxClients; i++)
 	{

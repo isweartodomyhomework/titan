@@ -59,7 +59,7 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 	test("the stock MvM maps, then hamn's 21 Machine Attacks maps, each once", () => {
 		expect(rotation.slice(0, STOCK_MVM.length)).toEqual(STOCK_MVM);
 		expect([...machineAttacks, ...shelved]).toHaveLength(21);
-		expect(shelved).toEqual(["mvm_ma_ep12_3_v6"]);
+		expect(shelved).toEqual([]);
 		for (const map of machineAttacks) {
 			expect(map).toMatch(NEW_VERSION);
 		}
@@ -230,6 +230,7 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 			"titan_mvm_scale_x1000_health 8",
 			"titan_mvm_scale_x1000_damage 1.5",
 			'sm_servertype "Attack on Teufort"',
+			"sm plugins load disabled/Amplifier",
 			"sm plugins unload disabled/ma-weapon-bans",
 			"sig_perf_sendprop_optimize 0",
 			"tf_spells_enabled 0",

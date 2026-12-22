@@ -10,7 +10,7 @@ import { ENV } from "../../env.server";
 import { type Card, cardMessage } from "../discord-feeds/card";
 import { postInBackground, postToFeed } from "../discord-feeds/post";
 import { discordText } from "../discord-feeds/text";
-import { feedWebhook } from "../discord-feeds/webhooks";
+import { feedTarget } from "../discord-feeds/webhooks";
 import { previewText } from "../events/queries";
 
 export type AnnounceKind = "blog" | "patch";
@@ -35,7 +35,7 @@ export async function announcePublished(
 	kind: AnnounceKind,
 	id: mongoose.Types.ObjectId | string
 ): Promise<boolean> {
-	if (!feedWebhook("announcements")) {
+	if (!feedTarget("announcements")) {
 		return false;
 	}
 	const model = (kind === "blog"

@@ -608,6 +608,113 @@ Result:
 }
 ```
 
+### `items.weapon.keep`
+
+A player picked up a weapon an MvM robot, giant robot or Legend dropped (titan-robotweapons, titan-legends): add it to their titan inventory as a real copy. The definition is the StoreItem of `weaponKey` `<source>:<defindex>:<title>` (type `Custom Weapon`, created on first keep); the copy carries the weapon as dropped (`KeptWeapon`) as its per-copy `weapon`, and the found-items inbox shows it once. Returns the new inventory row and the name and rarity for the chat line.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | player | 1 | 6/min per player | 400 d | titan-robotweapons, titan-legends |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "attrs": {
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "value": {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "id",
+          "value"
+        ]
+      }
+    },
+    "classType": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9
+    },
+    "defindex": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "entityClass": {
+      "type": "string",
+      "pattern": "^(tf_weapon_[a-z0-9_]{1,48}|saxxy)$"
+    },
+    "slot": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "robot",
+        "giant",
+        "legend"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 96
+    }
+  },
+  "required": [
+    "attrs",
+    "classType",
+    "defindex",
+    "entityClass",
+    "slot",
+    "source",
+    "title"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "inventoryId": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "quality": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "inventoryId",
+    "name",
+    "quality"
+  ]
+}
+```
+
 ## Counter prefixes
 
 _None declared yet._

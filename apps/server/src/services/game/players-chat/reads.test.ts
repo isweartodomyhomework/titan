@@ -277,7 +277,12 @@ describe("global chat relay", () => {
 		s1.emit(
 			"chat.message",
 			A,
-			{ global: true, message: "hi {red}all" },
+			{
+				global: true,
+				message: "hi {red}all",
+				// The sender's chat line: colour codes stay, other control bytes go (#813).
+				styled: "\u0007B8383BAlpha\u0007FFFFFF : \u0003hi\u0007zz all\n",
+			},
 			{ immediate: true }
 		);
 		s1.emit("chat.message", A, { global: false, message: "local only" });
@@ -297,6 +302,7 @@ describe("global chat relay", () => {
 			message: string;
 			name: string;
 			serverName: string;
+			styled: string;
 			web: boolean;
 		}[] = [];
 		let next = cursor;
@@ -310,8 +316,13 @@ describe("global chat relay", () => {
 			next = page.body.nextCursor;
 		}
 		expect(relayed.map((i) => i.message)).toEqual(["hi all", "from the web"]);
-		expect(relayed[0]).toMatchObject({ name: "Alpha", web: false });
+		expect(relayed[0]).toMatchObject({
+			name: "Alpha",
+			styled: "\u0007B8383BAlpha\u0007FFFFFF : hizz all",
+			web: false,
+		});
 		expect(relayed[1]?.serverName).toBe("Web");
+		expect(relayed[1]?.styled).toBe("");
 
 		// The sender's own server never gets its own lines back.
 		const own = await getJson<{ items: unknown[] }>(s1, `/chat/messages${q}`);

@@ -11,16 +11,21 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { PurchasesNav } from "@/components/commerce/purchases-nav";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
-import { exchangeOrdersKey } from "@/lib/live/query-keys";
+import { EXCHANGE_ORDERS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
 import { SAMPLE_ORDER_HISTORY } from "./commerce-sample";
@@ -33,28 +38,30 @@ import type { OrderHistory } from "./types";
  */
 export function OrdersView({ query = "" }: { query?: string }) {
 	const [view, setView] = useState<"history" | "pending">("history");
-	const [page, setPage] = useState(1);
 	const words = searchWords(query);
 	const searching = words.length > 0;
 	const q = searching ? query.trim() : "";
-	// A new search starts on the first page.
-	const [searched, setSearched] = useState(q);
-	if (searched !== q) {
-		setSearched(q);
-		setPage(1);
-	}
-	const { data, error, isPending, refetch } = useQuery({
+	const list = useInfiniteQuery({
+		getNextPageParam: (last: OrderHistory) => nextPageParam(last),
+		initialPageParam: 1,
 		placeholderData: keepPreviousData,
-		queryFn: () =>
+		queryFn: ({ pageParam }) =>
 			api.get<OrderHistory>("/api/commerce/exchange/orders", {
 				limit: 50,
-				page,
+				page: Number(pageParam),
 				q: q || undefined,
 				view,
 			}),
-		queryKey: [...exchangeOrdersKey(view, page), q],
+		// Under EXCHANGE_ORDERS_KEY so an economy refresh still reaches it.
+		queryKey: [...EXCHANGE_ORDERS_KEY, view, q],
 		refetchInterval: view === "pending" ? livePoll(30_000) : false,
 	});
+	const { error, isPending, refetch } = list;
+	// Every page's orders in one list; the totals come from the latest page.
+	const last = list.data?.pages.at(-1);
+	const data = last
+		? { ...last, items: uniqueItems(list.data?.pages, (o) => o.id) }
+		: undefined;
 	// Nothing to search in a tab without orders.
 	const showSearch = searching || !data || data.total > 0;
 
@@ -72,10 +79,7 @@ export function OrdersView({ query = "" }: { query?: string }) {
 			/>
 			<Tabs
 				className="mb-4"
-				onValueChange={(v) => {
-					setView(v as "history" | "pending");
-					setPage(1);
-				}}
+				onValueChange={(v) => setView(v as "history" | "pending")}
 				value={view}
 			>
 				<TabsList>
@@ -144,29 +148,12 @@ export function OrdersView({ query = "" }: { query?: string }) {
 				{(shown) => (
 					<>
 						<OrderList orders={shown.items} words={words} />
-						{shown.pages > 1 ? (
-							<div className="mt-4 flex items-center justify-center gap-2">
-								<Button
-									disabled={page <= 1}
-									onClick={() => setPage((p) => p - 1)}
-									size="sm"
-									variant="outline"
-								>
-									Previous
-								</Button>
-								<span className="text-muted-foreground text-xs">
-									Page {shown.page} of {shown.pages}
-								</span>
-								<Button
-									disabled={page >= shown.pages}
-									onClick={() => setPage((p) => p + 1)}
-									size="sm"
-									variant="outline"
-								>
-									Next
-								</Button>
-							</div>
-						) : null}
+						<InfiniteEnd
+							count={shown.items.length}
+							noun="orders"
+							query={list}
+							skeletonClassName="h-24 rounded-xl"
+						/>
 					</>
 				)}
 			</QueryView>

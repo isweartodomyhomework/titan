@@ -117,10 +117,15 @@ export interface DailiesState {
 }
 
 /**
- * A weekly playtime reward tier (reset every Monday). Granted in game
- * once the in-game weekly hours reach it.
+ * A weekly playtime reward tier (reset every Monday). Granted in game the
+ * moment the in-game weekly hours reach it; a tier the hours reach that was
+ * not granted yet this week (e.g. after the Monday reset) is `claimable` on
+ * titan.tf (POST /api/progression/dailies/weekly/:tier/claim) (#1206).
  */
 export interface WeeklyPlaytimeTier {
+	/** Reached by the in-game hours and not granted yet this week. */
+	claimable: boolean;
+	/** Granted this week (in game or on titan.tf). */
 	claimed: boolean;
 	hours: number;
 	/** What the tier pays, one line per item ("Legendary Chest", "Legendary", 1). */
@@ -128,6 +133,14 @@ export interface WeeklyPlaytimeTier {
 	key: string;
 	/** The whole reward in words: "Legendary Chest + 2x Supply Drop Fragments". */
 	reward: string;
+}
+
+export interface WeeklyClaimResponse {
+	/** The tier granted now; its items are in the inventory. */
+	granted: WeeklyPlaytimeTier;
+	/** Every tier after the claim (replaces `DailiesState.weekly`). */
+	weekly: WeeklyPlaytimeTier[];
+	weeklyHours: number;
 }
 
 export interface DailyClaimResponse {
@@ -207,6 +220,8 @@ export interface AdminCampaignDto {
 export interface AdminContractDto {
 	/** @deprecated use `id` (removed after 2027-01-31). */
 	_id: string;
+	/** Voice line played in game on accept (a path under sound/), null = the generic sound (#328). */
+	acceptSound: string | null;
 	chance: number;
 	description: string;
 	enabled: boolean;

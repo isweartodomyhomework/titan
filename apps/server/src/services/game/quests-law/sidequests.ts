@@ -2,7 +2,9 @@
 // running quest for the website's contracts page) and `sidequests.complete`
 // (closes it and, when won, pays every contributor through the reward
 // kernel). The plugin (titan-missions/sidequest-*.sp) runs the quest; a
-// failed quest only costs the reward.
+// failed quest only costs the reward. A side quest is a team contract
+// (#1251): every player a win paid also gets it in their contract history
+// (./team-contracts.ts), so it shows and counts like their own contracts.
 import { GameSideQuestRunModel, ProfileModel } from "@hype/db";
 import {
 	SIDEQUESTS,
@@ -12,6 +14,10 @@ import {
 
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
+import {
+	recordTeamContractRuns,
+	type TeamContractPaid,
+} from "./team-contracts";
 
 const MS = 1000;
 const HOUR_MS = 3_600_000;
@@ -76,13 +82,16 @@ async function paidLastHour(ctx: EventCtx, steamIds: string[]) {
 	return new Map(rows.map((r) => [r._id, r.n]));
 }
 
-/** Pay `xp` base XP to every contributor with a profile, under the hourly cap. */
+/**
+ * Pay `xp` base XP to every contributor with a profile, under the hourly cap.
+ * Returns who was paid and the XP the kernel actually granted.
+ */
 async function payContributors(
 	ctx: EventCtx,
 	contributors: string[],
 	xp: number
-) {
-	const rewards: { steamId: string; xp: number }[] = [];
+): Promise<TeamContractPaid[]> {
+	const paid: TeamContractPaid[] = [];
 	const counts = await paidLastHour(ctx, contributors);
 	const profiles = await ProfileModel.find(
 		{ steamId: { $in: contributors } },
@@ -102,10 +111,10 @@ async function payContributors(
 			[{ baseMilliXp: xp * MS, kind: "xp", reason: "sideQuest" }],
 			{ reason: "sidequests.complete" }
 		);
-		rewards.push({ steamId, xp: summary.xp });
+		paid.push({ steamId, userId, xp: summary.xp });
 		ctx.notice(steamId, "sidequests.rewarded", { steamId, xp: summary.xp });
 	}
-	return rewards;
+	return paid;
 }
 
 /** `sidequests.complete`: close the run, pay the contributors of a win. */
@@ -127,8 +136,10 @@ export async function completeSideQuest(
 		checkWonBounds(ctx, p);
 	}
 	const xp = won ? Math.min(Math.max(0, p.xp), SIDEQUESTS.maxXp) : 0;
-	const rewards = xp > 0 ? await payContributors(ctx, p.contributors, xp) : [];
+	const paid = xp > 0 ? await payContributors(ctx, p.contributors, xp) : [];
+	const rewards = paid.map((r) => ({ steamId: r.steamId, xp: r.xp }));
 	const occurred = Math.floor(ctx.occurredAt.getTime() / MS);
+	const startedAt = new Date(Math.min(p.startedAt, occurred) * MS);
 	const run = await GameSideQuestRunModel.findOneAndUpdate(
 		{ runKey: p.runKey, serverId: server._id },
 		{
@@ -146,10 +157,21 @@ export async function completeSideQuest(
 				endsAt: ctx.occurredAt,
 				goal: "",
 				kind: p.kind,
-				startedAt: new Date(Math.min(p.startedAt, occurred) * MS),
+				startedAt,
 			},
 		},
 		{ returnDocument: "after", session, upsert: true }
 	).lean<{ _id: ObjectId }>();
+	// The win in each paid player's contract history (nothing is paid twice:
+	// the XP above was the reward). A failed run pays nobody and adds nothing,
+	// like a personal contract that was never finished.
+	if (run && paid.length > 0) {
+		await recordTeamContractRuns(ctx, {
+			kind: p.kind,
+			paid,
+			runId: run._id,
+			startedAt,
+		});
+	}
 	return { rewards, runId: String(run?._id) };
 }

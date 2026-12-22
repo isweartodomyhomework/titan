@@ -17,6 +17,15 @@ export {
 	REEL_TILES,
 } from "./chest-reel";
 export { chestDropFilter, craftSet, openChest } from "./chests";
+export {
+	assertNotCollectable,
+	collectableClauses,
+	collectableMessage,
+	isCollectableTier,
+	isUsableItem,
+	logCollectableRefused,
+	usableClauses,
+} from "./collectables";
 export { slotIntoCollection } from "./collection";
 export * from "./collection-book";
 export * from "./collection-data";

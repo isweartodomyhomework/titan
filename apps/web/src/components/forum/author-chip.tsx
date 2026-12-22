@@ -60,6 +60,7 @@ export function AuthorChip({
 				nameColor={author.nameColor}
 				steamId={author.steamId}
 				tags={author.tags}
+				title={author.title}
 			>
 				{author.name}
 			</PlayerName>

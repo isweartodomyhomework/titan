@@ -29,6 +29,7 @@ import type { z } from "zod";
 import { grantSeasonContractRewards } from "../../flair/season";
 import { guildPicksOf } from "../../guilds/guild-picks";
 import { releasePlayerSlots } from "../../player-contracts/slots";
+import { taskCountsOn } from "../../player-contracts/targets";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -36,7 +37,7 @@ import type {
 	SectionLoadCtx,
 } from "../core/registry";
 import { dealFrontLegendDamage } from "../presentation-gamemodes/legends";
-import { clampDelta, isObjectId, moduleCodes, unix } from "./caps";
+import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
 import {
 	boostDelta,
 	contractBoostFactor,
@@ -56,8 +57,11 @@ import {
 } from "./contract-info";
 import { takeOffer } from "./contract-offers";
 import { authorFor } from "./guild-author";
-import { filterOf } from "./law";
-import { turnInPlayerJob } from "./player-jobs";
+import {
+	playerJobsAllowed,
+	taskFilterOn,
+	turnInPlayerJob,
+} from "./player-jobs";
 import { grantResolved } from "./rewards";
 import { taskObjectives } from "./task-objective";
 
@@ -110,14 +114,7 @@ export async function loadContractsSection(
 			score: Math.max(0, Math.floor(run.score ?? 0)),
 			status: run.status === "complete" ? "complete" : "active",
 			tasks: tasks.map((t, i) => ({
-				filter: filterOf({
-					filter: t.filter,
-					...((t.data ?? {}) as {
-						gamemode?: string;
-						map?: string;
-						parameters?: string;
-					}),
-				}),
+				filter: taskFilterOn(t, ctx.server),
 				goal: Math.max(0, Math.floor(t.goal ?? 0)),
 				id: String(t._id),
 				module: modules.get(String(t.lawModuleId)) ?? "",
@@ -213,6 +210,7 @@ export async function applyAccept(
 	);
 	ctx.touch(ctx.steamId as string, "contracts");
 	return {
+		...(info.acceptSound ? { acceptSound: info.acceptSound } : {}),
 		author: await authorFor(info.author, userId),
 		contractId: String(info.id),
 		deadline: unix(runClock(ctx.occurredAt, info).deadline),
@@ -365,15 +363,19 @@ function accumulate(
 			isObjectId(taskId);
 		const i = ok ? index.get(taskId) : undefined;
 		const task = i === undefined ? undefined : tasks[i];
-		if (i === undefined || !task) {
+		// A task limited to other servers (#1003) counts nothing here.
+		if (i === undefined || !(task && taskCountsOn(task.data, ctx.server._id))) {
 			out.ignored.push(entry.key);
 			continue;
 		}
 		const goal = Math.max(0, Math.floor(task.goal ?? 0));
 		const module = modules.get(String(task.lawModuleId)) ?? "";
-		// Score hits are capped by the hit rate of the task's module (scoreHitCap);
-		// a Contract Booster doubles what is left after the cap.
-		const cap = info.scoreGoal > 0 ? scoreHitCap(module) : undefined;
+		// Score hits are capped by the module's hit rate, task points by its cap
+		// grown to the goal (#1128); a Contract Booster doubles what is left.
+		const cap =
+			info.scoreGoal > 0
+				? scoreHitCap(module)
+				: goalCap(ctx.server, module, goal);
 		const n = boostDelta(
 			clampDelta(ctx, entry.key, entry.delta, module, window, cap),
 			boost
@@ -435,7 +437,9 @@ export async function applyContractCounters(
 				String(run.contractId)
 			)
 		: undefined;
-	if (!(run && info)) {
+	// A player job counts only where it may be paid: official servers, or
+	// community ones once PLAYER_JOBS_COMMUNITY_ENABLED is on (#1174).
+	if (!(run && info) || (info.player && !playerJobsAllowed(ctx.server))) {
 		return { ignored: entries.map((e) => e.key) };
 	}
 	const tasks = await tasksOf({ runId: run._id }, ctx.session);

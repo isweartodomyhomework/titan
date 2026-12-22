@@ -43,6 +43,13 @@ void Test_AllowedOn()
 	AssertFalse("normal mission", Chaos_AllowedOn("mvm_ghost_town", "mvm_ghost_town_adv_advanced"));
 	AssertFalse("ma_ not at the start", Chaos_AllowedOn("mvm_drama_b1", "mvm_drama_b1_int_one"));
 	AssertFalse("no popfile off Machine Attacks", Chaos_AllowedOn("mvm_decoy", ""));
+	// #1291: a 666 mission is a Nightmare one by its difficulty, not its file name.
+	AssertTrue("Ghost Town 666", Chaos_AllowedOn("mvm_ghost_town", "mvm_ghost_town_666", "666"));
+	AssertTrue("Caliginous Caper", Chaos_AllowedOn("mvm_ghost_town", "mvm_ghost_town", "666"));
+	AssertFalse("Expert is no Nightmare", Chaos_AllowedOn("mvm_coaltown", "mvm_coaltown_expert1", "Expert"));
+	AssertTrue("666 tier", Chaos_IsNightmare("mvm_x_666_hell", "666"));
+	AssertTrue("nightmare name, tier not known", Chaos_IsNightmare("mvm_x_exp_nightmare", ""));
+	AssertFalse("Advanced", Chaos_IsNightmare("mvm_x_adv_666_hell_overdrive", "Advanced"));
 }
 
 void Test_YesVotes()

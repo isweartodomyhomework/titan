@@ -5,7 +5,7 @@
 // field travels with it (ITEM_COPY_FIELDS), so a copy comes out as it went in.
 import { Schema } from "mongoose";
 
-import { itemOriginSchema } from "./items";
+import { itemOriginSchema, itemWrapSchema, keptWeaponSchema } from "./items";
 
 const { ObjectId } = Schema.Types;
 
@@ -27,6 +27,10 @@ export const parcelItemSchema = new Schema(
 		serial: { min: 1, type: Number },
 		/** Shop value when wrapped, cents (Secret Santa checks its minimum on it). */
 		valueCents: { default: 0, min: 0, type: Number },
+		/** InventoryItem.weapon (a kept MvM weapon, #1348), carried through (ITEM_COPY_FIELDS). */
+		weapon: { default: undefined, type: keptWeaponSchema },
+		/** InventoryItem.wrap (a Gift Wrap present, #1351), carried through. */
+		wrap: { default: undefined, type: itemWrapSchema },
 	},
 	{ _id: false }
 );

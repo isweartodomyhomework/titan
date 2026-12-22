@@ -10,10 +10,14 @@
 //   law `pickup_crumpkin`;
 // - round start: the spell HUD and a tip; MvM switches to the 666 popfile
 //   type (Halloween bomb / tank skins);
-// - outside Halloween the Halloween health kit model and soul packs are removed.
+// - outside Halloween the Halloween health kit model and soul packs are removed,
+//   except on Ghost Town, whose challenge set counts souls all year (#363).
 
 #define HALLOWEEN_HORDE_MAX_LIFE 60.0
 #define CRUMPKIN_MODEL "models/props_halloween/pumpkin_loot.mdl"
+
+/** This map keeps its soul packs outside Halloween (set on each map start). */
+static bool g_bHalloweenKeepSouls;
 
 static const int g_iHalloweenBotHats[] =
 {
@@ -33,6 +37,7 @@ void Halloween_Init()
 
 void Halloween_OnMapStart()
 {
+	g_bHalloweenKeepSouls = Seasonal_MapContains("mvm_ghost_town");
 	PrecacheModel(CRUMPKIN_MODEL, true);
 	PrecacheModel("models/bots/skeleton_sniper/skeleton_sniper.mdl", true);
 	PrecacheModel("models/bots/skeleton_sniper_boss/skeleton_sniper_boss.mdl", true);
@@ -286,7 +291,7 @@ public Action Hook_CrumpkinTouch(int entity, int client)
 	return Plugin_Continue;
 }
 
-/** Outside Halloween: plain health kits, no soul packs (legacy Hook_HealthPackSpawned / Hook_OnSoulSpawned). */
+/** Outside Halloween: plain health kits, no soul packs but on Ghost Town (legacy Hook_HealthPackSpawned / Hook_OnSoulSpawned). */
 void Halloween_OnEntityCreated(int entity, const char[] classname)
 {
 	if (entity <= MaxClients || Holiday_Active(Holiday_Halloween))
@@ -297,7 +302,7 @@ void Halloween_OnEntityCreated(int entity, const char[] classname)
 	{
 		SDKHook(entity, SDKHook_SpawnPost, Hook_HealthPackSpawned);
 	}
-	else if (StrEqual(classname, "halloween_souls_pack", false))
+	else if (!g_bHalloweenKeepSouls && StrEqual(classname, "halloween_souls_pack", false))
 	{
 		SDKHook(entity, SDKHook_Spawn, Hook_SoulSpawned);
 	}

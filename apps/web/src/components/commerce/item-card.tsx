@@ -3,10 +3,10 @@ import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 import { itemFrame } from "@/components/items/item-image";
+import { ItemName } from "@/components/items/item-name";
 import { MvmOnlyBadge } from "@/components/items/mvm-only";
 import { ItemSoundChip } from "@/components/items/preview/item-sound";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
-import { ColouredText } from "@/components/name-tags/coloured-text";
 import { isSoundItemType } from "@/lib/item-sounds";
 
 import { ItemImage, QualityTag } from "./item-visuals";
@@ -64,9 +64,11 @@ export function ItemCard({
 					type={item.type}
 				/>
 				<div className="min-w-0 space-y-0.5 px-0.5">
-					<p className="truncate font-medium text-sm">
-						<ColouredText text={item.name} />
-					</p>
+					<ItemName
+						className="font-medium text-sm"
+						lines={2}
+						name={item.name}
+					/>
 					<div className="flex items-center gap-1.5">
 						<QualityTag quality={item.quality} />
 						<MvmOnlyBadge className="h-4 px-1.5 text-[10px]" item={item} />

@@ -33,6 +33,7 @@ import { connectTarget, serverName } from "../lib/servers";
 import { openSitePage } from "../lib/site-pages";
 import { useTimeZone } from "../lib/time";
 import type { FavoriteServer, Server } from "../lib/types";
+import { LiveReward } from "./live-reward";
 import { Picture } from "./picture";
 import "./home-live.css";
 
@@ -402,7 +403,7 @@ function GoalCard({
 	zone: string;
 }) {
 	const shown = goalShown(goal.percent);
-	const reward = goal.reward ? `${goal.reward} for everyone who helps` : null;
+	const reward = goal.rewardItem?.name ?? goal.reward;
 	// Two short lines beside the faces, so "ends in" is never cut off next to
 	// Open goal in a narrow window or the narrow third column (#944).
 	const players = countLabel(goal.participants, "player");
@@ -436,7 +437,7 @@ function GoalCard({
 				<b className="text-foreground">{shown}%</b>
 			</p>
 			{reward ? (
-				<p className={cn(BODY, "mt-1 tabular-nums")}>{reward}</p>
+				<LiveReward className="mt-3" item={goal.rewardItem} name={reward} />
 			) : null}
 			<div className="mt-auto flex items-center gap-3 pt-3">
 				<div className="flex min-w-0 flex-1 items-center gap-2">

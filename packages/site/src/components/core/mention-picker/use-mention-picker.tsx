@@ -88,7 +88,8 @@ const sameTyped = (a: TypedMention | null, b: TypedMention | null) =>
 
 /**
  * The site's one @ picker (#770): a small list of players at the caret of
- * any text box, searched from the first letter. Arrows move, Enter or Tab
+ * any text box, searched from the first letter; a bare `@` lists the
+ * viewer's recent contacts and online players first (#1056). Arrows move, Enter or Tab
  * picks, Esc closes it until a new `@` is typed. A tap picks too: the list
  * never takes the focus, so a phone keyboard stays up, and it sits inside
  * what the keyboard leaves of the screen (`visualViewport`).

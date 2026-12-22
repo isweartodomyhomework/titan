@@ -77,6 +77,11 @@ export const sendOfferSchema = tradePartnerQuerySchema.extend({
 		.string()
 		.max(TRADE_MESSAGE_MAX * 2)
 		.default(""),
+	/**
+	 * Send as a gift (#1351): the offer must ask for nothing back, and each
+	 * item the partner receives carries "Gifted by <sender>".
+	 */
+	gift: z.boolean().optional(),
 	myCredits: dollarAmountSchema.default(0),
 	myGems: z.number().int().min(0).max(1e12).default(0),
 	/** The service refuses more than TRADE_MAX_ITEMS_PER_SIDE on either side. */
@@ -200,7 +205,7 @@ export type CreateListingResult = z.infer<typeof createListingResultSchema>;
 export const buyListingResultSchema = z.object({
 	item: marketItemSchema.nullable(),
 	label: z.string(),
-	/** The bought copy's level (null: none; absent on a retried buy, #852). */
+	/** The bought copy's level (null: none, #852); a retried buy sends it too. */
 	level: z.number().int().nullable().optional(),
 	price: z.number(),
 });
@@ -303,6 +308,8 @@ export const tradeOfferSchema = z.object({
 	createdAt: z.string(),
 	endedAt: z.string().nullable(),
 	expiresAt: z.string(),
+	/** Sent as a gift (#1351). */
+	gift: z.boolean().optional(),
 	id: z.string(),
 	message: z.string(),
 	partner: offerSideSchema,

@@ -1,4 +1,5 @@
-// titan-legends: the fight. Every hit on the legend robot is capped at 150 and
+// titan-legends: the fight. Every hit on the legend robot is capped at 150 (a
+// robot server's legend still takes the whole hit, mvm-boss.sp #1294) and
 // scored on `legend:<id>` for a human attacker (law `boss_damage` like
 // titan-seasonal/boss.sp); damage no player dealt (falls, map hazards) is
 // blocked unless it kills, so the pool loses exactly the robot health: the
@@ -115,6 +116,7 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 	}
 	float capped = Legends_CapHit(damage);
 	int credited = Legends_Credit(capped, health);
+	float dealt = MvmBoss_Hit(slot, damage, capped, credited); // robot servers: the whole hit (#1294)
 	// Only humans score: another legend's hits never touch the pool or anyone's share (#1080).
 	if (credited > 0 && g_bApi && !IsFakeClient(attacker) && Legends_ReportsPool(slot))
 	{
@@ -132,16 +134,16 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 	{
 		Legends_Law(inflictor, LAW_BOSS_DAMAGE, credited);
 	}
-	if (credited >= health)
+	if (credited >= health || dealt >= float(health))
 	{
 		// A neutral legend does not cross sides here (#1079): friendly fire is on,
 		// so a kill from its own side of the moment is credited as any other.
 		g_iBossFatalRemaining[slot] = health - credited;
 	}
-	HitGuard_Before(slot, health, RoundToCeil(capped)); // the hit can grow after this hook (#1152)
-	if (capped != damage)
+	HitGuard_Before(slot, health, MvmBoss_FullHits(slot) ? -1 : RoundToCeil(capped)); // the hit can grow after this hook (#1152)
+	if (dealt != damage)
 	{
-		damage = capped;
+		damage = dealt;
 		return Plugin_Changed;
 	}
 	return Plugin_Continue;
@@ -187,7 +189,7 @@ static void Fight_Killed(int slot, int attacker, int defindex)
 		s_iUnreportedVictim = g_iBossUserId[slot];
 		s_fUnreportedAt = GetGameTime();
 	}
-	int remaining = SpawnOpts_Remaining(victim, Legends_Remaining(g_iBossFatalRemaining[slot], g_iBossLastHealth[slot], g_iBossRobotHealth[slot]));
+	int remaining = SpawnOpts_Remaining(victim, MvmBoss_Remaining(slot, Legends_Remaining(g_iBossFatalRemaining[slot], g_iBossLastHealth[slot], g_iBossRobotHealth[slot])));
 	char legendId[32], title[128], color[8];
 	strcopy(legendId, sizeof(legendId), g_Boss[slot].id);
 	Legends_Title(g_Boss[slot], title, sizeof(title));

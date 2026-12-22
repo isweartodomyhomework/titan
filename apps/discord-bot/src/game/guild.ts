@@ -22,11 +22,10 @@ const TAG_MAX = 8;
 const ABOUT_MAX = 90;
 const hours = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
-const RANKS: Record<string, string> = {
-	member: "Member",
-	officer: "Officer",
-	owner: "Owner",
-};
+/** A rank as the website names it (Guildmaster for owner, #1298); the stored word otherwise. */
+function rankName(labels: Found["rankLabels"], rank: string): string {
+	return labels?.[rank] ?? rank.charAt(0).toUpperCase() + rank.slice(1);
+}
 
 function lastWeek(week: Found["lastWeek"]): string {
 	if (!week) {
@@ -37,7 +36,12 @@ function lastWeek(week: Found["lastWeek"]): string {
 		: `#${num(week.place)} of ${num(week.of)}`;
 }
 
-function blocksOf({ guild, lastWeek: week, top }: Found): PanelBlock[] {
+function blocksOf({
+	guild,
+	lastWeek: week,
+	rankLabels,
+	top,
+}: Found): PanelBlock[] {
 	const about = cleanText(guild.description, ABOUT_MAX);
 	const blocks: PanelBlock[] = [
 		{
@@ -46,7 +50,7 @@ function blocksOf({ guild, lastWeek: week, top }: Found): PanelBlock[] {
 				value: guild.position === null ? "None" : `#${num(guild.position)}`,
 			},
 			lines: [
-				`[${guild.tag}]${guild.owner ? ` · Owner ${playerName(guild.owner)}` : ""}`,
+				`[${guild.tag}]${guild.owner ? ` · ${rankName(rankLabels, "owner")} ${playerName(guild.owner)}` : ""}`,
 				...(about ? [about] : []),
 			],
 			name: guild.name,
@@ -70,7 +74,7 @@ function blocksOf({ guild, lastWeek: week, top }: Found): PanelBlock[] {
 		blocks.push({
 			head: "Top members",
 			rows: top.map((m, n) => ({
-				note: `${RANKS[m.rank] ?? "Member"} · Level ${levelText(m)}`,
+				note: `${rankName(rankLabels, m.rank)} · Level ${levelText(m)}`,
 				rank: n + 1,
 				text: playerName(m.name),
 				values: [`${num(m.xp)} XP`],
@@ -94,7 +98,7 @@ const REFUSED: Record<
 > = {
 	banned: "A banned account cannot join a guild.",
 	no_invite:
-		"That guild has no open invite for you. An officer can send one, or you can ask to join on its page.",
+		"That guild has no open invite for you. An Officer can send one, or you can ask to join on its page.",
 	off: GUILDS_OFF,
 };
 

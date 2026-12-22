@@ -1,5 +1,6 @@
 import type { AdminRank } from "@hype/contracts/admin-xp";
 import { COLLECTOR_RANKS } from "@hype/contracts/collector-levels";
+import { donorStep } from "@hype/contracts/donor-levels";
 import { REBIRTH_BADGES } from "@hype/contracts/rebirth";
 
 import { kitMedal } from "@/components/badges-3d/medal-kit";
@@ -31,9 +32,10 @@ import { formatNumber } from "@/lib/format";
  *   rebirth:<1,2,3,4,5,10,25,50>         legacy:<1|2>
  *   season-end:<kind>[:xmas]             season-rank:<metal>[:xmas]
  *   admin:<rank>[:<step>]                contributor-level:<1-5>
+ *   donor-level:<1-5>
  *
- * The admin and contributor level badges (#1240) have no models yet: their
- * keys also pick the designer's art (staff-badge-art.ts).
+ * The admin, contributor and donor level badges (#1240, #676) have no models
+ * yet: their keys also pick the designer's art (staff-badge-art.ts).
  *
  * The family medals of titan#769 (contributor, donor, years, smissmas,
  * secret-santa, challenges, contracts) take their keys from medal-kit.ts.
@@ -163,6 +165,10 @@ export function adminBadgeKey(rank: AdminRank, level?: number): BadgeKey {
 /** A contributor level badge (1 to 5). Not `contributor:`, the #769 medals. */
 export const contributorLevelBadgeKey = (level: number): BadgeKey =>
 	`contributor-level:${contributorStep(level)}`;
+
+/** A donor level badge (1 to 5). Not `donor:`, the #769 medals. */
+export const donorLevelBadgeKey = (level: number): BadgeKey =>
+	`donor-level:${donorStep(level)}`;
 
 /* ------------------------------ key -> model ------------------------------ */
 

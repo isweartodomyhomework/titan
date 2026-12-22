@@ -86,7 +86,7 @@ public Action Command_Cb(int client, int args)
 static void Bubbles_Menu(int client)
 {
 	Menu menu = new Menu(Menu_ChatBubbles);
-	menu.SetTitle("Chat Bubbles\n ");
+	Titan_MenuTitle(menu, "Chat Bubbles\n ");
 	char info[8], line[BUBBLE_PHRASE_LEN + 8];
 	for (int i = 0; i < BUBBLE_SLOTS; i++)
 	{
@@ -202,7 +202,13 @@ static void Bubbles_Show(int speaker, const char[] phrase, bool teamOnly)
 	event.SetInt("id", BUBBLE_ANNOTATION_BASE + speaker);
 	event.SetInt("follow_entindex", speaker);
 	event.SetFloat("lifetime", float(TITAN_FX_BUBBLE_SECONDS));
-	event.SetString("text", phrase);
+	// The client reads %...% in annotation text as a key bind and prints
+	// "< NOT BOUND >" for anything else, so a typed "50%" shows the full-width
+	// "％", which draws as a percent sign (#1283, #1307).
+	char shown[256];
+	strcopy(shown, sizeof(shown), phrase);
+	ReplaceString(shown, sizeof(shown), "%", "％");
+	event.SetString("text", shown);
 	event.SetInt("visibilityBitfield", -1);
 	event.SetBool("show_distance", false);
 	event.SetBool("show_effect", false);

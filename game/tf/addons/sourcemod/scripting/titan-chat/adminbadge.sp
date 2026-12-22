@@ -1,42 +1,52 @@
-// titan-chat: the role icons before a name in chat (#1241, `profile.chatIcons`)
-// and the admin XP rank of staff (#1164, `profile.adminBadge`).
-// Staff wear their admin rank's icon (a coloured star, with sparkles from
-// Marshal up) or the plain staff star, contributors their contributor level's
-// icon: the level badges of #1240 as chat glyphs (★ ☆ ✦ ✧). The API sends each
-// icon as parts (`color` RRGGBB, `glyph`) and leaves out what a player hides in
-// their settings (#1242), so what arrives is drawn. Titles never show in chat,
-// only over the head (#945, titan-hud).
-// Staff viewers (admin flag `b`, override `sm_adminlevel`) also see the admin
-// level after the staff icon ("★7"): Say_Broadcast sends them their own copy of
-// the line. `!adminlevel` lists the rank and level of the staff in game (staff only).
-// Rank colours of the list as on the website (components/admin-xp/rank-badge.tsx),
-// Recruit a lighter grey to read on the dark chat.
+// titan-chat: the role icons before a name in chat (#1241, #1342,
+// `profile.chatIcons`) and the admin XP rank of staff (#1164, `profile.adminBadge`).
+// The icons are the site's role marks (contracts/role-marks.ts), sent by the
+// API as parts (`color` RRGGBB, `glyph`): the staff star (Admin purple, Mod
+// green), the Titan+ pink heart (not for staff, as on the site) and the
+// Contributor teal diamond. Chat shows no admin or contributor level, to
+// anyone (#1308): only the one known symbol of each icon is drawn, so an older
+// API that still sends a rank's sparkles shows no level either. The API leaves
+// out what the player hides (undercover, Role Icons off). Levels stay on the
+// profile and the website. Titles never show in chat, only over the head (#945,
+// titan-hud). `!adminlevel` lists the rank and level of the staff in game
+// (staff only). Rank colours of the list as on the website
+// (components/admin-xp/rank-badge.tsx), Recruit a lighter grey to read on the
+// dark chat.
 
 #define ADMIN_BADGE_MAX 64
 #define CHAT_ICON_PARTS 3
+/** The Titan+ heart of an API without `profile.chatIcons.plus` (before #1342): the role mark's pink. */
+#define CHAT_PLUS_ICON_FALLBACK "\x07EF4293❤"
 
 static const char g_sAdminRanks[][] = { "recruit", "warden", "sentinel", "marshal", "overseer", "paragon" };
 static const char g_sAdminRankColors[][] = { "9CA3AF", "2B7FD0", "0F9488", "C2621A", "8A45EE", "B8860B" };
 
 void AdminBadge_Init()
 {
-	RegAdminCmd("sm_adminlevel", AdminBadge_Command, ADMFLAG_GENERIC, "sm_adminlevel - admin XP rank and level of the staff in game");
+	RegAdminCmd("sm_adminlevel", AdminBadge_Command, ADMFLAG_GENERIC, "sm_adminlevel - Team levels: rank and level of the staff in game");
 }
 
 /**
- * One icon of `profile.chatIcons` as colour codes: "\x07RRGGBB★\x07RRGGBB✧", or ""
- * without one. Server text, still never trusted as format text: a colour must be
- * six hex digits and colour bytes are taken out of a glyph.
+ * One icon of `profile.chatIcons` as colour codes: "\x07RRGGBB<glyph>", or ""
+ * without one. Only the icon's own symbol is kept (★ staff, ❤ Titan+, ◆
+ * Contributor): the sparkles of an admin rank (✦ ✧) are a level and never
+ * show in chat (#1308). Server text, still never trusted as format text: a
+ * colour must be six hex digits and colour bytes are taken out of a glyph.
+ * False when the API has no such list at all (an older API).
  */
-static void AdminBadge_LoadIcon(int client, const char[] path, char[] out, int maxlen)
+static bool AdminBadge_LoadIcon(int client, const char[] path, const char[] symbol, char[] out, int maxlen)
 {
 	out[0] = '\0';
 	int parts = TitanAPI_GetArrayLength(client, path);
+	if (parts < 0)
+	{
+		return false;
+	}
 	if (parts > CHAT_ICON_PARTS)
 	{
 		parts = CHAT_ICON_PARTS;
 	}
-	char key[64], color[16], glyph[16], piece[32];
+	char key[64], color[16], glyph[16];
 	for (int i = 0; i < parts; i++)
 	{
 		FormatEx(key, sizeof(key), "%s.%d.color", path, i);
@@ -50,20 +60,29 @@ static void AdminBadge_LoadIcon(int client, const char[] path, char[] out, int m
 			continue;
 		}
 		Chat_StripColorBytes(glyph);
-		if (glyph[0] == '\0')
+		if (!StrEqual(glyph, symbol))
 		{
 			continue;
 		}
-		FormatEx(piece, sizeof(piece), "\x07%s%s", color, glyph);
-		StrCat(out, maxlen, piece);
+		FormatEx(out, maxlen, "\x07%s%s", color, glyph);
+		return true;
 	}
+	return true;
 }
 
-/** Read `profile.chatIcons` and `profile.adminBadge` into the cache (rank "" = no badge). */
+/** Read the role icons of `profile.chatIcons` and `profile.adminBadge` into the cache (rank "" = no badge). */
 void AdminBadge_Load(int client, ChatCache c)
 {
-	AdminBadge_LoadIcon(client, "profile.chatIcons.staff", c.staffIcon, sizeof(c.staffIcon));
-	AdminBadge_LoadIcon(client, "profile.chatIcons.contributor", c.contributorIcon, sizeof(c.contributorIcon));
+	AdminBadge_LoadIcon(client, "profile.chatIcons.staff", "★", c.staffIcon, sizeof(c.staffIcon));
+	AdminBadge_LoadIcon(client, "profile.chatIcons.contributor", "◆", c.contributorIcon, sizeof(c.contributorIcon));
+	if (!AdminBadge_LoadIcon(client, "profile.chatIcons.plus", "❤", c.plusIcon, sizeof(c.plusIcon))
+		&& c.plus && c.staffIcon[0] == '\0')
+	{
+		// An API from before #1342: the heart from the Titan+ subscription itself.
+		strcopy(c.plusIcon, sizeof(c.plusIcon), CHAT_PLUS_ICON_FALLBACK);
+	}
+	bool contributor;
+	c.contributor = TitanAPI_GetBool(client, "profile.contributor", contributor) && contributor;
 	c.adminLevel = 0;
 	c.adminRankName[0] = '\0';
 	if (!TitanAPI_GetString(client, "profile.adminBadge.rank", c.adminRank, sizeof(c.adminRank))
@@ -84,12 +103,6 @@ void AdminBadge_Load(int client, ChatCache c)
 	{
 		c.adminLevel = level;
 	}
-}
-
-/** True when `viewer` sees admin levels (staff: flag `b`, override `sm_adminlevel`). */
-bool AdminBadge_IsStaffViewer(int viewer)
-{
-	return CheckCommandAccess(viewer, "sm_adminlevel", ADMFLAG_GENERIC, false);
 }
 
 static void AdminBadge_Color(const char[] rank, char[] out, int maxlen)
@@ -125,31 +138,17 @@ void AdminBadge_Format(int client, bool withLevel, char[] out, int maxlen)
 	}
 }
 
-/** The role icons before the name: staff icon, contributor icon, then a space; "" without any. */
+/**
+ * The role icons before the name, then a space: the staff star or the Titan+
+ * heart, then the Contributor diamond; "" for players (no level, #1308).
+ */
 void AdminBadge_Icons(int client, char[] out, int maxlen)
 {
-	strcopy(out, maxlen, g_Cache[client].staffIcon);
-	StrCat(out, maxlen, g_Cache[client].contributorIcon);
+	FormatEx(out, maxlen, "%s%s%s", g_Cache[client].staffIcon, g_Cache[client].plusIcon, g_Cache[client].contributorIcon);
 	if (out[0] != '\0')
 	{
 		StrCat(out, maxlen, " ");
 	}
-}
-
-/**
- * The staff viewers' copy of a chat line of `client`: the staff icon in `line`
- * with the admin level after it. False (and `out` untouched) when it reads the same.
- */
-bool AdminBadge_StaffLine(int client, const char[] line, char[] out, int maxlen)
-{
-	if (g_Cache[client].adminLevel <= 0 || g_Cache[client].staffIcon[0] == '\0')
-	{
-		return false;
-	}
-	char withLevel[ADMIN_BADGE_MAX];
-	FormatEx(withLevel, sizeof(withLevel), "%s%d", g_Cache[client].staffIcon, g_Cache[client].adminLevel);
-	strcopy(out, maxlen, line);
-	return ReplaceStringEx(out, maxlen, g_Cache[client].staffIcon, withLevel) != -1;
 }
 
 public Action AdminBadge_Command(int client, int args)

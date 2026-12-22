@@ -33,7 +33,7 @@ void Drop_Start()
 	// Pre: the robot still holds its weapons.
 	HookEvent("player_death", Drop_OnPlayerDeath, EventHookMode_Pre);
 	HookEventEx("mvm_mission_complete", Drop_OnMissionEnd, EventHookMode_PostNoCopy);
-	RegAdminCmd("sm_robotweapon", Drop_Command, ADMFLAG_ROOT,
+	RegAdminCmd("sm_robotweapon", Drop_Command, ADMFLAG_CHEATS,
 		"sm_robotweapon <player> [giant]: drop a robot copy of the player's active weapon in front of them (a test)");
 }
 

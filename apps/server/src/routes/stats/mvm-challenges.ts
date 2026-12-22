@@ -15,10 +15,37 @@ import { publicCache } from "./shared";
 
 const SteamParam = z.object({ steamId: z.string().regex(/^7656\d{13}$/) });
 
+/** `GET /catalog`: MVM_CHALLENGE_PACKS as sent, keyed by pack, mission and challenge id. */
+const MvmChallengeCatalog = z.object({
+	packs: z.record(
+		z.string(),
+		z.object({
+			missions: z.record(
+				z.string(),
+				z.object({
+					challenges: z.record(
+						z.string(),
+						z.object({
+							auto: z.boolean().optional(),
+							desc: z.string(),
+							name: z.string(),
+							win: z.boolean().optional(),
+						})
+					),
+					maps: z.array(z.string()),
+					name: z.string(),
+				})
+			),
+			name: z.string(),
+		})
+	),
+});
+
 export const mvmChallengeRoutes = new Hono<AppEnv>()
 	.get(
 		"/catalog",
 		describe({
+			response: MvmChallengeCatalog,
 			summary: "Every MvM challenge pack, mission and challenge",
 			tags: ["stats"],
 		}),

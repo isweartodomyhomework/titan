@@ -2,9 +2,13 @@
 
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { TableCell, TableRow } from "@hype/ui/components/table";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
 
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { ADMIN_KEY_PAYMENTS_KEY } from "@/lib/live/query-keys";
@@ -32,27 +36,26 @@ const COLUMNS: AdminColumn[] = [
 /** Key payment orders: search, filter, order, manual fulfil and close. */
 export function OrdersTab() {
 	const { set, view } = useOrdersView();
-	const [page, setPage] = useState(1);
 	const actions = useOrderActions();
-	const query = ordersQuery(view, page);
+	const query = ordersQuery(view, 1);
 
-	const orders = useQuery({
-		queryFn: () =>
-			api.get<Paged<AdminKeyOrder>>("/api/tradebot/admin/orders", query),
+	const orders = useInfiniteQuery({
+		getNextPageParam: nextPageParam,
+		initialPageParam: 1,
+		queryFn: ({ pageParam }) =>
+			api.get<Paged<AdminKeyOrder>>("/api/tradebot/admin/orders", {
+				...query,
+				page: pageParam,
+			}),
 		queryKey: [...ADMIN_KEY_PAYMENTS_KEY, query],
 		refetchInterval: livePoll(20_000),
 	});
+	const items = uniqueItems(orders.data?.pages, (o) => o.id);
 	const filtered = Boolean(query.q || query.status || query.stuck);
 
 	return (
 		<div className="space-y-3">
-			<OrderFilters
-				onChange={(patch) => {
-					set(patch);
-					setPage(1);
-				}}
-				view={view}
-			/>
+			<OrderFilters onChange={set} view={view} />
 			{orders.isPending ? (
 				<Skeleton className="h-64 w-full" />
 			) : (
@@ -63,10 +66,15 @@ export function OrdersTab() {
 							? "No order matches. Try another code, player or status."
 							: "No orders."
 					}
-					onPage={setPage}
-					page={orders.data?.page ?? 1}
-					pages={orders.data?.pages ?? 1}
-					rows={(orders.data?.items ?? []).map((o) => (
+					end={
+						<InfiniteEnd
+							count={items.length}
+							noun="orders"
+							query={orders}
+							skeletonClassName="h-12 rounded-md"
+						/>
+					}
+					rows={items.map((o) => (
 						<TableRow key={o.id}>
 							<TableCell className="text-muted-foreground">
 								<RelativeTime date={o.createdAt} />

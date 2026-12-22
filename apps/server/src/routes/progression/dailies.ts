@@ -2,6 +2,7 @@
 import type {
 	DailiesState,
 	DailyClaimResponse,
+	WeeklyClaimResponse,
 } from "@hype/contracts/progression";
 import { ProfileModel } from "@hype/db";
 import { WEEKLY_REWARD_TIERS } from "@hype/game-contract";
@@ -20,6 +21,7 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { secondsSince } from "../../services/game/players-chat/playtime";
 import { hoursOf } from "../../services/game/players-chat/util";
+import { claimWeeklyOnSite } from "../../services/game/players-chat/weekly-claim";
 import {
 	claimDailyTask,
 	DAILY_TASK_DEFS,
@@ -49,6 +51,25 @@ const rewardItems = (
 		qty: item.qty,
 	}));
 
+const weeklyTierSchema = z.object({
+	claimable: z.boolean(),
+	claimed: z.boolean(),
+	hours: z.number(),
+	items: z.array(
+		z.object({ name: z.string(), quality: z.string(), qty: z.number() })
+	),
+	key: z.string(),
+	reward: z.string(),
+});
+
+const weeklyClaimSchema = z.object({
+	granted: weeklyTierSchema,
+	weekly: z.array(weeklyTierSchema),
+	weeklyHours: z.number(),
+});
+
+const WEEKLY_TIER_KEYS = WEEKLY_REWARD_TIERS.map((t) => t.key);
+
 /** Typed against the client contract so the server cannot drift from it. */
 async function loadState(userId: string): Promise<DailiesState> {
 	const profile = await ProfileModel.findOne(
@@ -73,14 +94,18 @@ async function loadState(userId: string): Promise<DailiesState> {
 			...s,
 			...DAILY_TASK_DEFS[s.key],
 		})),
-		// The tiers the game grants (claimed in game; reset every Monday).
-		weekly: WEEKLY_REWARD_TIERS.map((tier) => ({
-			claimed: Number(profile.weekly?.[tier.flag] ?? 0) !== 0,
-			hours: tier.hours,
-			items: rewardItems(tier.items),
-			key: tier.key,
-			reward: tier.label,
-		})),
+		// Granted in game when reached, or claimed here (#1206); reset every Monday.
+		weekly: WEEKLY_REWARD_TIERS.map((tier) => {
+			const claimed = Number(profile.weekly?.[tier.flag] ?? 0) !== 0;
+			return {
+				claimable: !claimed && weekSeconds >= tier.hours * 3600,
+				claimed,
+				hours: tier.hours,
+				items: rewardItems(tier.items),
+				key: tier.key,
+				reward: tier.label,
+			};
+		}),
 		weeklyHours: hoursOf(weekSeconds),
 	};
 }
@@ -110,6 +135,31 @@ export const dailiesRoutes = new Hono<AppEnv>()
 				...result,
 				state: await loadState(user.id),
 			};
+			return c.json(body);
+		}
+	)
+	.post(
+		"/weekly/:tier/claim",
+		describe({
+			response: weeklyClaimSchema,
+			summary:
+				"Claim a weekly playtime reward the in-game hours reached (once per tier per week, shared with the in-game grant)",
+			tags: TAGS,
+		}),
+		requireUser,
+		rateLimit({ key: "progression.weekly", max: 10, windowMs: 60_000 }),
+		idempotent(),
+		validate("param", z.object({ tier: z.enum(WEEKLY_TIER_KEYS) })),
+		async (c) => {
+			const user = currentUser(c);
+			const { tier } = c.req.valid("param");
+			await claimWeeklyOnSite(user.id, tier);
+			const { weekly, weeklyHours } = await loadState(user.id);
+			const granted = weekly.find((w) => w.key === tier);
+			if (!granted) {
+				throw new HttpError(500, "WEEKLY_TIER_MISSING", "Tier not found");
+			}
+			const body: WeeklyClaimResponse = { granted, weekly, weeklyHours };
 			return c.json(body);
 		}
 	);

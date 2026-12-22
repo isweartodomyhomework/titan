@@ -9,6 +9,8 @@
 #include "harness.sp"
 #include "../titan-hud/pure.sp"
 #include <titan/common/shimmer>
+#include <titan/common/shimmer-letters>
+#include <titan/common/utf8>
 
 public Plugin myinfo =
 {
@@ -29,9 +31,13 @@ public void OnPluginStart()
 	Tests_Run("Panel_Find", Test_PanelFind);
 	Tests_Run("Panel_AppendLines", Test_PanelAppend);
 	Tests_Run("Panel_Clip", Test_PanelClip);
+	Tests_Run("Titan_HintSafe", Test_HintSafe);
+	Tests_Run("Titan_Wrap", Test_Wrap);
 	Tests_Run("Hud_ParseRgb", Test_ParseRgb);
 	Tests_Run("Hud_TitleColor", Test_TitleColor);
 	Tests_Run("Titan_ShimmerColor", Test_Shimmer);
+	Tests_Run("Titan_GradientColor", Test_Gradient);
+	Tests_Run("Titan_LetterLayout", Test_Letters);
 	Tests_End();
 }
 
@@ -180,6 +186,40 @@ void Test_PanelClip()
 	AssertStrEq("one long line keeps whole characters", text, "aaaaaaaa★");
 }
 
+void Test_HintSafe()
+{
+	char text[64];
+	strcopy(text, sizeof(text), "Defusing 40%\nReward: 500 XP each\n \n");
+	Titan_HintSafe(text, sizeof(text));
+	AssertStrEq("a real percent sign, never a key bind (#1283, #1307)", text, "Defusing 40％\nReward: 500 XP each\n \n");
+	Titan_HintSafe(text, sizeof(text));
+	AssertStrEq("running it twice changes nothing", text, "Defusing 40％\nReward: 500 XP each\n \n");
+	strcopy(text, sizeof(text), "ab★");
+	text[4] = '\0';
+	Titan_HintSafe(text, sizeof(text));
+	AssertStrEq("a cut character is dropped (#1307)", text, "ab");
+	strcopy(text, sizeof(text), "★x");
+	text[0] = 'y';
+	AssertEq("stray continuation bytes are dropped", Titan_Utf8Clean(text), 2);
+	AssertStrEq("only whole characters stay", text, "yx");
+	strcopy(text, sizeof(text), "Team ★ King's Guard");
+	Titan_HintSafe(text, sizeof(text));
+	AssertStrEq("whole text stays", text, "Team ★ King's Guard");
+}
+
+void Test_Wrap()
+{
+	char out[96];
+	Titan_Wrap("Hold the point", out, sizeof(out), 34, 2);
+	AssertStrEq("a short objective stays on one line", out, "Hold the point");
+	Titan_Wrap("Push the cart to your side's goal before the other team pushes it to theirs", out, sizeof(out), 34, 2);
+	AssertStrEq("a long objective breaks at spaces and ends in dots (#1251)", out, "Push the cart to your side's goal\nbefore the other team pushes it...");
+	Titan_Wrap("★★★★★★★★★★★★★★★★★★★★", out, sizeof(out), 10, 1);
+	AssertStrEq("a long word is cut at a whole character", out, "★★...");
+	Titan_Wrap("", out, sizeof(out), 34, 2);
+	AssertStrEq("no objective, no lines", out, "");
+}
+
 void Test_ParseRgb()
 {
 	int rgb[3];
@@ -240,4 +280,87 @@ void Test_Shimmer()
 		Titan_ShimmerStop(TITAN_SHIMMER_RAINBOW, i, rgb);
 		AssertTrue("every rainbow stop reads on black", Hud_ContrastOnBlack(rgb) >= 4.5);
 	}
+}
+
+// Title gradients (#1343): the same numbers as contracts/title-gradient.test.ts.
+void Test_Gradient()
+{
+	int stops[TITAN_GRADIENT_STOPS_MAX], count, rgb[3];
+	float period;
+	AssertEq("a sweep spec", Titan_ParseGradient("sweep 4 FF0000 0000FF", stops, count, period), TITAN_GRADIENT_SWEEP);
+	AssertEq("two stops", count, 2);
+	AssertEq("first stop", stops[0], 0xFF0000);
+	AssertEq("second stop", stops[1], 0x0000FF);
+	AssertTrue("its loop", period == 4.0);
+	Titan_GradientColor(TITAN_GRADIENT_SWEEP, stops, count, period, 0.0, 0.0, rgb);
+	AssertEq("starts on the first stop", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], 0xFF0000);
+	Titan_GradientColor(TITAN_GRADIENT_SWEEP, stops, count, period, 1.0, 0.0, rgb);
+	AssertEq("halfway to the second", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], 0x800080);
+	Titan_GradientColor(TITAN_GRADIENT_SWEEP, stops, count, period, 2.0, 0.0, rgb);
+	AssertEq("on the second", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], 0x0000FF);
+	Titan_GradientColor(TITAN_GRADIENT_SWEEP, stops, count, period, 2.0, 1.0, rgb);
+	AssertEq("the right edge is half a loop behind", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], 0xFF0000);
+	Titan_GradientColor(TITAN_GRADIENT_PULSE, stops, count, period, 2.0, 1.0, rgb);
+	AssertEq("a pulse is one colour across the word", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], 0x0000FF);
+	Titan_GradientColor(TITAN_GRADIENT_SWEEP, stops, count, period, 9.0, 0.0, rgb);
+	AssertEq("loops", (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], 0x800080);
+
+	AssertEq("a pulse spec", Titan_ParseGradient("pulse 6.5 8CE0A8 7DB4E6 C7A6FF", stops, count, period), TITAN_GRADIENT_PULSE);
+	AssertEq("three stops", count, 3);
+	AssertTrue("half seconds", period == 6.5);
+	AssertEq("empty", Titan_ParseGradient("", stops, count, period), TITAN_GRADIENT_NONE);
+	AssertEq("no stops left behind", count, 0);
+	AssertEq("one stop", Titan_ParseGradient("sweep 7 FF0000", stops, count, period), TITAN_GRADIENT_NONE);
+	AssertEq("unknown mode", Titan_ParseGradient("spin 7 FF0000 00FF00", stops, count, period), TITAN_GRADIENT_NONE);
+	AssertEq("no loop", Titan_ParseGradient("sweep 0 FF0000 00FF00", stops, count, period), TITAN_GRADIENT_NONE);
+	AssertEq("bad colour", Titan_ParseGradient("sweep 7 FF0000 00GG00", stops, count, period), TITAN_GRADIENT_NONE);
+	AssertEq("nine stops", Titan_ParseGradient("sweep 7 111111 222222 333333 444444 555555 666666 777777 888888 999999", stops, count, period), TITAN_GRADIENT_NONE);
+
+	AssertEq("the Titan+ fallback sweeps", Titan_PlusGradient(stops, count, period), TITAN_GRADIENT_SWEEP);
+	AssertEq("seven Titan+ stops", count, TITAN_SHIMMER_STOPS);
+	AssertEq("first Titan+ stop", stops[0], 0x9EFFEF);
+	Titan_GradientColor(TITAN_GRADIENT_SWEEP, stops, count, period, 1.0, 0.0, rgb);
+	int plus[3];
+	Titan_ShimmerColor(TITAN_SHIMMER_PLUS, 1.0, plus, 7.0);
+	AssertTrue("the Titan+ gradient matches the old shimmer", rgb[0] == plus[0] && rgb[1] == plus[1] && rgb[2] == plus[2]);
+}
+
+void Test_Letters()
+{
+	char title[] = "Titan+";
+	AssertEq("TF2 Build width of Titan+", Titan_BuildWidth(title), 221);
+	char odd[] = "Tix";
+	odd[2] = 0xE9;
+	AssertEq("non-ASCII has no width", Titan_BuildWidth(odd), -1);
+	char message[64];
+	float spacing, centre, last = -1.0;
+	int word = Titan_BuildWidth(title);
+	for (int i = 0; i < 6; i++)
+	{
+		AssertTrue("each letter of Titan+ is placed", Titan_LetterLayout(title, i, message, sizeof(message), spacing, centre));
+		int lead = 0;
+		while (message[lead] == ' ')
+		{
+			lead++;
+		}
+		AssertEq("the letter itself", message[lead], title[i]);
+		// The letter's pen on its own entity is its pen in the whole word.
+		float alone = Titan_BuildPen(message, spacing, lead);
+		float inWord = Titan_BuildPen(title, 0.0, i);
+		AssertTrue("the letter sits where it does in the word", FloatAbs(alone - inWord) < 0.01);
+		// As wide as the word: the same render bounds, never culled before the word.
+		AssertTrue("as wide as the word", -2.0 * Titan_BuildPen(message, spacing, 0) >= float(word) - 0.01);
+		AssertTrue("left to right", centre > last && centre > 0.0 && centre < 1.0);
+		last = centre;
+	}
+	AssertFalse("a space draws nothing", Titan_LetterLayout("Titan Plus", 5, message, sizeof(message), spacing, centre));
+	AssertTrue("the letter after a space", Titan_LetterLayout("Titan Plus", 6, message, sizeof(message), spacing, centre));
+	AssertFalse("past the end", Titan_LetterLayout(title, 6, message, sizeof(message), spacing, centre));
+	// The right edge shows what the left edge showed TITAN_SHIMMER_SPREAD seconds ago.
+	int left[3], right[3];
+	Titan_ShimmerLetterColor(TITAN_SHIMMER_PLUS, 10.0, 0.0, left);
+	Titan_ShimmerLetterColor(TITAN_SHIMMER_PLUS, 10.0 + TITAN_SHIMMER_SPREAD, 1.0, right);
+	AssertTrue("the gradient moves left to right", left[0] == right[0] && left[1] == right[1] && left[2] == right[2]);
+	Titan_ShimmerLetterColor(TITAN_SHIMMER_PLUS, 10.0, 1.0, right);
+	AssertTrue("letters differ at one time", left[0] != right[0] || left[1] != right[1] || left[2] != right[2]);
 }

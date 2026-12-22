@@ -21,7 +21,6 @@ import {
 	SearchField,
 	SortSelect,
 } from "../kit/controls";
-import { pageOf } from "../kit/use-url-filters";
 import { KIND_PLURAL } from "./words";
 
 /**
@@ -32,7 +31,6 @@ export const POSTS_FILTERS = {
 	author: "",
 	from: "",
 	kind: "post",
-	page: "1",
 	q: "",
 	sort: "newest",
 	state: "visible",
@@ -55,7 +53,6 @@ export function readPostsFilters(filters: PostsFilters) {
 	return {
 		from: dateOf(filters.from),
 		kind,
-		page: pageOf(filters.page),
 		sort: sorts.find((s) => s === filters.sort) ?? "newest",
 		sorts,
 		state,

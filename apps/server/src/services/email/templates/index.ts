@@ -24,6 +24,7 @@ import type { EmailContext } from "./layout";
 import { news } from "./news";
 import { monthlyRecap, seasonResult } from "./recap";
 import type { Template } from "./registry";
+import { titanBirthday } from "./titan-birthday";
 
 export type { EmailContext } from "./layout";
 export { EmailDataError } from "./registry";
@@ -42,6 +43,7 @@ export const TEMPLATES: Readonly<Record<EmailKind, Template>> = {
 	"season-result": seasonResult,
 	"sign-in-link": signInLink,
 	"ticket-reply": ticketReply,
+	"titan-birthday": titanBirthday,
 	"trade-completed": tradeCompleted,
 	"trade-offer": tradeOffer,
 	"verify-address": verifyAddress,

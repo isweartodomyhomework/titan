@@ -19,7 +19,7 @@ static Handle s_hSpinHud;
 
 void Target_Init()
 {
-	RegAdminCmd("sm_te", Command_TargetElimination, ADMFLAG_ROOT, "Start a target elimination round");
+	RegAdminCmd("sm_te", Command_TargetElimination, ADMFLAG_CONFIG, "Start a target elimination round");
 	HookEvent("player_death", Target_OnPlayerDeath);
 	AddCommandListener(Target_OnJoinTeam, "jointeam");
 	s_TargetRed = 0;

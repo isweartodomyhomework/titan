@@ -1,5 +1,6 @@
-// The Bounties tab: the bounty board (the API's `job`, `side` and `class`
-// kinds), with the side objectives running on the servers over it.
+// The Contract market tab (#62; it keeps its first address): the board of the
+// API's `job`, `side` and `class` kinds, with the side objectives running on
+// the servers over it.
 import type { Metadata } from "next";
 
 import { HubTab } from "@/components/contracts-hub/hub-route";
@@ -10,10 +11,10 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
 	description: TAB_LINE.bounties,
 	path: TAB_HREF.bounties,
-	title: "Bounties",
+	title: "Contract market",
 });
 
-export default async function BountiesPage({
+export default async function ContractMarketPage({
 	searchParams,
 }: {
 	searchParams: Promise<PageSearchParams>;

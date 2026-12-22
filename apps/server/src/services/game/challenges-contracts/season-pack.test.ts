@@ -96,7 +96,7 @@ test("a minute played moves Home for the Holidays by one and nothing else", asyn
 	).toMatchObject({ progress: 1200, status: "completed" });
 });
 
-test("the Slender Fortress pack is made once, off, with its rules and set bonus (#361)", async () => {
+test("the Slender Fortress pack is made once, on, with its rules and set bonus (#361)", async () => {
 	await LawModuleModel.insertMany(
 		["sf_finditem", "sf_escape", "play_time"].map((code) => ({ code }))
 	);
@@ -120,7 +120,7 @@ test("the Slender Fortress pack is made once, off, with its rules and set bonus 
 	const set = await ChallengeSetModel.findOne({
 		seasonKey: "slender-fortress",
 	}).lean();
-	expect(set).toMatchObject({ enabled: false, expiresAt: null });
+	expect(set).toMatchObject({ enabled: true, expiresAt: null });
 	const challenges = await ChallengeModel.find({ setId: set?._id }).lean();
 	const byName = new Map(challenges.map((c) => [c.name, c]));
 	expect(challenges).toHaveLength(4);
@@ -141,7 +141,44 @@ test("the Slender Fortress pack is made once, off, with its rules and set bonus 
 	]);
 });
 
-test("the Ghost Town pack is made once, off, with every challenge on the Ghost Town map (#363)", async () => {
+test("the live Slender Fortress set, made off, is switched on once and a later staff switch-off stays (#361)", async () => {
+	await LawModuleModel.insertMany(
+		["sf_finditem", "sf_escape", "play_time"].map((code) => ({ code }))
+	);
+	await StoreItemModel.insertMany(
+		[2302, 2303, 2518].map((legacyId) => ({
+			legacyId,
+			name: `item ${legacyId}`,
+		}))
+	);
+	// As it went live on 21 Dec: made off, untouched since.
+	await ensureSeasonPack({ ...SLENDER_FORTRESS, enabled: false });
+	const key = { seasonKey: "slender-fortress" };
+	await ChallengeSetModel.updateOne(
+		key,
+		{ $set: { updatedAt: new Date("2026-12-21T07:40:00Z") } },
+		{ timestamps: false }
+	);
+	const enabled = async () =>
+		(await ChallengeSetModel.findOne(key).lean())?.enabled;
+
+	expect(await ensureSeasonPack(SLENDER_FORTRESS)).toMatchObject({
+		reason: "switched-on",
+	});
+	expect(await enabled()).toBe(true);
+	expect(await ensureSeasonPack(SLENDER_FORTRESS)).toMatchObject({
+		reason: "exists",
+	});
+
+	// Staff switch it off later: the job leaves it off.
+	await ChallengeSetModel.updateOne(key, { $set: { enabled: false } });
+	expect(await ensureSeasonPack(SLENDER_FORTRESS)).toMatchObject({
+		reason: "exists",
+	});
+	expect(await enabled()).toBe(false);
+});
+
+test("the Ghost Town pack is made once, on, with every challenge on the Ghost Town map (#363)", async () => {
 	await LawModuleModel.insertMany(
 		["collect_soul", "kill", "reset_bomb", "win_wave"].map((code) => ({
 			code,
@@ -161,7 +198,7 @@ test("the Ghost Town pack is made once, off, with every challenge on the Ghost T
 	const set = await ChallengeSetModel.findOne({
 		seasonKey: "mvm-ghost-town",
 	}).lean();
-	expect(set).toMatchObject({ enabled: false, expiresAt: null });
+	expect(set).toMatchObject({ enabled: true, expiresAt: null });
 	const challenges = await ChallengeModel.find({ setId: set?._id }).lean();
 	expect(challenges).toHaveLength(4);
 	for (const c of challenges) {
@@ -177,4 +214,35 @@ test("the Ghost Town pack is made once, off, with every challenge on the Ghost T
 	expect(
 		await ChallengeSetRewardModel.countDocuments({ setId: set?._id })
 	).toBe(3);
+});
+
+test("the live Ghost Town set, made off, is switched on once (#363)", async () => {
+	await LawModuleModel.insertMany(
+		["collect_soul", "kill", "reset_bomb", "win_wave"].map((code) => ({
+			code,
+		}))
+	);
+	await StoreItemModel.insertMany(
+		[2302, 2303, 2518].map((legacyId) => ({
+			legacyId,
+			name: `item ${legacyId}`,
+		}))
+	);
+	// As it went live on 21 Dec: made off, untouched since.
+	await ensureSeasonPack({ ...GHOST_TOWN, enabled: false });
+	const key = { seasonKey: "mvm-ghost-town" };
+	await ChallengeSetModel.updateOne(
+		key,
+		{ $set: { updatedAt: new Date("2026-12-21T15:40:00Z") } },
+		{ timestamps: false }
+	);
+	expect(await ensureSeasonPack(GHOST_TOWN)).toMatchObject({
+		reason: "switched-on",
+	});
+	expect(await ChallengeSetModel.findOne(key).lean()).toMatchObject({
+		enabled: true,
+	});
+	expect(await ensureSeasonPack(GHOST_TOWN)).toMatchObject({
+		reason: "exists",
+	});
 });

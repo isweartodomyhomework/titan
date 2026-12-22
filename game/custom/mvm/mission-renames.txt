@@ -19,6 +19,7 @@
 // map: mvm_derelict_rc2
 // map: mvm_downpour_rc3
 // map: mvm_eldorado_a5
+// map: mvm_flatground_night
 // map: mvm_grand_canyon
 // map: mvm_infuse_b1
 // map: mvm_itemtest_v1
@@ -241,11 +242,13 @@ mvm_copper_rc2a_terrible_mechanism_combo	mvm_copper_rc2a_int_terrible_mechanism_
 mvm_corridors	mvm_corridors_nor_default	// judged
 mvm_corridors2_b12	mvm_corridors2_b12_nor_default	// judged
 mvm_corridors2_b12_beta15original	mvm_corridors2_b12_int_beta15original	// judged
-mvm_corridors2_b12_operationrobot	mvm_corridors2_b12_nor_operationrobot	// judged
+mvm_corridors2_b12_nor_operationrobot	mvm_corridors2_b12_nor_default	// copy
+mvm_corridors2_b12_operationrobot	mvm_corridors2_b12_nor_default	// copy
 mvm_corridors2_b12_roboticmayhem	mvm_corridors2_b12_nor_roboticmayhem	// judged
 mvm_corridors2_b12_spawnbotdemo	mvm_corridors2_b12_int_spawnbotdemo	// judged
 mvm_corridors_beta15original	mvm_corridors_int_beta15original	// judged
-mvm_corridors_operationrobot	mvm_corridors_nor_operationrobot	// judged
+mvm_corridors_nor_operationrobot	mvm_corridors_nor_default	// copy
+mvm_corridors_operationrobot	mvm_corridors_nor_default	// copy
 mvm_corridors_roboticmayhem	mvm_corridors_nor_roboticmayhem	// judged
 mvm_corridors_spawnbotdemo	mvm_corridors_int_spawnbotdemo	// judged
 mvm_crash_landing	mvm_crash_landing_int_default	// judged
@@ -418,6 +421,7 @@ mvm_hellburg_final2_habiti_cadaveris	mvm_hellburg_adv_final2_habiti_cadaveris	//
 mvm_hellgate_beforethestorm	mvm_hellgate_nor_beforethestorm	// judged
 mvm_hellgate_theresistance	mvm_hellgate_int_theresistance	// judged
 mvm_hellgate_thestorm	mvm_hellgate_adv_thestorm	// judged
+mvm_hideout_b3_adv_advanced	mvm_hideout_b3_adv_advanced1	// copy
 mvm_hideout_b3_advanced1	mvm_hideout_b3_adv_advanced1	// name
 mvm_hideout_b3_chili_sabotage	mvm_hideout_b3_int_chili_sabotage	// author
 mvm_hideout_b3_click_advanced1	mvm_hideout_b3_adv_click_advanced1	// name
@@ -472,6 +476,7 @@ mvm_lotus_b6_watershed_waylay	mvm_lotus_b6_adv_watershed_waylay	// judged
 mvm_ma_ep10_3_v4	mvm_ma_ep10_3_v4_adv_default	// judged
 mvm_ma_ep10b_3_v3	mvm_ma_ep10b_3_v3_adv_default	// judged
 mvm_ma_ep11_3_v5	mvm_ma_ep11_3_v5_int_default	// judged
+mvm_ma_ep12_3_v6	mvm_ma_ep12_3_v6_nor_default	// judged
 mvm_ma_ep12b1_3_v3	mvm_ma_ep12b1_3_v3_nor_default	// judged
 mvm_ma_ep12b2_3_v3	mvm_ma_ep12b2_3_v3_nor_default	// judged
 mvm_ma_ep12b3_3_v3	mvm_ma_ep12b3_3_v3_nor_default	// judged

@@ -2,7 +2,7 @@
 // gem drop bonuses `titan/currency/gem.sp`, daily raid `titan/dailyraid.sp`).
 //
 // The plugin never multiplies (§1.7): it sends BASE amounts. This module
-// computes the server-wide boost state (raid, event, sponsor, Party Pack, player count) and
+// computes the server-wide boost state (raid, event, sponsor, Party Pack, player count, MvM fill) and
 // the per-award multiplier registered with the reward kernel
 // (`registerXpBoostProvider`). Legacy boosts are ADDITIVE: total = base × (1 +
 // Σ bonuses).
@@ -33,6 +33,13 @@ import {
 	type LocalTime,
 	localTime,
 } from "./clock";
+import {
+	loadMvmFill,
+	type MvmFill,
+	mvmFillPct,
+	mvmFull,
+	mvmSlots,
+} from "./mvm-boost";
 
 /** Additive XP bonuses (×100), legacy values. */
 export const XP_BONUS_PCT = {
@@ -75,6 +82,8 @@ export interface ServerBoostState {
 	/** Open sessions on the server (legacy `GetPlayerCount()`, humans). */
 	humans: number;
 	isMvM: boolean;
+	/** MvM fill (#140): humans defending and the visible slots; null/absent off MvM (then `humans` counts). */
+	mvm?: MvmFill | null;
 	/** Party Pack live on the server (#1065); null or absent = none. */
 	partyPack?: { expiresAt: number; name: string; steamId: string } | null;
 	raid: { active: boolean; gamemode: string };
@@ -166,7 +175,7 @@ async function loadServerState(
 	// Sequential on purpose: inside an event transaction every Mongoose call joins
 	// the (single) transaction session, which must not run operations in parallel.
 	const ping = await ServerLiveModel.findOne({ serverId: server._id })
-		.select("hostname map")
+		.select("hostname map playerList.steamId playerList.team slots")
 		.lean();
 	const humans = await GamePresenceModel.countDocuments({
 		endedAt: null,
@@ -188,11 +197,14 @@ async function loadServerState(
 	const hostname = ping?.hostname || server.name;
 	const map = ping?.map ?? "";
 	const gamemode = raid?.gamemode ?? "";
+	const isMvM = isMvmServer(map, server.tags);
+	const mvm = isMvM ? await loadMvmFill(server._id, ping) : null;
 	return {
 		at: now.getTime(),
 		gemsEvent: events.gems,
 		humans,
-		isMvM: isMvmServer(map, server.tags),
+		isMvM,
+		mvm,
 		partyPack: partyPack
 			? {
 					expiresAt: partyPack.expiresAt.getTime(),
@@ -223,6 +235,21 @@ export async function serverBoostState(
 
 export const lowPlayers = (s: ServerBoostState) =>
 	s.isMvM ? s.humans < 3 : s.humans < 5;
+
+/** MvM boost bonus ×100 (#140): 0 off MvM, +100 up to +300 as the defender slots fill. */
+export const mvmBoostPct = (s: ServerBoostState): number =>
+	s.isMvM ? mvmFillPct(s.mvm ?? { defenders: s.humans, slots: 0 }) : 0;
+
+/** `!boosts` name of the MvM boost: the fill, or "MvM Full Server". */
+function mvmBoostName(s: ServerBoostState): string {
+	const fill = s.mvm ?? { defenders: s.humans, slots: 0 };
+	if (!s.isMvM) {
+		return "MvM";
+	}
+	return mvmFull(fill)
+		? "MvM Full Server"
+		: `MvM ${fill.defenders}/${mvmSlots(fill.slots)} Players`;
+}
 
 export function superchargePct(seconds: number): number {
 	return SUPERCHARGE_TIERS.find((t) => seconds >= t.seconds)?.bonusPct ?? 0;
@@ -262,6 +289,7 @@ export function xpBonusPct(input: {
 	if (lowPlayers(state)) {
 		pct += XP_BONUS_PCT.lowPlayers;
 	}
+	pct += mvmBoostPct(state);
 	return pct + superchargePct(input.sessionSeconds);
 }
 
@@ -433,6 +461,7 @@ export async function buildBoostsSection(
 				XP_BONUS_PCT.lowPlayers,
 				state.isMvM ? "< 3 Players" : "< 5 Players"
 			),
+			mvm: flag(state.isMvM, mvmBoostPct(state), mvmBoostName(state)),
 			sponsor: flag(
 				Boolean(state.sponsor),
 				XP_BONUS_PCT.sponsor,

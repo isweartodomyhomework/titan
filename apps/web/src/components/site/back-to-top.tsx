@@ -1,0 +1,72 @@
+"use client";
+
+import { Button } from "@hype/ui/components/button";
+import { ArrowUpIcon } from "lucide-react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
+
+import { MAIN_CONTENT_ID, scrollBehavior } from "@/lib/a11y";
+
+/** How far down (in screens) the back-to-top button appears. */
+const SCREENS_DOWN = 2;
+
+// Every endless list asks for the button; only the first one on the page
+// draws it, so two lists never stack two buttons.
+let owners: string[] = [];
+const listeners = new Set<() => void>();
+const emit = () => {
+	for (const listener of listeners) {
+		listener();
+	}
+};
+const subscribe = (listener: () => void) => {
+	listeners.add(listener);
+	return () => listeners.delete(listener);
+};
+const firstOwner = () => owners[0];
+const noOwner = () => undefined;
+
+/** A round "Back to top" button, after the page has been scrolled far. */
+export function BackToTop() {
+	const id = useId();
+	const owner = useSyncExternalStore(subscribe, firstOwner, noOwner);
+	const [shown, setShown] = useState(false);
+	useEffect(() => {
+		owners = [...owners, id];
+		emit();
+		return () => {
+			owners = owners.filter((other) => other !== id);
+			emit();
+		};
+	}, [id]);
+	useEffect(() => {
+		if (owner !== id) {
+			return;
+		}
+		const check = () =>
+			setShown(window.scrollY > window.innerHeight * SCREENS_DOWN);
+		check();
+		window.addEventListener("scroll", check, { passive: true });
+		return () => window.removeEventListener("scroll", check);
+	}, [id, owner]);
+	if (owner !== id || !shown) {
+		return null;
+	}
+	return (
+		<Button
+			aria-label="Back to top"
+			className="fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 rounded-full shadow-lg md:right-6 md:bottom-6"
+			onClick={() => {
+				window.scrollTo({ behavior: scrollBehavior(), top: 0 });
+				// Keyboard focus goes back to the top too.
+				document
+					.getElementById(MAIN_CONTENT_ID)
+					?.focus({ preventScroll: true });
+			}}
+			size="icon"
+			title="Back to top"
+			variant="secondary"
+		>
+			<ArrowUpIcon />
+		</Button>
+	);
+}

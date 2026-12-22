@@ -22,7 +22,7 @@ import {
 	BLOCKED_WORDS,
 	blockedTerm,
 	ITEM_TEXT_PALETTE,
-	paletteColor,
+	itemTextColor,
 	plainTextProblem,
 } from "./item-text-rules";
 
@@ -100,7 +100,7 @@ describe("registry", () => {
 describe("chat bubbles", () => {
 	const bubble = spec("Chat Bubble");
 
-	test("staff phrases with an optional palette colour", () => {
+	test("staff phrases with an optional readable colour", () => {
 		expect(parseEffectFunction(bubble, "|Nice shot!")).toEqual({
 			ok: true,
 			value: { color: "#FFFFFF", text: "Nice shot!" },
@@ -258,10 +258,17 @@ describe("abuse", () => {
 		expect(effectTextProblem(title, "Z\u0301\u0302\u0303")).toBe("marks");
 	});
 
-	test("colour outside the palette", () => {
-		expect(paletteColor("#FF0000")).toBeNull();
-		expect(paletteColor("#ff4040")).toBe("#FF4040");
+	test("any colour that reads on the chat box, none too dark", () => {
+		expect(itemTextColor("#FF0000")).toBe("#FF0000");
+		expect(itemTextColor("#ff4040")).toBe("#FF4040");
+		expect(itemTextColor("#123456")).toBeNull();
+		expect(itemTextColor("#000000")).toBeNull();
+		expect(itemTextColor("FF0000")).toBeNull();
+		expect(itemTextColor("#FF00")).toBeNull();
 		expect(ITEM_TEXT_PALETTE).toHaveLength(16);
+		for (const { hex } of ITEM_TEXT_PALETTE) {
+			expect(itemTextColor(hex)).toBe(hex);
+		}
 	});
 
 	test("divider symbols", () => {

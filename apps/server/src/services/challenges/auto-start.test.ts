@@ -419,3 +419,55 @@ describe("startLiveSets", () => {
 		).toHaveLength(2);
 	});
 });
+
+describe("the 60 the game keeps (#812)", () => {
+	const onServer = (player: ReturnType<typeof newUser>, tags: string[]) =>
+		loadChallengesSection({
+			profile: null,
+			server: { ...TEST_SERVER, tags } as GameServerCtx,
+			steamId: player.steamId,
+			userId: player.userId,
+		});
+	const forMode = (setId: mongoose.Types.ObjectId, rule: string) =>
+		ChallengeModel.updateMany(
+			{ setId },
+			{ $set: { filter: { gamemodes: { any: [rule] }, v: 1 } } }
+		);
+	const countOf = (
+		section: Awaited<ReturnType<typeof onServer>>,
+		setId: mongoose.Types.ObjectId
+	) => section.items.filter((i) => i.setId === String(setId)).length;
+
+	test("an MvM server keeps an old MvM set over newer sets of other modes", async () => {
+		const player = newUser(6);
+		await online(player);
+		// Newer and first by name: before #812 they took all 60 places.
+		const arena = await makeSet("Arena", { challenges: 60 });
+		await forMode(arena.set._id, "Jailbreak");
+		const night = await makeSet("Night", {
+			challenges: 7,
+			unlockAt: ago(1000 * HOUR),
+		});
+		await forMode(night.set._id, "*attack on teufort");
+		await startLiveSets(NOW);
+
+		const mvm = await onServer(player, ["mvm"]);
+		expect(mvm.items).toHaveLength(60);
+		expect(countOf(mvm, night.set._id)).toBe(7);
+		// A Jailbreak server never gets the MvM set: it can't count there.
+		const jail = await onServer(player, ["jailbreak"]);
+		expect(countOf(jail, night.set._id)).toBe(0);
+		expect(countOf(jail, arena.set._id)).toBe(60);
+	});
+
+	test("each set's first task comes before any set's second", async () => {
+		const player = newUser(7);
+		await online(player);
+		const a = await makeSet("Alpha", { challenges: 40 });
+		const b = await makeSet("Bravo", { challenges: 40 });
+		await startLiveSets(NOW);
+		const section = await onServer(player, []);
+		expect(countOf(section, a.set._id)).toBe(30);
+		expect(countOf(section, b.set._id)).toBe(30);
+	});
+});

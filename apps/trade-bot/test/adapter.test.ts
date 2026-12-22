@@ -174,6 +174,7 @@ function makeBot(
 		BOT_HMAC_SECRET: "hmac_0123456789abcdef0123456789abcdef",
 		BOT_STEAM_ID: BOT,
 		DATA_DIR: "none",
+		PLAYING_YIELD_MS: "0",
 		STEAM_ACCOUNT_NAME: "hypebot",
 		...env,
 	});
@@ -387,6 +388,41 @@ describe("SteamBot shows as playing TF2", () => {
 		client.emit("playingState", false, 0);
 		expect(client.games).toEqual([]);
 		expect(client.personas).toEqual([SteamUser.EPersonaState.Online]);
+		bot.shutdown();
+	});
+
+	test("IDLE_SERVER: plays TF2 on that server, off for work, back after", () => {
+		const { bot, client } = makeBot({ IDLE_SERVER: "10.0.0.1:27015" });
+		bot.start();
+		logOn(client);
+		client.emit("playingState", false, 0);
+		const seat = {
+			game_id: 440,
+			game_ip_address: 167_772_161,
+			game_port: 27_015,
+		};
+		expect(client.games).toEqual([[seat]]);
+		bot.playing.setAway(true, "offer");
+		client.emit("playingState", false, 0); // the echo does not bring it back
+		expect(client.games).toEqual([[seat], []]);
+		bot.playing.setAway(false, "idle");
+		expect(client.games).toEqual([[seat], [], [seat]]);
+		bot.shutdown();
+	});
+
+	test("PLAYING_YIELD_MS: no game for that long after another session or a kick", () => {
+		const { bot, client } = makeBot({ PLAYING_YIELD_MS: "600000" });
+		bot.start();
+		logOn(client);
+		client.emit("playingState", true, 440);
+		client.emit("playingState", false, 0); // a proof client restarting TF2
+		client.emit(
+			"error",
+			Object.assign(new Error("LoggedInElsewhere"), { eresult: 6 })
+		);
+		logOn(client);
+		client.emit("playingState", false, 0);
+		expect(client.games).toEqual([]);
 		bot.shutdown();
 	});
 

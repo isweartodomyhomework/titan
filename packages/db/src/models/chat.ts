@@ -38,6 +38,12 @@ const chatMessageSchema = new Schema(
 		/** Display name of the server at send time, "Global" or "Unknown" (legacy `server`). */
 		serverName: { default: "", type: String }, // server
 		steamId: { required: true, type: String }, // steamid (Steam3 → SteamID64)
+		/**
+		 * Global game lines only: the line as the sending server's chat drew it
+		 * (SayText2 colour codes, new; titantf/titan#813). Relayed to the other
+		 * game servers as it is; the website shows `message`.
+		 */
+		styled: { type: String },
 		/** Author's site user, when known (game-server rows may predate a site account). */
 		userId: { ref: "User", type: ObjectId },
 		/** Sent from the website (legacy `web`). */

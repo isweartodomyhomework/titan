@@ -6,9 +6,13 @@
 import { InventoryItemModel, LoadoutSlotModel } from "@hype/db";
 
 import type { ClientSession, Id, Owner } from "../inventory/items";
+import { NOT_WRAPPED } from "../inventory/wrapped";
 
-/** One row is one copy; stacked rows (quantity above 1) are not copies. */
-const SINGLE_COPY = { quantity: { $in: [1, null] } };
+/**
+ * One row is one copy; stacked rows (quantity above 1) are not copies. A
+ * wrapped present (#1351) is never poured in: not counted, never picked.
+ */
+const SINGLE_COPY = { quantity: { $in: [1, null] }, ...NOT_WRAPPED };
 
 export interface CopyCounts {
 	/** Plain copies ("Add all" takes these). */

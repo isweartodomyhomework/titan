@@ -16,6 +16,9 @@ const STEAMID64 = /^7656119\d{10}$/;
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "server"]);
 /** shared_secret from the maFile: base64 of 20 bytes. */
 const STEAM_SECRET = /^[A-Za-z0-9+/]{27}=$/;
+/** A game server address: four 0-255 numbers and a port. */
+const IPV4_PORT =
+	/^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d):([1-9]\d{0,4})$/;
 
 export const SECRET_KEYS = [
 	"STEAM_PASSWORD",
@@ -79,6 +82,22 @@ const envSchema = z
 		HEALTH_PORT: z.coerce.number().int().min(0).max(65_535).default(8080),
 		/** Include bot state (login, polls, uptime) in /healthz bodies. */
 		HEALTH_VERBOSE: bool.default(false),
+		/** Back on the idle server this long after the last work. */
+		IDLE_RESUME_MS: z.coerce
+			.number()
+			.int()
+			.min(10_000)
+			.default(2 * 60_000),
+		/**
+		 * "IPv4:port" of the game server the bot idles on while it has no work
+		 * (the HK x1000 server, #1332). Unset: no idling. Set on the host only.
+		 */
+		IDLE_SERVER: z
+			.string()
+			.regex(IPV4_PORT, "IDLE_SERVER must be IPv4:port")
+			.optional(),
+		/** Name of the idle server in the log. */
+		IDLE_SERVER_NAME: z.string().min(1).default("titan.tf HK | x1000"),
 		/** Above this many keys in the bot inventory: stop taking orders until swept. */
 		INVENTORY_HARD_CAP: z.coerce.number().int().min(1).default(200),
 		/** Above this many keys in the bot inventory: alert (sweep to cold storage). */
@@ -96,6 +115,12 @@ const envSchema = z
 		POLL_INTERVAL_MS: z.coerce.number().int().min(30_000).default(30_000),
 		/** Steam app the bot shows as playing (440 = Team Fortress 2); 0 shows no game. */
 		PLAYING_APP_ID: z.coerce.number().int().min(0).default(440),
+		/** No game this long after another session of the account played or kicked the bot. */
+		PLAYING_YIELD_MS: z.coerce
+			.number()
+			.int()
+			.min(0)
+			.default(30 * 60_000),
 		RECONCILE_INTERVAL_MS: z.coerce
 			.number()
 			.int()
@@ -245,6 +270,11 @@ export function loadConfig(
 	if (config.PAYOUTS_ENABLED) {
 		warnings.push(
 			"PAYOUTS_ENABLED is on: the bot sends approved withdrawals as trade offers"
+		);
+	}
+	if (config.IDLE_SERVER && config.PLAYING_APP_ID === 0) {
+		warnings.push(
+			"IDLE_SERVER is ignored while PLAYING_APP_ID is 0: set it to 440 to idle on the server"
 		);
 	}
 	if (hasPasswordLogin(config)) {

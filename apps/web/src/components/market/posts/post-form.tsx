@@ -29,6 +29,7 @@ import { formatCredits, formatNumber } from "@/lib/format";
 
 import type { InventoryEntry, Items } from "../types";
 import { MARKET_KEY, useMarketAction } from "../use-market-action";
+import { BOARD_HREF, MY_POSTS_HREF } from "./board-query";
 import { HasItems } from "./has-items";
 import { PostCard } from "./post-card";
 import {
@@ -168,7 +169,7 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 				<EmptyContent>
 					<Link
 						className={buttonVariants({ size: "sm" })}
-						href="/market/posts?scope=mine"
+						href={MY_POSTS_HREF as Route}
 					>
 						My trade posts
 					</Link>
@@ -339,7 +340,7 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 						href={
 							(initialPost
 								? (postHref(initialPost) as string)
-								: "/market/posts") as Route
+								: BOARD_HREF) as Route
 						}
 					>
 						Cancel

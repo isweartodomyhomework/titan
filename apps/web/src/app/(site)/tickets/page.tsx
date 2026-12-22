@@ -16,14 +16,15 @@ import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
-import { ticketPath } from "@/components/support/format";
-import { PageLinks, pageParam } from "@/components/support/page-links";
+import { MyTicketList } from "@/components/support/my-ticket-list";
+import { pageParam } from "@/components/support/page-links";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
-import { TicketTable } from "@/components/support/ticket-table";
 import { NOINDEX } from "@/lib/seo";
 
 export const metadata: Metadata = { ...NOINDEX, title: "Support Tickets" };
+
+const PAGE_SIZE = 25;
 
 export default async function TicketsPage({
 	searchParams,
@@ -33,8 +34,9 @@ export default async function TicketsPage({
 	const { page, q = "" } = await searchParams;
 	const words = searchWords(q);
 	const searching = words.length > 0;
+	// The list scrolls on by itself; a ?page= link (no script) starts there.
 	const res = await load<PageResult<TicketListItem>>("/api/support/tickets", {
-		limit: 25,
+		limit: PAGE_SIZE,
 		page: pageParam(page),
 		q: searching ? q.trim() : undefined,
 	});
@@ -91,19 +93,11 @@ export default async function TicketsPage({
 				</Empty>
 			) : null}
 			{res.ok && res.data.items.length > 0 ? (
-				<div className="space-y-3">
-					<TicketTable
-						hrefFor={ticketPath}
-						items={res.data.items}
-						words={words}
-					/>
-					<PageLinks
-						page={res.data.page}
-						pages={res.data.pages}
-						pathname="/tickets"
-						query={{ q: searching ? q.trim() : undefined }}
-					/>
-				</div>
+				<MyTicketList
+					first={res.data}
+					limit={PAGE_SIZE}
+					q={searching ? q.trim() : undefined}
+				/>
 			) : null}
 		</PageContainer>
 	);

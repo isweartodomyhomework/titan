@@ -1,6 +1,7 @@
 // Legacy medals (flair kind `badge`): ownership comes from the Titan 2 roster
-// only. A roster entry holds exactly one medal (Titan 1 without a join date,
-// Titan 2 Legacy with its year), a player not on the roster holds none, a
+// only. A roster entry's own medal is Titan 1 without a join date or Titan 2
+// Legacy with its year; a Titan 1 veteran also holds the Titan 2 Legacy medal,
+// yearless (#1331). A player not on the roster holds none, a
 // stored unlock never grants one, and the year every player reference shows
 // is the roster's, written by the server at equip time.
 import { afterEach, describe, expect, test } from "bun:test";
@@ -21,7 +22,7 @@ import { loadUserCards } from "../core/user-cards";
 import { loadAuthors as loadSocialAuthors } from "../social/authors";
 import { playerRef, profilesByUserIds } from "../stats/player-ref";
 import { equipFlair, getMyFlair } from "./flair";
-import { heldLegacyBadge } from "./legacy";
+import { heldLegacyBadge, heldLegacyBadges } from "./legacy";
 import { ownedFlairIds, ownsFlair } from "./ownership";
 
 setupTestDb("flair_legacy");
@@ -92,10 +93,19 @@ describe("ownership", () => {
 		expect(await ownsFlair(steamId, LEGACY_BADGE_TITAN1)).toBe(false);
 	});
 
-	test("a Titan 1 player owns exactly that medal", async () => {
+	test("a Titan 1 player owns that medal and the Titan 2 Legacy one (#1331)", async () => {
 		const { steamId } = await player(null);
 		expect(await ownsFlair(steamId, LEGACY_BADGE_TITAN1)).toBe(true);
-		expect(await ownsFlair(steamId, LEGACY_BADGE_TITAN2)).toBe(false);
+		expect(await ownsFlair(steamId, LEGACY_BADGE_TITAN2)).toBe(true);
+		const owned = await ownedFlairIds(steamId);
+		expect([...owned.ids].sort()).toEqual(
+			[LEGACY_BADGE_TITAN1, LEGACY_BADGE_TITAN2].sort()
+		);
+		expect(owned.badge).toEqual({ id: LEGACY_BADGE_TITAN1, year: null });
+		expect(await heldLegacyBadges(steamId)).toEqual([
+			{ id: LEGACY_BADGE_TITAN1, year: null },
+			{ id: LEGACY_BADGE_TITAN2, year: null },
+		]);
 	});
 
 	test("a player who was not on Titan 2 owns none", async () => {
@@ -181,10 +191,18 @@ describe("equip", () => {
 		expect(await storedFlair(steamId)).toEqual({ badge: LEGACY_BADGE_TITAN1 });
 	});
 
-	test("the wrong medal is refused and nothing is written", async () => {
+	test("a Titan 1 player wears the Titan 2 Legacy medal without a year (#1331)", async () => {
 		const { steamId } = await player(null);
+		expect(await equipFlair(steamId, "badge", LEGACY_BADGE_TITAN2)).toEqual({
+			equipped: { badge: LEGACY_BADGE_TITAN2 },
+		});
+		expect(await storedFlair(steamId)).toEqual({ badge: LEGACY_BADGE_TITAN2 });
+	});
+
+	test("the wrong medal is refused and nothing is written", async () => {
+		const { steamId } = await player(JOINED_2020);
 		await expect(
-			equipFlair(steamId, "badge", LEGACY_BADGE_TITAN2)
+			equipFlair(steamId, "badge", LEGACY_BADGE_TITAN1)
 		).rejects.toMatchObject({ code: "FLAIR_NOT_OWNED", status: 403 });
 		expect(await storedFlair(steamId)).toBeUndefined();
 	});

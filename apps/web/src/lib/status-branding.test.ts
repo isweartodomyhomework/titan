@@ -8,8 +8,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
+import { MARK_VIEW_BOX, markSvg } from "@/lib/brand-mark";
 import { NOTHING_SET } from "./api-down-copy";
-import { MARK_VIEW_BOX, markSvg } from "./brand-mark";
 import { maintenancePageHtml } from "./maintenance";
 import { statusPageHtml } from "./status-html";
 

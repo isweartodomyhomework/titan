@@ -3,8 +3,26 @@
 // website's rebirth page. The API checks the level and applies every rebirth
 // the XP since the last one pays for; the `economy.rebirth` notice that comes
 // with the answer does the announcement (LevelUp_OnRebirth).
+// The panel also lists the rebirth perks (#756): the credit bonus and chest
+// luck come from the API (`profile.rebirth.creditPct` / `chestLuckPct`), the
+// next milestone from the display mirror below.
 
 #define REBIRTH_PAGE "/rebirth"
+#define REBIRTH_PERK_FROM 5
+
+// Display mirror of REBIRTH_MILESTONES in packages/contracts/src/rebirth-perks.ts
+// (the API applies them; keep both in step).
+static const int g_iRebirthMilestoneAt[7] = { 10, 15, 20, 25, 30, 40, 50 };
+static const char g_sRebirthMilestoneText[7][] =
+{
+	"Level-up chests are at least Uncommon",
+	"Level-up credits start at $5.00 instead of $1.00",
+	"Level-up chests are at least Rare",
+	"Level-up credits start at $10.00 instead of $1.00",
+	"Level-up credits start at $15.00 instead of $1.00",
+	"Level-up chests are at least Epic",
+	"Level-up credits start at $20.00 instead of $1.00"
+};
 
 static bool g_bRebirthPending[MAXPLAYERS + 1];
 
@@ -71,7 +89,7 @@ static void Rebirth_ShowInfo(int client)
 	Boosts_Label(TITAN_REBIRTH_BOOST_PCT[TitanLevel_RuleIndex(next)], multiplier, sizeof(multiplier));
 
 	Panel panel = new Panel();
-	panel.SetTitle("Rebirth\n \n");
+	Titan_PanelTitle(panel, "Rebirth\n \n");
 	Format(line, sizeof(line), "Your level: %s (lifetime level %s)", now, lifetime);
 	panel.DrawText(line);
 	if (Rebirth_Ready(client))
@@ -94,11 +112,41 @@ static void Rebirth_ShowInfo(int client)
 	panel.DrawText(" ⤷ A Legendary chest for each rebirth");
 	Format(line, sizeof(line), " ⤷ The R%d mark next to your level\n \n", next);
 	panel.DrawText(line);
+	Rebirth_DrawPerks(client, panel);
 	panel.DrawItem("Rebirth now", Rebirth_Ready(client) && !g_bRebirthPending[client] ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	panel.DrawItem("Read more on the website");
 	panel.DrawItem("Close", ITEMDRAW_CONTROL);
 	panel.Send(client, Rebirth_InfoHandler, MENU_TIME_FOREVER);
 	delete panel;
+}
+
+/** "Your perks:" (#756): the bonus now and the next milestone perk. */
+static void Rebirth_DrawPerks(int client, Panel panel)
+{
+	char line[192];
+	int credit, luck;
+	TitanAPI_GetInt(client, "profile.rebirth.creditPct", credit);
+	TitanAPI_GetInt(client, "profile.rebirth.chestLuckPct", luck);
+	panel.DrawText("Your perks:");
+	if (credit > 0 || luck > 0)
+	{
+		Format(line, sizeof(line), " ⤷ +%d%% credits, %d%% chest luck", credit, luck);
+	}
+	else
+	{
+		Format(line, sizeof(line), " ⤷ From R%d: +1%% credits and chest luck a rebirth", REBIRTH_PERK_FROM);
+	}
+	panel.DrawText(line);
+	for (int i = 0; i < sizeof(g_iRebirthMilestoneAt); i++)
+	{
+		if (g_iRebirthMilestoneAt[i] > g_iRebirths[client])
+		{
+			Format(line, sizeof(line), " ⤷ R%d: %s", g_iRebirthMilestoneAt[i], g_sRebirthMilestoneText[i]);
+			panel.DrawText(line);
+			break;
+		}
+	}
+	panel.DrawText(" ");
 }
 
 public int Rebirth_InfoHandler(Menu menu, MenuAction action, int client, int item)
@@ -126,7 +174,7 @@ static void Rebirth_ShowConfirm(int client)
 	char name[TITAN_REBIRTH_NAME], line[192];
 	TitanLevel_RebirthName(next, name, sizeof(name));
 	Panel panel = new Panel();
-	panel.SetTitle("Confirm rebirth\n \n");
+	Titan_PanelTitle(panel, "Confirm rebirth\n \n");
 	Format(line, sizeof(line), "Take %s now?\nYour level starts over at 1.\nThis cannot be undone.\n \n", name);
 	panel.DrawText(line);
 	panel.DrawItem("Yes, rebirth");

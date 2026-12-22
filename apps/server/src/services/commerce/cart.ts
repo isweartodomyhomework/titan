@@ -165,11 +165,15 @@ async function loadCartLines(
 const cartEmpty = () =>
 	new CommerceError(400, "CART_EMPTY", "Your shopping cart is empty");
 
-/** checkout_cart.php: pay the whole cart with credits, for self or as a gift. */
+/**
+ * checkout_cart.php: pay the whole cart with credits, for self or as a gift.
+ * `offFeed` keeps a gift off the drops feed (#1061).
+ */
 export function checkoutCart(
 	userId: Id,
 	requestId: string,
-	recipientId?: string | null
+	recipientId?: string | null,
+	offFeed = false
 ): Promise<PurchaseResult> {
 	const req = {
 		fingerprint: purchaseFingerprint({ kind: "cart", recipientId }),
@@ -189,6 +193,7 @@ export function checkoutCart(
 			currency: "credits",
 			kind: "cart",
 			lines: [],
+			offFeed: Boolean(gift && offFeed),
 			giftNotice: (total) => ({
 				message: `${buyer.name ?? "Someone"} has gifted you their shopping cart worth $${(total / 100).toFixed(2)}!`,
 				payload: { from: String(buyer.userId) },

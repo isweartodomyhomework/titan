@@ -1,6 +1,7 @@
 // Shop catalogue filters <-> URL search params (shared by the server page and
 // the client view, so filtered views can be shared and survive Back).
 import { storedItemType } from "@hype/contracts/item-type-names";
+import { SHOP_CATEGORIES } from "@hype/contracts/shop-categories";
 
 export const SHOP_ORDERS = [
 	{ label: "Name (A–Z)", value: "1" },
@@ -11,44 +12,6 @@ export const SHOP_ORDERS = [
 	{ label: "Lowest price", value: "6" },
 	{ label: "Highest rarity", value: "7" },
 	{ label: "Lowest rarity", value: "8" },
-] as const;
-
-export const SHOP_CATEGORIES = [
-	"Any",
-	"Miscellaneous",
-	"Passive",
-	"Consumable",
-	"Battle Call",
-	"Death Cry",
-	"Medic Cry",
-	"Name Tag",
-	"Limited Name Tag",
-	"Signature Name Tag",
-	"Chat Dye",
-	"Name Dye",
-	"Ubercharge Reaction",
-	"Taunt Reaction",
-	"Charge Reaction",
-	"Emote",
-	"REM",
-	"Trail",
-	"Dispenser Theme",
-	"Weapon",
-	"Trading Card",
-	"Chest",
-	"Battle Pass",
-	"Badge",
-	"Event Coin",
-	"Trash",
-	"Prefix Divider",
-	"Hud Title",
-	"Join Message",
-	"Join Team Message",
-	"Leave Message",
-	"Death Card",
-	"Spectator Tag",
-	"Dead Tag",
-	"Chat Bubble",
 ] as const;
 
 /**
@@ -100,6 +63,10 @@ const first = (v: string | string[] | undefined) =>
 export const lookParam = (params: SearchParams): string | null =>
 	first(params.look)?.slice(0, 80) || null;
 
+/** The kind the Site look shelf shows (`?kind=hat`, #933), or null for all. */
+export const kindParam = (params: SearchParams): string | null =>
+	first(params.kind)?.slice(0, 40) || null;
+
 /** Read filters from the page's search params (invalid values → defaults). */
 export function parseShopFilters(params: SearchParams): ShopFilters {
 	// "?category=Battle Cry" (the name players see) means "Battle Call".
@@ -136,11 +103,13 @@ export function impliedCategory(search: string): string {
 
 /**
  * Query string for `filters`, leaving defaults out ("" when all default),
- * and the open site look item (`look`) when there is one.
+ * the open site look item (`look`) when there is one, and the kind the Site
+ * look shelf shows (`kind`, only on the shelf).
  */
 export function shopFiltersQuery(
 	filters: ShopFilters,
-	look: string | null = null
+	look: string | null = null,
+	kind: string | null = null
 ): string {
 	const qs = new URLSearchParams();
 	if (filters.category !== impliedCategory(filters.search)) {
@@ -157,6 +126,9 @@ export function shopFiltersQuery(
 	}
 	if (look) {
 		qs.set("look", look);
+	}
+	if (kind && !listsCatalogue(filters)) {
+		qs.set("kind", kind);
 	}
 	return qs.toString();
 }

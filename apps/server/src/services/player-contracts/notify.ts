@@ -46,7 +46,7 @@ export function playerContractCopy(
 	switch (event.kind) {
 		case "approved":
 			return {
-				message: `Your job ${job} is live on the Player jobs board.`,
+				message: `Your job ${job} is live on the Workshop contracts board.`,
 				title: "Job approved",
 			};
 		case "rejected":

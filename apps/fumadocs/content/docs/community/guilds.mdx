@@ -1,6 +1,6 @@
 ---
 title: Guilds
-description: Player guilds and the guild leaderboard. Creating a guild, name and tag rules, joining by open, request or invite, the 25 seats, and owner and officer ranks.
+description: Player guilds and the guild leaderboard. Creating a guild, name and tag rules, joining by open, request or invite, the 25 seats, and the Guildmaster, Officer and Member ranks.
 ---
 
 A guild is a team of players with a name and a short **tag**. The tag shows next to every
@@ -24,29 +24,29 @@ are spelled with digits.
 
 Every guild carries an **Est.** date, for example "Est. Dec 2026": the month it was created
 on Titan. It shows on the guild's page and on the guild list, it is set once and nobody can
-change it, not even after a rename or a new owner.
+change it, not even after a rename or a new Guildmaster.
 
 ## Joining
 
 You can be in **one guild at a time**, and a guild has seats for
-**25 members**, the owner included. How you get in depends on the guild:
+**25 members**, the Guildmaster included. How you get in depends on the guild:
 
 - **Open**: press Join and you are in.
-- **Request**: you ask to join, and an officer or the owner accepts or declines. You can have
+- **Request**: you ask to join, and an Officer or the Guildmaster accepts or declines. You can have
   up to **5** open requests at once. Officers get one notification per player a day: if you
   cancel and ask again, your request is back on their list without a new one.
-- **Invite only**: an officer or the owner has to invite you.
+- **Invite only**: an Officer or the Guildmaster has to invite you.
 
 ### Invites
 
-Officers and the owner can invite a player in three ways:
+Officers and the Guildmaster can invite a player in three ways:
 
 - **Invite** on the guild page: search by name or SteamID, or pick someone they follow.
 - **Invite to guild** in the menu on a player's profile, or with a right-click on a player's
   name or picture anywhere on the site.
 - **Invite links**: a link that anyone can join with, also when the guild is invite only. It
   works for **1, 7 or 30 days**, and it can stop after a number of players. A guild can have
-  up to **10** links open, and officers can cancel a link at any time. When the officer who
+  up to **10** links open, and Officers can cancel a link at any time. When the Officer who
   made a link leaves the guild or loses the rank, the link stops working.
 
 You get a notification for an invite and can accept or decline right there, on the guild page
@@ -60,12 +60,15 @@ your other invites and requests.
 
 | Rank | Can do |
 | --- | --- |
-| Owner | Everything below, plus change the settings, promote and demote, remove officers, hand the guild over and disband it |
+| Guildmaster | Everything below, plus change the settings, promote and demote, remove Officers, hand the guild over and disband it |
 | Officer | Invite players, answer join requests, remove members, pin and remove guild posts |
 | Member | Write guild posts, leave |
 
-There is exactly one owner. The owner cannot leave: hand the guild over to another member
-first (you become an officer), or disband it.
+The API keeps the stored rank values `owner` (Guildmaster), `officer` (Officer) and
+`member` (Member); only the names you see changed.
+
+There is exactly one Guildmaster. The Guildmaster cannot leave: hand the guild over to another member
+first (you become an Officer), or disband it.
 
 ## Guild posts
 
@@ -83,7 +86,7 @@ Guild posts show in the home feed with the guild's tag; click it to open the gui
 also see their guild-only posts there, marked **Guild only**, and get a **Guild** tab with only
 their guild's posts and its big moments. A player without a guild gets a link to find one instead.
 
-You cannot change who can read a post later. Officers and the owner can pin one post to the top
+You cannot change who can read a post later. Officers and the Guildmaster can pin one post to the top
 and remove posts by members of a lower rank, on the guild page or in the home feed. Anyone who
 can read a post can report it to Titan staff.
 
@@ -99,10 +102,10 @@ Every guild page shows what happened in the guild lately, and **Full log** opens
 with the times:
 
 - who founded the guild, joined, left or was removed, and who invited or removed them
-- promotions, demotions and a new owner
+- promotions, demotions and a new Guildmaster
 - guild contracts that were picked, and the medal of each one when its week ends (members
   only)
-- posts that an officer or the owner removed (members only)
+- posts that an Officer or the Guildmaster removed (members only)
 - items of **Legendary** quality or better that a member found while playing or unboxed. A
   player with a private profile or a private inventory is left out.
 
@@ -117,4 +120,4 @@ minutes while members play.
 ## Staff
 
 Staff can rename a guild (name or tag) and disband it, for example when a name breaks the
-[rules](/docs/rules). The owner is told the reason.
+[rules](/docs/rules). The Guildmaster is told the reason.

@@ -149,9 +149,9 @@ export function marketFiltersQuery(filters: MarketFilters): string {
 /* ------------------------------ the whole view ----------------------------- */
 
 /**
- * Tabs of `/market`. Trade posts are a page of their own (`/market/posts`);
- * `tf2` is the Outpost, the board for TF2's own items (components/tf2/outpost),
- * which keeps its lists and search in the link next to `tab`.
+ * Tabs of `/market`. `tf2` is the Outpost (components/tf2/outpost), the one
+ * trading page: TF2 items and the titan trade posts that had a board of their
+ * own (#1356). It keeps its lists and search in the link next to `tab`.
  */
 export const MARKET_TABS = ["listings", "mysteryboxes", "tf2", "mine"] as const;
 export type MarketTab = (typeof MARKET_TABS)[number];

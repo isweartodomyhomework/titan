@@ -30,6 +30,7 @@ public void OnPluginStart()
 	Tests_Run("level text (include/titan/level.inc)", Test_LevelText);
 	Tests_Run("Boosts_Label", Test_BoostLabel);
 	Tests_Run("Boosts_TierFor", Test_TierFor);
+	Tests_Run("Boosts_MvMPct", Test_MvMPct);
 	Tests_Run("Display_RarityColor", Test_RarityColor);
 	Tests_Run("Display_Xp", Test_DisplayXp);
 	Tests_Run("Display_Progression", Test_Progression);
@@ -143,6 +144,19 @@ void Test_TierFor()
 	AssertEq("past the last tier", Boosts_TierFor(30000.0, tiers, sizeof(tiers)), 5);
 }
 
+void Test_MvMPct()
+{
+	AssertEq("empty server", Boosts_MvMPct(0, 10), 100);
+	AssertEq("half full", Boosts_MvMPct(5, 10), 100);
+	AssertEq("6 of 10", Boosts_MvMPct(6, 10), 140);
+	AssertEq("9 of 10", Boosts_MvMPct(9, 10), 260);
+	AssertEq("full", Boosts_MvMPct(10, 10), 300);
+	AssertEq("5 of 6", Boosts_MvMPct(5, 6), 230);
+	AssertEq("1 slot reported is not full with 1", Boosts_MvMPct(1, 1), 100);
+	AssertEq("unknown slots need 10", Boosts_MvMPct(9, -1), 260);
+	AssertEq("32 slots clamp to 10", Boosts_MvMPct(10, 32), 300);
+}
+
 void Test_RarityColor()
 {
 	char color[16];
@@ -152,6 +166,10 @@ void Test_RarityColor()
 	AssertStrEq("Mythic", color, "FFD700");
 	Display_RarityColor("Titanium", color, sizeof(color));
 	AssertStrEq("Titanium", color, "EB4B4B");
+	Display_RarityColor("Holy", color, sizeof(color));
+	AssertStrEq("Holy (crafted rarity, #821)", color, "1AA691");
+	Display_RarityColor("Lost", color, sizeof(color));
+	AssertStrEq("Lost (site colour, #821)", color, "0BB2D4");
 	Display_RarityColor("uncommon", color, sizeof(color));
 	AssertStrEq("case sensitive, falls back to common", color, "7E7E7E");
 	Display_RarityColor("", color, sizeof(color));

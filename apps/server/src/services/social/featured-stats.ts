@@ -4,6 +4,7 @@
 // Shapes, the list of stats and the default set: @hype/contracts/featured-stats.
 import {
 	FEATURED_STAT_KEYS,
+	FEATURED_STATS,
 	type FeaturedStatKey,
 	type FeaturedStatsSettings,
 	type FeaturedStatsView,
@@ -12,11 +13,17 @@ import {
 	featuredView,
 	isPrivateStat,
 } from "@hype/contracts/featured-stats";
-import { ContractRunModel, type mongoose, ProfileModel } from "@hype/db";
+import { type mongoose, ProfileModel } from "@hype/db";
 
-import { levelTag, SHOWN_LEVEL_FIELDS } from "../core/shown-level";
+import { careerLevel, SHOWN_LEVEL_FIELDS } from "../core/shown-level";
 import { cached, clearCache } from "../stats/cache";
+import { contractRunsOf, contractsCompleted } from "../stats/contracts-done";
 import { standingRanks } from "../stats/player-standing";
+import {
+	ACTIVITY_WEIGHTS,
+	activityCounts,
+	activityScore,
+} from "./activity-score";
 import { socialNotFound } from "./errors";
 import { checkFeaturedPick } from "./featured-stats-pick";
 import { playStreaks } from "./play-streaks";
@@ -33,6 +40,8 @@ type Values = Partial<Record<FeaturedStatKey, number | null>>;
 
 interface FeaturedProfile {
 	country?: string | null;
+	credits?: number | null;
+	gems?: number | null;
 	rebirth?: { count?: number; spentXp?: number } | null;
 	score?: number | null;
 	settings?: {
@@ -48,6 +57,8 @@ interface FeaturedProfile {
 const PROFILE_FIELDS = {
 	...SHOWN_LEVEL_FIELDS,
 	country: 1,
+	credits: 1,
+	gems: 1,
 	"settings.featuredStats": 1,
 	"settings.privateInventory": 1,
 	"settings.privateProfile": 1,
@@ -58,6 +69,7 @@ const PROFILE_FIELDS = {
 
 /** Where a stat's value comes from; one read per source, whatever the keys. */
 type Source =
+	| "activity"
 	| "casino"
 	| "contracts"
 	| "levels"
@@ -66,34 +78,31 @@ type Source =
 	| "rank"
 	| "streak";
 
+const sourcesOf = (keys: readonly string[], source: Source) =>
+	Object.fromEntries(keys.map((key) => [key, source]));
+
 const SOURCE: Partial<Record<FeaturedStatKey, Source>> = {
-	battlepass: "levels",
-	cardCollector: "levels",
-	coinflipWins: "casino",
+	// Every count the profile's Activity and Forum cards show, and the score.
+	...sourcesOf([...Object.keys(ACTIVITY_WEIGHTS), "activityScore"], "activity"),
+	...sourcesOf(
+		[
+			"coinflipLosses",
+			"coinflipWinRate",
+			"coinflipWins",
+			"jackpotWins",
+			"lotteriesWon",
+			"safesOpened",
+		],
+		"casino"
+	),
+	...sourcesOf(["countryRank", "rank", "regionRank"], "rank"),
+	...sourcesOf(["battlepass", "cardCollector", "itemCollector"], "levels"),
 	contracts: "contracts",
-	itemCollector: "levels",
-	jackpotWins: "casino",
 	playtime: "playtime",
-	rank: "rank",
 	season: "levels",
 	streak: "streak",
 };
 const sourceOf = (key: FeaturedStatKey): Source => SOURCE[key] ?? "profile";
-
-/** Profile.stats fields read as they are. */
-const COUNTERS: Partial<Record<FeaturedStatKey, string>> = {
-	assists: "assists",
-	backstabs: "backstabs",
-	damage: "damage",
-	giantsKilled: "giantsKilled",
-	headshots: "headshots",
-	healing: "healing",
-	kills: "kills",
-	quests: "questsCompleted",
-	robotAssists: "robotAssists",
-	robotKills: "robotKills",
-	roundsWon: "roundsWon",
-};
 
 const whole = (value: unknown): number =>
 	typeof value === "number" && Number.isFinite(value)
@@ -107,16 +116,24 @@ const record = (value: number): number | null => (value > 0 ? value : null);
 export function profileValues(profile: FeaturedProfile): Values {
 	const stats = profile.stats ?? {};
 	const values: Values = {};
-	for (const [key, field] of Object.entries(COUNTERS)) {
-		values[key as FeaturedStatKey] = whole(stats[field]);
+	// Every Profile.stats counter in the list (its `field`), read as it is.
+	for (const def of FEATURED_STATS) {
+		if ("field" in def) {
+			const value = whole(stats[def.field]);
+			values[def.key] = "record" in def ? record(value) : value;
+		}
 	}
 	const kills = whole(stats.kills);
 	// As the profile's KDR: kills / max(deaths, 1), here 2 dp.
 	values.kdr =
 		Math.round((kills / Math.max(whole(stats.deaths), 1)) * 100) / 100;
-	values.level = levelTag(profile).level;
+	const career = careerLevel(profile);
+	values.level = career.level;
+	// As on the profile: only once the player has reborn.
+	values.lifetimeLevel = career.rebirths ? career.lifetimeLevel : null;
 	values.xp = whole(profile.score);
-	values.dodgeballRating = record(whole(stats.srDodgeballS2));
+	values.credits = whole(profile.credits);
+	values.gems = whole(profile.gems);
 	values.dodgeballSpeed = record(
 		Math.max(whole(stats.speedDodgeball), whole(stats.speedDodgeballS2))
 	);
@@ -139,8 +156,14 @@ async function sourceValues(
 			};
 		}
 		case "rank": {
-			const { overall } = await standingRanks(profile);
-			return { rank: overall.rank > 0 ? overall.rank : null };
+			const { country, overall, region } = await standingRanks(profile);
+			const place = (at: { rank: number } | null) =>
+				at && at.rank > 0 ? at.rank : null;
+			return {
+				countryRank: place(country),
+				rank: place(overall),
+				regionRank: place(region),
+			};
 		}
 		case "streak":
 			return {
@@ -156,18 +179,29 @@ async function sourceValues(
 			};
 		}
 		case "contracts":
+			// Contract runs plus the legacy quests: quests are retired (#1331).
 			return {
-				contracts: await ContractRunModel.countDocuments({
-					status: { $in: ["complete", "rewarded"] },
-					userId: profile.userId,
-				}),
+				contracts: contractsCompleted(
+					await contractRunsOf(profile.userId),
+					profile.stats?.questsCompleted
+				),
 			};
 		case "casino": {
 			const casino = await casinoStats(profile.userId);
 			return {
+				coinflipLosses: casino.coinflipLosses,
+				// No rate before a first coinflip: never a made-up 0%.
+				coinflipWinRate:
+					casino.coinflipTotal > 0 ? casino.coinflipWinRate : null,
 				coinflipWins: casino.coinflipWins,
 				jackpotWins: casino.jackpotWins,
+				lotteriesWon: casino.lotteriesWon,
+				safesOpened: casino.safesOpened,
 			};
+		}
+		case "activity": {
+			const counts = await activityCounts(profile.userId);
+			return { ...counts, activityScore: activityScore(counts) };
 		}
 		default:
 			return profileValues(profile);

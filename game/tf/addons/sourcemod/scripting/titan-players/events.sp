@@ -33,7 +33,7 @@ public Action Command_Events(int client, int args)
 		return Plugin_Handled;
 	}
 	Menu menu = new Menu(Menu_Events, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Events\n \n");
+	Titan_MenuTitle(menu, "Events\n \n");
 	menu.AddItem("calendar", "Calendar\nSee all live and upcoming events.\n \n");
 	menu.AddItem("0", "Happening Now\nSee what's live now.\n \n");
 	menu.AddItem("1", "Upcoming\nWhat's coming up next?\n \n");
@@ -139,7 +139,7 @@ static void Events_ShowList(int client, JSONArray website)
 {
 	EventCategory category = g_eCategory[client];
 	Menu menu = new Menu(Menu_EventList, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("%s\n \n", g_sCategoryTitles[view_as<int>(category)]);
+	Titan_MenuTitle(menu, "%s\n \n", g_sCategoryTitles[view_as<int>(category)]);
 	if (website != null)
 	{
 		Events_AddWebsiteItems(menu, category, website);
@@ -214,7 +214,7 @@ static void Events_ShowDetail(int client, const char[] key)
 		return;
 	}
 	Menu menu = new Menu(Menu_EventDetail, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Events -> %s\n \n", key);
+	Titan_MenuTitle(menu, "Events -> %s\n \n", key);
 	char text[512];
 	Format(text, sizeof(text), "When: %s\n \n", g_sEventDetailWhen[index]);
 	menu.AddItem("", text);

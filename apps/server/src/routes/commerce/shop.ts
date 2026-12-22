@@ -35,7 +35,10 @@ import {
 } from "../../services/commerce/catalog";
 import { SHOP_CATEGORIES } from "../../services/commerce/constants";
 import { redeemCoupon, redeemHistory } from "../../services/commerce/coupons";
-import { suggestRecipients } from "../../services/commerce/recipient-suggestions";
+import {
+	rankRecipients,
+	suggestRecipients,
+} from "../../services/commerce/recipient-suggestions";
 import {
 	buyCheatCode,
 	buyExpPack,
@@ -153,14 +156,17 @@ export const shopRoutes = new Hono<AppEnv>()
 		purchaseLimit,
 		idempotent(),
 		validate("json", cartCheckoutRequestSchema),
-		async (c) =>
-			c.json(
+		async (c) => {
+			const b = c.req.valid("json");
+			return c.json(
 				await checkoutCart(
 					currentUser(c).id,
 					requestKey(c),
-					c.req.valid("json").recipientId
+					b.recipientId,
+					b.offFeed
 				)
-			)
+			);
+		}
 	)
 	/* ---------------------------- gift shop ----------------------------- */
 	/** GET /gifts → { plus, giftcards, exppacks, cheatcodes } (gifts.php, gems.php EXP Packs and Cheat Codes tabs). */
@@ -183,7 +189,8 @@ export const shopRoutes = new Hono<AppEnv>()
 					currentUser(c).id,
 					b.itemId,
 					b.recipientId,
-					requestKey(c)
+					requestKey(c),
+					b.offFeed
 				)
 			);
 		}
@@ -203,7 +210,8 @@ export const shopRoutes = new Hono<AppEnv>()
 					currentUser(c).id,
 					b.itemId,
 					b.recipientId,
-					requestKey(c)
+					requestKey(c),
+					b.offFeed
 				)
 			);
 		}
@@ -244,7 +252,8 @@ export const shopRoutes = new Hono<AppEnv>()
 	)
 	/**
 	 * GET /recipients?q= (gift recipient search, 3+ characters). With no q:
-	 * friends and recently active players to pick from (#839).
+	 * the sender's recent contacts and online players to pick from (#839);
+	 * with one, contacts and online players first among the matches (#1056).
 	 */
 	.get(
 		"/recipients",
@@ -258,9 +267,10 @@ export const shopRoutes = new Hono<AppEnv>()
 		validate("query", z.object({ q: z.string().max(64).default("") })),
 		async (c) => {
 			const { q } = c.req.valid("query");
+			const userId = currentUser(c).id;
 			const items = q.trim()
-				? await searchRecipients(q)
-				: await suggestRecipients(currentUser(c).id);
+				? await rankRecipients(userId, q, await searchRecipients(q))
+				: await suggestRecipients(userId);
 			return c.json({ items });
 		}
 	)

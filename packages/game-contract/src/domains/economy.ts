@@ -24,6 +24,7 @@ import {
 
 export * from "./economy/amounts";
 export * from "./economy/reads";
+export * from "./economy/season";
 
 /** Domain key. */
 export const economyDomain = "economy" as const;
@@ -403,31 +404,6 @@ export const statsSection = defineSection({
 	visibility: "public",
 });
 
-export const SeasonSectionSchema = z.object({
-	/** Season end (exclusive), unix seconds. */
-	endsAt: UnixSeconds,
-	/** Season level (1 at 0 XP, curve in `season.ts`, no cap). */
-	level: z.number().int().min(1),
-	/** Season number (Season 1, 2, ...). */
-	number: z.number().int().min(1),
-	/** Season XP: the same whole XP the reward kernel adds to the score. */
-	xp: z.number().int().min(0),
-	/** XP the current level needs in total to reach the next one. */
-	xpForNextLevel: z.number().int().min(1),
-	/** XP earned inside the current level. */
-	xpIntoLevel: z.number().int().min(0),
-});
-export type SeasonSection = z.infer<typeof SeasonSectionSchema>;
-
-export const seasonSection = defineSection({
-	description:
-		"The current season (a UTC calendar month) and the player's season XP and level (level n needs 1000 + 250 x (n - 1) XP to reach n + 1, no cap). Every profile XP grant also adds the same XP to the season. `null` before the first season opens. Grants patch the hot paths; the rev bumps when the player's season row changes (first XP of a new season included).",
-	domain: "economy",
-	name: "season",
-	schema: SeasonSectionSchema,
-	visibility: "public",
-});
-
 const BoostFlag = z.object({
 	active: z.boolean(),
 	/** Additive multiplier ×100 (legacy `flXP × n` added on top of the base). */
@@ -445,6 +421,8 @@ export const BoostsSectionSchema = z.object({
 		fridayNameTag: BoostFlag,
 		/** < 5 players (< 3 in MvM). */
 		lowPlayers: BoostFlag,
+		/** MvM (#140): +100 on any MvM server, ramping to +300 while every defender slot holds a human. */
+		mvm: BoostFlag,
 		sponsor: BoostFlag,
 		twilight: BoostFlag,
 	}),
@@ -492,7 +470,7 @@ export type BoostsSection = z.infer<typeof BoostsSectionSchema>;
 
 export const boostsServerSection = defineServerSection({
 	description:
-		"XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boosts, twilight, Friday, weekend, sponsor), time-reward rates, supercharge tiers, XP reasons and the level curve (display only; every value is recomputed server-side).",
+		"XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boosts, twilight, Friday, weekend, sponsor, MvM fill), time-reward rates, supercharge tiers, XP reasons and the level curve (display only; every value is recomputed server-side).",
 	domain: "economy",
 	name: "boosts",
 	schema: BoostsSectionSchema,

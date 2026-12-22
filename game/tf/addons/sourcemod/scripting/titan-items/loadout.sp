@@ -62,7 +62,7 @@ void Loadout_Menu(int client)
 	Panel panel = new Panel();
 	char text[256];
 	Format(text, sizeof(text), "Loadout\n%d/%d\n \n", page + 1, pages);
-	panel.SetTitle(text);
+	Titan_PanelTitle(panel, text);
 
 	char key[SLOT_KEY_LEN];
 	char label[64];
@@ -169,7 +169,7 @@ public int Loadout_PanelHandler(Menu menu, MenuAction action, int client, int ke
 static void Loadout_UnequipAllConfirm(int client)
 {
 	Panel panel = new Panel();
-	panel.SetTitle("Are you sure you want to unequip all loadout slots from this preset?");
+	Titan_PanelTitle(panel, "Are you sure you want to unequip all loadout slots from this preset?");
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	panel.DrawItem("Yes");

@@ -5,6 +5,7 @@
 //   GET /dodgeball/records                         season 2 world record speed + top SR (legacy T_TopSpeed)
 //   GET /dodgeball/leaderboard?metric&season&page  top players, 6 per page (legacy dodgeball/top.sp)
 //   GET /legends                                   the legends awake now (Defeat the 7 Legends; titan-legends polls it)
+//                                                  and the scheduled raids (#383, services/legends/raid-schedule.ts)
 //   GET /legend-loot/:legendId                     who got what when a legend fell (#863, ./legends-loot.ts)
 import {
 	DodgeballLeaderboardQuery,
@@ -18,6 +19,7 @@ import {
 	dodgeballLeaderboard,
 	dodgeballRecords,
 } from "../../../services/game/presentation-gamemodes/dodgeball";
+import { raidScheduleFor } from "../../../services/legends/raid-schedule";
 import { gameLegends } from "../../../services/legends/read";
 import { type GameEnv, perServerLimit } from "../auth";
 import { legendLootGameRoutes } from "./legends-loot";
@@ -43,6 +45,13 @@ export const presentationGamemodesGameRoutes = new Hono<GameEnv>()
 			tags: ["game"],
 		}),
 		perServerLimit("game.legends", 120),
-		async (c) => c.json(await gameLegends())
+		async (c) => {
+			// Scheduled raids (#383): this server's, then the others'.
+			const [legends, raids] = await Promise.all([
+				gameLegends(),
+				raidScheduleFor(c.get("gameServer").address),
+			]);
+			return c.json({ ...legends, raids });
+		}
 	)
 	.route("/legend-loot", legendLootGameRoutes);

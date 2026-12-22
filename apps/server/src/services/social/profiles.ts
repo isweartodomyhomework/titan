@@ -15,12 +15,12 @@ import {
 import { isSteamId64, tryToSteamId64 } from "@hype/db/lib/steamid";
 import { renderContentMarkdown, resolveMentions } from "../core/format";
 
-import { type CareerLevel, careerLevel } from "../core/shown-level";
 import { factionTagOfUser } from "../factions/tags";
 import { guildTagOfUser } from "../guilds/tags";
 import { itemImageUrl } from "../inventory/catalog";
 import { loadNameTags } from "../inventory/name-tags";
 import { cached, clearCache } from "../stats/cache";
+import { contractRunsOf } from "../stats/contracts-done";
 import { countryCode, countryName } from "../stats/countries";
 import { type StandingRanks, standingRanks } from "../stats/player-standing";
 import {
@@ -33,6 +33,7 @@ import { ONLINE_WINDOW_MS } from "./directory";
 import { socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
 import { playtimeOf } from "./profile-analysis";
+import { buildStats, type ProfileStats } from "./profile-career";
 import { type CasinoStats, casinoStats } from "./profile-extras";
 import {
 	type ProfileLinks,
@@ -280,30 +281,7 @@ export interface ProfileView {
 	presence: Presence;
 	/** Overall, region ("#12 in Southeast Asia") and country rank. */
 	ranking: StandingRanks;
-	stats: CareerLevel & {
-		credits: number;
-		deaths: number;
-		dodgeball: {
-			s1: { rating: number; topSpeed: number };
-			s2: { rating: number; seasonHigh: number; topSpeed: number };
-		};
-		events: {
-			killingCamp: number;
-			summerChallenge: number;
-			tourOfDestruction: number;
-		};
-		gems: number;
-		/** Legacy Hours Played (mostactive total), 1 dp; null when never tracked. */
-		hoursPlayed: number | null;
-		kdr: number;
-		kills: number;
-		questsCompleted: number;
-		robotAssists: number;
-		robotDeaths: number;
-		robotKills: number;
-		roundsWon: number;
-		xp: number;
-	};
+	stats: ProfileStats;
 	statusText: string;
 	user: AuthorSummary;
 }
@@ -333,52 +311,7 @@ export async function loadProfileDoc(steamId: string) {
 	return profile;
 }
 
-type ProfileDocLean = Awaited<ReturnType<typeof loadProfileDoc>>;
-
-function buildStats(
-	profile: ProfileDocLean,
-	playtimeSeconds: number | null
-): ProfileView["stats"] {
-	const stats = profile.stats ?? {};
-	const kills = stats.kills ?? 0;
-	const deaths = stats.deaths ?? 0;
-	const score = profile.score ?? 0;
-	return {
-		credits: profile.credits ?? 0,
-		deaths,
-		dodgeball: {
-			s1: {
-				rating: stats.srDodgeball ?? 0,
-				topSpeed: stats.speedDodgeball ?? 0,
-			},
-			s2: {
-				rating: stats.srDodgeballS2 ?? 0,
-				seasonHigh: stats.shDodgeballS2 ?? 0,
-				topSpeed: stats.speedDodgeballS2 ?? 0,
-			},
-		},
-		events: {
-			killingCamp: stats.battlepassKillingCamp ?? 0,
-			summerChallenge: stats.summerChallenge ?? 0,
-			tourOfDestruction: stats.battlepassTourOfDestruction ?? 0,
-		},
-		gems: profile.gems ?? 0,
-		hoursPlayed:
-			playtimeSeconds === null
-				? null
-				: Math.round((playtimeSeconds / 3600) * 10) / 10,
-		// Legacy: KDR = kills / max(deaths, 1), 3 dp.
-		kdr: Math.round((kills / Math.max(deaths, 1)) * 1000) / 1000,
-		kills,
-		...careerLevel(profile),
-		questsCompleted: stats.questsCompleted ?? 0,
-		robotAssists: stats.robotAssists ?? 0,
-		robotDeaths: stats.robotDeaths ?? 0,
-		robotKills: stats.robotKills ?? 0,
-		roundsWon: stats.roundsWon ?? 0,
-		xp: score,
-	};
-}
+export type ProfileDocLean = Awaited<ReturnType<typeof loadProfileDoc>>;
 
 /**
  * Which Titan a player first enlisted on. Profiles imported from the Titan 2
@@ -413,14 +346,15 @@ export const PROFILE_AGGREGATES_TTL_MS = 60_000;
 function profileAggregates(profile: ProfileDocLean, fresh: boolean) {
 	const key = `social:profile:${String(profile.userId)}`;
 	const load = async () => {
-		const [activity, ranks, casino, playtime] = await Promise.all([
+		const [activity, ranks, casino, playtime, runs] = await Promise.all([
 			activityCounts(profile.userId),
 			// Overall, region and country rank (stats/player-standing).
 			standingRanks(profile),
 			casinoStats(profile.userId),
 			playtimeOf(profile.steamId),
+			contractRunsOf(profile.userId),
 		]);
-		return { activity, casino, playtime, ranks };
+		return { activity, casino, playtime, ranks, runs };
 	};
 	if (fresh) {
 		clearCache(key);
@@ -450,7 +384,7 @@ export async function getProfileView(
 	}
 	const isOwner = Boolean(viewer && viewer.id === String(profile.userId));
 	const [
-		{ activity, ranks, casino, playtime },
+		{ activity, ranks, casino, playtime, runs },
 		featured,
 		badge,
 		guild,
@@ -491,7 +425,7 @@ export async function getProfileView(
 		links: linked.links,
 		presence: presenceOf(profile),
 		ranking: ranks,
-		stats: buildStats(profile, playtime?.total ?? null),
+		stats: buildStats(profile, playtime?.total ?? null, runs),
 		statusText: profile.statusText ?? "",
 		user: summary,
 	};

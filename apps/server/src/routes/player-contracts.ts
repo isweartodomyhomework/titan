@@ -61,7 +61,7 @@ export const playerContractsRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			response: playerContractBoardSchema,
-			summary: "Player Jobs board: live jobs with filters and sort",
+			summary: "Workshop contracts board: live contracts with filters and sort",
 			tags: TAGS,
 		}),
 		validate("query", playerContractBoardQuerySchema),
@@ -91,7 +91,7 @@ export const playerContractsRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [E.notFound],
 			response: playerContractDetailSchema,
-			summary: "One player job",
+			summary: "One workshop contract",
 			tags: TAGS,
 		}),
 		validate("param", playerContractIdParamSchema),
@@ -117,7 +117,7 @@ export const playerContractsRoutes = new Hono<AppEnv>()
 			],
 			response: playerContractCreateResultSchema,
 			status: 201,
-			summary: "Design, fund and publish a player job",
+			summary: "Design, fund and publish a workshop contract",
 			tags: TAGS,
 		}),
 		requireUser,

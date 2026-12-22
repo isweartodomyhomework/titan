@@ -8,7 +8,8 @@
 // is on, or at the deadline. A file that tf2-update.sh removes (the build is
 // current again) cancels the update; Steam's request stands.
 
-#define TF2UPDATE_FILE "/srv/titan/tf2-update.pending"
+// file:// so SourceMod reads the absolute path, not one under tf/ (see restart.sp).
+#define TF2UPDATE_FILE "file:///srv/titan/tf2-update.pending"
 #define TF2UPDATE_WINDOW 900
 #define TF2UPDATE_STALE 600   // a deadline this far past is an old file: ignore it
 
@@ -174,7 +175,7 @@ static void Tf2Update_Restart(const char[] why)
 
 public Action Timer_Tf2UpdateQuit(Handle timer)
 {
-	// systemd (Restart=always) starts srcds again, and its ExecStartPre runs the update.
-	ServerCommand("quit");
+	// systemd starts srcds again, and its ExecStartPre runs the update (restart.sp, #1287).
+	Restart_Quit("TF2 update");
 	return Plugin_Stop;
 }

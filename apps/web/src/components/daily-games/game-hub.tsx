@@ -3,6 +3,7 @@
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { CheckIcon } from "lucide-react";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 
 import { DailyCoin } from "./art/coin";
 import { GameScene } from "./game-scene";
@@ -64,7 +65,8 @@ function GameCard({
 					</div>
 					<p className="text-muted-foreground text-sm">{info.pitch}</p>
 					<p className="text-muted-foreground text-xs">
-						{info.time} · {info.decides} · up to {topGems(game.id)} gems
+						{info.time} · {info.decides} · up to{" "}
+						<CurrencyAmount amount={topGems(game.id)} currency="gems" />
 					</p>
 					<div className="mt-auto pt-2">
 						{played ? (

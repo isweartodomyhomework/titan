@@ -20,7 +20,14 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { LOADOUT_SLOT_KEYS } from "@hype/game-contract";
 
 import { logEvent } from "../../../lib/request-log";
-import { escapeRegex, type Owner, oid, randomizeSlot } from "../../inventory";
+import {
+	collectableClauses,
+	escapeRegex,
+	type Owner,
+	oid,
+	randomizeSlot,
+} from "../../inventory";
+import { NOT_WRAPPED } from "../../inventory/wrapped";
 import type { EventCtx } from "../core/registry";
 import { bumpRevs, revFromDate } from "../core/revs";
 import type { ClientSession, GameProfile, ObjectId } from "../core/types";
@@ -55,7 +62,10 @@ interface Candidate {
 	item: ItemDefLike;
 }
 
-/** Favourite rows of `userId` whose item type contains `category` (legacy roll pool). */
+/**
+ * Favourite rows of `userId` whose item type contains `category` (legacy roll
+ * pool), never a collectable tier (#821; `poolFor` matches it for the website).
+ */
 async function favouriteCandidates(
 	userId: ObjectId,
 	category: string,
@@ -65,7 +75,8 @@ async function favouriteCandidates(
 		_id: ObjectId;
 		item: ItemDefLike;
 	}>([
-		{ $match: { favourite: true, userId } },
+		// Never a wrapped present (#1351).
+		{ $match: { favourite: true, userId, ...NOT_WRAPPED } },
 		{
 			$lookup: {
 				as: "item",
@@ -75,7 +86,13 @@ async function favouriteCandidates(
 			},
 		},
 		{ $unwind: "$item" },
-		{ $match: { "item.type": { $regex: escapeRegex(category) } } },
+		{
+			$match: {
+				// Collectable tiers never roll into a random slot (#821).
+				$nor: collectableClauses("item."),
+				"item.type": { $regex: escapeRegex(category) },
+			},
+		},
 		{ $sort: { _id: 1 } },
 		{ $project: { item: 1 } },
 	]).session(session);
@@ -118,7 +135,7 @@ async function validRolls(
 	const alive = new Set(
 		(
 			await InventoryItemModel.find(
-				{ _id: { $in: ids }, favourite: true, userId },
+				{ _id: { $in: ids }, favourite: true, userId, ...NOT_WRAPPED },
 				{ _id: 1 },
 				{ session }
 			).lean()
@@ -258,7 +275,7 @@ async function partnerTagItem(
 		return null;
 	}
 	const inv = await InventoryItemModel.findOne(
-		{ _id: roll.inventoryId, userId },
+		{ _id: roll.inventoryId, userId, ...NOT_WRAPPED },
 		{ itemId: 1 },
 		{ session }
 	).lean();

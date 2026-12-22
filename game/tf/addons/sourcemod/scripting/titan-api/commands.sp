@@ -10,10 +10,10 @@ static int g_iSelftestUserId;
 
 void Commands_Register()
 {
-	RegAdminCmd("sm_titanapi_status", Command_Status, ADMFLAG_ROOT, "Titan API state, outbox depth, breaker timers.");
-	RegAdminCmd("sm_titanapi_flush", Command_Flush, ADMFLAG_ROOT, "Flush counters and the outbox now.");
-	RegAdminCmd("sm_titanapi_reload", Command_Reload, ADMFLAG_ROOT, "Re-read configs/titan/api.cfg and probe.");
-	RegAdminCmd("sm_titanapi_selftest", Command_Selftest, ADMFLAG_ROOT, "Emit debug.echo events (dev servers) and check ordering.");
+	RegAdminCmd("sm_titanapi_status", Command_Status, ADMFLAG_RCON, "Titan API state, outbox depth, breaker timers.");
+	RegAdminCmd("sm_titanapi_flush", Command_Flush, ADMFLAG_RCON, "Flush counters and the outbox now.");
+	RegAdminCmd("sm_titanapi_reload", Command_Reload, ADMFLAG_RCON, "Re-read configs/titan/api.cfg and probe.");
+	RegAdminCmd("sm_titanapi_selftest", Command_Selftest, ADMFLAG_RCON, "Emit debug.echo events (dev servers) and check ordering.");
 }
 
 static void StateName(TitanApiState state, char[] out, int maxlen)

@@ -10,6 +10,7 @@ import {
 } from "@hype/ui/components/empty";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRef } from "react";
+import { GemsIcon } from "@/components/core/currency-icon";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
 import { Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
@@ -95,6 +96,7 @@ export function ExpPackGrid() {
 									size="sm"
 									variant="secondary"
 								>
+									<GemsIcon className="size-3.5" />
 									{item.salePrice < item.price ? (
 										<>
 											<s className="text-muted-foreground">
@@ -104,7 +106,8 @@ export function ExpPackGrid() {
 											<span className="sr-only">, now </span>
 										</>
 									) : null}
-									<Num value={item.salePrice} /> gems
+									<Num value={item.salePrice} />
+									<span className="sr-only"> gems</span>
 								</Button>
 							}
 							item={item}

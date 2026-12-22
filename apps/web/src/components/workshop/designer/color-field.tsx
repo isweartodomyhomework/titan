@@ -8,8 +8,14 @@ import { useId } from "react";
 
 import { chatColorWarning } from "./chat-colors";
 
+/** One quick colour: 6 hex digits, no `#`, and its name. */
+export interface Swatch {
+	hex: string;
+	name: string;
+}
+
 /** Colours players reach for: TF2's chat palette and the item qualities. */
-export const SWATCHES: { hex: string; name: string }[] = [
+export const SWATCHES: readonly Swatch[] = [
 	{ hex: "ffffff", name: "White" },
 	{ hex: "fbeccb", name: "TF2 chat" },
 	{ hex: "b8383b", name: "RED" },
@@ -28,14 +34,16 @@ export function SwatchRow({
 	label,
 	onPick,
 	selected,
+	swatches = SWATCHES,
 }: {
 	label: string;
 	onPick: (hex: string) => void;
 	selected?: string | null;
+	swatches?: readonly Swatch[];
 }) {
 	return (
 		<div className="flex flex-wrap gap-1.5">
-			{SWATCHES.map((swatch) => (
+			{swatches.map((swatch) => (
 				<button
 					aria-label={`${label}: ${swatch.name}`}
 					aria-pressed={selected === swatch.hex}
@@ -61,11 +69,14 @@ export function SwatchRow({
 export function ColorField({
 	label,
 	onChange,
+	swatches,
 	value,
 	warn = true,
 }: {
 	label: string;
 	onChange: (hex: string) => void;
+	/** Quick picks under the picker (TF2 chat colours by default). */
+	swatches?: readonly Swatch[];
 	/** 6 hex digits, no `#`. */
 	value: string;
 	/** Check the colour against the game's chat background. */
@@ -89,7 +100,12 @@ export function ColorField({
 					#{value}
 				</span>
 			</div>
-			<SwatchRow label={label} onPick={onChange} selected={value} />
+			<SwatchRow
+				label={label}
+				onPick={onChange}
+				selected={value}
+				swatches={swatches}
+			/>
 			{warning ? (
 				<p
 					className="flex items-center gap-1.5 text-sm text-warning"

@@ -83,8 +83,8 @@ export function identityOf(
 }
 
 /**
- * One staff member's summary and event history, loaded page by page up to
- * `page` (the API pages with a cursor; the page number lives in the URL).
+ * One staff member's summary and event history, loaded page by page
+ * (the API pages with a cursor).
  */
 export function useAdminXpDetail(userId: string) {
 	return useInfiniteQuery({

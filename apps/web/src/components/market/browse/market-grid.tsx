@@ -3,15 +3,22 @@
 import type { BrowsePage } from "@hype/contracts/market-browse";
 import { Button } from "@hype/ui/components/button";
 import {
+	type InfiniteData,
 	keepPreviousData,
-	type UseQueryResult,
-	useQuery,
+	type UseInfiniteQueryResult,
+	useInfiniteQuery,
 } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { type ReactNode, useRef, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
+import {
+	InfiniteEnd,
+	nextPageParam,
+	uniqueItems,
+} from "@/components/site/infinite-list";
 import { scrollBehavior } from "@/lib/a11y";
 import { countLabel } from "@/lib/format";
 
@@ -21,6 +28,7 @@ import {
 	browseApiQuery,
 	isFiltered,
 	type MarketFilters,
+	marketFiltersQuery,
 } from "./filters";
 import { fetchBrowse } from "./market-api";
 import { FilterControls, SortSelect } from "./market-filters";
@@ -73,15 +81,35 @@ export function MarketGrid({
 	const seeded =
 		JSON.stringify(query) ===
 		JSON.stringify(browseApiQuery(initialFilters, { signedIn }));
-	const { data, error, isPending, isPlaceholderData, refetch } = useQuery({
-		initialData: seeded ? initialPage : undefined,
+	// Endless scroll (#873): `filters.page` is where the list starts (1 unless
+	// an old numbered link or the no-script "Load more" asked for a later
+	// one); the pages after it load as the end of the grid nears the screen.
+	const list = useInfiniteQuery({
+		getNextPageParam: nextPageParam,
+		initialData:
+			seeded && initialPage
+				? { pageParams: [filters.page], pages: [initialPage] }
+				: undefined,
+		initialPageParam: filters.page,
 		placeholderData: keepPreviousData,
-		queryFn: () => fetchBrowse(query),
-		queryKey: [...MARKET_KEY, "browse", query],
+		queryFn: ({ pageParam }) =>
+			fetchBrowse({ ...query, page: Number(pageParam) }),
+		queryKey: [...MARKET_KEY, "browse", "list", query],
 		// `initialData` is optional: the result can still be pending.
-	}) as UseQueryResult<BrowsePage>;
+	}) as UseInfiniteQueryResult<InfiniteData<BrowsePage>>;
+	const { error, isPending, isPlaceholderData, refetch } = list;
+	const pages = list.data?.pages;
+	const first = pages?.[0];
+	const data: BrowsePage | undefined = first
+		? { ...first, items: uniqueItems(pages, (group) => group.item.id) }
+		: undefined;
+	const pathname = usePathname();
+	const nextHref = `${pathname}?${marketFiltersQuery({
+		...filters,
+		page: (pages?.at(-1)?.page ?? filters.page) + 1,
+	})}`;
 
-	// A filter change starts again at page 1; only the pager keeps the rest.
+	// A filter change starts again at page 1.
 	const change = (patch: Partial<MarketFilters>) =>
 		onChange({ page: 1, ...patch });
 	const toPage = (page: number) => {
@@ -142,6 +170,15 @@ export function MarketGrid({
 				signedIn={signedIn}
 				stale={isPlaceholderData}
 			/>
+			{data && data.items.length > 0 ? (
+				<InfiniteEnd
+					count={data.items.length}
+					nextHref={nextHref}
+					noun="items"
+					query={list}
+					skeletonClassName="h-48 rounded-2xl"
+				/>
+			) : null}
 			{sheetMounted ? (
 				<FilterSheet
 					controls={controls}

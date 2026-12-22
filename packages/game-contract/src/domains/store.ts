@@ -293,7 +293,18 @@ export const CatalogQuery = z.object({
 	since: z.coerce.number().int().min(0).max(4_102_444_800).optional(),
 });
 
+/** One Browse Shop category: the website shop's list, in its order (#1322). */
+export const CatalogCategory = z.object({
+	/** The name players see, only when it is not the type ("Battle Cry"). */
+	n: z.string().optional(),
+	/** Stored item type: an item is in the category when its `t` equals it. */
+	t: z.string(),
+});
+export type CatalogCategory = z.infer<typeof CatalogCategory>;
+
 export const CatalogPage = z.object({
+	/** The shop's categories, without "Any" (page 0 only). */
+	categories: z.array(CatalogCategory).optional(),
 	items: z.array(CatalogItem),
 	page: z.number().int(),
 	pages: z.number().int(),

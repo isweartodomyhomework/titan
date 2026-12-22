@@ -5,9 +5,14 @@
 // - "TF2 Build" with its outline, size 12, turned to the viewer, 92 units above
 //   the feet and parented to the player; one entity per player with a title;
 // - the title's own colour (its first run), made lighter until it reads on
-//   black at 4.5:1 (Hud_TitleColor), white without one; no team colour; the
-//   Titan+ title instead shimmers through the Titan+ gradient (#1256, the
-//   shared helper in include/titan/common/shimmer.inc, recoloured each tick);
+//   black at 4.5:1 (Hud_TitleColor), white without one; no team colour; a
+//   title with a gradient (#1343: the snapshot's `profile.title.gradient`,
+//   the same look the site draws; the Titan+ title, each title of the day or
+//   a title's own) shimmers instead (the shared helper in
+//   include/titan/common/shimmer.inc). A sweep goes letter by letter: one
+//   entity per letter, each its own colour along the gradient, which moves
+//   left to right each tick (#1321, overhead-letters.sp); a pulse turns the
+//   whole title through the stops;
 // - sent only to players within 2500 units (x1000 maps are wide), to the
 //   wearer only in third person or while taunting (in first person it would
 //   sit in their view), never to a spectator watching through the wearer's
@@ -16,7 +21,8 @@
 //   hides a fight;
 // - removed on death, team change and disconnect, made again on spawn;
 // - each minute one log line per title: who wears it and how many players it
-//   was sent to (proof that titles are drawn, #945), and its shimmer if any.
+//   was sent to (proof that titles are drawn, #945), and its gradient if any
+//   (letter by letter with its letter count, or pulsing; its colours and loop).
 // Off on Slender Fortress, where floating text would give hiding players away.
 // The host of an event running on this server shows "Event host" in the role's
 // blue here instead of their title while it runs (event-host.sp, #836).
@@ -37,6 +43,10 @@ int g_iOverheadRgb[MAXPLAYERS + 1][3];
 int g_iOverheadAlpha[MAXPLAYERS + 1];
 int g_iOverheadSent[MAXPLAYERS + 1][3];   // the r, g, b last sent, so a still colour is not resent
 char g_sOverheadText[MAXPLAYERS + 1][64];
+int g_iOverheadGradMode[MAXPLAYERS + 1];                              // TITAN_GRADIENT_*, from the snapshot
+int g_iOverheadGradStops[MAXPLAYERS + 1][TITAN_GRADIENT_STOPS_MAX];   // 0xRRGGBB
+int g_iOverheadGradCount[MAXPLAYERS + 1];
+float g_flOverheadGradPeriod[MAXPLAYERS + 1];
 float g_flOverheadDimUntil[MAXPLAYERS + 1];
 bool g_bOverheadShown[MAXPLAYERS + 1];
 bool g_bOverheadNear[MAXPLAYERS + 1][MAXPLAYERS + 1];   // [owner][viewer], each tick
@@ -51,6 +61,7 @@ static int Overhead_Entity(int client)
 
 void Overhead_Remove(int client)
 {
+	OverheadLetters_Remove(client);
 	int text = Overhead_Entity(client);
 	if (text > MaxClients)
 	{
@@ -70,6 +81,8 @@ void Overhead_ResetClient(int client)
 	Overhead_Remove(client);
 	g_flOverheadDimUntil[client] = 0.0;
 	g_iOverheadRgb[client][0] = g_iOverheadRgb[client][1] = g_iOverheadRgb[client][2] = 255;
+	g_iOverheadGradMode[client] = TITAN_GRADIENT_NONE;
+	g_iOverheadGradCount[client] = 0;
 	for (int i = 0; i <= MaxClients; i++)
 	{
 		g_bOverheadNear[client][i] = false;
@@ -79,9 +92,17 @@ void Overhead_ResetClient(int client)
 	}
 }
 
-/** Cache the title colour from the profile (Cache_Profile). */
+/** Cache the title colour and gradient from the profile (Cache_Profile). */
 void Overhead_LoadColor(int client)
 {
+	char spec[128];
+	if (!TitanAPI_GetString(client, "profile.title.gradient", spec, sizeof(spec)))
+	{
+		spec[0] = '\0';
+	}
+	g_iOverheadGradMode[client] = Titan_ParseGradient(spec, g_iOverheadGradStops[client],
+		g_iOverheadGradCount[client], g_flOverheadGradPeriod[client]);
+
 	char hex[32];
 	if (!TitanAPI_GetString(client, "profile.title.color", hex, sizeof(hex)))
 	{
@@ -105,14 +126,52 @@ static int Overhead_Alpha(int client)
 	return GetGameTime() < g_flOverheadDimUntil[client] ? OVERHEAD_DIM_ALPHA : 255;
 }
 
-/** The shimmer of `client`'s title (#1256): the Titan+ gradient on the Titan+ title, else none. */
-static int Overhead_Shimmer(int client)
+/**
+ * The gradient of `client`'s title (#1343): the snapshot's, else the Titan+
+ * set on the Titan+ title (an API from before #1343). Its mode
+ * (TITAN_GRADIENT_*); none while the Event host role shows.
+ */
+static int Overhead_Gradient(int client, int stops[TITAN_GRADIENT_STOPS_MAX], int &count, float &period)
 {
+	count = 0;
+	period = TITAN_SHIMMER_PERIOD;
 	if (EventHost_Is(client))
 	{
-		return TITAN_SHIMMER_NONE;
+		return TITAN_GRADIENT_NONE;
 	}
-	return StrEqual(g_Cache[client].ranks, OVERHEAD_PLUS_TITLE) ? TITAN_SHIMMER_PLUS : TITAN_SHIMMER_NONE;
+	int mode = g_iOverheadGradMode[client];
+	if (mode != TITAN_GRADIENT_NONE)
+	{
+		count = g_iOverheadGradCount[client];
+		period = g_flOverheadGradPeriod[client];
+		for (int i = 0; i < count; i++)
+		{
+			stops[i] = g_iOverheadGradStops[client][i];
+		}
+		return mode;
+	}
+	if (StrEqual(g_Cache[client].ranks, OVERHEAD_PLUS_TITLE))
+	{
+		return Titan_PlusGradient(stops, count, period);
+	}
+	return TITAN_GRADIENT_NONE;
+}
+
+/** The kind of gradient of `client`'s title (TITAN_GRADIENT_*). */
+static int Overhead_Shimmer(int client)
+{
+	int stops[TITAN_GRADIENT_STOPS_MAX], count;
+	float period;
+	return Overhead_Gradient(client, stops, count, period);
+}
+
+/** The colour of `client`'s title gradient now at `centre` (0 left .. 1 right) of the word. */
+void Overhead_GradientColor(int client, float centre, int rgb[3])
+{
+	int stops[TITAN_GRADIENT_STOPS_MAX], count;
+	float period;
+	int mode = Overhead_Gradient(client, stops, count, period);
+	Titan_GradientColor(mode, stops, count, period, GetGameTime(), centre, rgb);
 }
 
 /** The text over the head: the Event host role while it runs, else the worn title. */
@@ -137,9 +196,9 @@ static void Overhead_Color(int client, int alpha, int color[4])
 	{
 		EventHost_Rgb(rgb);
 	}
-	else if (shimmer != TITAN_SHIMMER_NONE)
+	else if (shimmer != TITAN_GRADIENT_NONE)
 	{
-		Titan_ShimmerColor(shimmer, GetGameTime(), rgb);
+		Overhead_GradientColor(client, 0.0, rgb);
 	}
 	else
 	{
@@ -178,7 +237,30 @@ void Overhead_Update(int client)
 	Overhead_Color(client, Overhead_Alpha(client), color);
 	char message[64];
 	Overhead_Text(client, message, sizeof(message));
+	int shimmer = Overhead_Shimmer(client);
 	int text = Overhead_Entity(client);
+	// Letter by letter for a sweep (#1321, #1343): a new set when the text or
+	// the kind changes, or the first letter is gone.
+	bool letters = OverheadLetters_Count(client) > 0;
+	bool sweep = shimmer == TITAN_GRADIENT_SWEEP;
+	if (letters != sweep
+		|| (letters && (text <= MaxClients || !StrEqual(g_sOverheadText[client], message))))
+	{
+		Overhead_Remove(client);
+		text = -1;
+	}
+	if (text <= MaxClients && sweep && OverheadLetters_Create(client, message, color[3]))
+	{
+		strcopy(g_sOverheadText[client], sizeof(g_sOverheadText[]), message);
+		Overhead_Sent(client, color);
+		return;
+	}
+	if (OverheadLetters_Count(client) > 0)
+	{
+		OverheadLetters_Paint(client, color[3]);
+		Overhead_Sent(client, color);
+		return;
+	}
 	if (text <= MaxClients)
 	{
 		text = Titan_CreateWorldText(client, message, OVERHEAD_HEIGHT, OVERHEAD_SIZE, color);
@@ -294,6 +376,11 @@ public Action Timer_Overhead(Handle timer)
 				&& GetVectorDistance(origin[owner], origin[v], true) <= range
 				&& !Overhead_InEyes(v, owner);
 		}
+		if (OverheadLetters_Count(owner) > 0)
+		{
+			OverheadLetters_Paint(owner, Overhead_Alpha(owner));
+			continue;
+		}
 		int color[4];
 		Overhead_Color(owner, Overhead_Alpha(owner), color);
 		if (color[3] != g_iOverheadAlpha[owner] || color[0] != g_iOverheadSent[owner][0]
@@ -347,9 +434,23 @@ static void Overhead_LogSent()
 				}
 			}
 		}
+		char shimmer[128];
+		shimmer[0] = '\0';
+		int stops[TITAN_GRADIENT_STOPS_MAX], count;
+		float period;
+		int mode = Overhead_Gradient(owner, stops, count, period);
+		int letters = OverheadLetters_Count(owner);
+		if (mode != TITAN_GRADIENT_NONE && letters > 0)
+		{
+			FormatEx(shimmer, sizeof(shimmer), ", shimmering letter by letter (%d letters) left to right through a %d-colour gradient every %.1f s", letters, count, period);
+		}
+		else if (mode != TITAN_GRADIENT_NONE)
+		{
+			FormatEx(shimmer, sizeof(shimmer), ", %s through a %d-colour gradient every %.1f s",
+				mode == TITAN_GRADIENT_PULSE ? "pulsing" : "shimmering", count, period);
+		}
 		LogMessage("Titles: \"%s\" above %N was drawn for %d other players in the last minute%s%s",
-			g_sOverheadText[owner], owner, sent, self ? " and for the wearer in third person" : "",
-			Overhead_Shimmer(owner) == TITAN_SHIMMER_PLUS ? ", shimmering in the Titan+ gradient" : "");
+			g_sOverheadText[owner], owner, sent, self ? " and for the wearer in third person" : "", shimmer);
 	}
 }
 

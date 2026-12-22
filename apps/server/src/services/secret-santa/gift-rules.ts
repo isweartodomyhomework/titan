@@ -4,8 +4,10 @@
 // catalogue flags isTradable / isGiftable are not enforced anywhere on the
 // site (authz/targeted.test.ts pins that), so they are not used here either.
 // On top of ownership a gift refuses favourites (like listings and the shop
-// buy-back), currency stand-ins (SANTA_BLOCKED_FUNCTION_RE) and any item
-// whose shop value is not above the event's minimum.
+// buy-back), refund tickets and any item whose shop value is not above the
+// event's minimum. Everything the Gift Shop sells (gift cards, Titan+ passes,
+// EXP packs) can go into a Secret Santa gift, including copies the player
+// got as a gift themselves (#1350).
 //
 // The gift picker lists the WHOLE inventory (#937): a copy that cannot go
 // is listed with its reason and shows greyed out, never silently missing.
@@ -16,6 +18,7 @@ import {
 	CHEMISTRY_RULES,
 	CHEMISTRY_SET_TYPE,
 } from "@hype/contracts/chemistry-rules";
+import { PRESENT_IMAGE, PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import { isCraftedQuality } from "@hype/contracts/items";
 import { isMedalItemType } from "@hype/contracts/medal-items";
 import type {
@@ -29,17 +32,13 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 
+import { SELL_GEM_CREDIT_CENTS } from "../commerce/constants";
 import { cleanItemName } from "../commerce/items";
 import { dollars } from "../market/common";
+import { hidesFrom } from "../market/present-items";
 import { MEDAL_LOCKED_MESSAGE } from "../medals/locked";
 
-import {
-	type Id,
-	type ObjectId,
-	type ParcelItemDoc,
-	SANTA_BLOCKED_FUNCTION_RE,
-	type Session,
-} from "./common";
+import type { Id, ObjectId, ParcelItemDoc, Session } from "./common";
 
 export interface GiftDef {
 	_id: ObjectId;
@@ -63,9 +62,13 @@ const DEF_FIELDS = {
 	type: 1,
 } as const;
 
-/** Gift cards, Titan+ passes, EXP packs, refund tickets: never giftable. */
-export const isCurrencyLike = (def: Pick<GiftDef, "function">): boolean =>
-	SANTA_BLOCKED_FUNCTION_RE.test(def.function ?? "");
+const REFUND_TICKET_RE = /refund/i;
+/** Priced in gems in the shop (commerce/items.ts): Titan+ passes, EXP packs, cheat codes. */
+const GEM_PRICED_RE = /plus|exppack|^Item_CheatCode_/i;
+
+/** Refund tickets (`Item_Refund`, staff compensation): never giftable. */
+export const isRefundTicket = (def: Pick<GiftDef, "function">): boolean =>
+	REFUND_TICKET_RE.test(def.function ?? "");
 
 const opts = (session?: Session | null) => (session ? { session } : {});
 
@@ -155,7 +158,10 @@ function defValue(
 ): number {
 	const own = Math.max(0, Math.round(def.price ?? 0));
 	if (own > 0) {
-		return own;
+		// Gem prices count at the gem sell rate, like the Sell Gems page.
+		return GEM_PRICED_RE.test(def.function ?? "")
+			? own * SELL_GEM_CREDIT_CENTS
+			: own;
 	}
 	if (def.type === CHEMISTRY_SET_TYPE) {
 		return isCraftedQuality(def.quality)
@@ -176,18 +182,37 @@ export const loadGiftDefs = (
 		GiftDef[]
 	>();
 
+/**
+ * One copy as the picker and the parcel show it. A Gift Wrap present (#1351)
+ * shows as the present to anyone but `viewerId` when they did not wrap it.
+ */
 export const toParcelItem = (
-	item: Pick<ParcelItemDoc, "inventoryItemId" | "itemId" | "valueCents">,
-	def: GiftDef | undefined
-): SantaGiftableItem => ({
-	id: String(item.inventoryItemId),
-	image: def?.image ?? "",
-	itemId: String(item.itemId),
-	name: def ? cleanItemName(def.name) : "Unknown item",
-	quality: def?.quality ?? "Common",
-	type: def?.type ?? "Miscellaneous",
-	valueCents: item.valueCents ?? 0,
-});
+	item: Pick<
+		ParcelItemDoc,
+		"inventoryItemId" | "itemId" | "valueCents" | "wrap"
+	>,
+	def: GiftDef | undefined,
+	viewerId?: Id
+): SantaGiftableItem =>
+	viewerId !== undefined && hidesFrom(item.wrap, viewerId)
+		? {
+				id: String(item.inventoryItemId),
+				image: PRESENT_IMAGE,
+				itemId: "",
+				name: PRESENT_NAME,
+				quality: "Uncommon",
+				type: "Present",
+				valueCents: item.valueCents ?? 0,
+			}
+		: {
+				id: String(item.inventoryItemId),
+				image: def?.image ?? "",
+				itemId: String(item.itemId),
+				name: def ? cleanItemName(def.name) : "Unknown item",
+				quality: def?.quality ?? "Common",
+				type: def?.type ?? "Miscellaneous",
+				valueCents: item.valueCents ?? 0,
+			};
 
 /**
  * Why one copy cannot go into a gift, or null when it can. The same checks
@@ -205,8 +230,8 @@ export function giftRefusal(
 	if (isMedalItemType(def.type)) {
 		return MEDAL_LOCKED_MESSAGE;
 	}
-	if (isCurrencyLike(def)) {
-		return "Gift cards, Titan+ passes, EXP packs and refund tickets cannot be given.";
+	if (isRefundTicket(def)) {
+		return "Refund tickets cannot be given.";
 	}
 	if (copy.favourite) {
 		return "Favourited. Unfavourite it in your inventory to give it.";
@@ -223,6 +248,7 @@ interface CopyRow {
 	_id: ObjectId;
 	favourite?: boolean | null;
 	itemId: ObjectId;
+	wrap?: ParcelItemDoc["wrap"];
 }
 
 interface HeldRow {
@@ -298,7 +324,7 @@ export async function listGiftable(
 	minCents: number
 ): Promise<SantaGiftableList> {
 	const [rows, held] = await Promise.all([
-		InventoryItemModel.find({ userId }, { favourite: 1, itemId: 1 })
+		InventoryItemModel.find({ userId }, { favourite: 1, itemId: 1, wrap: 1 })
 			.sort({ _id: -1 })
 			.lean<CopyRow[]>(),
 		heldCopies(userId),
@@ -319,8 +345,14 @@ export async function listGiftable(
 		const valueCents = valueFor(row.itemId);
 		return {
 			...toParcelItem(
-				{ inventoryItemId: row._id, itemId: row.itemId, valueCents },
-				def
+				{
+					inventoryItemId: row._id,
+					itemId: row.itemId,
+					valueCents,
+					wrap: row.wrap,
+				},
+				def,
+				userId
 			),
 			addedAt: row._id.getTimestamp().toISOString(),
 			blocked: giftRefusal(def, row, valueCents, minCents),

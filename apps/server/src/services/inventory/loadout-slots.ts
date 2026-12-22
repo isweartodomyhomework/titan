@@ -1,5 +1,9 @@
 // Loadout presets and slots (loadout.php): what can be equipped where.
 // Split out of catalog.ts, which re-exports every name here.
+import {
+	BUILDING_TITLE_ITEM_TYPE,
+	BUILDING_TITLE_SLOT_ID,
+} from "@hype/contracts/building-titles";
 import { ITEM_EFFECT_SLOTS, itemEffectOf } from "@hype/contracts/item-effects";
 import {
 	TITLE_ITEM_TYPE,
@@ -62,6 +66,12 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		slot: 22,
 	},
 	{
+		category: "Spawn Music",
+		group: "Cosmetics",
+		label: "Spawn Music",
+		slot: 78,
+	},
+	{
 		category: "Taunt Reaction",
 		group: "Reactions",
 		label: "Taunt Music",
@@ -96,6 +106,13 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		group: TITLE_SLOT_DEF.group,
 		label: TITLE_SLOT_DEF.label,
 		slot: TITLE_SLOT_DEF.slot,
+	},
+	// The title above the owner's Engineer buildings (#1346).
+	{
+		category: BUILDING_TITLE_ITEM_TYPE,
+		group: "Cosmetics",
+		label: "Building Title",
+		slot: BUILDING_TITLE_SLOT_ID,
 	},
 	{ category: "Chat Dye", group: "Name", label: "Chat Paint", slot: 5 },
 	...multi(
@@ -144,9 +161,11 @@ const EQUIPPABLE_TYPES = new Set([
 	"Death Cry",
 	"REM",
 	"Dispenser Theme",
+	"Spawn Music",
 	"Charge Reaction",
 	"Badge",
 	TITLE_ITEM_TYPE,
+	BUILDING_TITLE_ITEM_TYPE,
 ]);
 
 /**

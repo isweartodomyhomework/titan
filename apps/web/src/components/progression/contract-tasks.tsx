@@ -21,6 +21,7 @@ import { QueryView } from "@/components/site/query-state";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+import { ContractAcceptSound } from "./contract-sound";
 import { isTrackable, taskModes } from "./task-modes";
 
 const BASE = "/api/progression/admin";
@@ -290,11 +291,14 @@ function TaskEditor({
 }
 
 export function ContractTasksDialog({
+	acceptSound,
 	contractId,
 	name,
 	onOpenChange,
 	open,
 }: {
+	/** The contract's accept voice line (#328), null = the generic sound. */
+	acceptSound: string | null;
 	contractId: string;
 	name: string;
 	onOpenChange: (open: boolean) => void;
@@ -321,6 +325,7 @@ export function ContractTasksDialog({
 						runs in progress keep theirs.
 					</DialogDescription>
 				</DialogHeader>
+				<ContractAcceptSound contractId={contractId} initial={acceptSound} />
 				<QueryView
 					data={
 						templates.data && modules.data

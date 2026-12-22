@@ -155,7 +155,7 @@ void Rating_ShowMenu(int client, int givenStars)
 	{
 		Format(title, sizeof(title), "Rate %s\n \n", g_sMap);
 	}
-	panel.SetTitle(title);
+	Titan_PanelTitle(panel, title);
 	for (int i = 0; i < sizeof(g_sRatingLines); i++)
 	{
 		panel.DrawItem(g_sRatingLines[i]);

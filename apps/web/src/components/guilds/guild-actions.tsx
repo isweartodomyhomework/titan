@@ -103,7 +103,7 @@ function JoinButtons({ detail }: { detail: Detail }) {
 			success:
 				viewer.pending === "invite" || guild.joinMode === "open"
 					? `Welcome to [${tag}].`
-					: "Request sent. An officer will answer it.",
+					: "Request sent. An Officer will answer it.",
 		}
 	);
 	const withdraw = useGuildAction(() => api.delete(`${base(tag)}/pending`), {

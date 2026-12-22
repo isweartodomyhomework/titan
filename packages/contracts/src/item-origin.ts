@@ -20,6 +20,12 @@ export const ITEM_GIFT_VIAS = [
 	"supply",
 	"basket-of-eggs",
 	"stack-of-chests",
+	/** Unwrapped from a Gift Wrap present (#1351). */
+	"gift_wrap",
+	/** Launched with a Giftapult in game (#276, #1351). */
+	"giftapult",
+	/** A trade offer sent as a gift (#1351). */
+	"trade",
 ] as const;
 export type ItemGiftVia = (typeof ITEM_GIFT_VIAS)[number];
 
@@ -56,12 +62,47 @@ const GIFT_LEADS: Record<ItemGiftKind, string> = {
 export const giftLead = (kind: ItemGiftKind): string => GIFT_LEADS[kind];
 
 /**
- * "Gift from <name>", "Giveaway prize from <host>", "Staff grant" (a staff
- * grant never names the staff member). Without a giver, the lead alone.
+ * "Gifted by <name>" (TF2's gift attribute, #1351), "Giveaway prize from
+ * <host>", "Staff grant" (a staff grant never names the staff member).
+ * Without a giver, the lead alone.
  */
 export function giftTitle(gift: Pick<ItemGiftView, "giver" | "kind">): string {
-	const lead = giftLead(gift.kind);
-	return gift.giver && gift.kind !== "staff-grant"
-		? `${lead} from ${gift.giver.name}`
-		: lead;
+	if (!gift.giver || gift.kind === "staff-grant") {
+		return giftLead(gift.kind);
+	}
+	return gift.kind === "gift"
+		? `Gifted by ${gift.giver.name}`
+		: `${giftLead(gift.kind)} from ${gift.giver.name}`;
+}
+
+const MONTHS = [
+	"Jan",
+	"Feb",
+	"Mar",
+	"Apr",
+	"May",
+	"Jun",
+	"Jul",
+	"Aug",
+	"Sep",
+	"Oct",
+	"Nov",
+	"Dec",
+] as const;
+
+/** "Dec 20, 2026" (UTC) for text outside a browser, like the game's item panel. */
+export function giftDateText(at: Date | string): string {
+	const date = new Date(at);
+	if (Number.isNaN(date.getTime())) {
+		return "";
+	}
+	return `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
+}
+
+/** "Gifted by Dana · Dec 20, 2026": the mark as one line of plain text. */
+export function giftMarkText(
+	gift: Pick<ItemGiftView, "at" | "giver" | "kind">
+): string {
+	const date = giftDateText(gift.at);
+	return date ? `${giftTitle(gift)} · ${date}` : giftTitle(gift);
 }

@@ -5,6 +5,10 @@
 
 /** Channel id of the network-wide chat. */
 export const GLOBAL_CHANNEL = "global";
+const SERVER_CHANNEL_RE = /^[A-Za-z0-9.-]{1,253}:\d{1,5}$/;
+/** "global" or a server "host:port". */
+export const isValidChannel = (channel: string): boolean =>
+	channel === GLOBAL_CHANNEL || SERVER_CHANNEL_RE.test(channel);
 /** Max length of a web chat message (legacy had none). */
 export const CHAT_MESSAGE_MAX = 500;
 /** Seconds a typing notice stays on screen after the last signal. */

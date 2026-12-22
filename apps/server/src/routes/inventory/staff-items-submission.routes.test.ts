@@ -118,7 +118,7 @@ describe("POST /items/from-submission/:submissionId", () => {
 		expect(draft.values).toMatchObject({
 			description: "Glows in the dark.",
 			function: "E7B53B",
-			image: "https://img.example/tag.png",
+			image: "images/items/name_tag.png",
 			isTradable: false,
 			loadoutSlot: 3,
 			price: 450,

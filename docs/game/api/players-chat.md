@@ -33,6 +33,10 @@ Payload:
       "type": "string",
       "maxLength": 1020
     },
+    "styled": {
+      "type": "string",
+      "maxLength": 2048
+    },
     "team": {
       "default": 0,
       "type": "integer",

@@ -2,18 +2,15 @@
 // casino, coinflips, bounties, the farm, the lottery, giveaways and chest
 // opening (apps/server/src/lib/age-gate.ts `arcadeGate`), read from the
 // player's private `arcade` snapshot section (game-contract
-// domains/casino-arcade.ts: { adult, enabled }). Every gated command and
-// menu row goes through these stocks:
-// - the `arcade` flag is off: the commands act as if they did not exist (the
-//   handler returns Plugin_Continue, so the console answers "Unknown command"
-//   and "!cmd" stays plain chat) and their menu rows are not drawn;
-// - otherwise only a live-loaded player whose linked account confirmed 18 or
-//   older may play. Anything unknown (no linked account or answer, no session
-//   yet, loaded from the offline cache, API down) is refused with one line,
-//   TITAN_ARCADE_REFUSAL.
+// domains/casino-arcade.ts: { adult }). Every gated command and menu row
+// goes through these stocks: only a live-loaded player whose linked account
+// confirmed 18 or older may play. Anything unknown (no linked account or
+// answer, no session yet, loaded from the offline cache, API down) is refused
+// with one line, TITAN_ARCADE_REFUSAL. The section's `enabled` field (the
+// old `arcade` flag, always true since #1377) is not read.
 // titan-api loads the section once per connect and refetches it when its rev
-// rises (the answer changed on titan.tf, or the flag was switched), so these
-// reads stay cheap and current. Not for hot paths (OnGameFrame, HUD ticks).
+// rises (the answer changed on titan.tf), so these reads stay cheap and
+// current. Not for hot paths (OnGameFrame, HUD ticks).
 // A refusal does not trust that push alone: it asks titan-api for the
 // player's `arcade` section again (async, at most once per
 // TITAN_ARCADE_RECHECK_SECONDS per player and plugin), and a gated command
@@ -44,10 +41,10 @@
 stock int g_iTitanArcadeRecheckUser[MAXPLAYERS + 1];
 stock float g_fTitanArcadeRecheckAt[MAXPLAYERS + 1];
 
+// 1 and 2 since before #1377 (0 was the `arcade` flag off): titan_livetest_arcade forces these numbers.
 enum TitanArcade
 {
-	TitanArcade_Hidden = 0, // the `arcade` flag is off: no such command, no menu row
-	TitanArcade_Refused,    // not confirmed 18+, or unknown: one line, nothing happens
+	TitanArcade_Refused = 1, // not confirmed 18+, or unknown: one line, nothing happens
 	TitanArcade_Allowed
 };
 
@@ -55,7 +52,7 @@ enum TitanArcade
 /**
  * Test build only (docs/game/LIVE-TESTS.md, never shipped): the state the
  * titan-livetest convar `titan_livetest_arcade` forces on bots, which have no
- * Steam account to link; -1 when unset or for anyone else.
+ * Steam account to link; -1 when unset, not a TitanArcade value, or for anyone else.
  */
 stock int TitanArcade_TestState(int client)
 {
@@ -64,24 +61,16 @@ stock int TitanArcade_TestState(int client)
 		return -1;
 	}
 	ConVar forced = FindConVar("titan_livetest_arcade");
-	return forced == null ? -1 : forced.IntValue;
+	int state = forced == null ? -1 : forced.IntValue;
+	return state == view_as<int>(TitanArcade_Refused) || state == view_as<int>(TitanArcade_Allowed) ? state : -1;
 }
 
 /** Test build only: one console line per gated command, read by the live `arcade` suite. */
-stock void TitanArcade_TestLog(int client, bool pass, Action result)
+stock void TitanArcade_TestLog(int client, bool pass)
 {
 	char cmd[64];
 	GetCmdArg(0, cmd, sizeof(cmd));
-	char outcome[16] = "handled";
-	if (pass)
-	{
-		strcopy(outcome, sizeof(outcome), "pass");
-	}
-	else if (result == Plugin_Continue)
-	{
-		strcopy(outcome, sizeof(outcome), "continue");
-	}
-	PrintToServer("[TITAN ARCADE] %s client=%d -> %s", cmd, client, outcome);
+	PrintToServer("[TITAN ARCADE] %s client=%d -> %s", cmd, client, pass ? "pass" : "handled");
 }
 #endif
 
@@ -98,19 +87,15 @@ stock bool TitanArcade_IsHuman(int client)
 }
 
 /**
- * The decision for one live `arcade` section ({ adult, enabled }) while
- * titan-api is `online` or not: the flag off hides; otherwise only a
- * confirmed 18+ answer with the API up plays. Null or malformed is Refused.
+ * The decision for one live `arcade` section ({ adult }) while titan-api is
+ * `online` or not: only a confirmed 18+ answer with the API up plays. Null or
+ * malformed is Refused; `enabled` is ignored.
  */
 stock TitanArcade TitanArcade_FromSection(JSONObject section, bool online)
 {
-	if (section == null || !section.HasKey("enabled") || !section.HasKey("adult"))
+	if (section == null || !section.HasKey("adult"))
 	{
 		return TitanArcade_Refused;
-	}
-	if (!section.GetBool("enabled"))
-	{
-		return TitanArcade_Hidden;
 	}
 	return section.GetBool("adult") && online ? TitanArcade_Allowed : TitanArcade_Refused;
 }
@@ -204,7 +189,7 @@ stock void TitanArcade_HoldCommand(int client)
 	pack.WriteString(line);
 }
 
-/** A held command: run it once allowed, drop it when the flag went off, refuse at the deadline. */
+/** A held command: run it once allowed, refuse at the deadline. */
 stock Action TitanArcade_HeldTick(Handle timer, DataPack pack)
 {
 	pack.Reset();
@@ -217,16 +202,11 @@ stock Action TitanArcade_HeldTick(Handle timer, DataPack pack)
 	{
 		return Plugin_Stop;
 	}
-	TitanArcade state = TitanArcade_State(client);
-	if (state == TitanArcade_Allowed)
+	if (TitanArcade_State(client) == TitanArcade_Allowed)
 	{
 		ReplySource previous = SetCmdReplySource(source);
 		FakeClientCommand(client, "%s", line);
 		SetCmdReplySource(previous);
-		return Plugin_Stop;
-	}
-	if (state == TitanArcade_Hidden)
-	{
 		return Plugin_Stop;
 	}
 	if (GetEngineTime() < deadline)
@@ -271,16 +251,10 @@ stock int TitanArcade_PlainRefusal(char[] buffer, int maxlength)
 	return n;
 }
 
-/** Draw the casino menu rows? Everyone sees them unless the flag is off. */
-stock bool TitanArcade_Shown(int client)
-{
-	return TitanArcade_State(client) != TitanArcade_Hidden;
-}
-
 /**
  * Before a play, bet or chest opening that did not start from a gated command
  * (menu rows, a duel invitation): true when allowed; otherwise false after the
- * refusal line (nothing at all while the flag is off).
+ * refusal line.
  */
 stock bool TitanArcade_CanPlay(int client)
 {
@@ -298,9 +272,8 @@ stock bool TitanArcade_CanPlay(int client)
  * The first line of every gated command:
  *     Action gate;
  *     if (!TitanArcade_Command(client, gate)) return gate;
- * false with `result` Plugin_Continue while the flag is off (the command does
- * not exist) or Plugin_Handled when refused: the refusal line at once, or,
- * when the player's section is being refetched, the command held for the
+ * false with `result` Plugin_Handled when refused: the refusal line at once,
+ * or, when the player's section is being refetched, the command held for the
  * fresh answer (TitanArcade_HoldCommand). The server console and bots pass
  * through to the handler, which already ignores them.
  */
@@ -311,31 +284,20 @@ stock bool TitanArcade_Command(int client, Action &result)
 	{
 		return true;
 	}
-	bool pass = false;
-	switch (TitanArcade_State(client))
+	bool pass = TitanArcade_State(client) == TitanArcade_Allowed;
+	if (!pass)
 	{
-		case TitanArcade_Allowed:
+		if (TitanArcade_Recheck(client))
 		{
-			pass = true;
+			TitanArcade_HoldCommand(client);
 		}
-		case TitanArcade_Hidden:
+		else
 		{
-			result = Plugin_Continue;
-		}
-		default:
-		{
-			if (TitanArcade_Recheck(client))
-			{
-				TitanArcade_HoldCommand(client);
-			}
-			else
-			{
-				TitanArcade_Refuse(client);
-			}
+			TitanArcade_Refuse(client);
 		}
 	}
 #if defined TITAN_LIVETEST
-	TitanArcade_TestLog(client, pass, result);
+	TitanArcade_TestLog(client, pass);
 #endif
 	return pass;
 }

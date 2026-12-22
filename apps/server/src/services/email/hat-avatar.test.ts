@@ -70,6 +70,9 @@ describe("hat picture link", () => {
 		expect(
 			hatAvatarPath(2027, `https://avatars.steamstatic.com/${HASH}_full.jpg`)
 		).toBe(`/api/core/email/hat/2027/${HASH}.png`);
+		expect(hatAvatarPath(2027, null, "titan")).toBe(
+			"/api/core/email/titan-hat/2027/default.png"
+		);
 	});
 });
 

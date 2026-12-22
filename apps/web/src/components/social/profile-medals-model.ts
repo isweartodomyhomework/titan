@@ -8,13 +8,21 @@ import type {
 	SeasonDto,
 } from "@hype/contracts/progression";
 
-import type { BadgeFamily } from "@/components/badges/badge-window-model";
+import {
+	type BadgeFamily,
+	badgePlace,
+	badgeSteps,
+	nextWords,
+	stepRange,
+} from "@/components/badges/badge-window-model";
 import {
 	type Medal,
 	type MedalFamily,
 	type MedalSources,
 	medalCollection,
 } from "@/components/inventory/medals/medal-catalog";
+import { bestSeason } from "@/components/inventory/medals/medal-seasons";
+import { formatNumberFull } from "@/lib/format";
 
 /*
  * The profile's Medals card (#769), pure: the same medal collection as
@@ -72,8 +80,10 @@ export function earnedShelves(sources: MedalSources): MedalShelf[] {
 }
 
 /**
- * The badge window family (#773) that lists a medal's family, or null when
- * the medal opens on its own (the medal viewer).
+ * The badge family (#773) of a medal, whose steps it is one of, or null when
+ * the medal opens on its own (the medal viewer). A medal of a badge family
+ * opens a popover on that one medal (#1331); the window with every badge of
+ * the family opens from the level chips in the profile header.
  */
 export function windowFamily(family: MedalFamily): BadgeFamily | null {
 	switch (family) {
@@ -87,4 +97,107 @@ export function windowFamily(family: MedalFamily): BadgeFamily | null {
 		default:
 			return null;
 	}
+}
+
+/** One medal of a badge family, inspected in its popover (#1331). */
+export interface MedalInspection {
+	/** "38 levels to Assassin VII.", or the top step's words. */
+	next: string;
+	/** From the player's step to the next, 0 to 100; null at the top. */
+	percent: number | null;
+	/** The levels (or rebirths) it covers: "Levels 1,151 to 1,175". */
+	range: string;
+	/** Where the player stands: "career level 11,989", "4 rebirths". */
+	standing: string;
+	/** Its place in its family: "Tier VIII, 6 of 6", "Prestige, 25 of 25". */
+	tier: string;
+}
+
+/** The family's group names, as a medal's tier line says them. */
+const TIER_NAMES: Record<string, string> = {
+	Rebirth: "Rebirth badge",
+	Rims: "Season rim",
+};
+
+const fmt = formatNumberFull;
+
+/** The profile's career level and rebirths, until the levels are read. */
+interface Fallback {
+	career: number;
+	rebirths?: number | undefined;
+}
+
+/**
+ * The player's value in a badge family, as the medals count it: the best
+ * career level (rebirths keep the medals), the best season level of any
+ * season, the rebirths. `career` and `rebirths` stand in until the levels
+ * are read.
+ */
+export function medalFamilyValue(
+	family: BadgeFamily,
+	sources: MedalSources,
+	fallback: Fallback
+): number {
+	const { levels } = sources;
+	if (family === "career") {
+		return Math.max(
+			levels?.careerLifetime ?? 0,
+			levels?.career ?? fallback.career
+		);
+	}
+	if (family === "season") {
+		return bestSeason(sources, new Map()).level;
+	}
+	return levels?.rebirths ?? fallback.rebirths ?? 0;
+}
+
+function standingWords(family: BadgeFamily, value: number): string {
+	if (family === "career") {
+		return `career level ${fmt(value)}`;
+	}
+	if (family === "season") {
+		return `best season level ${fmt(value)}`;
+	}
+	return `${fmt(value)} ${value === 1 ? "rebirth" : "rebirths"}`;
+}
+
+/**
+ * A career, prestige, season or rebirth medal in words: its tier, the levels
+ * it covers and how far the player is from the family's next medal. Null for
+ * a medal of no badge family.
+ */
+export function inspectMedal(
+	medal: Medal,
+	sources: MedalSources,
+	fallback: Fallback
+): MedalInspection | null {
+	const family = windowFamily(medal.family);
+	const steps = family ? badgeSteps(family) : [];
+	const step = steps.find((s) => s.key === medal.model);
+	if (!(family && step)) {
+		return null;
+	}
+	const group = steps.filter((s) => s.group === step.group);
+	const value = medalFamilyValue(family, sources, fallback);
+	const place = badgePlace(family, value);
+	const from = steps[place.current]?.from ?? 0;
+	const to = place.next === -1 ? undefined : steps[place.next]?.from;
+	const name = TIER_NAMES[step.group] ?? step.group;
+	const spot = `${fmt(group.indexOf(step) + 1)} of ${fmt(group.length)}`;
+	return {
+		next: nextWords(family, place, fmt),
+		percent: to === undefined ? null : stepPercent(value, from, to),
+		range: stepRange(family, step, fmt),
+		standing: standingWords(family, value),
+		tier: `${name}, ${spot}`,
+	};
+}
+
+/** How far `value` is from `from` to `to`, 0 to 100. */
+function stepPercent(value: number, from: number, to: number): number {
+	if (to <= from) {
+		return 100;
+	}
+	const percent = ((value - from) / (to - from)) * 100;
+	return Math.min(100, Math.max(0, percent));
 }

@@ -31,6 +31,11 @@ import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { errorMessage, TagsInput } from "./client";
+import {
+	DEFAULT_PLACEMENT_DRAFT,
+	destinationsQuery,
+	type PlacementDraft,
+} from "./destination-picker";
 import { ItemPreviewCard } from "./item-preview";
 import { FormSection } from "./shared";
 import {
@@ -47,6 +52,7 @@ import {
 	type SetField,
 	toBody,
 } from "./submission-form-state";
+import { PlacementSection, placementBody } from "./submission-placement";
 import { WeaponSections } from "./submission-weapon";
 import {
 	RARITIES,
@@ -183,7 +189,13 @@ function ItemSections({
 	set,
 	itemTypes,
 	designed,
-}: SectionProps & { designed: boolean; itemTypes: string[] }) {
+	placed,
+}: SectionProps & {
+	designed: boolean;
+	itemTypes: string[];
+	/** A new item: its price is set under Where it goes (#1352). */
+	placed: boolean;
+}) {
 	return (
 		<>
 			<FormSection step={4} title="Item Details">
@@ -217,17 +229,19 @@ function ItemSections({
 								value={form.itemName}
 							/>
 						</Field>
-						<Field htmlFor="ws-iprice" label="Suggested Price ($)">
-							<Input
-								id="ws-iprice"
-								max="999999999.99"
-								min="0"
-								onChange={(e) => set("itemPrice", e.target.value)}
-								step="0.01"
-								type="number"
-								value={form.itemPrice}
-							/>
-						</Field>
+						{placed ? null : (
+							<Field htmlFor="ws-iprice" label="Suggested Price ($)">
+								<Input
+									id="ws-iprice"
+									max="999999999.99"
+									min="0"
+									onChange={(e) => set("itemPrice", e.target.value)}
+									step="0.01"
+									type="number"
+									value={form.itemPrice}
+								/>
+							</Field>
+						)}
 						<Field htmlFor="ws-iimage" label="Image">
 							<PictureField
 								id="ws-iimage"
@@ -249,7 +263,7 @@ function ItemSections({
 						description={form.itemDescription}
 						image={form.itemImage}
 						name={form.itemName}
-						price={priceCents(form.itemPrice)}
+						price={placed ? undefined : priceCents(form.itemPrice)}
 						rarity={form.itemRarity}
 					/>
 				</div>
@@ -267,9 +281,11 @@ function TypeSections({
 	set,
 	filters,
 	designed,
+	placed,
 }: SectionProps & {
 	designed: boolean;
 	filters: WorkshopFilters | undefined;
+	placed: boolean;
 }) {
 	switch (form.type) {
 		case "Weapon":
@@ -280,6 +296,7 @@ function TypeSections({
 					designed={designed}
 					form={form}
 					itemTypes={names(filters?.item)}
+					placed={placed}
 					set={set}
 				/>
 			);
@@ -382,6 +399,12 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 	const editId = initial?.submission.id;
 	// Made in the Item Designer: the design is not edited here.
 	const designed = Boolean(initial?.design);
+	// A new item's destination and price (#1352); later edits are on its page.
+	const [placement, setPlacement] = useState<PlacementDraft>(
+		DEFAULT_PLACEMENT_DRAFT
+	);
+	const destinations = useQuery(destinationsQuery).data?.destinations;
+	const placed = !editId && form.type === "Item";
 
 	const errors = useFormErrors();
 	const save = useMutation({
@@ -394,7 +417,10 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 							title: form.changeTitle,
 						},
 					})
-				: api.post<{ id: string }>("/api/workshop/submissions", toBody(form)),
+				: api.post<{ id: string }>("/api/workshop/submissions", {
+						...toBody(form),
+						...(placed ? placementBody(placement, destinations) : {}),
+					}),
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: (data) => {
 			toast.success(editId ? "Submission updated." : "Submission created.");
@@ -428,8 +454,12 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 				designed={designed}
 				filters={filters.data}
 				form={form}
+				placed={placed}
 				set={set}
 			/>
+			{placed ? (
+				<PlacementSection onChange={setPlacement} value={placement} />
+			) : null}
 			<FilesSection form={form} set={set} />
 			{editId ? <ChangelogSection form={form} set={set} /> : null}
 			<div className="flex flex-col items-end gap-2 pt-4">

@@ -1,0 +1,208 @@
+// Gift Wrap (#1351), like TF2's. The owner spends one Gift Wrap to make a
+// tradable copy a present; the present is sent or traded like any copy (the
+// wrap travels with it, ITEM_COPY_FIELDS); its new owner unwraps it and the
+// copy carries the wrapper's gift origin ("Gifted by <wrapper> · <date>",
+// via `gift_wrap`). The wrapper may also open their own present again (the
+// Gift Wrap stays spent, the copy gets no gift mark).
+//
+// One transaction per action: the Gift Wrap is consumed and the copy wrapped
+// together, each with its item history entry (`used`, `wrapped`). The copy
+// never leaves its row, so nothing is duplicated or lost.
+import { plainText } from "@hype/contracts/colour-codes";
+import type { GiftWrapResult, GiftWrapState } from "@hype/contracts/gift-wrap";
+import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
+
+import {
+	copyBlockReason,
+	giftBlockReason,
+	PLAIN_COPY_FILTER,
+} from "../market/tradable";
+import { wrapViews } from "./copy-marks";
+import { InventoryError } from "./errors";
+import { GIFT_WRAP_ID } from "./gift-wrap-item";
+import type { HistoryViewer } from "./history-players";
+import { type StoredItemWrap, unwrapCopy, wrapCopy } from "./item-gateway-wrap";
+import { consume, type Id, loadOwned, type Owner } from "./items";
+import { pruneLoadout } from "./loadout";
+
+type ObjectId = mongoose.Types.ObjectId;
+
+const oid = (id: Id): ObjectId => new mongoose.Types.ObjectId(String(id));
+
+/** The catalog id of the Gift Wrap (null until the job has added it). */
+async function giftWrapItemId(): Promise<ObjectId | null> {
+	const def = await StoreItemModel.findOne(
+		{ legacyId: GIFT_WRAP_ID },
+		{ _id: 1 }
+	).lean<{ _id: ObjectId }>();
+	return def?._id ?? null;
+}
+
+interface WrapDef {
+	_id: ObjectId | string;
+	function?: string | null;
+	isTradable?: boolean | null;
+	type?: string | null;
+}
+
+interface WrapRow {
+	favourite?: boolean | null;
+	loadoutSlot?: number | null;
+	quantity?: number | null;
+	wrap?: StoredItemWrap | null;
+}
+
+/** Why this copy cannot be wrapped, or null when it can. */
+export function wrapBlockReason(
+	item: WrapDef,
+	row: WrapRow,
+	giftWrapId: ObjectId | string | null
+): string | null {
+	if (row.wrap) {
+		return "This item is already a present.";
+	}
+	if (giftWrapId && String(item._id) === String(giftWrapId)) {
+		return "A Gift Wrap cannot wrap another Gift Wrap.";
+	}
+	if (!item.isTradable) {
+		return "Untradable items cannot be wrapped.";
+	}
+	if ((row.quantity ?? 1) > 1) {
+		return "Old stacks of several items cannot be wrapped.";
+	}
+	return giftBlockReason(item) ?? copyBlockReason(row);
+}
+
+/** Gift Wraps `userId` holds (not counting one that is itself a present). */
+const countWraps = (userId: Id, giftWrapId: ObjectId) =>
+	InventoryItemModel.countDocuments({
+		itemId: giftWrapId,
+		userId: oid(userId),
+		wrap: null,
+	});
+
+const nameOf = (item: { name?: string | null; quality?: string | null }) =>
+	`${item.quality ?? ""} ${plainText(item.name ?? "")}`.trim();
+
+/** Wrap one of the owner's copies, spending one of their Gift Wraps. */
+export async function wrapItem(
+	owner: Owner,
+	inventoryId: Id
+): Promise<GiftWrapResult> {
+	const giftWrapId = await giftWrapItemId();
+	if (!giftWrapId) {
+		throw new InventoryError(
+			409,
+			"NO_GIFT_WRAP",
+			"You need a Gift Wrap from the shop to wrap an item."
+		);
+	}
+	return withTransaction(async (session) => {
+		const { item, row } = await loadOwned(owner, inventoryId, session);
+		const blocked = wrapBlockReason(item, row, giftWrapId);
+		if (blocked) {
+			throw new InventoryError(409, "NOT_WRAPPABLE", blocked);
+		}
+		const userId = oid(owner.userId);
+		const paper = await InventoryItemModel.findOne(
+			{ _id: { $ne: row._id }, itemId: giftWrapId, userId, wrap: null },
+			{ _id: 1 },
+			{ session }
+		)
+			.sort({ _id: 1 })
+			.lean<{ _id: ObjectId }>();
+		if (!paper) {
+			throw new InventoryError(
+				409,
+				"NO_GIFT_WRAP",
+				"You need a Gift Wrap from the shop to wrap an item."
+			);
+		}
+		await consume(owner, paper._id, session, {
+			event: "used",
+			ref: { id: row._id, type: "InventoryItem" },
+			via: "applied",
+		});
+		const wrapped = await wrapCopy(
+			row._id,
+			userId,
+			{ id: paper._id, type: "InventoryItem" },
+			session,
+			PLAIN_COPY_FILTER
+		);
+		if (!wrapped) {
+			throw new InventoryError(
+				409,
+				"ITEM_GONE",
+				"This item changed while you wrapped it. Nothing was spent; try again."
+			);
+		}
+		// A present is never worn: unequip the definition when no plain copy is left.
+		await pruneLoadout(owner.userId, { itemIds: [item._id], session });
+		return {
+			itemId: String(row._id),
+			message: `${nameOf(item)} is now a present. Send or trade it to someone; they unwrap it.`,
+		};
+	});
+}
+
+/**
+ * Open a present the owner holds. Wrapped by someone else, the copy now
+ * carries their gift origin (via `gift_wrap`); the owner's own present keeps
+ * the origin it had.
+ */
+export function unwrapItem(
+	owner: Owner,
+	inventoryId: Id
+): Promise<GiftWrapResult> {
+	return withTransaction(async (session) => {
+		const { item } = await loadOwned(owner, inventoryId, session);
+		const userId = oid(owner.userId);
+		const now = new Date();
+		const gave: { by: ObjectId | null } = { by: null };
+		const opened = await unwrapCopy(
+			inventoryId,
+			userId,
+			(wrap) => {
+				if (String(wrap.by) === String(userId)) {
+					return null;
+				}
+				gave.by = wrap.by;
+				return { at: now, giverId: wrap.by, kind: "gift", via: "gift_wrap" };
+			},
+			session
+		);
+		if (!opened) {
+			throw new InventoryError(
+				409,
+				"NOT_WRAPPED",
+				"This item is not a present (any more)."
+			);
+		}
+		return {
+			itemId: String(opened._id),
+			message: gave.by
+				? `You unwrapped ${nameOf(item)}!`
+				: `${nameOf(item)} is unwrapped. The Gift Wrap stays used.`,
+		};
+	});
+}
+
+/** What the owner may do with Gift Wrap on one of their copies. */
+export async function giftWrapState(
+	owner: Owner,
+	inventoryId: Id,
+	viewer: HistoryViewer | null
+): Promise<GiftWrapState> {
+	const [{ item, row }, giftWrapId] = await Promise.all([
+		loadOwned(owner, inventoryId),
+		giftWrapItemId(),
+	]);
+	const [wrap] = await wrapViews([row], viewer);
+	return {
+		blocked: wrap ? null : wrapBlockReason(item, row, giftWrapId),
+		wrap: wrap ?? null,
+		wraps: giftWrapId ? await countWraps(owner.userId, giftWrapId) : 0,
+	};
+}

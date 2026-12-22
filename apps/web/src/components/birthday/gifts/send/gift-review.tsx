@@ -102,6 +102,10 @@ export function GiftReview({
 							{draft.note.trim() || "No note"}
 						</dd>
 					</div>
+					<div>
+						<dt className="text-muted-foreground">Drops feed</dt>
+						<dd>{draft.offFeed ? "Kept off" : "Shown"}</dd>
+					</div>
 				</dl>
 			</div>
 			<p className="text-muted-foreground text-sm">

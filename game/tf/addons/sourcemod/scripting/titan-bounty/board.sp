@@ -64,7 +64,7 @@ public void Board_OnLoaded(int httpStatus, JSON body, const char[] error, any us
 	JSONArray items = view_as<JSONArray>(root.Get("items"));
 	bool hasMore = root.GetBool("hasMore");
 	Panel panel = new Panel();
-	panel.SetTitle("Bounties\n \n");
+	Titan_PanelTitle(panel, "Bounties\n \n");
 	char name[MAX_NAME_LENGTH], money[32], ago[32], line[160];
 	int now = TitanAPI_Now();
 	int shown = items.Length;

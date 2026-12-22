@@ -9,10 +9,10 @@ import {
 	CommandItem,
 	CommandList,
 } from "@hype/ui/components/command";
-import { ExternalLinkIcon, SearchIcon } from "lucide-react";
+import { ExternalLinkIcon, SearchIcon, Settings2Icon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { SEARCH_MAX } from "@/components/core/site-search";
 import {
@@ -24,13 +24,23 @@ import { isNavVisible, type NavEntry, navGroups } from "@/config/nav";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { openNavHref } from "@/lib/open-nav-href";
+import {
+	entryGroup,
+	entryHref,
+	menuSettings,
+	type SettingsEntry,
+} from "@/lib/settings-index";
+import { revealSetting } from "@/lib/settings-reveal";
 
+import { CommandRecentPlayers } from "./command-recent-players";
 import { CommandResults } from "./command-results";
 
 /**
- * ⌘K palette body (cmdk): the site search's results (the same as /search) and
- * the pages the viewer can open. Loaded on first open by `CommandMenu`, so
- * cmdk is not part of every route's first-load JS.
+ * ⌘K palette body (cmdk): the site search's results (the same as /search),
+ * the settings that match (signed in; the settings search's own index) and
+ * the pages the viewer can open; empty and signed in, their recent players
+ * (#1056). Loaded on first open by `CommandMenu`, so cmdk is not part of
+ * every route's first-load JS.
  */
 export function CommandPalette({
 	open,
@@ -66,7 +76,16 @@ export function CommandPalette({
 		}
 		go(item.href);
 	};
+	// Like a result of the settings search: its tab, then the row lit up.
+	const openSetting = (entry: SettingsEntry) => {
+		revealSetting({ anchor: entry.anchor, card: entry.card });
+		go(entryHref(entry) as Route);
+	};
 	const trimmed = query.trim();
+	const settings = useMemo(
+		() => (viewer && trimmed ? menuSettings(trimmed) : []),
+		[viewer, trimmed]
+	);
 	const words = useDebouncedQuery(query);
 	const search = useSiteSearch(words);
 	// Words typed but not searched yet count as searching, so the results of
@@ -89,7 +108,7 @@ export function CommandPalette({
 				value={query}
 			/>
 			<CommandList>
-				{search.total > 0 || searching ? null : (
+				{search.total > 0 || settings.length > 0 || searching ? null : (
 					<CommandEmpty>Nothing matches.</CommandEmpty>
 				)}
 				{trimmed ? (
@@ -106,6 +125,24 @@ export function CommandPalette({
 						</CommandItem>
 					</CommandGroup>
 				) : null}
+				{settings.length > 0 ? (
+					<CommandGroup forceMount heading="Settings">
+						{settings.map(({ entry }) => (
+							<CommandItem
+								forceMount
+								key={`${entryHref(entry)}-${entry.label}`}
+								onSelect={() => openSetting(entry)}
+								value={`setting ${entryHref(entry)} ${entry.label}`}
+							>
+								<Settings2Icon />
+								<span className="min-w-0 flex-1 truncate">{entry.label}</span>
+								<span className="max-w-[45%] shrink-0 truncate text-muted-foreground text-xs">
+									{entryGroup(entry)}
+								</span>
+							</CommandItem>
+						))}
+					</CommandGroup>
+				) : null}
 				{trimmed ? (
 					<CommandResults
 						onPick={go}
@@ -113,6 +150,7 @@ export function CommandPalette({
 						sections={search.sections}
 					/>
 				) : null}
+				{viewer && !trimmed ? <CommandRecentPlayers onPick={go} /> : null}
 				{navGroups.map((group) => {
 					const items = group.items.filter((item) =>
 						isNavVisible(item, viewer, flags)

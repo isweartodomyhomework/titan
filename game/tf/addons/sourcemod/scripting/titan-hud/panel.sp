@@ -137,6 +137,11 @@ void Panel_Draw(int client)
 	{
 		return;
 	}
+	// The client reads %...% in a key hint as a key bind and prints
+	// "< NOT BOUND >" for anything else, so "40%" is spelt out (#1283); a
+	// "%" left over or half a UTF-8 character draws a stray glyph (#1307).
+	// Panel_Clip then cuts at a whole character and a whole line.
+	Titan_HintSafe(text, sizeof(text));
 	Panel_Clip(text, PANEL_HINT_LEN);
 	g_bPanelShown[client] = text[0] != '\0';
 	Handle msg = StartMessageOne("KeyHintText", client);

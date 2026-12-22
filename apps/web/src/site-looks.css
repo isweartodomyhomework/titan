@@ -303,6 +303,13 @@ html[data-quiet] {
 	color: var(--muted-foreground);
 	content: "·";
 }
+/* The like count (its own button, #800) reads "like 12", no "·" between. */
+[data-quiet] [data-post-actions] > [data-like-count] {
+	margin-left: 0.3em;
+}
+[data-quiet] [data-post-actions] > [data-like-count]::before {
+	content: none;
+}
 
 /* The phone bar: a plain strip on a hairline, the Servers button in line. */
 [data-quiet] [data-quiet-bar] {

@@ -36,7 +36,7 @@ ConVar g_cvWebCommands;
 
 // selected item / navigation (legacy g_iSelectedItemId, g_sPrevious_ShopCategory, g_iPage_Shop)
 char g_sSelected[MAXPLAYERS + 1][STORE_ID_LEN];
-char g_sCategory[MAXPLAYERS + 1][32];
+char g_sCategory[MAXPLAYERS + 1][48];  // list key: Hot / Sale / New / Search or an item type
 char g_sSearch[MAXPLAYERS + 1][32];
 int g_iPage[MAXPLAYERS + 1];
 int g_iInspectSerial[MAXPLAYERS + 1];
@@ -133,7 +133,7 @@ void Store_DisplayName(const char[] quality, const char[] name, char[] out, int 
 void Store_RarityColor(const char[] rarity, char[] out, int maxlen)
 {
 	static const char names[][] = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Holy", "Divine", "Grand", "Sacred", "Exotic", "Corrupted", "Lost", "Titanium" };
-	static const char colors[][] = { "7E7E7E", "00AA4C", "008EC1", "ac00e6", "DB9E1C", "FFD700", "1AA691", "6C70E8", "E66E32", "c887ec", "921B54", "7A1515", "332075", "EB4B4B" };
+	static const char colors[][] = { "7E7E7E", "00AA4C", "008EC1", "ac00e6", "DB9E1C", "FFD700", "1AA691", "6C70E8", "E66E32", "c887ec", "921B54", "7A1515", "0BB2D4", "EB4B4B" };
 	for (int i = 0; i < sizeof(names); i++)
 	{
 		if (StrEqual(rarity, names[i]))

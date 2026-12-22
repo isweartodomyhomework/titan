@@ -35,7 +35,8 @@ function Mark({ guild }: { guild: GuildTagRef }) {
  * The guild tag shown next to a player's name: the guild's emblem in its
  * colour, then the tag (text stays muted, so every palette colour keeps its
  * contrast). `compact` keeps only the emblem on phones, so a name row stays
- * on one line before the name is cut (#766). It links to the guild page only
+ * on one line before the name is cut (#766); its hover text and accessible
+ * name then carry the full tag. It links to the guild page only
  * when `link` is true: pass the guilds switch (`getFeatureSwitches()`,
  * lib/feature-switches.ts) where the payload does not already respect it,
  * and false inside another link (leaderboard rows), where links cannot nest.
@@ -54,7 +55,9 @@ export function GuildTag({
 	if (!guild) {
 		return null;
 	}
-	const label = `Guild ${guild.name}`;
+	const label = compact
+		? `[${guild.tag}] Guild ${guild.name}`
+		: `Guild ${guild.name}`;
 	const body = (
 		<>
 			<Mark guild={guild} />
@@ -62,7 +65,16 @@ export function GuildTag({
 		</>
 	);
 	if (!link) {
-		return (
+		return compact ? (
+			<span
+				aria-label={label}
+				className={cn(CHIP, className)}
+				role="img"
+				title={label}
+			>
+				{body}
+			</span>
+		) : (
 			<span className={cn(CHIP, className)} title={label}>
 				{body}
 			</span>

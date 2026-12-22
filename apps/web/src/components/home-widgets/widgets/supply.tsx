@@ -4,6 +4,7 @@ import type { SupplyOffer, SupplyPage } from "@hype/contracts/supply";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemThumb } from "@/components/items/item-thumb";
 import { ItemHover } from "@/components/items/preview/item-hover";
 import { fromBasic } from "@/components/items/preview/preview-from";
@@ -114,7 +115,11 @@ function DealText({
 						{chargeLabel(offer.currency, offer.compareAtPrice)}
 					</s>
 				) : null}
-				{chargeLabel(offer.currency, offer.price)}
+				{offer.currency === "gems" ? (
+					<CurrencyAmount amount={offer.price} currency="gems" />
+				) : (
+					chargeLabel(offer.currency, offer.price)
+				)}
 				{offer.stock
 					? ` · ${formatNumber(offer.stock.remaining)} of ${formatNumber(offer.stock.total)} left`
 					: null}

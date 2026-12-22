@@ -6,6 +6,7 @@
 //
 // Text search uses escaped regexes only (the legacy SQL was injectable).
 
+import { giftMarkText } from "@hype/contracts/item-origin";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import {
 	InventoryItemModel,
@@ -30,6 +31,7 @@ import {
 	slotsForType,
 	withEffectFunctions,
 } from "../../inventory";
+import { giftViews, type OriginRead } from "../../inventory/item-gifts";
 import type { ObjectId } from "../core/types";
 import {
 	type ItemDefLike,
@@ -178,19 +180,29 @@ export async function inventoryDetail(
 	if (!(row && item)) {
 		return null;
 	}
-	const [count, slots, [shown]] = await Promise.all([
+	const [count, slots, [shown], [gift]] = await Promise.all([
 		InventoryItemModel.countDocuments({ itemId: row.itemId, userId }),
 		LoadoutSlotModel.find(
 			{ itemId: row.itemId, preset, userId },
 			{ slot: 1 }
 		).lean(),
 		withEffectFunctions(userId, [item]),
+		giftViews([row.origin as OriginRead | null | undefined], {
+			id: String(userId),
+		}),
 	]);
+	// TF2's gift attribute (#1351): "Gifted by <player> · <date>" under the text.
+	const description = [
+		cleanDescription(item.description),
+		gift ? giftMarkText(gift) : "",
+	]
+		.filter(Boolean)
+		.join("\n \n");
 	const keysOf = (ids: number[]) =>
 		ids.map(slotKeyOfId).filter((k): k is string => k !== null);
 	return {
 		count: Math.max(1, count),
-		description: cleanDescription(item.description),
+		description,
 		equipSlots: keysOf(slotsForType(item.type ?? "").map((s) => s.slot)),
 		equippedSlots: keysOf(slots.map((s) => s.slot)),
 		favourite: Boolean(row.favourite),

@@ -203,6 +203,21 @@ export function createAttachments(deps: AttachmentDeps) {
 				}
 			}
 		},
+		/**
+		 * Puts the picture at place `to` (from 0): the post's pictures go out in
+		 * this order (`urls`, `withPictures`). Uploads go on as they were.
+		 */
+		move(id: string, to: number) {
+			const from = items.findIndex((entry) => entry.id === id);
+			const item = items[from];
+			const place = Math.min(Math.max(0, to), items.length - 1);
+			if (!item || from === place) {
+				return;
+			}
+			const moved = items.filter((other) => other.id !== id);
+			moved.splice(place, 0, item);
+			set(moved);
+		},
 		open() {
 			closed = false;
 		},

@@ -458,6 +458,7 @@ export const GAME_ALERT_KINDS = [
 	"banCheckSkipped",
 	"rolesCheckSkipped",
 	"lootSilent",
+	"mvmStalled",
 ] as const;
 
 const gameAlertSchema = new Schema(
